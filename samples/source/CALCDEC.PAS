@@ -28,6 +28,7 @@ PROCEDURE evaluate(VAR expr: str; VAR value: real; x: real; VAR errpos: integer)
 VAR
   pos: integer;
   ch: char;
+
   PROCEDURE nextchar;
   BEGIN
     REPEAT
@@ -41,21 +42,26 @@ VAR
       END;
     UNTIL ch <> ' ';
   END;
+
   FUNCTION expression: real;
   VAR
     e: real;
     opr: char;
+
   FUNCTION simexpr: real;
   VAR
     q: real;
     s: real;
     opr: char;
+
   FUNCTION term: real;
   VAR
     p: real;
     f: real;
     t: real;
+
   FUNCTION signedfactor: real;
+
   FUNCTION factor: real;
   TYPE
     enum_8D7C = (e0, e1, e2, e3, e4, e5, e6, e7);

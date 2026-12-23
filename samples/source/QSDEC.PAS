@@ -8,6 +8,7 @@ VAR
   i: integer;
 
 PROCEDURE quicksort(VAR a: t_831C; lo: integer; hi: integer);
+
   PROCEDURE sort(l: integer; r: integer);
   VAR
     i: integer;

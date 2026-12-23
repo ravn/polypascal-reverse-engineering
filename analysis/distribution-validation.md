@@ -34,3 +34,101 @@ in isolation and compile). PolyFile 1.10 was evidently built with a
 compiler permitting multiple includes (version skew), or DATABASE.PAS
 was never built with V3.10. Workaround for analysis: inline the include
 texts (NK5 compiles) or concatenate the modules into one file.
+
+## Status (2026-12-23): pattern recognition in the complex programs
+
+Call-target level: complete. Every call target seen in CALC,
+CROSSREF, INSTALL, HEXDUMP and QSORT is now a named VERIFIED-BINARY
+routine in `analysis/runtime-routines.md` (138 rows, 0 HYPOTHESIS).
+DATABASE.PAS still cannot compile with V3.10 (single-{$I}-only rule,
+see above) -- its patterns are only reachable by inlining the four
+include files.
+
+Block-level analysis aid: compile a {$U+} variant (e.g.
+`samples/source/QSORTU.PAS`, QSORT + `{$U+}`). Each statement then
+starts with `RST 38h`, delimiting statement blocks in the
+disassembly; codegen is otherwise unchanged apart from the markers
+(and shifted addresses). `tools/trace_u.py` patches the handler to a
+32-bit counter at F000h and reports executed statements from a
+memory dump: QSORTU executed 46,405 statements (33 markers; an
+8-bit counter wrapped to 69, a 16-bit counter was insufficient in
+principle for larger programs).
+
+## Ctrl-Z (0x1A) handling (2026-12-23)
+
+A `^Z` byte is treated as end-of-file by PPAS under cpmemu in both
+the main source and include files. Probe `ZMID.PAS` (a `^Z` between
+two statements) fails with Error 67 at the `^Z` line -- the program
+is truncated there. Probe `ZINC.PAS` (single include `LIBZ` with
+`^Z` before `CONST b`) fails with Error 45 in the main program --
+`b` was never seen. The control (same include without `^Z`)
+compiles. Whether the BDOS in cpmemu or PPAS itself enforces this
+cannot be separated from these probes; what is verified is the
+end-to-end behaviour. Consequences: the trailing `^Z` padding in
+the `org/` modules is harmless (the loader stops at the first
+`^Z`), and an earlier "the emulator does not append Ctrl-Z"
+hypothesis was never actually tested -- the tests that seemed to
+falsify it were confounded by the filename-length and
+editor-size limits. Do not rely on `^Z` anywhere except as
+trailing padding.
+
+## $U+ analysis of all five demos (2026-12-23)
+
+| Program | $U+ variant | Code (bytes) | RST 38h markers |
+|---|---|---|---|
+| CALC | `CALCU.PAS` | 2,608 | 156 |
+| CROSSREF | `CROSSU.PAS` | 3,871 | 222 |
+| HEXDUMP | `HEXDUMPU.PAS` | 872 | 51 |
+| QSORT | `QSORTU.PAS` | 689 | 33 |
+| INSTALL | `INSTALLU.PAS` (via `P`) | 27,490 user bytes | 939 |
+
+Spot checks: CALCU's first procedure entry (`CALL 00547h`) is
+followed by `RST 38h` before the first statement (the `FOR`
+setup), matching the placement rule in `analysis/flags.md`.
+CROSSREF's $U+ variant initially failed with Error 67 "line 1";
+root cause was the *filename* `CROSSREFU.PAS` (9 characters): PPAS
+rejects source files with a basename longer than 8 characters
+(Error 67, "Programmet kan ikke slutte her"). Renaming to
+`CROSSU.PAS` (6 characters) compiles cleanly. The same rule
+explains the first DATABASE_INLINE attempt (`DATABASE_INLINE.PAS`,
+14 characters).
+
+## DATABASE workaround: 3 inlined + 1 include (2026-12-23)
+
+Inlining all four modules produces a 34,749-byte source that PPAS
+refuses to load ("File too big" -- the editor has a source-size
+limit; the threshold lies between 30,770 and 34,500 bytes). The
+working split keeps the largest module as the single `{$I}` and
+inlines the other three: `samples/source/DBL10.PAS` (NPFKEY,
+ADDKEY, DELKEY inlined; `{$I DATMAN}` retained) compiles with `P`
+to a 24,576-byte `DBL10.COM` and runs (banner + "Data files
+missing. Create new files" prompt). A disassembly-based scan of
+`DBL10.COM` finds 53 runtime call targets, all already named in
+`analysis/runtime-routines.md` -- DATABASE adds no new patterns.
+The opposite split (DATMAN inlined, DELKEY as include) fails with
+Error 69 "Buffer overflow" at line 113, so the choice of which
+module stays an include matters; inlining the large DATMAN
+overflows a compiler buffer.
+
+Re-verified 2026-12-23 with a falsification battery (specimens
+`TW1`..`TW13`): the single-include limit is absolute in V3.10. A
+second `{$I}` fails with Error 4 "Dubleret identifier" at line 1/2
+of the second include whether it is sequential or nested inside
+the first include, whether it defines a constant, a procedure, or
+nothing at all (an empty, ^Z-only second include fails the same
+way), and regardless of position (after PROGRAM, after CONST, or
+separated by a TYPE section), ^Z termination, `.PAS` extension,
+or drive prefix. A single include after CONST compiles (TW7), so
+the limit is the *count*, not the placement. The hypothesis that
+the second include is rejected because the first include does not
+"end correctly" was also tested: first includes ending `END;` +
+`^Z` (procedure-shaped, exactly like the real modules), one vs.
+three `^Z` bytes, and a `{$A+,I-,R-}` flag directive inside the
+first include all fail identically (TW10-TW13). Four `{$I}`
+directives therefore cannot work with this PPAS.COM -- the
+distribution's DATABASE.PAS presumably shipped for a compiler
+that allowed several includes; the DBL10 split is the only route
+that compiles with V3.10. A clean four-sequential-include test
+(`SEQ4.PAS`, DATABASE layout: LABEL + CONST first, four
+`^Z`-terminated includes in a row) likewise fails at the second
+include (LB line 1).

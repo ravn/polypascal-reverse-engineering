@@ -76,6 +76,7 @@ an empty program is exactly runtime + a 29-byte exit stub.
 | `016DBh` | `FIO` `readln` | skip to end of line |
 | `01AA0h` | `HEXDUMP` `reset` (untyped `FILE`) | `untyped_reset` |
 | `01DFAh` | `IORES` `iores` | `iores` — error code in HL (0 = ok) |
+| `01C53h` | `OVL` overlay call (via `01F1Eh` trampoline) | `overlay_load` — HL=overlay index, DE=file number; builds BDOS FCB at FC5Ch |
 | `01AE0h` | `HEXDUMP` `close` (untyped `FILE`) | `untyped_close` |
 | `01AEEh` | `HEXDUMP` `blockread(f, buf, 1, n)` | `blockread` — count and result address on stack |
 | `0150Ch` | `HEXDUMP`/`INSTALL` `readln` from `input` | `input_select` — HL=(0211Eh), before `016BEh` |

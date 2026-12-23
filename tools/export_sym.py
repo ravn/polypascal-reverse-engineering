@@ -25,6 +25,7 @@ from pathlib import Path
 # notes, disambiguated where the note alone is not unique).
 SYMBOLS = {
     "0325": "ENTRY_INIT1", "0515": "ENTRY_INIT2", "1EEB": "EXIT_STUB",
+    "1C53": "OVERLAY_LOAD",
     "14DC": "WRITELN_PROLOGUE", "1756": "WRITE_INTEGER", "1752": "WRITE_CHAR",
     "17BB": "WRITE_BOOLEAN", "17FD": "WRITE_SUFFIX", "1E2A": "IORES_CHECK",
     "0695": "VAL_RANGE_CHECK", "06BE": "INT_EQ", "070B": "INT_GT",

@@ -76,6 +76,15 @@ the standard `writeln(real)` path. Input `2.5` gave:
 | `sin` | `00CC3h` |
 | `cos` | `00CBBh` |
 
+## Mixed integer/real comparisons (VERIFIED-BINARY, `MIXED.PAS`)
+
+The integer operand is converted with `CALL 01044h`
+(`int_to_real`, see `REALINT.PAS`) into the alternate bank,
+then the real comparison routine runs (`<` `00728h`, `=`
+`006C7h`, `>` `00715h`, `<=` `00701h`). Run-verified: all
+four of `3 < 3.5`, `3 = 3.0`, `4 > 3.5`, `2 <= 2.0` are
+`TRUE`.
+
 ## Real comparisons (VERIFIED-BINARY, `REALIO.PAS`)
 
 Same operand pattern as binary operators, then a call

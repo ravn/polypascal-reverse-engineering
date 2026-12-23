@@ -236,6 +236,11 @@
       "name_or_note": "`iores` \u2014 error code in HL (0 = ok)"
     },
     {
+      "address": "1C53h",
+      "evidence": "`OVL` overlay call (via `01F1Eh` trampoline)",
+      "name_or_note": "`overlay_load` \u2014 HL=overlay index, DE=file number; builds BDOS FCB at FC5Ch"
+    },
+    {
       "address": "1AE0h",
       "evidence": "`HEXDUMP` `close` (untyped `FILE`)",
       "name_or_note": "`untyped_close`"

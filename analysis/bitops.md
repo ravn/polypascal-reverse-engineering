@@ -41,3 +41,16 @@ Inlined, no call:
 LD HL,00001h          ; operand
 LD A,L ; XOR 001h ; LD L,A
 ```
+
+Boolean `not` only toggles bit 0 of L. Integer `not` is the
+full 16-bit complement: `CPL` of L and H (see
+`integer-ops.md`, `UNARY.PAS`).
+
+## Boolean `and` / `or` / `exor` and comparisons (VERIFIED-BINARY, `BOOLLOG.PAS`)
+
+Boolean operands use the identical inlined byte-wise pattern
+as integer logic (only the low byte is meaningful), then the
+boolean write path (`CALL 017BBh`). Boolean comparisons
+reuse the integer comparison routines (`<` `0071Fh`, `=`
+`006BEh`, `>=` `006E4h`) with boolean values loaded as
+0/1 words. Run-verified: `FALSE, TRUE, TRUE, TRUE, FALSE, TRUE`.

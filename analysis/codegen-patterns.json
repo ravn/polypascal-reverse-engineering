@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "target": "PolyPascal-80 V3.10 (CP/M-80) generated user code",
+  "description": "Byte templates for recognizing source constructs from machine code (FLIRT-style). '??' matches any single byte, '**' matches any run of zero or more bytes. Every template is VERIFIED-BINARY against the cited specimen; validate with tools/validate_patterns.py. Slot offsets are byte positions inside the match (0-based).",
+  "patterns": [
+    {
+      "id": "proc_entry_a_minus",
+      "construct": "PROCEDURE/FUNCTION entry under {$A-} (default)",
+      "template": ["01", "??", "??", "21", "??", "??", "CD", "47", "05"],
+      "slots": {"work_area_size": [1, 2], "work_area_base": [4, 5]},
+      "evidence": "work/proc0.memcode.bin @0x23 (PROC0.PAS)",
+      "note": "LD BC,size; LD HL,data-base; CALL 00547h (save work area)"
+    },
+    {
+      "id": "proc_exit_a_minus",
+      "construct": "PROCEDURE/FUNCTION exit under {$A-} (default)",
+      "template": ["01", "??", "??", "11", "??", "??", "C3", "61", "05"],
+      "slots": {"work_area_size": [1, 2], "work_area_base": [4, 5]},
+      "evidence": "work/proc0.memcode.bin @0x3b (PROC0.PAS)",
+      "note": "LD BC,size; LD DE,data-base; JP 00561h (restore + return)"
+    },
+    {
+      "id": "writeln_integer",
+      "construct": "writeln(integer)",
+      "template": ["CD", "DC", "14", "E5", "21", "00", "00", "CD", "56", "17", "CD", "FD", "17", "CD", "2A", "1E"],
+      "evidence": "work/arith.memcode.bin @0x35 (ARITH.PAS)",
+      "note": "CALL 014DCh; PUSH HL; LD HL,0; CALL 01756h; CALL 017FDh; CALL 01E2Ah"
+    },
+    {
+      "id": "writeln_char",
+      "construct": "writeln(char)",
+      "template": ["CD", "DC", "14", "CD", "52", "17", "CD", "FD", "17", "CD", "2A", "1E"],
+      "evidence": "work/bytechar.memcode.bin @0x67 (BYTECHAR.PAS)",
+      "note": "CALL 014DCh; CALL 01752h (value already in L); CALL 017FDh; CALL 01E2Ah"
+    },
+    {
+      "id": "writeln_boolean",
+      "construct": "writeln(boolean)",
+      "template": ["CD", "DC", "14", "E5", "21", "00", "00", "CD", "BB", "17", "CD", "FD", "17", "CD", "2A", "1E"],
+      "evidence": "work/bytechar.memcode.bin @0x7c (BYTECHAR.PAS)",
+      "note": "Same shape as writeln_integer with CALL 017BBh"
+    },
+    {
+      "id": "writeln_string_literal",
+      "construct": "writeln('literal')",
+      "template": ["CD", "DC", "14", "CD", "EA", "17", "??", "**", "CD", "FD", "17", "CD", "2A", "1E"],
+      "slots": {"literal_length": 6},
+      "length_check": {"length_slot": 6, "run_start": 7},
+      "evidence": "work/str.memcode.bin @0x43 (STR.PAS)",
+      "note": "CALL 014DCh; CALL 017EAh; <len byte> + characters embedded in code stream"
+    },
+    {
+      "id": "string_assign_literal",
+      "construct": "s := 'literal'",
+      "template": ["CD", "8C", "05", "??", "**", "06", "??", "21", "??", "??", "CD", "21", "06", "21", "??", "??", "CD", "79", "05"],
+      "slots": {"literal_length": 3, "max_length": 9, "string_address": [11, 12]},
+      "length_check": {"length_slot": 3, "run_start": 4},
+      "evidence": "work/str.memcode.bin @0x1a (STR.PAS)",
+      "note": "CALL 0058Ch; <len> + chars; LD B,max; LD HL,addr; CALL 00621h; LD HL,addr; CALL 00579h"
+    },
+    {
+      "id": "int_mul",
+      "construct": "integer * (right operand in HL, left on stack)",
+      "template": ["D1", "CD", "34", "07"],
+      "evidence": "work/subdiv.memcode.bin @0x4a (SUBDIV.PAS)",
+      "note": "POP DE; CALL 00734h"
+    },
+    {
+      "id": "int_div",
+      "construct": "integer DIV",
+      "template": ["D1", "CD", "4E", "07"],
+      "evidence": "work/subdiv.memcode.bin @0x65 (SUBDIV.PAS)",
+      "note": "POP DE; CALL 0074Eh"
+    },
+    {
+      "id": "int_mod",
+      "construct": "integer MOD",
+      "template": ["D1", "CD", "7F", "07"],
+      "evidence": "work/subdiv.memcode.bin @0x80 (SUBDIV.PAS)",
+      "note": "POP DE; CALL 0077Fh"
+    },
+    {
+      "id": "comparison_if_z",
+      "construct": "IF <comparison> THEN (integer/char/boolean/real/string)",
+      "template": ["CD", "??", "??", "CB", "45", "CA", "??", "??"],
+      "slots": {"comparison_routine": [1, 2]},
+      "evidence": "work/compare.memcode.bin @0x2e (COMPARE.PAS, CALL 006BEh =)",
+      "note": "CALL <cmp>; BIT 0,L (CB 45); JP Z,else. Routine address selects the operator; see analysis/runtime-routines.md"
+    },
+    {
+      "id": "for_to_setup",
+      "construct": "FOR i := lo TO hi DO (setup)",
+      "template": ["21", "??", "??", "E5", "21", "??", "??", "D1", "CD", "A5", "06", "7A", "B3", "CA", "??", "??"],
+      "evidence": "work/for.memcode.bin @0x22 (FOR.PAS)",
+      "note": "LD HL,lo; PUSH HL; LD HL,hi; POP DE; CALL 006A5h; LD A,D; OR E; JP Z,exit"
+    },
+    {
+      "id": "for_downto_setup",
+      "construct": "FOR i := hi DOWNTO lo DO (setup)",
+      "template": ["21", "??", "??", "E5", "21", "??", "??", "D1", "CD", "B5", "06", "7A", "B3", "CA", "??", "??"],
+      "evidence": "work/for.memcode.bin @0x52 (FOR.PAS)",
+      "note": "Same shape with CALL 006B5h"
+    },
+    {
+      "id": "heap_new",
+      "construct": "new(p) for a 2-byte element type",
+      "template": ["21", "??", "??", "11", "02", "00", "CD", "DF", "1C"],
+      "evidence": "work/ptr.memcode.bin @0x1b (PTR.PAS)",
+      "note": "LD HL,addr-of-p; LD DE,2; CALL 1CDFh (heap_alloc)"
+    },
+    {
+      "id": "heap_alloc",
+      "construct": "allocate(p, n)",
+      "template": ["21", "??", "??", "E5", "21", "??", "??", "EB", "E1", "CD", "DF", "1C"],
+      "evidence": "work/alloc.memcode.bin @0x1a (ALLOC.PAS)",
+      "note": "LD HL,addr-of-p; PUSH HL; LD HL,n; EX DE,HL; CALL 1CDFh (distinct from heap_new's LD DE,imm form)"
+    },
+    {
+      "id": "case_chain_step",
+      "construct": "CASE selector chain step",
+      "template": ["11", "??", "??", "B7", "ED", "52", "C2", "??", "??"],
+      "slots": {"case_value": [1, 2], "next_label": [7, 8]},
+      "evidence": "work/case.memcode.bin @0x1d (CASE.PAS)",
+      "note": "LD DE,case-value; OR A; SBC HL,DE; JP NZ,next. A step that falls through is the matching case body"
+    },
+    {
+      "id": "typed_file_write",
+      "construct": "write(typed_file, variable)",
+      "template": ["CD", "D4", "18", "21", "??", "??", "CD", "0C", "19"],
+      "evidence": "work/typedf.memcode.bin @0x43 (TYPEDF.PAS)",
+      "note": "CALL 018D4h (select); LD HL,addr; CALL 0190Ch"
+    },
+    {
+      "id": "text_eof",
+      "construct": "eof(text_file)",
+      "template": ["21", "??", "??", "CD", "16", "18"],
+      "evidence": "work/eoftest.memcode.bin @0x3d (EOFTEST.PAS)",
+      "note": "LD HL,f; CALL 01816h (result in bit 0 of L)"
+    }
+  ]
+}

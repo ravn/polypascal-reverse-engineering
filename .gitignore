@@ -13,3 +13,4 @@ docs/manuals/.ocr_zsid_work/
 # Emulator working area: copies of org/* plus generated .COM files
 work/
 work_noerm/
+.idea/

@@ -24,5 +24,26 @@ meaning of the header fields is not yet decoded.
 Overlay calls from the main program reserve a shared
 area sized to the largest overlay and load the file
 on demand; multiple overlays in a row go into one
-file (DOCUMENTED). The call-site pattern in the main
-program was not disassembled.
+file (DOCUMENTED).
+
+## Call-site pattern (VERIFIED-BINARY, `OVL.COM`)
+
+Disassembling from the main entry (`1FAEh`, reached by
+the stub's `JP` over the overlay table):
+
+```
+LD HL,00000h        ; overlay index (0 = first overlay)
+LD DE,00001h        ; overlay file number (1 = *.000)
+CALL 01F1Eh         ; trampoline just past the stub
+```
+
+At `01F1Eh` the stub area holds a 3-byte trampoline
+`CALL 01C53h`, followed by the overlay directory:
+`FF FF` + the 11-byte 8.3 name (`OVL     000`) + zero
+padding to the main entry. `01C53h` (`overlay_load`)
+saves HL/DE and the return address at `000F4h`/`000F6h`/
+`000F0h`, then builds a BDOS file control block at
+`FC5Ch` (11 bytes copied from the directory entry) to
+open the overlay file. The overlay body is loaded at
+the work area (`FC6Eh` in this specimen, the same base
+the stub passes to `CALL 00515h`).

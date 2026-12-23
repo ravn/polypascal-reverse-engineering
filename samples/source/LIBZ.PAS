@@ -1,0 +1,2 @@
+CONST a = 1;
+CONST b = 2;

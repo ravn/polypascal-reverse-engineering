@@ -81,6 +81,15 @@ The `writeln` sequence after each is identical to `ARITH`:
 `CALL 014DCh / PUSH HL / LD HL,0 / CALL 01756h / CALL 017FDh /
 CALL 01E2Ah`.
 
+## Unary minus and integer `not` (VERIFIED-BINARY, `UNARY.PAS`)
+
+Unary minus on a variable is inlined two's complement
+(`CPL` both bytes, `INC HL`); on a literal the compiler folds
+the constant (`a := -5` -> `LD HL,0FFFBh`). Integer `not`
+(manual 5.1.2) is inlined `CPL` of both bytes only:
+`not $23A5` -> `$DC5A` (-9126). No runtime call either way.
+Run-verified: `-5, 5, -2.5, -1, -9126`.
+
 ## To test next (TODO section C)
 
 `01_integer_assignment` (done), `03_add_sub` (done), `04_mul_div`

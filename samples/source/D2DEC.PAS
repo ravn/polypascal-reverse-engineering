@@ -9,13 +9,13 @@ VAR
     v_FCE4: integer;
 
     PROCEDURE proc_7C96;
+      BEGIN
+        v_FCE4 := v_FCEE + 1;
+      END;
     BEGIN
-      v_FCE4 := v_FCEE + 1;
+      v_FCE4 := 10;
+      proc_7C96;
     END;
-  BEGIN
-    v_FCE4 := 10;
-    proc_7C96;
-  END;
 BEGIN
   v_FCEE := 5;
   proc_7CB4;

@@ -1,0 +1,7 @@
+; PRIMES variable slots (VERIFIED-BINARY from org/PRIMES.PAS + work/primes.memcode.bin)
+; Slot allocation is downward in reverse declaration order.
+; Format: XXXX name  (address hex, one space, identifier)
+C25B test
+FCF2 k
+FCF4 j
+FCF6 i

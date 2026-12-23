@@ -1,0 +1,18 @@
+; QSORT.SYM - slot addresses for samples/source/QSORT.PAS
+; (work/qsort.memcode.bin, base 81A2h). ZSID format: XXXX name
+; quicksort(VAR a: list; lo, hi: integer); sort nested inside it.
+831C quicksort
+81C2 sort
+F524 a
+F522 lo
+F520 hi
+; sort(l, r: integer) locals
+F516 l
+F514 r
+F504 y
+F506 x
+F508 j
+F50A i
+; main globals
+F528 data
+F526 i

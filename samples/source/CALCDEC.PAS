@@ -5,7 +5,9 @@ TYPE
 
 VAR
   e: integer;
-  v_FCE4: ARRAY[1..9] OF integer;
+  x1: real;
+  x2: real;
+  x3: real;
   r: real;
   s: str;
 

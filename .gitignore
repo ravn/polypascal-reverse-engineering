@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+# Downloaded manual PDF (16 MB, copyrighted, OCR scan) — local reference only;
+# hash/metadata recorded in hashes/manuals.json, citation in SOURCES.md.
+docs/manuals/*.pdf
+docs/manuals/manual_ocr.txt
+docs/manuals/zsid_ocr.txt
+docs/manuals/.ocr_work/
+docs/manuals/.ocr_zsid_work/
+# Session/temp artefacts
+/tmp/
+# Emulator working area: copies of org/* plus generated .COM files
+work/
+work_noerm/

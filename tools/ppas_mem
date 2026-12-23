@@ -1,0 +1,36 @@
+#!/bin/sh
+# Compile in memory (L, C, M, Q) and dump 64K memory on exit.
+#   tools/ppas_mem PROGRAM
+# Writes work/<name>.mem.bin (raw dump) and work/<name>.memcode.bin
+# (the generated Code range, starting at the address printed by C).
+# Disassemble with: z80dasm -g <CodeStart> work/<name>.memcode.bin
+# In-memory layout differs from the disk .COM layout: the runtime
+# already lives in PPAS's image, so the stub uses PPAS-relative
+# parameters (HL = PPAS image end, A = 0) and Data sits at the
+# printed Data range. The user code itself is the same patterns.
+set -eu
+cd "$(dirname "$0")/.."
+name=$(echo "${1:?usage: tools/ppas_mem <NAME>}" | tr 'a-z' 'A-Z')
+low=$(echo "$name" | tr 'A-Z' 'a-z')
+if [ ! -f "samples/source/$name.PAS" ]; then echo "no such source: samples/source/$name.PAS" >&2; exit 1; fi
+cp "samples/source/$name.PAS" "work/$low.pas"
+printf 'L %s\rC\rM\rQ\r' "$name" > "work/${low}_input.txt"
+docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
+    polypascal-cpmemu:latest --save-memory="/work/${low}.mem.bin" \
+    PPAS.COM < "work/${low}_input.txt" > "work/${low}.mem.log" 2>&1
+if ! grep -q 'Compiling' "work/${low}.mem.log" || grep -q 'Error' "work/${low}.mem.log"; then
+    # On a compile error PPAS drops into the editor (interactive by
+    # design); 'Compiling' is printed before the error, so an Error
+    # check is required to catch it.
+    echo "compile failed; see work/${low}.mem.log" >&2; exit 1
+fi
+grep -E '^(Code|Free|Data):' "work/${low}.mem.log" | head -3
+range=$(grep -m1 '^Code:' "work/${low}.mem.log" | grep -o '([0-9A-F]*-[0-9A-F]*)' | tr -d '()')
+start=${range%%-*}; end=${range##*-}
+python3 - "$start" "$end" "$low" <<'PY'
+import sys
+start, end, low = int(sys.argv[1], 16), int(sys.argv[2], 16), sys.argv[3]
+d = open(f'work/{low}.mem.bin', 'rb').read()
+open(f'work/{low}.memcode.bin', 'wb').write(d[start:end])
+print(f'code slice: work/{low}.memcode.bin ({end-start} bytes at {start:04X}h)')
+PY

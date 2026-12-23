@@ -1,0 +1,28 @@
+#!/bin/sh
+# Native wrapper around PPAS.COM in the cpmemu Docker image — the PolyPascal
+# equivalent of wrapping M80: a plain command, no emulator flags to remember.
+#   tools/ppas PROGRAM          # compile samples/source/PROGRAM.PAS -> work/program.com
+#   tools/ppas MINIMAL          # compile samples/source/MINIMAL.PAS -> work/minimal.com
+# PPAS.COM reads BIOS CONIN directly (not BDOS 1), so stdin must be attached:
+# docker run needs -i or the guest sees EOF immediately. V3.10 has no Y/N
+# startup prompt (a stray Y is answered "What?"); the session is just L/P/Q.
+set -eu
+cd "$(dirname "$0")/.."
+name=${1:?usage: tools/ppas <NAME>  (compiles samples/source/<NAME>.PAS)}
+src="samples/source/$name.PAS"
+[ -f "$src" ] || { echo "ppas: $src not found" >&2; exit 1; }
+mkdir -p work
+cp -n org/PPAS.COM org/PPAS.ERM work/ 2>/dev/null || true
+cp "$src" "work/$name.PAS"
+printf 'L %s\rP\rQ\r' "$name" > work/input.txt
+docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
+    polypascal-cpmemu:latest PPAS.COM < work/input.txt \
+    > "work/$name.compile.log" 2> "work/$name.emu.log"
+if ! grep -q 'Compiling to' "work/$name.compile.log" || grep -q 'Error' "work/$name.compile.log"; then
+    # On a compile error PPAS drops into the editor (interactive by
+    # design); 'Compiling to' is printed before the error, so an
+    # Error check is required to catch it.
+    echo "ppas: compile failed for $name (see work/$name.compile.log)" >&2
+    exit 1
+fi
+echo "ppas: work/$(printf '%s' "$name" | tr 'A-Z' 'a-z').com ($(wc -c < "work/$(printf '%s' "$name" | tr 'A-Z' 'a-z').com") bytes)"

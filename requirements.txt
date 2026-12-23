@@ -1,0 +1,3 @@
+# Python deps for analysis tooling only (use the venv, never system python).
+# Install:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+PyMuPDF>=1.24  # reading the Danish manual PDF (docs/manuals/, gitignored)

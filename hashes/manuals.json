@@ -1,0 +1,39 @@
+{
+  "SW1402_PolyPascal_3.11_Brugervejledning.pdf": {
+    "url": "https://datamuseum.dk/bits/30003926",
+    "downloaded": "2026-12-23",
+    "size": 16051535,
+    "sha256": "530f4020d684ba716513295e9b60c6a362af216f6c65626954ada077e7b37ad9",
+    "pages": 308,
+    "pdf_title": "SW1402 PolyPascal 3.11 - Brugervejledning",
+    "pdf_author": "Regnecentralen (RC Computer)",
+    "pdf_creator": "ocrmypdf 13.7.0 / Tesseract OCR-PDF 5.0.1",
+    "note": "Local reference only, gitignored. OCR layer; some pages are poor-quality scans."
+  },
+  "manual_ocr.txt": {
+    "source": "docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf",
+    "generated": "2026-12-23",
+    "tool": "tools/ocr_manual.py (venv PyMuPDF render @300dpi + Docker polypascal-ocr Tesseract 5.3.4 dan+eng --psm 1)",
+    "size": 394726,
+    "sha256": "e08052de96df55cbc16bab66af8f61b2881dab2e4fecca70d38eed1ed2f4a702",
+    "pages": 308,
+    "note": "Gitignored. Better than the PDF's embedded OCR (ocrmypdf/Tesseract 5.0.1); 5 blank plate pages (20, 34, 46, 66, 78) have no text in either layer."
+  },
+  "SID_ZSID.pdf": {
+    "url": "https://github.com/Z80-Retro/manuals/raw/main/cpm/SID_ZSID.pdf",
+    "downloaded": "2026-12-23",
+    "pages": 74,
+    "note": "SID Users Guide (8080 original); ZSID is the Z80 port. SYM format in section 1 (PDF p. 8). Local reference only, gitignored.",
+    "size": 2685460,
+    "sha256": "84d3be2ce332ac3a7947972553e241e3ce27c3404a6820ed29b1fc2e769f29aa"
+  },
+  "zsid_ocr.txt": {
+    "source": "docs/manuals/SID_ZSID.pdf",
+    "generated": "2026-12-23",
+    "tool": "tools/ocr_zsid.py (venv PyMuPDF render @300dpi + Docker polypascal-ocr Tesseract 5.3.4 dan+eng --psm 1)",
+    "pages": 74,
+    "note": "Gitignored. PDF has no embedded text layer.",
+    "size": 133447,
+    "sha256": "fd913d94a4d52f14b1a665064d188d629e8b595b9a959016870aa549ace42009"
+  }
+}

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run a .COM under cpmemu and save the full 64K memory image on exit.
+#   tools/memdump work/program.com            # -> work/program.dump.bin
+#   tools/memdump work/PPAS.COM work/input.txt # -> work/PPAS.dump.bin
+# Use for runtime-state inspection (patched vectors, data area, heap).
+# The disk .COM file remains the authoritative generated output: after
+# PPAS's P command, the in-memory staging at 0x0100 holds only the
+# runtime prefix (7,681 bytes), not the full generated program.
+set -eu
+cd "$(dirname "$0")/.."
+file=${1:?usage: tools/memdump <work/file.com> [work/input.txt]}
+input=${2:-work/empty.txt}
+[ -f "$input" ] || : > "$input"
+out="work/$(basename "$file" .com).dump.bin"
+docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
+    polypascal-cpmemu:latest --save-memory="/work/$(basename "$out")" \
+    "$(basename "$file")" < "$input" > "work/$(basename "$file" .com).mem.log" 2>&1
+echo "memdump: $out ($(wc -c < "$out") bytes)"

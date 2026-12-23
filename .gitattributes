@@ -1,0 +1,5 @@
+*.PAS -text
+*.pas -text
+symbols/PPAS.SYM -text
+samples/source/PRIMES_expected_output.txt -text
+org/*.HLP -text

@@ -1,0 +1,694 @@
+{
+  "routines": [
+    {
+      "address": "0325h",
+      "evidence": "entry stub",
+      "name_or_note": "init; HL=`0FC80h`, BC=`0FF00h`"
+    },
+    {
+      "address": "0515h",
+      "evidence": "entry stub",
+      "name_or_note": "init; HL=code end, DE=data start, BC=`0FD00h`, A=1"
+    },
+    {
+      "address": "1EEBh",
+      "evidence": "entry stub (JP)",
+      "name_or_note": "exit"
+    },
+    {
+      "address": "14DCh",
+      "evidence": "`ARITH`/`BYTECHAR`",
+      "name_or_note": "writeln prologue (all scalar types)"
+    },
+    {
+      "address": "1756h",
+      "evidence": "`ARITH` after `PUSH HL; LD HL,0`",
+      "name_or_note": "write integer"
+    },
+    {
+      "address": "1752h",
+      "evidence": "`BYTECHAR` `writeln(c)`",
+      "name_or_note": "write char"
+    },
+    {
+      "address": "17BBh",
+      "evidence": "`BYTECHAR` `writeln(f)`",
+      "name_or_note": "write boolean"
+    },
+    {
+      "address": "17FDh",
+      "evidence": "all scalar `writeln`",
+      "name_or_note": "shared suffix, before `01E2Ah`"
+    },
+    {
+      "address": "1E2Ah",
+      "evidence": "all scalar `writeln`",
+      "name_or_note": "shared suffix (newline?)"
+    },
+    {
+      "address": "0695h",
+      "evidence": "`BYTECHAR` assignments",
+      "name_or_note": "range check; value in HL, bound in BC"
+    },
+    {
+      "address": "06BEh",
+      "evidence": "`COMPARE` `=`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "070Bh",
+      "evidence": "`COMPARE` `>`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "071Fh",
+      "evidence": "`COMPARE` `<`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "06D1h",
+      "evidence": "`COMPARE` `<>`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "06F7h",
+      "evidence": "`COMPARE` `<=`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "06E4h",
+      "evidence": "`COMPARE` `>=`",
+      "name_or_note": "boolean in bit 0 of L"
+    },
+    {
+      "address": "06A5h",
+      "evidence": "`FOR` setup (`to`)",
+      "name_or_note": "HL := start, DE := end - start"
+    },
+    {
+      "address": "06B5h",
+      "evidence": "`FOR` setup (`downto`)",
+      "name_or_note": "HL := start, DE := start - end"
+    },
+    {
+      "address": "068Bh",
+      "evidence": "array index range check",
+      "name_or_note": "index in HL, upper bound in DE"
+    },
+    {
+      "address": "0547h",
+      "evidence": "procedure entry (`{$A-}`)",
+      "name_or_note": "save work area; BC=size, HL=data start"
+    },
+    {
+      "address": "0561h",
+      "evidence": "procedure exit (`{$A-}`)",
+      "name_or_note": "restore work area + return; BC=size, DE=data start"
+    },
+    {
+      "address": "0579h",
+      "evidence": "string assignment / `FIO` readln",
+      "name_or_note": "set current string from HL"
+    },
+    {
+      "address": "058Ch",
+      "evidence": "string literal setup",
+      "name_or_note": "literal (length+chars) follows in code"
+    },
+    {
+      "address": "0621h",
+      "evidence": "string assignment",
+      "name_or_note": "copy literal into variable; B=max length"
+    },
+    {
+      "address": "17DAh",
+      "evidence": "`writeln(s)`",
+      "name_or_note": "write string variable"
+    },
+    {
+      "address": "17EAh",
+      "evidence": "`writeln('lit')`",
+      "name_or_note": "print embedded literal"
+    },
+    {
+      "address": "06CCh",
+      "evidence": "`STREQ`/`STRCMP` `=`",
+      "name_or_note": "`string_eq` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "0775h",
+      "evidence": "`QSORT` `random(30000)`",
+      "name_or_note": "`random` \u2014 seed/arg in HL, result in DE"
+    },
+    {
+      "address": "13B0h",
+      "evidence": "`FIOW` `assign(f, name)`",
+      "name_or_note": "assign with embedded name literal"
+    },
+    {
+      "address": "13B1h",
+      "evidence": "`TYPEDF`/`HEXDUMP` `assign`",
+      "name_or_note": "`assign` using current string (HL pushed, embedded name)"
+    },
+    {
+      "address": "1840h",
+      "evidence": "`TYPEDF` `rewrite(f)`",
+      "name_or_note": "`typed_rewrite` \u2014 HL=f, DE=record size"
+    },
+    {
+      "address": "1841h",
+      "evidence": "`TYPEDF` `reset(f)`",
+      "name_or_note": "`typed_reset` \u2014 HL=f, DE=record size"
+    },
+    {
+      "address": "18AAh",
+      "evidence": "`TYPEDF` `close(f)`",
+      "name_or_note": "`typed_close` \u2014 HL=f"
+    },
+    {
+      "address": "18D4h",
+      "evidence": "`TYPEDF` `read`/`write`",
+      "name_or_note": "`typed_select` \u2014 HL=f, before element read/write"
+    },
+    {
+      "address": "18E6h",
+      "evidence": "`TYPEDF` `read(f, x)`",
+      "name_or_note": "`typed_read_int` \u2014 HL=addr of destination"
+    },
+    {
+      "address": "190Ch",
+      "evidence": "`TYPEDF` `write(f, x)`",
+      "name_or_note": "`typed_write_int` \u2014 HL=addr of source"
+    },
+    {
+      "address": "1A79h",
+      "evidence": "`TYPEDF` `eof(f)`",
+      "name_or_note": "`eof` \u2014 HL=f, result in bit 0 of L"
+    },
+    {
+      "address": "143Fh",
+      "evidence": "`FIOW` `rewrite(f)`",
+      "name_or_note": "rewrite text file"
+    },
+    {
+      "address": "1440h",
+      "evidence": "`FIO` `reset(f)`",
+      "name_or_note": "reset text file"
+    },
+    {
+      "address": "14AAh",
+      "evidence": "`FIOW`/`FIO` `close(f)`",
+      "name_or_note": "close file"
+    },
+    {
+      "address": "14FBh",
+      "evidence": "`FIOW` `writeln(f, v)`",
+      "name_or_note": "select output file"
+    },
+    {
+      "address": "14EAh",
+      "evidence": "`FIO` `readln(f, v)`",
+      "name_or_note": "select input file"
+    },
+    {
+      "address": "16BEh",
+      "evidence": "`FIO` `readln(f, s)`",
+      "name_or_note": "read string; B=max length"
+    },
+    {
+      "address": "167Eh",
+      "evidence": "`FIO` `readln(f, i)`",
+      "name_or_note": "read integer"
+    },
+    {
+      "address": "16DBh",
+      "evidence": "`FIO` `readln`",
+      "name_or_note": "skip to end of line"
+    },
+    {
+      "address": "1AA0h",
+      "evidence": "`HEXDUMP` `reset` (untyped `FILE`)",
+      "name_or_note": "`untyped_reset`"
+    },
+    {
+      "address": "1DFAh",
+      "evidence": "`IORES` `iores`",
+      "name_or_note": "`iores` \u2014 error code in HL (0 = ok)"
+    },
+    {
+      "address": "1AE0h",
+      "evidence": "`HEXDUMP` `close` (untyped `FILE`)",
+      "name_or_note": "`untyped_close`"
+    },
+    {
+      "address": "1AEEh",
+      "evidence": "`HEXDUMP` `blockread(f, buf, 1, n)`",
+      "name_or_note": "`blockread` \u2014 count and result address on stack"
+    },
+    {
+      "address": "150Ch",
+      "evidence": "`HEXDUMP`/`INSTALL` `readln` from `input`",
+      "name_or_note": "`input_select` \u2014 HL=(0211Eh), before `016BEh`"
+    },
+    {
+      "address": "05C0h",
+      "evidence": "`SET`/`SETOPS`",
+      "name_or_note": "`set_clear_acc` \u2014 clear set accumulator"
+    },
+    {
+      "address": "05D0h",
+      "evidence": "`SET` assignment",
+      "name_or_note": "set one bit"
+    },
+    {
+      "address": "0651h",
+      "evidence": "`SET`/`SETOPS`",
+      "name_or_note": "`set_store` \u2014 store accumulator into variable"
+    },
+    {
+      "address": "059Ch",
+      "evidence": "`SET`/`SETOPS`",
+      "name_or_note": "`set_load` \u2014 load set operand into 32-byte accumulator at SP-0x20 (BC = offset/count descriptor)"
+    },
+    {
+      "address": "1359h",
+      "evidence": "`SETOPS` `a + b`",
+      "name_or_note": "`set_union`"
+    },
+    {
+      "address": "1367h",
+      "evidence": "`SETOPS` `a - b`",
+      "name_or_note": "`set_difference`"
+    },
+    {
+      "address": "1374h",
+      "evidence": "`SETOPS` `a * b`",
+      "name_or_note": "`set_intersection`"
+    },
+    {
+      "address": "1390h",
+      "evidence": "`SET`/`SETOPS`",
+      "name_or_note": "`set_test_result` \u2014 result -> boolean in bit 0 of L"
+    },
+    {
+      "address": "056Bh",
+      "evidence": "`REAL` load",
+      "name_or_note": "load real into alternate bank"
+    },
+    {
+      "address": "0610h",
+      "evidence": "`REAL` store",
+      "name_or_note": "store alternate bank into variable"
+    },
+    {
+      "address": "0A25h",
+      "evidence": "`REAL` `+`",
+      "name_or_note": "real add"
+    },
+    {
+      "address": "0A36h",
+      "evidence": "`REAL` `*`",
+      "name_or_note": "real multiply"
+    },
+    {
+      "address": "0A3Bh",
+      "evidence": "`REAL` `/`",
+      "name_or_note": "real divide"
+    },
+    {
+      "address": "17A9h",
+      "evidence": "`REAL` `writeln`",
+      "name_or_note": "write real; width/precision on stack"
+    },
+    {
+      "address": "078Ah",
+      "evidence": "`BITS` `shl`",
+      "name_or_note": "left shift"
+    },
+    {
+      "address": "0792h",
+      "evidence": "`BITS` `shr`",
+      "name_or_note": "right shift"
+    },
+    {
+      "address": "07C7h",
+      "evidence": "`BITS` `odd`",
+      "name_or_note": "result in HL (0/1)"
+    },
+    {
+      "address": "1CDFh",
+      "evidence": "`PTR`/`ALLOC` `new`/`allocate`",
+      "name_or_note": "`heap_alloc` \u2014 HL=addr of pointer var, DE=byte count"
+    },
+    {
+      "address": "1CFCh",
+      "evidence": "`PTR` `mark(m)`",
+      "name_or_note": "save heap pointer"
+    },
+    {
+      "address": "1D02h",
+      "evidence": "`PTR` `release(m)`",
+      "name_or_note": "restore heap pointer"
+    },
+    {
+      "address": "0734h",
+      "evidence": "`ARITH`",
+      "name_or_note": "integer multiply (DE = left, HL = right)"
+    },
+    {
+      "address": "074Eh",
+      "evidence": "`ARITH`",
+      "name_or_note": "integer divide"
+    },
+    {
+      "address": "077Fh",
+      "evidence": "`ARITH`",
+      "name_or_note": "integer mod"
+    },
+    {
+      "address": "05DAh",
+      "evidence": "`SETOPS` `[1..3]`",
+      "name_or_note": "`set_fill_range` \u2014 fill accumulator from low (HL) to high (HL) bound"
+    },
+    {
+      "address": "06C7h",
+      "evidence": "`REALIO` `x = y`",
+      "name_or_note": "`real_eq` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "06DAh",
+      "evidence": "`REALCMP` `<>`",
+      "name_or_note": "`real_ne` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "0701h",
+      "evidence": "`REALCMP` `<=`",
+      "name_or_note": "`real_le` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "06EDh",
+      "evidence": "`REALCMP` `>=`",
+      "name_or_note": "`real_ge` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "0715h",
+      "evidence": "`REALIO` `x > y`",
+      "name_or_note": "`real_gt` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "0728h",
+      "evidence": "`REALCMP` `<`",
+      "name_or_note": "`real_lt` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "08A7h",
+      "evidence": "`STRBUILT` `copy`",
+      "name_or_note": "`str_copy`"
+    },
+    {
+      "address": "08DFh",
+      "evidence": "`STRBUILT` `len`",
+      "name_or_note": "`str_len` \u2014 result in HL"
+    },
+    {
+      "address": "0A2Eh",
+      "evidence": "`MATHFN` `abs`",
+      "name_or_note": "`real_abs`"
+    },
+    {
+      "address": "0C39h",
+      "evidence": "`MATHFN` `int`",
+      "name_or_note": "`real_int` \u2014 returns real"
+    },
+    {
+      "address": "0C82h",
+      "evidence": "`MATHFN` `sqrt`",
+      "name_or_note": "`real_sqrt`"
+    },
+    {
+      "address": "0CBBh",
+      "evidence": "`REALIO` `cos(x)`",
+      "name_or_note": "`real_cos`"
+    },
+    {
+      "address": "0CC3h",
+      "evidence": "`REALIO` `sin(x)`",
+      "name_or_note": "`real_sin`"
+    },
+    {
+      "address": "0D67h",
+      "evidence": "`REALIO` `ln(x)`",
+      "name_or_note": "`real_ln`"
+    },
+    {
+      "address": "0DF2h",
+      "evidence": "`REALIO` `exp(x)`",
+      "name_or_note": "`real_exp`"
+    },
+    {
+      "address": "0E82h",
+      "evidence": "`MATHFN` `arctan`",
+      "name_or_note": "`real_arctan`"
+    },
+    {
+      "address": "1044h",
+      "evidence": "`REALINT` int constant in real expr",
+      "name_or_note": "`int_to_real` \u2014 integer in HL -> real in alternate bank"
+    },
+    {
+      "address": "150Ch",
+      "evidence": "`REALIO` `readln(real)`",
+      "name_or_note": "`select_input` \u2014 HL = variable address"
+    },
+    {
+      "address": "1DF3h",
+      "evidence": "`BIOSIO` `bios`/`biosb`",
+      "name_or_note": "`bios_call` \u2014 jump-table dispatch from (0001h), function number in DE"
+    },
+    {
+      "address": "0A33h",
+      "evidence": "`REALIO` `sqr(x)`",
+      "name_or_note": "`real_sqr`"
+    },
+    {
+      "address": "16A2h",
+      "evidence": "`REALIO` `readln(real)`",
+      "name_or_note": "`read_real`"
+    },
+    {
+      "address": "1D57h",
+      "evidence": "`VALREAL` `val` (real target)",
+      "name_or_note": "`val_real`"
+    },
+    {
+      "address": "0640h",
+      "evidence": "`CROSSREF` `fill` (record field)",
+      "name_or_note": "`fill` \u2014 current-string form: `CALL 00579h` then `LD B,32h`, fills with spaces"
+    },
+    {
+      "address": "0701h",
+      "evidence": "`REALCMP` `<=`",
+      "name_or_note": "`real_le` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "071Ah",
+      "evidence": "`STRCMP` `>`",
+      "name_or_note": "`string_gt` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "072Dh",
+      "evidence": "`STRCMP` `<`",
+      "name_or_note": "`string_lt` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "0879h",
+      "evidence": "`STRBUILT` `+` (concat)",
+      "name_or_note": "`str_concat` \u2014 already named; see STRBUILT"
+    },
+    {
+      "address": "08EEh",
+      "evidence": "`STRBUILT` `pos`",
+      "name_or_note": "`str_pos` \u2014 result in HL"
+    },
+    {
+      "address": "1816h",
+      "evidence": "`EOFDBG` `eof(f)`",
+      "name_or_note": "`text_eof` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "1D0Ah",
+      "evidence": "`CROSSREF` `freemem`",
+      "name_or_note": "`memavail` \u2014 free bytes in HL (signed)"
+    },
+    {
+      "address": "0677h",
+      "evidence": "`INSTALL`",
+      "name_or_note": "current-string set from (HL, B): HL = field address, B = length; then `017DAh` prints it"
+    },
+    {
+      "address": "09DEh",
+      "evidence": "`CHARCAT` `s := 'x' + c`",
+      "name_or_note": "char-to-string conversion before `+` (00879h)"
+    },
+    {
+      "address": "1674h",
+      "evidence": "`READBYT` `read(c)`",
+      "name_or_note": "`read` (char) \u2014 HL = address of destination"
+    },
+    {
+      "address": "1A05h",
+      "evidence": "`FILEOPS` `seek(f, 1)`",
+      "name_or_note": "`seek` \u2014 f address on stack, element index in HL"
+    },
+    {
+      "address": "1AEAh",
+      "evidence": "`BLKWRT` `blockwrite(f, buf, 4, n)`",
+      "name_or_note": "`blockwrite` (untyped file)"
+    },
+    {
+      "address": "1B69h",
+      "evidence": "`UNTSEEK` `seek(f, 1)`",
+      "name_or_note": "`seek` (untyped file) \u2014 f address on stack, element index in HL"
+    },
+    {
+      "address": "1D58h",
+      "evidence": "`STRBUILT` `val`",
+      "name_or_note": "`str_val`"
+    },
+    {
+      "address": "1DB2h",
+      "evidence": "`FILLT` `fill(s, 5, 'X')`",
+      "name_or_note": "`fill` \u2014 dest address and length on stack, data char in HL"
+    },
+    {
+      "address": "1DC8h",
+      "evidence": "`MISC1` `move`",
+      "name_or_note": "`move` \u2014 dest and source addresses on stack, length in HL"
+    },
+    {
+      "address": "0C70h",
+      "evidence": "`MATHFN` `frac`",
+      "name_or_note": "`real_frac` \u2014 returns real"
+    },
+    {
+      "address": "101Ah",
+      "evidence": "`MATHFN` `trunc`",
+      "name_or_note": "`real_trunc` \u2014 returns integer"
+    },
+    {
+      "address": "100Ch",
+      "evidence": "`MATHFN` `round`",
+      "name_or_note": "`real_round` \u2014 returns integer"
+    },
+    {
+      "address": "0879h",
+      "evidence": "`STRBUILT` `+` (concat)",
+      "name_or_note": "`str_concat`"
+    },
+    {
+      "address": "092Fh",
+      "evidence": "`STRBUILT` `delete`",
+      "name_or_note": "`str_delete`"
+    },
+    {
+      "address": "095Ch",
+      "evidence": "`STRBUILT` `insert`",
+      "name_or_note": "`str_insert`"
+    },
+    {
+      "address": "0706h",
+      "evidence": "`STRCMP` `<=`",
+      "name_or_note": "`string_le` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "06F2h",
+      "evidence": "`STRCMP` `>=`",
+      "name_or_note": "`string_ge` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "06DFh",
+      "evidence": "`STRCMP`/`STREQ` `<>`",
+      "name_or_note": "`string_ne` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "1D21h",
+      "evidence": "`STRCONV` `str`",
+      "name_or_note": "`str_real` \u2014 width 18, precision 0FFFFh on stack"
+    },
+    {
+      "address": "07BCh",
+      "evidence": "`SCALAR` `abs(-5)`",
+      "name_or_note": "`abs` (integer, arg in HL)"
+    },
+    {
+      "address": "0732h",
+      "evidence": "`SCALAR` `sqr(5)`",
+      "name_or_note": "`sqr` (integer, arg in HL)"
+    },
+    {
+      "address": "127Ch",
+      "evidence": "`MISC1` `pwrten(3)`",
+      "name_or_note": "`pwrten` (arg in HL, real result in alternate bank)"
+    },
+    {
+      "address": "1DACh",
+      "evidence": "`MISC1` `randomize`",
+      "name_or_note": "`randomize` (no arguments)"
+    },
+    {
+      "address": "0FF0h",
+      "evidence": "`MISC1` `random`",
+      "name_or_note": "`random` (real, result in alternate bank)"
+    },
+    {
+      "address": "1A8Dh",
+      "evidence": "`FILEOPS` `length(f)`",
+      "name_or_note": "`length` (file) \u2014 HL = f, result in HL"
+    },
+    {
+      "address": "1B8Dh",
+      "evidence": "`FILEOPS` `erase(f)`",
+      "name_or_note": "`erase` \u2014 HL = f"
+    },
+    {
+      "address": "1D22h",
+      "evidence": "`STRINT` `str(42, s)`",
+      "name_or_note": "`str` (integer form)"
+    },
+    {
+      "address": "1DE1h",
+      "evidence": "`CRT1` `gotoxy(10, 5)`",
+      "name_or_note": "`gotoxy` (x, y in HL on stack)"
+    },
+    {
+      "address": "00B0h",
+      "evidence": "`CRT1` `keypress`",
+      "name_or_note": "`keypress` \u2014 direct BIOS jump-table call (offset 0xB0, input-available check)"
+    },
+    {
+      "address": "180Ch",
+      "evidence": "`EOLN1` `eoln(f)`",
+      "name_or_note": "`eoln` \u2014 result in bit 0 of L"
+    },
+    {
+      "address": "1B9Fh",
+      "evidence": "`REN1` `rename(f, 'fl2.txt')`",
+      "name_or_note": "`rename` \u2014 f address on stack, name embedded"
+    },
+    {
+      "address": "1CD5h",
+      "evidence": "`OVD1` `ovdrive(1)`",
+      "name_or_note": "`ovdrive` (drive in HL)"
+    },
+    {
+      "address": "19D5h",
+      "evidence": "`FLUSH1` `flush(f)`",
+      "name_or_note": "`flush` (typed file)"
+    },
+    {
+      "address": "1A9Fh",
+      "evidence": "`BLKWRT` `rewrite(f)` (untyped)",
+      "name_or_note": "`rewrite` (untyped file)"
+    }
+  ]
+}

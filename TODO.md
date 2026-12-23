@@ -1,0 +1,115 @@
+# TODO / execution checklist
+
+## A. Acquire and preserve original media
+
+- [x] `org/PPAS.COM` received and verified: PolyPascal-80 V3.10 (CP/M Standard Version), 28,416 bytes. Owner confirms it is a **configured** copy (compile procedure: `PPAS` → `L PROGRAM` → `P` → `Q`); the unconfigured-copy string in the binary is conditional, not a state marker. See `PROJECT.md`.
+- [x] Danish manual SW1402 (3.11, rel. 1.2) downloaded from https://datamuseum.dk/bits/30003926 and inspected; DOCUMENTED facts recorded in `SOURCES.md` / `analysis/runtime-map.md`. Version differs from the 3.10 binary — do not transfer EOFR/runtime bytes between versions.
+- [x] Mine manual for technical documentation: `analysis/manual-findings.md` (ch. 15, 19-25, 17), `analysis/abi.md`, `analysis/patterns.md` (P1-P10 predictions), `analysis/runtime-map.md` (program-file layout). All DOCUMENTED 3.11 — verify against generated `.COM` files before trusting.
+- [x] `org/PPAS.ERM` (Danish error table) and `org/PRIMES.PAS` (source specimen) received and hashed; no generated COM for PRIMES.PAS yet.
+- [ ] Record exact download URL, timestamp, archive record title, file size, and SHA-256 for the `org/` files (currently unknown).
+- [ ] Download the disk image from the Datamuseum record:
+      https://datamuseum.dk/aa/rc700/2b/2ba946bad.html
+- [ ] Record exact download URL, timestamp, archive record title, file size, and SHA-256.
+- [ ] Preserve the untouched original under `samples/original-disks/`.
+- [ ] Identify image format (IMD, raw, etc.) and extraction tool/version.
+- [ ] Extract directory listing and all files.
+- [x] CP/M-80 environment: cpmemu 4.16.1 in Docker (`tools/cpmemu.Dockerfile`), wrappers `tools/ppas`, `tools/runcom`. `docker run` needs `-i` (PPAS reads BIOS CONIN). `PPAS PROGRAM` one-step form still untested.
+- [x] Oracle check: `./tools/verify_primes.sh` compiles `PRIMES.PAS` and diffs generated output byte-for-byte against `samples/source/PRIMES_expected_output.txt` — ORACLE-MATCH (2026-12-23).
+- [ ] Identify manuals, runtime/system files, sample sources/programs.
+
+## B. Establish compiler and runtime layout
+
+- [ ] Record compiler version/banner and invocation syntax.
+- [ ] Determine CP/M memory/load model.
+- [ ] Hash compiler executable.
+- [ ] Locate runtime prefix in compiler binary.
+- [ ] Generate a minimal empty program.
+- [ ] Generate arithmetic-only program.
+- [ ] Generate branch/loop program.
+- [ ] Compare first bytes and establish common-prefix length.
+- [ ] Confirm runtime start/end using multiple outputs and code references.
+- [ ] Determine whether runtime is fully copied or selectively included.
+- [ ] Determine whether any bytes are patched per output.
+
+## C. Compiler experiment corpus (long-term goal: complete codegen-path coverage)
+
+Each item needs a minimal `.PAS` in `samples/source/` + generated
+`.COM` + pattern recorded in `analysis/`. Flag variants must be
+covered too — a flag that changes emitted code is a separate path.
+
+Done 2026-12-23: `00_empty` (runtime + 29-byte exit stub),
+`01_integer_assignment` + `03_add_sub` + `04_mul_div` (ARITH,
+SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
+
+- [x] `02_byte_char_boolean`
+- [x] `05_compare_if`
+- [x] `06_if_else`
+- [x] `07_while`
+- [x] `08_repeat_until`
+- [x] `09_for` (downto)
+- [x] `10_procedure_noargs`
+- [x] `11_procedure_params` (value + VAR, scalar/real/string/array)
+- [x] `12_function_return`
+- [x] `13_local_vars` (incl. `{$A+}` absolute vs `{$A-}` recursive)
+- [x] `14_array` (incl. `{$S+}`/`{$S-}`, multi-dim, `{$R+}`/`{$R-}`)
+- [x] `15_record` (incl. variants)
+- [x] `16_string` (fixed + dynamic, `{$V-}`)
+- [x] `17_pointer` (`new`/`allocate`/`mark`/`release`; no `dispose` in V3.10, heap)
+- [x] `18_real` (arithmetic, I/O, alternate-bank register paths; comparisons + all math functions)
+- [x] `19_set` (construction, ops, compressed storage)
+- [x] `20_file_io` (text + typed + untyped `FILE`, `{$I+}`/`{$I-}`; `seek`/`length`/`erase`/`rename`/`flush`/`blockread`/`blockwrite`)
+- [x] `21_bitops` (`shl`/`shr`/`and`/`or`/`xor`/`not`, hex constants)
+- [x] `22_case` / `23_with`
+- [x] `24_code_external` (`CODE`, `EXTERNAL`, `bdos`/`bios`)
+- [x] `25_flags` (`{$U+}` RST 38H checks, `{$B-}`, `{$C-}`, `{$Wn}`)
+- [x] `26_overlay_chain` (chaining, overlays — manual ch. 19/21)
+- [x] Repeat builds to test determinism. (ARR + STR byte-identical across re-runs, SHA-256)
+- [x] `27_setops` (set operators `+`/`-`/`*`, `[lo..hi]` fill)
+- [x] `28_bitlogic` (`and`/`or`/`exor` inlined)
+- [x] `29_realio` (`readln(real)`, real comparisons, `sqr`/`exp`/`ln`/`sin`/`cos`)
+- [x] `30_allocate` (`allocate` bytes, `release` heap-only)
+- [x] `31_flags2` (`{$I-}`, `{$B-}`, `{$V-}`)
+- [x] `32_typedfile` (01840h family)
+- [x] `33_code_bdos` (`bdos` inline, `bios` via 01DF3h; no `{$code}` directive on CP/M-80)
+- [x] `34_appendix_a` (all CP/M-80 built-ins in manual App. A: `pred`/`succ`, `hi`/`lo`/`swap`, `abs`/`sqr` integer, `pwrten`, `random`/`randomize`, `move`, `size`, `ptr`/`ord(p)`/`addr`, `gotoxy`, `keypress`, `halt`, `exit`, `ovdrive`, `str(i)`, `eoln`, `flush`, `rename`)
+- [x] Demo-program validation: all CALL targets in HEXDUMP/QSORT/CALC/CROSSREF/INSTALL named VERIFIED-BINARY; DATABASE diagnosed (V3.10 single-`{$I}` limit).
+
+## D. Ghidra baseline
+
+- [x] Ghidra source pinned: fork github.com/ravn/ghidra-polypascal of
+      NationalSecurityAgency/ghidra, upstream release Ghidra_12.2_build
+      on branch `ghidra-12.2` (default branch), checked out as submodule
+      `ghidra/` at commit 8ca9077040cc43cd790babcfccf19475622a3e9a.
+      Not yet built/run on this host.
+- [ ] Record Ghidra version and installed Z80 language ID.
+- [ ] Import a known small `.COM` as flat binary.
+- [ ] Set verified load address (likely `0100h`, but confirm).
+- [ ] Confirm instruction decoding at entry.
+- [ ] Create baseline project and export disassembly.
+- [ ] Mark CP/M BDOS/BIOS references appropriately.
+- [ ] Apply runtime labels/functions after boundaries are verified.
+
+## E. ABI and source idioms
+
+- [ ] Determine stack growth and frame convention.
+- [ ] Determine parameter passing and order.
+- [ ] Determine register preservation.
+- [ ] Determine return value locations by type.
+- [ ] Determine local-variable offsets.
+- [ ] Determine global data layout.
+- [ ] Fingerprint assignment and arithmetic.
+- [ ] Fingerprint comparisons and conditional branches.
+- [ ] Fingerprint loops.
+- [ ] Fingerprint procedure/function calls.
+- [ ] Record ambiguity and confidence for each pattern.
+
+## F. Automation
+
+- [x] Validate `tools/compare_prefix.py` on synthetic fixtures: `tools/test_compare_prefix.py` (8 tests, all pass 2026-12-23).
+- [x] Run `tools/compare_prefix.py` on real compiler + generated COM files: `work/program.com` vs `work/minimal.com` share 7,694 bytes (0x1E0E); EOFR = 0x1F01 for V3.10. `PPAS.COM` matches from offset 5 to 0x1E01 (only 0x03-0x04 differ). See `PROJECT.md`.
+- [ ] Extend report to include all mismatch ranges.
+- [ ] Add instruction-aware disassembly comparison.
+- [x] Validate demo-program patterns against the catalogue (2026-12-23): HEXDUMP/QSORT/CALC/CROSSREF/INSTALL compile; all call targets now named VERIFIED-BINARY. DATABASE fails because V3.10 accepts only ONE `{$I}` include per compilation unit (reproduced with TWOINC; DATABASE uses four). See `analysis/distribution-validation.md`.
+- [ ] Export JSON pattern catalogue.
+- [ ] Write Ghidra script to identify confirmed runtime signatures.
+- [ ] Add source-like pseudocode reconstruction only after ABI/pattern validation.

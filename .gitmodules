@@ -1,0 +1,4 @@
+[submodule "ghidra"]
+	path = ghidra
+	url = https://github.com/ravn/ghidra-polypascal.git
+	branch = ghidra-12.2

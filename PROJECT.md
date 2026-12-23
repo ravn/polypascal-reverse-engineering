@@ -1,0 +1,212 @@
+# Project: PolyPascal-80 (Z80 / CP/M-80) reverse engineering
+
+Project-specific brief for this repo. `AGENTS.md` is the generic,
+cross-project mirror of https://github.com/ravn/AGENTS.md — verified
+byte-identical to the canonical file on 2026-12-23, so do not edit it
+here; edit canonical first, then propagate. This file + `CLAUDE.md`
+carry everything project-specific.
+
+## Scope
+
+- **In:** PolyPascal-80 for Zilog Z80 / CP/M-80, generated `.COM` files.
+- **Out:** PolyPascal-86 / Piccoline (8086/8088/80186/80286, CP/M-86).
+  Documentary reference only, never mixed into the target dataset.
+
+## Long-term goal (owner, 2026-12-23)
+
+**Complete coverage of all code-generation paths in the compiler.**
+Every construct, operator, statement form, and compiler-flag
+variant that can change the emitted code gets a minimal specimen
+source plus its generated `.COM`, with the pattern recorded in
+`analysis/`. Parallel goal: progressively describe and name
+runtime routines as evidence appears (`analysis/runtime-routines.md`),
+without a full reverse engineering now. The coverage matrix
+lives in `TODO.md` section C; an uncovered path is a gap to
+close, not a curiosity.
+
+## Verified from actual files (2026-12-23, `org/`)
+
+These are VERIFIED-BINARY unless labelled otherwise:
+
+- `org/PPAS.COM` — 28,416 bytes, SHA-256
+  `5f5962397d663370e59e5670602a31e3626a0cd061dfdcb61f00bceaba1805f4`.
+  Embedded banner at file offset `0x203F`:
+  `PolyPascal-80 V3.10 (CP/M Standard Version)`, copyright 1985
+  PolyData MicroCenter A/S. First bytes: `C3 01 1F` = `JP 0x1F01`
+  (load address `0x0100` assumed, conventional for CP/M `.COM`);
+  bytes after the jump look like a data table, not code. Entry target
+  `0x1F01` is itself `JP 0x20D0`.
+- The owner confirms this copy **is configured** (CONFIRMED-BY-OWNER).
+  The embedded text at offset `0x29A7` ("This is an unconfigured
+  copy … run the INSTALL program") is present in the binary as a
+  NUL-terminated string printed conditionally; its presence alone
+  does not prove the state of a copy. Earlier notes inferred
+  "unconfigured" from the string — that inference was wrong.
+- Compile procedure (owner-confirmed, consistent with manual ch. 1.2
+  and 4.3): from CP/M run `PPAS`, then `L PROGRAM` (loads
+  `PROGRAM.PAS` into the work buffer), `P` (compiles; bare `P` uses
+  the work-file name, producing `PROGRAM.COM`), `Q` (quit). All
+  commands may be abbreviated to their first letter. `PPAS PROGRAM`
+  as a single CP/M command line is an owner suggestion only — the
+  manual documents only `PPAS` and `PPAS +` (ch. 1.1); untested.
+  VERIFIED-BINARY (2026-12-23, cpmemu): the V3.10 binary has no
+  `Include error messages Y/N!?` prompt — a stray `Y` is answered
+  `What?`. The session is just `L`/`P`/`Q`.
+- INSTALL only adapts the editor's (non-standardised-at-the-time)
+  terminal escape sequences, per the owner (CONFIRMED-BY-OWNER);
+  the manual corroborates the editor/terminal focus (cursor keys,
+  scroll step, block attributes, ch. 3) with a few minor extras
+  (`.BAK` on save, default work-file name, line length). For
+  compile-and-run use, `PPAS.COM` is ready as supplied.
+- **No debug information** (owner-reported 2026-12-23, "as far as
+  he knows"; manual corroborates: the symbol table is internal to
+  the compiler, MTOP, never emitted). Consequence: variable
+  addresses, routine boundaries and flag effects must be inferred
+  from generated `.COM` files and behaviour — as already done for
+  the `FC72h/FC74h/FC76h` globals in `analysis/integer-ops.md`.
+  Do not expect symbol files, listings, or line tables.
+- CP/M-80 environment: **cpmemu 4.16.1** (`avwohl/cpmemu`, CP/M 2.2,
+  Z80, host-directory drives, runs a `.COM` directly) built from
+  source in `tools/cpmemu.Dockerfile` as image
+  `polypascal-cpmemu:latest` (136 MB). PPAS reads the keyboard via
+  BIOS CONIN, not BDOS 1, so `docker run` needs `-i` or the guest
+  sees EOF immediately. Native wrappers: `tools/ppas <NAME>`
+  (compile `samples/source/<NAME>.PAS` -> `work/<name>.com`),
+  `tools/runcom <work/file.com>` (run, stdout only),
+  `tools/verify_primes.sh` (compile + run + oracle check).
+  `tools/memdump <file.com> [input]` additionally runs with
+  cpmemu `--save-memory` and writes a 64 KiB raw dump. Verified
+  2026-12-23: after `P`, the in-memory staging at `0x0100` holds
+  the runtime prefix identical to the file for 7,681 bytes
+  (file offset `0x1E01`) and then PPAS's own code — the disk
+  `.COM` stays authoritative; the dump is for runtime-state
+  inspection (vectors at `0x0000`, data area, heap).
+  **In-memory compile (`C` = COMPILE, manual ch. 4.1):** `L`,
+  `C`, `M`, `Q` generates the complete user program directly
+  after the source text in memory (runtime already lives in
+  PPAS's image) and prints a memory map — `Code:`/`Free:`/`Data:`
+  with hex start-end ranges, also printed by `M` (MEMORY).
+  `tools/ppas_mem <NAME>` does this with `--save-memory` and
+  extracts the Code range to `work/<name>.memcode.bin`. Verified:
+  SUBDIV code at `0x7C14` (150 bytes), `Data: 12 bytes
+  (FCF4-FD00)`; patterns identical to the file version, but
+  the stub uses PPAS-relative parameters (`LD HL,07080h` =
+  PPAS image end, `LD A,0`) and Data sits at the printed
+  range. Prefer `ppas_mem` for pattern work: no runtime
+  prefix to skip, address printed by the compiler itself.
+- `org/PPAS.ERM` — 2,432 bytes, SHA-256
+  `e71471ecdb59feb406ac75fa916b76df5072327bcfade967e9b5f0819140d665`.
+  Danish error-message table (`&Atype`, `&Budtryk`, …) referenced by
+  name from `PPAS.COM` (`PPAS    ERM` at offset `0x1F19`). CRLF line
+  endings, 123 lines.
+- `org/PRIMES.PAS` — 1,280 bytes, SHA-256
+  `b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a`.
+  A single specimen source: sieve of primes to 30,000, `{$R-}`,
+  CRLF, padded with `0x1A` (CP/M EOF) bytes.
+  **Owner, 2026-12-23 (CONFIRMED-BY-OWNER):** `{$R-}` — the flag
+  that disables range checks (array indexing and scalar
+  assignments, DOCUMENTED Appendix C) — was the most-used
+  compiler flag in production. Consistent with PRIMES.PAS
+  itself using `{$R-}`.
+  **Oracle use (owner) — VERIFIED 2026-12-23:** compiled and run
+  under cpmemu; output byte-matches the independent expected output
+  in `samples/source/PRIMES_expected_output.txt` (3,246 width-8
+  fields: 1 and 2 assumed prime by the source, then odd primes
+  3..29989; generated by trial division, not the source's marking
+  sieve; 25,970 bytes ending CR LF as CP/M `writeln` emits, SHA-256
+  `7b8e6fc23ea351998aa6db0f11933f9265a66b12d68b6fbdbc3c9c59d006d3a2`).
+  The toolchain (compile + run) is proven end to end; reproduce with
+  `./tools/verify_primes.sh`. Output semantics cross-checked with a
+  second, independent algorithm (sieve of Eratosthenes): exactly
+  `{1} ∪ {primes 2..29989}`, ascending, no duplicates — see
+  `samples/source/README.md`.
+  Working copy for the emulator: `samples/source/PROGRAM.PAS`
+  (1,198 bytes, SHA-256
+  `ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714`)
+  — byte-identical to `org/PRIMES.PAS` except the 82 trailing `^Z`
+  (0x1A) EOF-padding bytes removed (owner: emulators supply EOF
+  themselves). `org/` stays untouched.
+
+## Runtime prefix — VERIFIED-BINARY (2026-12-23)
+
+- Two programs compiled by `org/PPAS.COM` under cpmemu share a
+  **7,694-byte (0x1E0E) prefix** (`work/program.com` vs
+  `work/minimal.com`, `tools/compare_prefix.py`). Both report
+  `Code: … (1F01-…)` — user code starts at **EOFR = 0x1F01** for
+  V3.10, and the runtime occupies `0x0100-0x1E0D`. Against
+  `PPAS.COM` itself the prefix is identical from offset 5 to
+  `0x1E01` (7,676 bytes); only bytes `0x03-0x04` differ
+  (`90 90` in `PPAS.COM` vs `00 00` in generated files) and the
+  last 0x0D bytes before `0x1F01` differ. A common prefix is
+  evidence, not yet proof of the runtime boundary — the
+  `0x1E0E-0x1F00` gap likely holds per-program patched data.
+- Compiler is one-pass with little optimisation (owner report,
+  still untested).
+
+## Status / next actions
+
+1. ~~CP/M-80 environment~~ done: cpmemu in Docker, wrappers in
+   `tools/`; `./tools/verify_primes.sh` passes. Still open: where
+   did `org/` come from (URL/date)? Record provenance in
+   `SOURCES.md` — currently unknown.
+2. Generate at least three `.COM` files (empty/minimal, arithmetic,
+   control flow), including a compile of `PRIMES.PAS` on a copy.
+   Done so far: PRIMES (40 lines) and a 4-line minimal `writeln`.
+3. ~~Runtime prefix measured~~ done: 7,694-byte common prefix,
+   EOFR = `0x1F01` for V3.10 (see above). Next: generate the
+   corpus in `TODO.md` section C and test determinism / per-output
+   patching (the `0x1E0E-0x1F00` gap).
+4. Ghidra baseline afterwards; no decompiler work before ABI/patterns
+   are evidenced. See `TODO.md`, `PROJECT_NOTES.md`, `analysis/`.
+
+## Evidence labels
+
+Use in notes/reports: CONFIRMED-BY-OWNER, VERIFIED-BINARY,
+DOCUMENTED, HYPOTHESIS, ILLUSTRATIVE. Never invent addresses,
+routine names, runtime lengths, or compiler behaviour; a common
+prefix is evidence, not proof of a runtime boundary.
+
+## Tooling (verified)
+
+- **Python: use the venv only.** `python3 -m venv .venv` then
+  `.venv/bin/pip install -r requirements.txt`; run everything as
+  `.venv/bin/python …` (system python 3.9.6 has no project deps
+  and must not be used for project work). `Docker` (29.10.2,
+  daemon up) hosts `polypascal-ocr` and `polypascal-cpmemu`
+  (build with `docker build -f tools/cpmemu.Dockerfile -t
+  polypascal-cpmemu:latest .`).
+- `tools/compare_prefix.py` — compiler vs generated `.COM` prefix
+  comparison, JSON report. Validated by 8 synthetic-fixture tests
+  in `tools/test_compare_prefix.py` (all pass, 2026-12-23):
+  `.venv/bin/python tools/test_compare_prefix.py -v`.
+- `z80dasm` 1.2.0 is available locally for quick linear disassembly
+  of small regions (not a substitute for Ghidra). Ghidra itself not
+  yet installed/verified in this environment.
+- Danish manual SW1402 (PolyPascal 3.11, rel. 1.2) downloaded from
+  https://datamuseum.dk/bits/30003926 to
+  `docs/manuals/` (gitignored, 16 MB OCR PDF, hash in
+  `hashes/manuals.json`); DOCUMENTED facts extracted into
+  `SOURCES.md`, `analysis/manual-findings.md` (ch. 15, 17, 19-25),
+  `analysis/abi.md`, `analysis/patterns.md` (P1-P10 predictions),
+  and `analysis/runtime-map.md`. Note the 3.11 vs 3.10 version
+  difference — manual ABI/layout is a hypothesis until verified
+  against generated `.COM` files.
+- High-quality OCR text of the manual: `docs/manuals/manual_ocr.txt`
+  (gitignored, 308 pages) from `tools/ocr_manual.py` — venv
+  PyMuPDF @300 DPI + Docker `polypascal-ocr` (Tesseract dan+eng).
+  Grep it first; it beats the PDF's embedded OCR layer.
+- No build system, no CI yet — tests are run by hand.
+
+## Layout
+
+```text
+org/            original artefacts as received (read-only, do not edit)
+samples/        original-disks/ (to add), extracted/, generated/, source/
+hashes/         org.json inventory + README
+analysis/       runtime-map, abi, patterns, ghidra-notes (all empty TBD)
+tools/          compare_prefix.py + test_compare_prefix.py
+```
+
+Preserve originals; all work on copies. `MANIFEST.json` is a
+regenerated SHA-256 snapshot of docs/tools/`org/` — regenerate after
+edits; it is not a substitute for `hashes/org.json` provenance.

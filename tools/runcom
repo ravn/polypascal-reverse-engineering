@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run a generated .COM under cpmemu and print its stdout.
+#   tools/runcom work/program.com > work/program.out
+# Empty stdin: a program waiting for input sees ^Z and should stop on its own.
+set -eu
+cd "$(dirname "$0")/.."
+file=${1:?usage: tools/runcom <work/file.com>}
+: > work/empty.txt
+docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
+    polypascal-cpmemu:latest "$(basename "$file")" < work/empty.txt

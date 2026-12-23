@@ -74,14 +74,9 @@ def s16(v):
     return v - 0x10000 if v >= 0x8000 else v
 
 
-def _enum_member(dec, value):
-    # enum member names have no address, so they can only come from
-    # the SYM file (@<base> line); without a name, keep the ordinal
-    # so recompilation reproduces the same code
-    if dec.const_str_arrays:
-        entry = dec.named.get(next(iter(dec.const_str_arrays)))
-        if entry and value < len(entry[3]):
-            return entry[3][value]
+def _enum_member(value):
+    # enum member names are unrecoverable from code (no address); the
+    # ordinal is preserved so recompilation reproduces the same code
     return f"e{value}"
 
 
@@ -220,7 +215,7 @@ def collect_procs(instrs):
 
 
 class Dec:
-    def __init__(self, instrs, raw, base, sym=None, named=None):
+    def __init__(self, instrs, raw, base, sym=None):
         self.ins = instrs
         self.raw = raw
         self.base = base
@@ -233,8 +228,6 @@ class Dec:
         self.procs = {}        # entry addr -> Proc
         self.max_bound = None  # largest TO / <= literal seen (array upper)
         self.sym = sym or {}
-        # const-array base -> (enum type, array type, const name, members)
-        self.named = named or {}
         self.reals = set()     # slot addresses used as real variables
         self.str_ptrs = set()  # slots used as string pointers (00579h)
         self.var_slots = set()  # slots dereferenced as VAR pointers
@@ -258,8 +251,7 @@ class Dec:
         if isinstance(base_key, tuple):
             return self.name(base_key[1])
         if base_key in self.const_str_arrays:
-            entry = self.named.get(base_key)
-            return entry[2] if entry else f"c_{base_key:04X}"
+            return f"c_{base_key:04X}"
         return self.sym.get(base_key, f"a_{base_key:04X}")
 
     def expect(self, op, args=None):
@@ -817,7 +809,7 @@ class Dec:
                 if is_char_case:
                     label = f"'{chr(value)}'"
                 else:
-                    label = _enum_member(self, value)
+                    label = _enum_member(value)
                 lines.append(f"{indent + '  '}{label}:")
                 lines.extend(body)
                 if stopped:
@@ -1145,7 +1137,7 @@ class Dec:
             a = self.cur().args; slot = h16(a[1:a.index(")")]); self.i += 1  # LD (slot),HL
         body, _ = self.parse_block(ends | {exit_t}, indent + "  ", for_tail=(slot, guard))
         if slot in self.enum_vars and isinstance(lo, int) and isinstance(hi, int):
-            lo, hi = _enum_member(self, lo), _enum_member(self, hi)
+            lo, hi = _enum_member(lo), _enum_member(hi)
         return [f"{indent}FOR {self.name(slot)} := {lo} {'DOWNTO' if downto else 'TO'} {hi} DO",
                 f"{indent}BEGIN"] + body + [f"{indent}END;"]
 
@@ -1250,28 +1242,17 @@ class Dec:
 
 def load_sym(path):
     """ZSID-style SYM file: 'XXXX name' per line, address = hex slot
-    address. Blank lines and ';'/'#' comments are skipped.
-    Returns (sym, named): named maps a const string-array base
-    address to (enum type, array type, const name, [members]) for
-    '@XXXX enum_type array_type const_name member...' lines -- enum
-    members have no address of their own, so the SYM file is the
-    only source for their names."""
-    sym, named = {}, {}
+    address. Blank lines and ';'/'#' comments are skipped."""
+    sym = {}
     for line in open(path, encoding="ascii", errors="replace"):
         line = line.strip()
         if not line or line.startswith((";", "#")):
             continue
         parts = line.split()
-        if parts[0].startswith("@"):
-            if not re.fullmatch(r"@[0-9A-Fa-f]{4}", parts[0]) or len(parts) < 5:
-                raise ValueError(f"bad SYM line: {line!r}")
-            named[int(parts[0][1:], 16)] = (parts[1], parts[2], parts[3],
-                                             parts[4:])
-            continue
         if len(parts) != 2 or not re.fullmatch(r"[0-9A-Fa-f]{4}", parts[0]):
             raise ValueError(f"bad SYM line: {line!r}")
         sym[int(parts[0], 16)] = parts[1]
-    return sym, named
+    return sym
 
 
 def _param_is_var(dec, p, slot):
@@ -1287,9 +1268,7 @@ def _local_type(dec, a):
     if a in dec.reals:
         return "real"
     if a in dec.enum_vars and dec.const_str_arrays:
-        base = next(iter(dec.const_str_arrays))
-        entry = dec.named.get(base)
-        return entry[0] if entry else f"enum_{base:04X}"
+        return f"enum_{next(iter(dec.const_str_arrays)):04X}"
     if a in dec.char_slots:
         return "char"
     if a in dec.bool_slots:
@@ -1359,16 +1338,13 @@ def emit_proc(dec, p, indent, detached=False):
         values = decode_const_str_array(dec.raw, base_addr - dec.base, stride)
         if not values:
             continue
-        entry = dec.named.get(base_addr)
-        enum_t, arr_t, const_n = (entry[0], entry[1], entry[2]) if entry else \
-            (f"enum_{base_addr:04X}", f"t_{base_addr:04X}", f"c_{base_addr:04X}")
         lines.append(f"{indent}TYPE")
-        lines.append(f"{indent}  {enum_t} = "
-                     f"({', '.join(_enum_member(dec, k) for k in range(len(values)))});")
-        lines.append(f"{indent}  {arr_t} = ARRAY[{enum_t}] "
+        lines.append(f"{indent}  enum_{base_addr:04X} = "
+                     f"({', '.join(_enum_member(k) for k in range(len(values)))});")
+        lines.append(f"{indent}  t_{base_addr:04X} = ARRAY[enum_{base_addr:04X}] "
                      f"OF STRING[{stride - 1}];")
         lines.append(f"{indent}CONST")
-        lines.append(f"{indent}  {const_n}: {arr_t} = "
+        lines.append(f"{indent}  c_{base_addr:04X}: t_{base_addr:04X} = "
                      f"({', '.join(repr(v) for v in values)});")
     # locals come before nested procs (nested bodies may use them)
     locals_ = [a for a in sorted(dec.slots, reverse=True)
@@ -1385,8 +1361,7 @@ def emit_proc(dec, p, indent, detached=False):
 
 def main():
     name = sys.argv[1].lower()
-    sym, named = load_sym(sys.argv[sys.argv.index("--sym") + 1]) \
-        if "--sym" in sys.argv else ({}, {})
+    sym = load_sym(sys.argv[sys.argv.index("--sym") + 1]) if "--sym" in sys.argv else {}
     instrs, raw, base = load_instrs(name)
     stub = next(k for k, ins in enumerate(instrs)
                 if ins.op == "call" and ins.args == "00515h")
@@ -1395,7 +1370,7 @@ def main():
     if instrs[main_idx].op == "jp":
         main_idx = next(k for k, ins in enumerate(instrs)
                         if ins.addr == h16(instrs[stub + 1].args))
-    dec = Dec(instrs, raw, base, sym, named)
+    dec = Dec(instrs, raw, base, sym)
     all_procs = collect_procs(instrs)
     real = {p.entry: p for p in all_procs if p.size is not None}
     for p in all_procs:

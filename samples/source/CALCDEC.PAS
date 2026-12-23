@@ -64,17 +64,17 @@ VAR
 
   FUNCTION factor: real;
   TYPE
-    stdf = (fabs, fsqrt, fsin, fcos, ftan, farctan, fln, fexp);
-    stdflist = ARRAY[stdf] OF STRING[6];
+    enum_8D7C = (e0, e1, e2, e3, e4, e5, e6, e7);
+    t_8D7C = ARRAY[enum_8D7C] OF STRING[6];
   CONST
-    stdfun: stdflist = ('ABS', 'SQRT', 'SIN', 'COS', 'TAN', 'ARCTAN', 'LN', 'EXP');
+    c_8D7C: t_8D7C = ('ABS', 'SQRT', 'SIN', 'COS', 'TAN', 'ARCTAN', 'LN', 'EXP');
   VAR
     p: integer;
     e: integer;
     sl: integer;
     found: boolean;
     f: real;
-    sf: stdf;
+    sf: enum_8D7C;
     BEGIN {factor}
       IF ch IN ['0'..'9'] THEN
       BEGIN
@@ -136,20 +136,20 @@ VAR
           END ELSE
           BEGIN
             found := FALSE;
-            FOR sf := fabs TO fexp DO
+            FOR sf := e0 TO e7 DO
             BEGIN
               IF NOT(found) THEN
               BEGIN
-                sl := len(stdfun[sf]);
-                IF copy(expr, pos, sl) = stdfun[sf] THEN
+                sl := len(c_8D7C[sf]);
+                IF copy(expr, pos, sl) = c_8D7C[sf] THEN
                 BEGIN
                   pos := (pos + sl) - 1;
                   nextchar;
                   f := factor;
                   CASE sf OF
-                    fabs:
+                    e0:
                     f := abs(f);
-                    fsqrt:
+                    e1:
                     IF f < 0 THEN
                     BEGIN
                       ch := '?';
@@ -157,11 +157,11 @@ VAR
                     BEGIN
                       f := sqrt(f);
                     END;
-                    fsin:
+                    e2:
                     f := sin(f);
-                    fcos:
+                    e3:
                     f := cos(f);
-                    ftan:
+                    e4:
                     IF f = pi / 2 THEN
                     BEGIN
                       ch := '?';
@@ -169,9 +169,9 @@ VAR
                     BEGIN
                       f := sin(f) / cos(f);
                     END;
-                    farctan:
+                    e5:
                     f := arctan(f);
-                    fln:
+                    e6:
                     IF f > 0 THEN
                     BEGIN
                       f := ln(f);
@@ -179,7 +179,7 @@ VAR
                     BEGIN
                       ch := '?';
                     END;
-                    fexp:
+                    e7:
                     f := exp(f);
                   END;
                   found := TRUE;

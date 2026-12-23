@@ -15,37 +15,37 @@ PROCEDURE quicksort(VAR a: t_831C; lo: integer; hi: integer);
     j: integer;
     x: integer;
     y: integer;
-  BEGIN
-    i := l;
-    j := r;
-    x := a[(l + r) DIV 2];
-    REPEAT
-      WHILE a[i] < x DO
-      BEGIN
-        i := i + 1;
-      END;
-      WHILE x < a[j] DO
-      BEGIN
-        j := j - 1;
-      END;
-      IF i <= j THEN
-      BEGIN
-        y := a[i];
-        a[i] := a[j];
-        a[j] := y;
-        i := i + 1;
-        j := j - 1;
-      END;
-    UNTIL i > j;
-    IF l < j THEN
     BEGIN
-      sort(l, j);
+      i := l;
+      j := r;
+      x := a[(l + r) DIV 2];
+      REPEAT
+        WHILE a[i] < x DO
+        BEGIN
+          i := i + 1;
+        END;
+        WHILE x < a[j] DO
+        BEGIN
+          j := j - 1;
+        END;
+        IF i <= j THEN
+        BEGIN
+          y := a[i];
+          a[i] := a[j];
+          a[j] := y;
+          i := i + 1;
+          j := j - 1;
+        END;
+      UNTIL i > j;
+      IF l < j THEN
+      BEGIN
+        sort(l, j);
+      END;
+      IF i < r THEN
+      BEGIN
+        sort(i, r);
+      END;
     END;
-    IF i < r THEN
-    BEGIN
-      sort(i, r);
-    END;
-  END;
 BEGIN
   sort(lo, hi);
 END;

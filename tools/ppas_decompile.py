@@ -1276,7 +1276,7 @@ def _local_type(dec, a):
     return "integer"
 
 
-def emit_proc(dec, p, indent):
+def emit_proc(dec, p, indent, detached=False):
     """Parse one procedure and return (declaration lines, body lines).
 
     PolyPascal is a one-pass compiler: a nested procedure must be
@@ -1286,6 +1286,10 @@ def emit_proc(dec, p, indent):
     come first and bodies follow in reverse declaration order."""
     dec.i = p.body_idx
     dec.cur_proc = p
+    # nested bodies indent one level deeper than their declaration,
+    # so a detached BEGIN visibly belongs to its function, not to
+    # the parent's declaration block
+    bindent = indent + "  " if indent else indent
     end_addr = p.exit_addr
     if p.result_slot is not None:
         # function exit preamble: LD HL,<result>; CALL 0056Bh; EXX
@@ -1295,7 +1299,7 @@ def emit_proc(dec, p, indent):
                 and dec.ins[j - 2].op == "call" and dec.ins[j - 2].args == "0056bh" \
                 and dec.ins[j - 1].op == "exx":
             end_addr = dec.ins[j - 3].addr
-    body, _ = dec.parse_block({end_addr}, indent + "  ")
+    body, _ = dec.parse_block({end_addr}, bindent + "  ")
     # VAR array parameters need a named type (formal params cannot be
     # anonymous ARRAY types); declare it just above the procedure.
     arr_slots = [s for s in p.params if s in dec.ptr_bases and s not in dec.str_ptrs]
@@ -1349,7 +1353,10 @@ def emit_proc(dec, p, indent):
         lines.append(f"{indent}VAR")
         for a in locals_:
             lines.append(f"{indent}  {dec.slots[a]}: {_local_type(dec, a)};")
-    return lines, [f"{indent}BEGIN"] + body + [f"{indent}END;"]
+    # detached bodies carry the function name in a comment
+    # (BEGIN {term}), as in the original sources
+    begin = f"{bindent}BEGIN {{{pname}}}" if detached else f"{bindent}BEGIN"
+    return lines, [begin] + body + [f"{bindent}END;"]
 
 
 def main():
@@ -1424,7 +1431,7 @@ def main():
                  if ins.addr == instrs[main_idx].addr)
     lines, _ = dec.parse_block(set(), "  ")
 
-    def emit_tree(p, indent=""):
+    def emit_tree(p, indent="", detached=False):
         # Recursive: parse children subtrees first so parameter/
         # local typing sees their str_ptrs/reals/char_slots
         # evidence, then emit: parent declaration, first-declared
@@ -1437,9 +1444,10 @@ def main():
         # subtree in as one inline block or as decl/body parts.
         kids = sorted(children.get(p.entry, []),
                       key=lambda a: dec.procs[a].base, reverse=True)
-        kid = {caddr: emit_tree(dec.procs[caddr], indent + "  ")
+        kid = {caddr: emit_tree(dec.procs[caddr], indent + "  ",
+                                detached=(caddr != kids[0]))
                for caddr in kids}
-        decls, bodies = emit_proc(dec, p, indent)
+        decls, bodies = emit_proc(dec, p, indent, detached)
         if not kids:
             return decls, bodies
         decl_lines = decls + kid[kids[0]][0] + kid[kids[0]][1]

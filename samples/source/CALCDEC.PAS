@@ -30,18 +30,18 @@ VAR
   ch: char;
 
   PROCEDURE nextchar;
-  BEGIN
-    REPEAT
-      pos := pos + 1;
-      IF pos <= len(expr) THEN
-      BEGIN
-        ch := expr[pos];
-      END ELSE
-      BEGIN
-        ch := chr(13);
-      END;
-    UNTIL ch <> ' ';
-  END;
+    BEGIN
+      REPEAT
+        pos := pos + 1;
+        IF pos <= len(expr) THEN
+        BEGIN
+          ch := expr[pos];
+        END ELSE
+        BEGIN
+          ch := chr(13);
+        END;
+      UNTIL ch <> ' ';
+    END;
 
   FUNCTION expression: real;
   VAR
@@ -75,196 +75,196 @@ VAR
     found: boolean;
     f: real;
     sf: enum_8D7C;
-  BEGIN
-    IF ch IN ['0'..'9'] THEN
-    BEGIN
-      p := pos;
-      REPEAT
-        nextchar;
-      UNTIL NOT(ch IN ['0'..'9', '.']);
-      IF ch IN ['E', 'e'] THEN
+    BEGIN {factor}
+      IF ch IN ['0'..'9'] THEN
       BEGIN
-        nextchar;
-        IF ch IN ['+', '-'] THEN
+        p := pos;
+        REPEAT
+          nextchar;
+        UNTIL NOT(ch IN ['0'..'9', '.']);
+        IF ch IN ['E', 'e'] THEN
         BEGIN
           nextchar;
+          IF ch IN ['+', '-'] THEN
+          BEGIN
+            nextchar;
+          END;
+          WHILE ch IN ['0'..'9'] DO
+          BEGIN
+            nextchar;
+          END;
         END;
-        WHILE ch IN ['0'..'9'] DO
+        val(copy(expr, p, (pos - p)), f, e);
+        IF e <> 0 THEN
         BEGIN
-          nextchar;
+          pos := (p + e) - 1;
+          ch := '?';
+        END ELSE
+        BEGIN
         END;
       END;
-      val(copy(expr, p, (pos - p)), f, e);
-      IF e <> 0 THEN
-      BEGIN
-        pos := (p + e) - 1;
-        ch := '?';
-      END ELSE
-      BEGIN
-      END;
-    END;
-    IF ch = 'P' THEN
-    BEGIN
-      nextchar;
-      IF ch = 'I' THEN
-      BEGIN
-        f := pi;
-      END ELSE
-      BEGIN
-        ch := '?';
-      END;
-      nextchar;
-    END ELSE
-    BEGIN
-      IF ch = '(' THEN
+      IF ch = 'P' THEN
       BEGIN
         nextchar;
-        f := expression;
-        IF ch = ')' THEN
+        IF ch = 'I' THEN
         BEGIN
-          nextchar;
+          f := pi;
         END ELSE
         BEGIN
           ch := '?';
         END;
+        nextchar;
       END ELSE
       BEGIN
-        IF ch = 'X' THEN
+        IF ch = '(' THEN
         BEGIN
           nextchar;
-          f := x;
-        END ELSE
-        BEGIN
-          found := FALSE;
-          FOR sf := e0 TO e7 DO
+          f := expression;
+          IF ch = ')' THEN
           BEGIN
-            IF NOT(found) THEN
-            BEGIN
-              sl := len(c_8D7C[sf]);
-              IF copy(expr, pos, sl) = c_8D7C[sf] THEN
-              BEGIN
-                pos := (pos + sl) - 1;
-                nextchar;
-                f := factor;
-                CASE sf OF
-                  e0:
-                  f := abs(f);
-                  e1:
-                  IF f < 0 THEN
-                  BEGIN
-                    ch := '?';
-                  END ELSE
-                  BEGIN
-                    f := sqrt(f);
-                  END;
-                  e2:
-                  f := sin(f);
-                  e3:
-                  f := cos(f);
-                  e4:
-                  IF f = pi / 2 THEN
-                  BEGIN
-                    ch := '?';
-                  END ELSE
-                  BEGIN
-                    f := sin(f) / cos(f);
-                  END;
-                  e5:
-                  f := arctan(f);
-                  e6:
-                  IF f > 0 THEN
-                  BEGIN
-                    f := ln(f);
-                  END ELSE
-                  BEGIN
-                    ch := '?';
-                  END;
-                  e7:
-                  f := exp(f);
-                END;
-                found := TRUE;
-              END;
-            END;
-          END;
-          IF NOT(found) THEN
+            nextchar;
+          END ELSE
           BEGIN
             ch := '?';
           END;
-        END;
-      END;
-    END;
-    factor := f;
-  END;
-  BEGIN
-    IF ch = '-' THEN
-    BEGIN
-      nextchar;
-      signedfactor := -factor;
-    END ELSE
-    BEGIN
-      signedfactor := factor;
-    END;
-  END;
-  BEGIN
-    t := signedfactor;
-    WHILE ch = '`' DO
-    BEGIN
-      nextchar;
-      p := signedfactor;
-      IF t < 0 THEN
-      BEGIN
-        IF p / 2 = int(p / 2) THEN
-        BEGIN
-          f := 1;
         END ELSE
         BEGIN
-          f := -1;
+          IF ch = 'X' THEN
+          BEGIN
+            nextchar;
+            f := x;
+          END ELSE
+          BEGIN
+            found := FALSE;
+            FOR sf := e0 TO e7 DO
+            BEGIN
+              IF NOT(found) THEN
+              BEGIN
+                sl := len(c_8D7C[sf]);
+                IF copy(expr, pos, sl) = c_8D7C[sf] THEN
+                BEGIN
+                  pos := (pos + sl) - 1;
+                  nextchar;
+                  f := factor;
+                  CASE sf OF
+                    e0:
+                    f := abs(f);
+                    e1:
+                    IF f < 0 THEN
+                    BEGIN
+                      ch := '?';
+                    END ELSE
+                    BEGIN
+                      f := sqrt(f);
+                    END;
+                    e2:
+                    f := sin(f);
+                    e3:
+                    f := cos(f);
+                    e4:
+                    IF f = pi / 2 THEN
+                    BEGIN
+                      ch := '?';
+                    END ELSE
+                    BEGIN
+                      f := sin(f) / cos(f);
+                    END;
+                    e5:
+                    f := arctan(f);
+                    e6:
+                    IF f > 0 THEN
+                    BEGIN
+                      f := ln(f);
+                    END ELSE
+                    BEGIN
+                      ch := '?';
+                    END;
+                    e7:
+                    f := exp(f);
+                  END;
+                  found := TRUE;
+                END;
+              END;
+            END;
+            IF NOT(found) THEN
+            BEGIN
+              ch := '?';
+            END;
+          END;
         END;
       END;
-      IF t <> 0 THEN
+      factor := f;
+    END;
+    BEGIN {signedfactor}
+      IF ch = '-' THEN
       BEGIN
-        t := exp(ln(abs(t)) * p) * f;
+        nextchar;
+        signedfactor := -factor;
+      END ELSE
+      BEGIN
+        signedfactor := factor;
       END;
     END;
-    term := t;
-  END;
-  BEGIN
-    s := term;
-    WHILE ch IN ['*', '/'] DO
-    BEGIN
-      opr := ch;
-      nextchar;
-      q := term;
-      CASE opr OF
-        '*':
-        s := s * q;
-        '/':
-        IF q = 0 THEN
+    BEGIN {term}
+      t := signedfactor;
+      WHILE ch = '`' DO
+      BEGIN
+        nextchar;
+        p := signedfactor;
+        IF t < 0 THEN
         BEGIN
-          ch := '?';
-        END ELSE
+          IF p / 2 = int(p / 2) THEN
+          BEGIN
+            f := 1;
+          END ELSE
+          BEGIN
+            f := -1;
+          END;
+        END;
+        IF t <> 0 THEN
         BEGIN
-          s := s / q;
+          t := exp(ln(abs(t)) * p) * f;
         END;
       END;
+      term := t;
     END;
-    simexpr := s;
-  END;
-  BEGIN
-    e := simexpr;
-    WHILE ch IN ['+', '-'] DO
-    BEGIN
-      opr := ch;
-      nextchar;
-      CASE opr OF
-        '+':
-        e := e + simexpr;
-        '-':
-        e := e - simexpr;
+    BEGIN {simexpr}
+      s := term;
+      WHILE ch IN ['*', '/'] DO
+      BEGIN
+        opr := ch;
+        nextchar;
+        q := term;
+        CASE opr OF
+          '*':
+          s := s * q;
+          '/':
+          IF q = 0 THEN
+          BEGIN
+            ch := '?';
+          END ELSE
+          BEGIN
+            s := s / q;
+          END;
+        END;
       END;
+      simexpr := s;
     END;
-    expression := e;
-  END;
+    BEGIN {expression}
+      e := simexpr;
+      WHILE ch IN ['+', '-'] DO
+      BEGIN
+        opr := ch;
+        nextchar;
+        CASE opr OF
+          '+':
+          e := e + simexpr;
+          '-':
+          e := e - simexpr;
+        END;
+      END;
+      expression := e;
+    END;
 BEGIN
   pos := 0;
   nextchar;

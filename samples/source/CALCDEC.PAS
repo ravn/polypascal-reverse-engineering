@@ -64,7 +64,7 @@ VAR
 
   FUNCTION factor: real;
   TYPE
-    enum_8D7C = (e0, e1, e2, e3, e4, e5, e6, e7);
+    enum_8D7C = (enum_8D7C_0, enum_8D7C_1, enum_8D7C_2, enum_8D7C_3, enum_8D7C_4, enum_8D7C_5, enum_8D7C_6, enum_8D7C_7);
     t_8D7C = ARRAY[enum_8D7C] OF STRING[6];
   CONST
     c_8D7C: t_8D7C = ('ABS','SQRT','SIN','COS','TAN','ARCTAN','LN','EXP');
@@ -135,7 +135,7 @@ VAR
             END ELSE
             BEGIN
               found := FALSE;
-              FOR sf := e0 TO e7 DO
+              FOR sf := enum_8D7C_0 TO enum_8D7C_7 DO
               BEGIN
                 IF NOT(found) THEN
                 BEGIN
@@ -146,9 +146,9 @@ VAR
                     nextchar;
                     f := factor;
                     CASE sf OF
-                      e0:
+                      enum_8D7C_0:
                       f := abs(f);
-                      e1:
+                      enum_8D7C_1:
                       BEGIN
                       IF f < 0 THEN
                       BEGIN
@@ -158,11 +158,11 @@ VAR
                         f := sqrt(f);
                       END;
                       END;
-                      e2:
+                      enum_8D7C_2:
                       f := sin(f);
-                      e3:
+                      enum_8D7C_3:
                       f := cos(f);
-                      e4:
+                      enum_8D7C_4:
                       BEGIN
                       IF f = pi / 2 THEN
                       BEGIN
@@ -172,9 +172,9 @@ VAR
                         f := sin(f) / cos(f);
                       END;
                       END;
-                      e5:
+                      enum_8D7C_5:
                       f := arctan(f);
-                      e6:
+                      enum_8D7C_6:
                       BEGIN
                       IF f > 0 THEN
                       BEGIN
@@ -184,7 +184,7 @@ VAR
                         ch := '?';
                       END;
                       END;
-                      e7:
+                      enum_8D7C_7:
                       f := exp(f);
                     END;
                     found := TRUE;

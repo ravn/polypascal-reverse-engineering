@@ -81,10 +81,20 @@ def s16(v):
     return v - 0x10000 if v >= 0x8000 else v
 
 
-def _enum_member(value):
+def _enum_type_name(dec):
+    # Enum type name for the (single) CONST string array driving the
+    # CASE/FOR; matches the TYPE emission below. None when no CONST
+    # string array is known (member names then stay plain e<ordinal>).
+    if dec.const_str_arrays:
+        return f"enum_{next(iter(dec.const_str_arrays)):04X}"
+    return None
+
+
+def _enum_member(value, name=None):
     # enum member names are unrecoverable from code (no address); the
-    # ordinal is preserved so recompilation reproduces the same code
-    return f"e{value}"
+    # ordinal is preserved so recompilation reproduces the same code.
+    # Prefixed with the enum type name so members read x_0, x_1, ...
+    return f"{name}_{value}" if name else f"e{value}"
 
 
 def decode_const_str_array(raw, base, stride):
@@ -1205,7 +1215,8 @@ class Dec:
                     if is_char_case:
                         label = f"{_char_literal(v)}..{_char_literal(v + n - 1)}"
                     else:
-                        label = f"{_enum_member(v)}..{_enum_member(v + n - 1)}"
+                        en = _enum_type_name(self)
+                        label = f"{_enum_member(v, en)}..{_enum_member(v + n - 1, en)}"
                     pending[h16(jp.args[2:])] = len(steps)
                     steps.append((label, None))
                     self.expect("add", "hl,de"); self.expect("add", "hl,bc")
@@ -1216,7 +1227,7 @@ class Dec:
                 if is_char_case:
                     label = _char_literal(v)
                 else:
-                    label = _enum_member(v)
+                    label = _enum_member(v, _enum_type_name(self))
                 # last case may fall through to the end target (no JP)
                 be = ends | {end_t} if end_t is not None else ends
                 if self.cur() and self.cur().addr in pending:
@@ -2019,7 +2030,8 @@ class Dec:
             a = self.cur().args; slot = h16(a[1:a.index(")")]); self.i += 1  # LD (slot),HL
         body, _ = self.parse_block(ends | {exit_t}, indent + "  ", for_tail=(slot, guard))
         if slot in self.enum_vars and isinstance(lo, int) and isinstance(hi, int):
-            lo, hi = _enum_member(lo), _enum_member(hi)
+            en = _enum_type_name(self)
+            lo, hi = _enum_member(lo, en), _enum_member(hi, en)
         return [f"{indent}FOR {self.name(slot)} := {lo} {'DOWNTO' if downto else 'TO'} {hi} DO",
                 f"{indent}BEGIN"] + body + [f"{indent}END;"]
 
@@ -2429,8 +2441,9 @@ def emit_proc(dec, p, indent, detached=False):
         lines.append(f"{indent}TYPE")
         if len(values) <= 25:
             # compiler limit: enum types with > 25 members fail
-            lines.append(f"{indent}  enum_{base_addr:04X} = "
-                         f"({', '.join(_enum_member(k) for k in range(len(values)))});")
+            ename = f"enum_{base_addr:04X}"
+            lines.append(f"{indent}  {ename} = "
+                         f"({', '.join(_enum_member(k, ename) for k in range(len(values)))});")
             lines.append(f"{indent}  t_{base_addr:04X} = ARRAY[enum_{base_addr:04X}] "
                          f"OF STRING[{stride - 1}];")
         else:

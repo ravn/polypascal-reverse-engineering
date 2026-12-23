@@ -1319,6 +1319,8 @@ def emit_proc(dec, p, indent):
         params.append(f"{'VAR ' if var else ''}{dec.name(slot)}: {typ}")
     pname = dec.sym.get(p.entry, f"proc_{p.entry:04X}")
     plist = f"({'; '.join(params)})" if params else ""
+    if indent:
+        lines.append("")  # blank line before nested declarations
     if p.result_slot is not None:
         lines.append(f"{indent}FUNCTION {pname}{plist}: real;")
     else:

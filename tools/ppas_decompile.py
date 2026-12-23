@@ -1487,13 +1487,29 @@ def main():
                 return 6
             return 2
         # unreferenced globals (x1/x2/x3) occupy gaps between referenced
-        # ones; fill each gap with an integer array of the exact size
+        # ones; if SYM names tile the gap with a uniform stride, emit
+        # one declaration per name (stride 6 -> real, 2 -> integer),
+        # else fill with an integer array of the exact size
+        proc_entries = {p.entry for p in dec.procs.values()}
         decls = []
         prev_end = None
         for addr in sorted(globals_):
             if prev_end is not None and addr > prev_end:
-                decls.append((prev_end, f"v_{prev_end:04X}",
-                              f"ARRAY[1..{(addr - prev_end) // 2}] OF integer"))
+                named = sorted(a for a in dec.sym
+                               if prev_end <= a < addr
+                               and a not in proc_slots
+                               and a not in proc_entries)
+                strides = {b - a for a, b in zip(named, named[1:])} \
+                    if len(named) > 1 else {addr - prev_end} if named else set()
+                if named and named[0] == prev_end and len(strides) == 1 \
+                        and named[-1] + next(iter(strides)) == addr:
+                    stride = next(iter(strides))
+                    typ = "real" if stride == 6 else "integer"
+                    for a in named:
+                        decls.append((a, dec.sym[a], typ))
+                else:
+                    decls.append((prev_end, f"v_{prev_end:04X}",
+                                  f"ARRAY[1..{(addr - prev_end) // 2}] OF integer"))
             decls.append((addr, None, None))
             prev_end = addr + gsize(addr)
         out.append("VAR")

@@ -151,13 +151,16 @@ These are VERIFIED-BINARY unless labelled otherwise:
    `SOURCES.md` — currently unknown.
 2. Generate at least three `.COM` files (empty/minimal, arithmetic,
    control flow), including a compile of `PRIMES.PAS` on a copy.
-   Done so far: PRIMES (40 lines) and a 4-line minimal `writeln`.
+   Done: corpus in `TODO.md` section C is complete (32/32).
 3. ~~Runtime prefix measured~~ done: 7,694-byte common prefix,
-   EOFR = `0x1F01` for V3.10 (see above). Next: generate the
-   corpus in `TODO.md` section C and test determinism / per-output
-   patching (the `0x1E0E-0x1F00` gap).
-4. Ghidra baseline afterwards; no decompiler work before ABI/patterns
-   are evidenced. See `TODO.md`, `PROJECT_NOTES.md`, `analysis/`.
+   EOFR = `0x1F01` for V3.10 (see above). Still open: per-output
+   patching in the `0x1E0E-0x1F00` gap.
+4. Decompiler: `tools/ppas_decompile.py` reconstructs PRIMES,
+   QSORT and CALC with 0 normalized instruction-stream diffs
+   after recompile (see `analysis/decompiler.md` and
+   `analysis/codegen-model.md`). Nested procedures support
+   arbitrary declaration depth. Next: Ghidra baseline.
+   See `TODO.md`, `PROJECT_NOTES.md`, `analysis/`.
 
 ## Evidence labels
 

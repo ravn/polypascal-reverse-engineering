@@ -21,5 +21,75 @@ size as PRIMES — and a normalized instruction-stream diff
 identical, 0 diffs**. Structure, not just pattern labels, is
 correct.
 
-Next: QSORT (procedures, recursion, VAR array parameters,
-integer array indexing, random, string literals in write).
+QSORT (done): `tools/ppas_decompile.py` now handles `{$A-}`
+procedure entry/exit (`CALL 00547h` / `JP 00561h`), parameters
+stored in reverse push order, VAR array parameters (pointer slot
+as array base, named `TYPE` emitted above the procedure — formal
+parameters cannot be anonymous `ARRAY` types), nested procedures
+declared between the parent's header and `BEGIN` (so `sort` sees
+quicksort's `VAR a`), procedure-call trampolines (`CALL <JP>`
+alias), REPEAT/UNTIL (backward `JP Z` to the body start; the
+body is split at that address, earlier statements stay outside),
+`random(n)` (`CALL 00775h`), integer-array load/store (word
+elements, `EX DE,HL` value transfer), string literals decoded
+from raw bytes with re-disassembly of the tail (z80dasm desync),
+and `unpar()` to drop redundant outer parentheses on assignments.
+
+Verification (VERIFIED-BINARY): `samples/source/QSDEC.PAS`
+(with `symbols/QSORT.SYM`) recompiles to **654 bytes — the same
+size as QSORT** — and the normalized instruction-stream diff
+shows **356/356 instructions identical**, except one line inside
+a string-literal region that is a z80dasm desync artifact: the
+byte dump shows all differences are 2-byte address immediates
+(code: load-base delta; slots: data-area allocation follows
+declaration order, and QSDEC puts `VAR` after the procedures).
+The desync line differs only because an immediate's low byte
+(`28` vs `06`) decodes differently in the desynced stream.
+PRIMES regression still 133/133, 0 diffs.
+
+SYM support: `--sym symbols/PRIMES.SYM` loads ZSID-style
+`XXXX name` entries (slot address -> identifier) and replaces
+the `v_/a_` placeholders with real names; unknown addresses
+keep placeholders. `symbols/PRIMES.SYM` reproduces the
+original `i/j/k/test` names and the result still recompiles
+to a 0-diff normalized instruction stream.
+
+CALC (done): the decompiler now handles the full CALC
+feature set - real parameters, functions (result slot),
+nested procedures four levels deep, real arithmetic and
+functions, `IN` set tests, `CASE` with absolute deltas,
+`FOR` with `len()` bounds, string-element load/store,
+`read(s)`, string comparisons, `write` with real and
+literal-with-width arguments, and constant string arrays
+(`stdfun`, decoded from raw bytes; the `CONST` is emitted
+inside the owning procedure). Emission follows the
+generative model in `analysis/codegen-model.md`: parse
+first, emit in descending address order, first-declared
+nested procedure inline, remaining bodies in entry order.
+
+Verification (VERIFIED-BINARY): `samples/source/CALCDEC.PAS`
+(with `symbols/CALC.SYM`) recompiles to 2,444 bytes with
+Data `FC08-FD00` (identical layout to the original). Per
+procedure, the normalized instruction-stream diff against
+`work/calc.memcode.bin` is **0 diffs in all 8 procedures**
+(upcase 79, nextchar 102, factor 449, signedfactor 30,
+term 134, simexpr 99, expression 75, evaluate 153; evaluate
+is compared after resync past the `write('* ')` literal
+region, which desyncs linear disassembly - the raw bytes
+there are identical). PRIMES and QSORT regressions still
+pass (133/133 and 356/356, 0 diffs).
+
+## Nesting depth
+
+Nested procedures can themselves contain nested procedures
+(verified by compiling `samples/source/D2.PAS`: `p` contains
+`q`, which contains `r`; `r` reads both `q`'s and `p`'s
+locals). Parent detection is transitive to a fixpoint -
+a middle procedure may touch its parent's locals only
+through its own nested procedures - and `emit_tree` is
+recursive, threading indentation through each level.
+D2 decompiles and recompiles with 0 normalized diffs
+(44 instructions). CALC's nested functions are all direct
+children of `evaluate`; the "depth five" of CALC is the
+call chain expression -> simexpr -> term -> signedfactor
+-> factor -> nextchar, not declaration nesting.

@@ -53,6 +53,9 @@ FC32 t
 91B9 signedfactor
 
 ; factor: real (nested in evaluate)
+; Enum members have no address, so they are named on an @ line:
+; @<const-array base> <enum type> <array type> <const name> <members...>
+@8D7C stdf stdflist stdfun fabs fsqrt fsin fcos ftan farctan fln fexp
 8DB4 factor
 FC14 p
 FC12 e

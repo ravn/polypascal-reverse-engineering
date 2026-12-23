@@ -93,3 +93,45 @@ D2 decompiles and recompiles with 0 normalized diffs
 children of `evaluate`; the "depth five" of CALC is the
 call chain expression -> simexpr -> term -> signedfactor
 -> factor -> nextchar, not declaration nesting.
+
+## CROSSREF
+
+`tools/ppas_decompile.py crossref` parses the full distribution
+program `samples/source/CROSSREF.PAS` (text files, pointers,
+records, `new`/`allocate`, `WITH`, sets, ranged CASE, string
+concatenation, `pos`, `freemem`, `iors`, `exit`, `{$I-}`) and
+emits `samples/source/CRDEC.PAS`, which recompiles to 3,658
+bytes at `9B3Ch`, Data `F9D2-FD00` (same 814 bytes as the
+original). Per-procedure normalized diff against
+`work/crossref.memcode.bin`: **0 diffs in all 10 procedures**
+(freemem 38, nextch 201, enter 277, enterid 17, initialize,
+processident 40, getsymbol 163, processfile, traverse 119,
+printxref 46; enterid's remaining slice and the initialize /
+processfile first-diff positions are z80dasm desync artifacts
+on embedded string literals - raw bytes are identical modulo
+address immediates, verified by resync walks).
+
+Approach: parse every procedure once into a fresh `Dec`
+(literal resync mutates the instruction stream, so a second
+parse of the same stream desyncs), merge the evidence
+(`new_sizes`, `field_evidence`, `store_vals`, `call_arg_vals`,
+string lengths, set definitions), then `synthesize_records`
+derives record types by size (`r_4`, `r_11`), per-size string
+types (`str_1`, `str_32`, `str_64`, `str_127`), char/boolean
+typing, and named forward pointer types (`r_11ptr`,
+`s_32ptr`) - self-referential fields need the named form
+(Error 19 otherwise). Emission then runs with synthesized
+types. CONST sets found via the prebuilt-set `IN` shape
+(`0059Ch`) are emitted as `CONST s_<ADDR>: SET OF ...` in
+their owning procedure and referenced by name, preserving
+the `0059Ch` codegen instead of a build-from-elements list.
+Consecutive CASE steps sharing one parsed body object are
+merged into one comma-joined label (`'A'..'Z','_'`).
+
+Known, accepted deltas (all invisible to the normalized
+diff): `enter` and `traverse` work areas are `0x0C` in
+CRDEC vs `0x0A` in the original - the decompiler makes the
+`WITH` hidden temp an explicit local, which takes a real
+slot, while the original allocates it in the work-area
+scratch area (W1-W4 probes). The hidden `buflen` store
+before `read(s)` is skipped, as in CALC.

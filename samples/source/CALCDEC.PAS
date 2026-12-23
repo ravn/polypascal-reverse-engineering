@@ -1,7 +1,7 @@
 PROGRAM calc; {$R-}
 
 TYPE
-  str = STRING[48];
+  str_48 = STRING[48];
 
 VAR
   e: integer;
@@ -9,9 +9,9 @@ VAR
   x2: real;
   x3: real;
   r: real;
-  s: str;
+  s: str_48;
 
-PROCEDURE upcase(VAR s: str);
+PROCEDURE upcase(VAR s: str_48);
 VAR
   i: integer;
 BEGIN
@@ -24,7 +24,7 @@ BEGIN
   END;
 END;
 
-PROCEDURE evaluate(VAR expr: str; VAR value: real; x: real; VAR errpos: integer);
+PROCEDURE evaluate(VAR expr: str_48; VAR value: real; x: real; VAR errpos: integer);
 VAR
   pos: integer;
   ch: char;
@@ -67,7 +67,7 @@ VAR
     enum_8D7C = (e0, e1, e2, e3, e4, e5, e6, e7);
     t_8D7C = ARRAY[enum_8D7C] OF STRING[6];
   CONST
-    c_8D7C: t_8D7C = ('ABS', 'SQRT', 'SIN', 'COS', 'TAN', 'ARCTAN', 'LN', 'EXP');
+    c_8D7C: t_8D7C = ('ABS','SQRT','SIN','COS','TAN','ARCTAN','LN','EXP');
   VAR
     p: integer;
     e: integer;
@@ -99,96 +99,102 @@ VAR
         BEGIN
           pos := (p + e) - 1;
           ch := '?';
-        END ELSE
-        BEGIN
         END;
-      END;
-      IF ch = 'P' THEN
-      BEGIN
-        nextchar;
-        IF ch = 'I' THEN
-        BEGIN
-          f := pi;
-        END ELSE
-        BEGIN
-          ch := '?';
-        END;
-        nextchar;
       END ELSE
       BEGIN
-        IF ch = '(' THEN
+        IF ch = 'P' THEN
         BEGIN
           nextchar;
-          f := expression;
-          IF ch = ')' THEN
+          IF ch = 'I' THEN
           BEGIN
-            nextchar;
+            f := pi;
           END ELSE
           BEGIN
             ch := '?';
           END;
+          nextchar;
         END ELSE
         BEGIN
-          IF ch = 'X' THEN
+          IF ch = '(' THEN
           BEGIN
             nextchar;
-            f := x;
-          END ELSE
-          BEGIN
-            found := FALSE;
-            FOR sf := e0 TO e7 DO
+            f := expression;
+            IF ch = ')' THEN
             BEGIN
-              IF NOT(found) THEN
-              BEGIN
-                sl := len(c_8D7C[sf]);
-                IF copy(expr, pos, sl) = c_8D7C[sf] THEN
-                BEGIN
-                  pos := (pos + sl) - 1;
-                  nextchar;
-                  f := factor;
-                  CASE sf OF
-                    e0:
-                    f := abs(f);
-                    e1:
-                    IF f < 0 THEN
-                    BEGIN
-                      ch := '?';
-                    END ELSE
-                    BEGIN
-                      f := sqrt(f);
-                    END;
-                    e2:
-                    f := sin(f);
-                    e3:
-                    f := cos(f);
-                    e4:
-                    IF f = pi / 2 THEN
-                    BEGIN
-                      ch := '?';
-                    END ELSE
-                    BEGIN
-                      f := sin(f) / cos(f);
-                    END;
-                    e5:
-                    f := arctan(f);
-                    e6:
-                    IF f > 0 THEN
-                    BEGIN
-                      f := ln(f);
-                    END ELSE
-                    BEGIN
-                      ch := '?';
-                    END;
-                    e7:
-                    f := exp(f);
-                  END;
-                  found := TRUE;
-                END;
-              END;
-            END;
-            IF NOT(found) THEN
+              nextchar;
+            END ELSE
             BEGIN
               ch := '?';
+            END;
+          END ELSE
+          BEGIN
+            IF ch = 'X' THEN
+            BEGIN
+              nextchar;
+              f := x;
+            END ELSE
+            BEGIN
+              found := FALSE;
+              FOR sf := e0 TO e7 DO
+              BEGIN
+                IF NOT(found) THEN
+                BEGIN
+                  sl := len(c_8D7C[sf]);
+                  IF copy(expr, pos, sl) = c_8D7C[sf] THEN
+                  BEGIN
+                    pos := (pos + sl) - 1;
+                    nextchar;
+                    f := factor;
+                    CASE sf OF
+                      e0:
+                      f := abs(f);
+                      e1:
+                      BEGIN
+                      IF f < 0 THEN
+                      BEGIN
+                        ch := '?';
+                      END ELSE
+                      BEGIN
+                        f := sqrt(f);
+                      END;
+                      END;
+                      e2:
+                      f := sin(f);
+                      e3:
+                      f := cos(f);
+                      e4:
+                      BEGIN
+                      IF f = pi / 2 THEN
+                      BEGIN
+                        ch := '?';
+                      END ELSE
+                      BEGIN
+                        f := sin(f) / cos(f);
+                      END;
+                      END;
+                      e5:
+                      f := arctan(f);
+                      e6:
+                      BEGIN
+                      IF f > 0 THEN
+                      BEGIN
+                        f := ln(f);
+                      END ELSE
+                      BEGIN
+                        ch := '?';
+                      END;
+                      END;
+                      e7:
+                      f := exp(f);
+                    END;
+                    found := TRUE;
+                  END;
+                END;
+              END;
+              IF NOT(found) THEN
+              BEGIN
+                ch := '?';
+              END;
             END;
           END;
         END;
@@ -239,12 +245,14 @@ VAR
           '*':
           s := s * q;
           '/':
+          BEGIN
           IF q = 0 THEN
           BEGIN
             ch := '?';
           END ELSE
           BEGIN
             s := s / q;
+          END;
           END;
         END;
       END;

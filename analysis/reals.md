@@ -11,6 +11,31 @@ compiler carries reals in the **alternate register
 bank** (EXX) as HL = exponent, DE:BC = 32-bit mantissa.
 Three variables occupy 18 of the 26 Data bytes.
 
+## Real literal triples (VERIFIED-BINARY, scaling NOT decoded)
+
+A real constant is loaded as a triple `LD HL,<w1>; LD DE,<w2>;
+LD BC,<w3>` (words are little-endian byte pairs of the 6-byte
+value) followed by EXX in store context, or pushed as the left
+operand of a binary op. Verified triples:
+
+| Literal | HL | DE | BC | Bytes |
+|---|---|---|---|---|
+| `pi` (CALC) | `02182h` | `0DAA2h` | `0490Fh` | `82 21 A2 0D 0F 04` |
+| `100.0` (CROSSREF) | `0087h` | `0000h` | `4800h` | `87 00 00 00 00 48` |
+| `65536.0` (CROSSREF) | `0091h` | `0000h` | `0000h` | `91 00 00 00 00 00` |
+
+Byte 0 (low byte of HL) is the `$80`-biased exponent. The
+exact exponent/mantissa scaling is **not yet decoded**:
+65536.0 has an all-zero mantissa, so a plain mantissa
+interpretation cannot reproduce it (an implicit leading bit
+convention is suspected but unconfirmed), and permutation/
+bias brute force over the three triples above found no
+single formula. The decompiler therefore recognises literals
+by exact triple lookup (`REAL_LITERALS` in
+`tools/ppas_decompile.py`) and fails loudly on unknown
+triples rather than guessing. Manual (ch. 3.2): range
+1E-38..1E+38, 11 significant digits, 6 bytes.
+
 ## Load and store
 
 ```asm

@@ -156,11 +156,12 @@ These are VERIFIED-BINARY unless labelled otherwise:
    EOFR = `0x1F01` for V3.10 (see above). Still open: per-output
    patching in the `0x1E0E-0x1F00` gap.
 4. Decompiler: `tools/ppas_decompile.py` reconstructs PRIMES,
-   QSORT and CALC with 0 normalized instruction-stream diffs
-   after recompile (see `analysis/decompiler.md` and
+   QSORT, CALC and CROSSREF with 0 normalized instruction-stream
+   diffs after recompile (see `analysis/decompiler.md` and
    `analysis/codegen-model.md`). Nested procedures support
-   arbitrary declaration depth. Next: Ghidra baseline.
-   See `TODO.md`, `PROJECT_NOTES.md`, `analysis/`.
+   arbitrary declaration depth. Compiler quirks and bugs are
+   recorded in `analysis/compiler-quirks.md`. Next: Ghidra
+   baseline. See `TODO.md`, `PROJECT_NOTES.md`, `analysis/`.
 
 ## Evidence labels
 

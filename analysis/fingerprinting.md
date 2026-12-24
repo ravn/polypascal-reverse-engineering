@@ -61,9 +61,13 @@ All five archive copies + our own compiler share runtime prefix hash
 Key verified facts:
 
 1. **RC700 copy vs `org/PPAS.COM`: 1 byte in the entire 28,416-B file**
-   — file `0x55` = `colblin` 255→0. Same build, different installed
-   value. (Corpus doc had claimed "offset 86"; actual is 85/`0x55` —
-   corrected in `datamuseum-corpus.md` §3.6.)
+   — file `0x55` = `colblin`, per `INSTALL.DOC` the **GOTOXY coordinate
+   order** (0 = Y before X; mem `0155`): FF (ours) vs 00 (disk binary).
+   Same build, different installed value. Note the archive disk's own
+   PPAS.COM (00) disagrees with its own INSTALL.DAT slot 3 (FF) —
+   someone hand-tweaked the disk binary (or loaded another DAT); which
+   is HYPOTHESIS. (Corpus doc had claimed "offset 86"; actual is
+   85/`0x55` — corrected in `datamuseum-corpus.md` §3.6.)
 2. **Family split inside the same version**: body ids `f95b292b7`
    {ours, RC700} vs `ba33aae40` {Piccolo, Butler, JET80}; the ~13.9 KB
    difference is concentrated at file `0x3400..0x6FFF` (RAM

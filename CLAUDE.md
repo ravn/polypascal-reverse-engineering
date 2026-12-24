@@ -21,6 +21,11 @@ do not edit it locally.
 - `tools/compare_prefix.py` is implemented and validated on
   synthetic fixtures (`tools/test_compare_prefix.py`, 8 tests).
   Not yet run on real generated output.
+- Fingerprinting toolchain DONE (`tools/fingerprint.py`,
+  `analysis/fingerprinting.md`, `analysis/fingerprints.json`); vendor
+  install doc extracted to `analysis/installer-doc.md` from cached
+  `INSTALL.DOC`. Research-agent report fully integrated into
+  `analysis/datamuseum-corpus.md` §10 + `installer-doc.md`.
 
 ## Rules
 
@@ -56,12 +61,13 @@ do not edit it locally.
 
 ## Next task
 
-CP/M environment + prefix comparison are DONE (see PROJECT.md).
-Current next actions: (1) editor reconnaissance pass — TODO.md §J
-(string clusters at file `0x3400+`, config-field consumers); (2) use
-`tools/fingerprint.py` on any new binary before analysing it (known
-builds in `analysis/fingerprints.json`); (3) integrate the pending
-PolyPascal-86 manual research report when it lands. Deferred by owner
-2026-12-24: body-family question (`0x3400+` divergence) and
+CP/M environment + prefix comparison + fingerprinting + vendor install
+doc extraction are DONE (see PROJECT.md, analysis/installer-doc.md,
+analysis/fingerprinting.md). Current next actions: (1) editor
+reconnaissance pass — TODO.md §J (string clusters at file `0x3400+`,
+config-field consumers, LSTDRIVE.PAS sample driver, Piccoline DAT
+records); (2) use `tools/fingerprint.py` on any new binary before
+analysing it (known builds in `analysis/fingerprints.json`). Deferred
+by owner 2026-12-24: body-family question (`0x3400+` divergence) and
 INSTALL.COM's unknown compiler build — revisit when a second compiler
 version is in scope.

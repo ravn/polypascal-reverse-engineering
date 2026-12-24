@@ -189,9 +189,16 @@ probably a patch area. All three confirmed — see
 - Unconfigured marker: `termname` length byte 0; message string at
   PPAS.COM `0x29B8` ("***** This is an unconfigured copy of PolyPascal
   *****").
-- CP/M-86 "Installation Notes" (owner pointer Bits:30005317) cached in
-  `archive_cache/`; documents an additional machine-code patch area with
-  driver vectors — an 86-era extra not exposed by the CP/M-80 installer.
+- CP/M-86 "Installation Notes" (owner pointer Bits:30005317 — an OCR'd
+  PDF, 8086-only) cached in `archive_cache/`; its CP/M-80 twin surfaced
+  as clean text `INSTALL.DOC` (Bits:30005922/30002863, cached) —
+  extracted into `analysis/installer-doc.md`: full config table
+  (mem `0120H..026BH`), 11 driver vectors @`01D6`, 128-B user patch
+  area @`01EC`, driver register contract (out C / in-status A / GOTOXY
+  E,D), alternate-keyboard function-number table, CP/M-80 vs -86 diff.
+  The RC-702/703 DAT record ships a hand-written Z80 driver *inside*
+  its patch area (PP-ENTRY `01EC`/PP-EXIT `020D` in `org/PPAS.COM`) —
+  PolyData's own reference driver.
 
 ## Fingerprinting (VERIFIED-BINARY 2026-12-24)
 

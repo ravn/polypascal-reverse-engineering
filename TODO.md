@@ -261,6 +261,16 @@ installer/fingerprint threads:
       catalogue candidates listed in analysis/installer-trm.md.
 - [ ] Editor buffer + block-marking structures (cross-check against
       INSTCRT.PAS/INSTALL.PAS CRT calls already documented).
+- [ ] Read `archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/LSTDRIVE.PAS`
+      (1 KB) — a SHIPPED sample user list-output driver; shows the
+      driver calling convention (char in C, status A=$FF/$00, GOTOXY
+      E,D) in real code; cross-check against `analysis/installer-doc.md`.
+- [ ] Field-decode the `RC Partner/Piccoline` + `RC Partner High Speed`
+      records (slots 7/8, 1115 B) in
+      `archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.DAT`
+      — relevant to the later older-compilers/Piccoline exercise.
+- [ ] `KEYBD.PAS` on Bits:30005707 `pascal.imd` — unread; needs an Imd
+      reader (AutoArchaeologist `ImdContainer`/`CpmFSButler1a`).
 - [ ] DEFERRED BY OWNER 2026-12-24: the two body families found by
       `tools/fingerprint.py` (file `0x3400+`, ~13.9 KB, editor-string
       region) — revisit only when a second compiler version/variant is

@@ -1,0 +1,81 @@
+#!/bin/sh
+# Preflight for PPAS builds — catches the recurring CP/M-80 traps with a
+# clear local message instead of a misleading PPAS error after docker boot.
+# Recorded in PROJECT.md "CP/M-80 build gotchas".
+#   tools/ppas_check PROGRAM     # checks samples/source/PROGRAM.PAS + its {$I}
+set -eu
+cd "$(dirname "$0")/.."
+name=${1:?usage: tools/ppas_check <NAME>}
+src="samples/source/$name.PAS"
+[ -f "$src" ] || { echo "ppas_check: $src not found" >&2; exit 1; }
+fail=0
+
+# 1) CP/M 8.3 names: PPAS answers with the misleading Error 68
+#    "Fil findes ikke" for over-long names (owner hit this with
+#    DBSBODY_PROBE; the real cause is the 8+3 limit, not a missing file).
+check83() {
+    echo "$1" | grep -qE '^[A-Za-z0-9]{1,8}(\.[A-Za-z0-9]{1,3})?$' && return 0
+    echo "ppas_check: '$1' violates CP/M 8.3 (max 8+3, alnum) — PPAS would say 'Fil findes ikke' (Error 68)" >&2
+    fail=1
+}
+check83 "$name"
+
+# 2) PPAS editor input-file limit (~30,070 B -> "File too big").
+sz=$(wc -c < "$src" | tr -d ' ')
+if [ "$sz" -gt 30070 ]; then
+    echo "ppas_check: $src is $sz bytes > 30,070 editor limit ('File too big')" >&2
+    fail=1
+fi
+
+# 3) EOF convention: every PPAS-edited file must end its content with CRLF
+#    before the trailing ^Z run (LF before ^Z => Error 67 "Programmet kan
+#    ikke slutte her" in "line 0"). Checked here, not in the guest.
+#    Also validates each {$I} target (name length + EOF) while it is at it.
+PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3 )
+"$PY" - "$src" <<'EOF' || fail=1
+import os, re, sys
+bad = False
+def eof_ok(path, label):
+    global bad
+    data = open(path, 'rb').read()
+    body = data.rstrip(b'\x1a')
+    # The fatal pattern is a lone LF as the last content byte before ^Z
+    # (Error 67 "line 0"). Content ending on a non-LF byte (e.g. the
+    # original "END." + spaces + ^Z padding) compiles fine, so only an
+    # LF ending must carry its CR.
+    if body.endswith(b'\n') and not body.endswith(b'\r\n'):
+        print(f"ppas_check: {label}: lone LF before EOF ^Z (got {body[-2:]!r}, "
+              f"need CRLF) — PPAS gives Error 67 'line 0' otherwise",
+              file=sys.stderr)
+        bad = True
+src = sys.argv[1]
+label = os.path.basename(src)
+if b'\x1a' not in open(src, 'rb').read():
+    print(f"ppas_check: {label}: no EOF ^Z byte at all", file=sys.stderr)
+    bad = True
+else:
+    eof_ok(src, label)
+text = open(src, 'rb').read().split(b'\x1a')[0].decode('latin-1')
+for inc in re.findall(r'\{\$I\s+([^\s}]+)', text, re.I):
+    nm = inc.split('.')[0].upper()
+    if not re.fullmatch(r'[A-Z0-9]{1,8}', nm):
+        print(f"ppas_check: {{$I}} {inc}: violates CP/M 8.3 — PPAS would say "
+              f"'Fil findes ikke' (Error 68)", file=sys.stderr)
+        bad = True
+    for cand in (f'samples/source/{inc}.PAS', f'samples/source/{inc}.pas',
+                 f'samples/source/{nm}.PAS', f'samples/source/{nm.lower()}.pas'):
+        if os.path.isfile(cand):
+            if b'\x1a' not in open(cand, 'rb').read():
+                print(f"ppas_check: {cand}: include has no EOF ^Z", file=sys.stderr)
+                bad = True
+            else:
+                eof_ok(cand, cand)
+            break
+    else:
+        print(f"ppas_check: {{$I}} {inc}: no matching file in samples/source/ "
+              f"(PPAS will report Error 68)", file=sys.stderr)
+        bad = True
+sys.exit(1 if bad else 0)
+EOF
+
+exit $fail

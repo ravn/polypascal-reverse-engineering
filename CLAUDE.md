@@ -24,6 +24,15 @@ do not edit it locally.
 
 ## Rules
 
+- **All knowledge goes into git** (owner rule 2026-12-24): facts,
+  gotchas, build traps, and method lessons are recorded in
+  `PROJECT.md` (gotchas section), `CLAUDE.md`, `analysis/`, or
+  `tools/` — never left only in chat, so other sessions/machines
+  inherit them.
+- **Run PPAS builds only via `tools/ppas`** — it pre-flights
+  `tools/ppas_check` (CP/M 8.3 names incl. `{$I}` targets, CRLF-
+  before-`^Z` EOF, ~30 KB editor limit) before paying the docker
+  round-trip; see PROJECT.md "CP/M-80 build gotchas".
 - PolyPascal-80 / Z80 / CP/M-80 only. Do not conflate with
   PolyPascal-86/Piccoline (8086).
 - Do not invent addresses, routine names, runtime lengths, or

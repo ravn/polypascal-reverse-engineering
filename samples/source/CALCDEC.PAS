@@ -64,6 +64,7 @@ VAR
 
   FUNCTION factor: real;
   TYPE
+    { probably enum: 8 entries, indexed byte-wide by CASE/FOR var sf }
     enum_8D7C = (enum_8D7C_0, enum_8D7C_1, enum_8D7C_2, enum_8D7C_3, enum_8D7C_4, enum_8D7C_5, enum_8D7C_6, enum_8D7C_7);
     t_8D7C = ARRAY[enum_8D7C] OF STRING[6];
   CONST

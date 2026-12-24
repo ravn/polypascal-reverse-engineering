@@ -109,6 +109,14 @@ diff only, and check the manual first when something looks strange.
   fails with Error 52** ("string constant not terminated")
   (VERIFIED-BINARY); wrapping the initializer at ~76 characters
   fixes it.
+- **A trailing comment on a very long line fails with Error 91**
+  ("Reserveret ord") reported at a later line
+  (VERIFIED-BINARY, one instance): appending `{ probably enum:
+  ... }` to a ~185-char enum TYPE line failed; the identical
+  comment on its own line compiled cleanly. Suspected cause:
+  editor line-width truncation spilling the tail into the token
+  stream (not confirmed). The decompiler emits enum-evidence
+  comments on separate lines.
 
 ## Unverified observations (do not generalise)
 

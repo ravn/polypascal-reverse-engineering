@@ -101,6 +101,16 @@ def _enum_ok(dec, base):
     return ok
 
 
+def _enum_reason(dec, base, n):
+    # Evidence text for the emitted enum TYPE comment, e.g.
+    # "8 entries, indexed byte-wide by CASE/FOR var sf".
+    names = sorted(dec.const_index_expr.get(base, set())
+                   & dec.enum_var_names)
+    idx = f"indexed byte-wide by CASE/FOR var {names[0]}" if names \
+        else "indexed byte-wide"
+    return f"probably enum: {n} entries, {idx}"
+
+
 def _enum_type_name(dec):
     # Enum type name for the CONST string array driving the CASE/FOR;
     # matches the TYPE emission below. None when no array has enum
@@ -2476,6 +2486,9 @@ def emit_proc(dec, p, indent, detached=False):
             # compiler limit: enum types with > 25 members fail;
             # no enum evidence: integer-indexed ARRAY[1..N] below
             ename = f"enum_{base_addr:04X}"
+            # comment on its own line: editor line-width limit makes an
+            # inline comment on the ~120-char member list fail (Error 91)
+            lines.append(f"{indent}  {{ {_enum_reason(dec, base_addr, len(values))} }}")
             lines.append(f"{indent}  {ename} = "
                          f"({', '.join(_enum_member(k, ename) for k in range(len(values)))});")
             lines.append(f"{indent}  t_{base_addr:04X} = ARRAY[enum_{base_addr:04X}] "

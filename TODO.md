@@ -151,6 +151,15 @@ decompiler, compare vs org byte-normalized, update
    emulator fixes): reconstruct via DBL10 concatenation (single
    `{$I DATMAN}` twin, 24,576 B compiles) and treat NPFKEY/ADDKEY/
    DELKEY as separate units compiled one-per-run.
+   UPDATE 2026-12-24: single-file build exists - `tools/ppas DBS`
+   (samples/source/DBS.PAS, 27 KB) compiles with P to dbs.com
+   BYTE-IDENTICAL to the DBL10 reference (24,576 B). Gotchas
+   learned: PPAS editor limit ~30,070 B ("File too big"); CP/M
+   reads stop at mid-file Ctrl-Z (include EOF padding must be
+   stripped when inlining); whole-line comment stripping must
+   KEEP `{$...}` directives (`{$A+}`/`{$I-}` change codegen -
+   dropping them cost 128 B); a `{$` sequence inside a comment
+   is still parsed as a directive.
 6. **DATMAN**: already analysed as include; compile standalone and
    decompile - completes the PolyFile data-manager picture together
    with 5.

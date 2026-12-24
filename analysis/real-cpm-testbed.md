@@ -81,6 +81,7 @@ Gotchas (all hit this session):
 | TWD `{$I ONE1}{$I E1}` (E1 empty) | Error 4 "Dubleret identifier" E1:1 | stall (HALT), no message |
 | TWB nested-include chain | compiles OK | opcode trap ED 2F at 0x00F7 |
 | DBL10.PAS (27,239 B, 1 include) | loads+compiles (24,576 B) | **File too big** at `L` |
+| DBS.PAS (26,600 B, 0 includes, comments stripped) | loads+compiles (24,576 B, byte-identical to DBL10) | loads OK, **Error 69 "Buffer overflow" line 38** (plain RECORD type decl) |
 | DATABASE.PAS + 4 includes | Error 4 NPFKEY:16 | stall at progress 150, DATABASE.COM 0 B |
 | missing include file | Error 68 "Fil findes ikke" | Error 68 "Fil findes ikke" |
 

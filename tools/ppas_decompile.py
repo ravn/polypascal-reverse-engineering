@@ -81,12 +81,33 @@ def s16(v):
     return v - 0x10000 if v >= 0x8000 else v
 
 
+def _enum_ok(dec, base):
+    # Positive evidence the ORIGINAL indexed this CONST string array
+    # with an enum-typed variable (the only sub-word ordinal type in
+    # PolyPascal-80): the element address loaded the index as a byte
+    # (LD H,000h after parsing the index), or the index expression is
+    # the name of a CASE selector / byte FOR variable; and the entry
+    # count fits the compiler's 25-member enum limit. Without evidence
+    # the array was integer-indexed: emit ARRAY[1..N], plain int labels.
+    if base in dec.enum_ok_cache:
+        return dec.enum_ok_cache[base]
+    stride = dec.const_str_arrays[base]
+    n = len(decode_const_str_array(dec.raw, base - dec.base, stride))
+    named_idx = (base in dec.byte_index_bases
+                 or bool(dec.const_index_expr.get(base, set())
+                         & dec.enum_var_names))
+    ok = named_idx and 1 <= n <= 25
+    dec.enum_ok_cache[base] = ok
+    return ok
+
+
 def _enum_type_name(dec):
-    # Enum type name for the (single) CONST string array driving the
-    # CASE/FOR; matches the TYPE emission below. None when no CONST
-    # string array is known (member names then stay plain e<ordinal>).
-    if dec.const_str_arrays:
-        return f"enum_{next(iter(dec.const_str_arrays)):04X}"
+    # Enum type name for the CONST string array driving the CASE/FOR;
+    # matches the TYPE emission below. None when no array has enum
+    # evidence (labels then stay plain integers).
+    for base in dec.const_str_arrays:
+        if _enum_ok(dec, base):
+            return f"enum_{base:04X}"
     return None
 
 
@@ -94,7 +115,8 @@ def _enum_member(value, name=None):
     # enum member names are unrecoverable from code (no address); the
     # ordinal is preserved so recompilation reproduces the same code.
     # Prefixed with the enum type name so members read x_0, x_1, ...
-    return f"{name}_{value}" if name else f"e{value}"
+    # No evidence of an original enum: emit the plain integer label.
+    return f"{name}_{value}" if name else str(value)
 
 
 def decode_const_str_array(raw, base, stride):
@@ -299,6 +321,10 @@ class Dec:
         self.const_set_owner = {}  # set addr -> owning proc entry
         self.const_owner = {}       # base addr -> entry of discovering proc
         self.enum_vars = set()      # slots used as CASE/FOR enum variables
+        self.enum_var_names = set() # names of those slots (index match)
+        self.byte_index_bases = set()   # const arrays indexed byte-wide
+        self.const_index_expr = {}      # base -> {index expr strings}
+        self.enum_ok_cache = {}         # base -> bool (enum evidence)
         self.str_lens = {}          # string slot -> max length (from read B)
         self.file_slots = set()     # slots used as text file variables
         self.rec_ptrs = set()       # slots holding record pointers
@@ -658,6 +684,8 @@ class Dec:
         _, idx = self.parse_expr()
         if self.cur() and self.cur().op == "ld" and self.cur().args == "h,000h":
             self.i += 1  # byte index (enum) -> word
+            if isinstance(base_key, int):
+                self.byte_index_bases.add(base_key)
         lower = 0
         while self.cur() and self.cur().op == "dec" and self.cur().args == "hl":
             lower += 1
@@ -1148,6 +1176,7 @@ class Dec:
                 kind2, addr = self._finish_array_address(base)
                 self.expect("call", "00579h")
                 self.const_str_arrays[addr[0]] = addr[3]
+                self.const_index_expr.setdefault(addr[0], set()).add(str(addr[1]).strip("()"))
                 if self.cur_proc:
                     self.const_owner.setdefault(addr[0], self.cur_proc.entry)
                 cmp_ins = self.expect("call")
@@ -1195,6 +1224,7 @@ class Dec:
             is_char_case = 0x20 <= h16(self.cur().args[3:]) <= 0x7E
             if not is_char_case:
                 self.enum_vars.add(slot)
+                self.enum_var_names.add(self.name(slot))
             steps = []  # (label, body) in test order
             pending = {}  # range body address -> step index
             end_t = None
@@ -1341,6 +1371,7 @@ class Dec:
                     self.expect("call", "00579h")
                     if isinstance(base_key, int):
                         self.const_str_arrays.setdefault(base_key, size)
+                        self.const_index_expr.setdefault(base_key, set()).add(str(idx).strip("()"))
                         if self.cur_proc:
                             self.const_owner.setdefault(base_key, self.cur_proc.entry)
                     args.append(f"{self.arr_name(base_key)}[{unpar(idx)}]")
@@ -1822,6 +1853,7 @@ class Dec:
                 # string array element as current string: len(arr[idx])
                 self.i += 1
                 self.const_str_arrays[base_key] = size
+                self.const_index_expr.setdefault(base_key, set()).add(str(idx).strip("()"))
                 if self.cur_proc:
                     self.const_owner.setdefault(base_key, self.cur_proc.entry)
                 if self.cur() and self.cur().op == "call" and self.cur().args == "008dfh":
@@ -2026,6 +2058,7 @@ class Dec:
             a = self.expect("ld").args
             slot = h16(a[1:a.index(")")])
             self.enum_vars.add(slot)
+            self.enum_var_names.add(self.name(slot))
         else:
             a = self.cur().args; slot = h16(a[1:a.index(")")]); self.i += 1  # LD (slot),HL
         body, _ = self.parse_block(ends | {exit_t}, indent + "  ", for_tail=(slot, guard))
@@ -2346,8 +2379,8 @@ def _local_type(dec, a):
         return "real"
     if a in dec.slot_types:
         return dec.slot_types[a]
-    if a in dec.enum_vars and dec.const_str_arrays:
-        return f"enum_{next(iter(dec.const_str_arrays)):04X}"
+    if a in dec.enum_vars and _enum_type_name(dec):
+        return _enum_type_name(dec)
     if a in dec.char_slots:
         return "char"
     if a in dec.bool_slots:
@@ -2439,8 +2472,9 @@ def emit_proc(dec, p, indent, detached=False):
         if not values:
             continue
         lines.append(f"{indent}TYPE")
-        if len(values) <= 25:
-            # compiler limit: enum types with > 25 members fail
+        if _enum_ok(dec, base_addr):
+            # compiler limit: enum types with > 25 members fail;
+            # no enum evidence: integer-indexed ARRAY[1..N] below
             ename = f"enum_{base_addr:04X}"
             lines.append(f"{indent}  {ename} = "
                          f"({', '.join(_enum_member(k, ename) for k in range(len(values)))});")
@@ -2647,6 +2681,10 @@ def main():
         dec.const_sets.update(pre.const_sets)
         dec.const_set_owner.update(pre.const_set_owner)
         dec.enum_vars |= pre.enum_vars
+        dec.enum_var_names |= pre.enum_var_names
+        dec.byte_index_bases |= pre.byte_index_bases
+        for k, v in pre.const_index_expr.items():
+            dec.const_index_expr.setdefault(k, set()).update(v)
         dec.str_lens.update(pre.str_lens)
         dec.file_slots |= pre.file_slots
         dec.rec_ptrs |= pre.rec_ptrs

@@ -55,6 +55,19 @@ do not edit it locally.
   wanted) instead of continuing. A minimal repro that cannot
   reproduce the trigger after 3 probes means the model is wrong —
   say so and re-model, do not probe a fourth time.
+- **Dig before probing (owner rule 2026-12-25)**: between
+  attempts, re-read the exact bytes at the hunk in BOTH binaries
+  and the `org/` source for that statement, and first verify the
+  two source texts are actually different at the diverging
+  statement. If the source texts are identical, the divergence is
+  compiler idiom/register state, not decompiler output — do not
+  probe source-shape variations; record it as a known divergence
+  and move on. Every probe must name the single hypothesis it
+  tests and the result that would falsify it; a probe that cannot
+  falsify anything is not run. Six probes varying flags, record
+  size, types, and nesting on the ADDKEY LDIR idiom all failed
+  because the shapes were already identical — the cost was in
+  probing before checking that.
 - PolyPascal-80 / Z80 / CP/M-80 only. Do not conflate with
   PolyPascal-86/Piccoline (8086).
 - Do not invent addresses, routine names, runtime lengths, or

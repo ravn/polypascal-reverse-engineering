@@ -6,30 +6,30 @@
 - [x] Danish manual SW1402 (3.11, rel. 1.2) downloaded from https://datamuseum.dk/bits/30003926 and inspected; DOCUMENTED facts recorded in `SOURCES.md` / `analysis/runtime-map.md`. Version differs from the 3.10 binary — do not transfer EOFR/runtime bytes between versions.
 - [x] Mine manual for technical documentation: `analysis/manual-findings.md` (ch. 15, 19-25, 17), `analysis/abi.md`, `analysis/patterns.md` (P1-P10 predictions), `analysis/runtime-map.md` (program-file layout). All DOCUMENTED 3.11 — verify against generated `.COM` files before trusting.
 - [x] `org/PPAS.ERM` (Danish error table) and `org/PRIMES.PAS` (source specimen) received and hashed; no generated COM for PRIMES.PAS yet.
-- [ ] Record exact download URL, timestamp, archive record title, file size, and SHA-256 for the `org/` files (currently unknown).
-- [ ] Download the disk image from the Datamuseum record:
-      https://datamuseum.dk/aa/rc700/2b/2ba946bad.html
-- [ ] Record exact download URL, timestamp, archive record title, file size, and SHA-256.
-- [ ] Preserve the untouched original under `samples/original-disks/`.
-- [ ] Identify image format (IMD, raw, etc.) and extraction tool/version.
-- [ ] Extract directory listing and all files.
+- [x] Record exact download URL, timestamp, archive record title, file size, and SHA-256 for the `org/` files: DONE 2026-12-24, `SOURCES.md` — all 18 files SHA-256-match Bits:30003287 "PolyPascal v. 3.10 med eksempler for RC700" (`https://www.datamuseum.dk/aa/cpm/72/725a95225.html`).
+- [x] Disk-image preservation (superseded 2026-12-24): the rc700 record `https://datamuseum.dk/aa/rc700/2b/2ba946bad.html` proved to be a different (Piccolo) build, not the `org/` source. Whole-disk `.bin` fetches were scratch-only under `/tmp`; extracted artefacts are cached under `archive_cache/` with provenance (`PROVENANCE.md`, owner rule 2026-12-24). `samples/original-disks/` was not created.
+- [x] Identify image format (IMD, raw, etc.) and extraction tool/version: IMD handling via cpmtools (`z80pack8` diskdef, `analysis/real-cpm-testbed.md`); `Bits30004605_COMPAS_v3.03.imd` and `Bits30005707_pascal.imd` cached.
+- [x] Extract directory listing and all files: done for the cached disks (see `analysis/datamuseum-corpus.md` for the full survey).
 - [x] CP/M-80 environment: cpmemu 4.16.1 in Docker (`tools/cpmemu.Dockerfile`), wrappers `tools/ppas`, `tools/runcom`. `docker run` needs `-i` (PPAS reads BIOS CONIN). `PPAS PROGRAM` one-step form still untested.
 - [x] Oracle check: `./tools/verify_primes.sh` compiles `PRIMES.PAS` and diffs generated output byte-for-byte against `samples/source/PRIMES_expected_output.txt` — ORACLE-MATCH (2026-12-23).
-- [ ] Identify manuals, runtime/system files, sample sources/programs.
+- [x] Identify manuals, runtime/system files, sample sources/programs: `analysis/datamuseum-corpus.md` (full corpus survey) + `SOURCES.md`.
 
 ## B. Establish compiler and runtime layout
 
-- [ ] Record compiler version/banner and invocation syntax.
-- [ ] Determine CP/M memory/load model.
-- [ ] Hash compiler executable.
-- [ ] Locate runtime prefix in compiler binary.
-- [ ] Generate a minimal empty program.
-- [ ] Generate arithmetic-only program.
-- [ ] Generate branch/loop program.
-- [ ] Compare first bytes and establish common-prefix length.
-- [ ] Confirm runtime start/end using multiple outputs and code references.
-- [ ] Determine whether runtime is fully copied or selectively included.
-- [ ] Determine whether any bytes are patched per output.
+All done 2026-12-23/24 (evidence: `PROJECT.md`, `analysis/runtime-map.md`,
+`analysis/fingerprinting.md`, `analysis/runtime-routines.md`).
+
+- [x] Record compiler version/banner and invocation syntax: PolyPascal-80 V3.10, CP/M Standard Version; `PPAS` → `L PROGRAM` → `P` → `Q` (see `PROJECT.md`).
+- [x] Determine CP/M memory/load model: load at `0x0100`, config head `0x100`–`0x263`, runtime `0x0100`–`0x1F00`, user code from `0x1F01` (`analysis/runtime-map.md`).
+- [x] Hash compiler executable: `org/PPAS.COM` SHA-256 `5f5962397…` (`SOURCES.md`, `MANIFEST.json`).
+- [x] Locate runtime prefix in compiler binary: `PPAS.COM` matches generated output from offset 5 to `0x1E01` (only bytes `0x03`–`0x04` differ — the INSTALL `$9090` magic); build/body ids via `tools/fingerprint.py`.
+- [x] Generate a minimal empty program: `00_empty` — runtime + 29-byte exit stub.
+- [x] Generate arithmetic-only program: `ARITH` / `SUBDIV` (`analysis/integer-ops.md`).
+- [x] Generate branch/loop program: `07_while`, `09_for` (corpus §C).
+- [x] Compare first bytes and establish common-prefix length: `tools/compare_prefix.py` — 7,694-byte common prefix between generated programs.
+- [x] Confirm runtime start/end using multiple outputs and code references: EOFR = `0x1F01` for V3.10, VERIFIED-BINARY.
+- [x] Determine whether runtime is fully copied or selectively included: fully copied from the compiler's own memory; an empty program is exactly runtime + exit stub.
+- [x] Determine whether any bytes are patched per output: yes — `0x1E0E`–`0x1F00` differ per program (patched data/code, e.g. exit routine). Still open in detail: see §D-adjacent gap note in `analysis/runtime-routines.md`.
 
 ## C. Compiler experiment corpus (long-term goal: complete codegen-path coverage)
 
@@ -72,7 +72,8 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 - [x] `32_typedfile` (01840h family)
 - [x] `33_code_bdos` (`bdos` inline, `bios` via 01DF3h; no `{$code}` directive on CP/M-80)
 - [x] `34_appendix_a` (all CP/M-80 built-ins in manual App. A: `pred`/`succ`, `hi`/`lo`/`swap`, `abs`/`sqr` integer, `pwrten`, `random`/`randomize`, `move`, `size`, `ptr`/`ord(p)`/`addr`, `gotoxy`, `keypress`, `halt`, `exit`, `ovdrive`, `str(i)`, `eoln`, `flush`, `rename`)
-- [x] `35_builtin_sweep` (all 119 Chapter-1 standard identifiers: 8 new `BIU*` specimens; terminal strings map 1:1 to config-head sequence slots, VERIFIED-BINARY; `ovclose` phantom; `blkon`/`blkoff` spelling — see `analysis/builtin-coverage.md`)
+- [x] `35_builtin_sweep` (all 119 Chapter-1 standard identifiers: 13 new `BIU*` specimens; terminal strings map 1:1 to config-head sequence slots, VERIFIED-BINARY; `ovclose` phantom; `blkon`/`blkoff` spelling — see `analysis/builtin-coverage.md`)
+- [x] `36_operator_sweep` (all Appendix B operators traced: real `-` = `00A2Eh` `real_sub` (was misnamed `real_abs`); integer `/` converts via `01044h` `int_to_real` then `00A3Bh` — specimens `OPSREAL`/`OPSIDIV`)
 - [x] Demo-program validation: all CALL targets in HEXDUMP/QSORT/CALC/CROSSREF/INSTALL named VERIFIED-BINARY; DATABASE diagnosed (V3.10 single-`{$I}` limit).
 
 ## D. Ghidra baseline
@@ -92,28 +93,32 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 
 ## E. ABI and source idioms
 
-- [ ] Determine stack growth and frame convention.
-- [ ] Determine parameter passing and order.
-- [ ] Determine register preservation.
-- [ ] Determine return value locations by type.
-- [ ] Determine local-variable offsets.
-- [ ] Determine global data layout.
-- [ ] Fingerprint assignment and arithmetic.
-- [ ] Fingerprint comparisons and conditional branches.
-- [ ] Fingerprint loops.
-- [ ] Fingerprint procedure/function calls.
-- [ ] Record ambiguity and confidence for each pattern.
+All determined 2026-12-23/24 (evidence: `analysis/abi.md` + specimen docs
+`analysis/integer-ops.md`, `analysis/reals.md`, `analysis/sets.md`,
+`analysis/bitops.md`, `analysis/pointers.md`, `analysis/loops.md`).
+
+- [x] Determine stack growth and frame convention: data area grows downward from the top; no stack frames for locals; recursion via procedure stack (`rptr`), whole work area copied on entry.
+- [x] Determine parameter passing and order: parameters on the Z80 stack, caller PUSHes, callee POPs at entry; `VAR` = 16-bit address; sets always 32 bytes on the stack.
+- [x] Determine register preservation: documented ch. 25.2 + verified in specimens; `real` additionally uses the alternate register bank.
+- [x] Determine return value locations by type: scalars in HL/DE/BC, `real` in the alternate bank, strings on top of the stack, pointers in HL.
+- [x] Determine local-variable offsets: `{$A-}` locals live in the copied work area (stack frame via `rptr`); `{$A+}` absolute variables.
+- [x] Determine global data layout: allocated downward from the top of the data area, in reverse declaration order (verified `analysis/integer-ops.md`).
+- [x] Fingerprint assignment and arithmetic: `analysis/integer-ops.md`, `analysis/reals.md` (incl. `real_sub` correction).
+- [x] Fingerprint comparisons and conditional branches: real comparisons `0x006C7`–`0x00728`; integer flag tests.
+- [x] Fingerprint loops: `analysis/loops.md` (`while`/`repeat`/`for`).
+- [x] Fingerprint procedure/function calls: `analysis/abi.md` + corpus items 10–13.
+- [x] Record ambiguity and confidence for each pattern: every entry labelled VERIFIED-BINARY / DOCUMENTED / HYPOTHESIS in `analysis/`.
 
 ## F. Automation
 
 - [x] Validate `tools/compare_prefix.py` on synthetic fixtures: `tools/test_compare_prefix.py` (8 tests, all pass 2026-12-23).
 - [x] Run `tools/compare_prefix.py` on real compiler + generated COM files: `work/program.com` vs `work/minimal.com` share 7,694 bytes (0x1E0E); EOFR = 0x1F01 for V3.10. `PPAS.COM` matches from offset 5 to 0x1E01 (only 0x03-0x04 differ). See `PROJECT.md`.
-- [ ] Extend report to include all mismatch ranges.
+- [x] Extend report to include all mismatch ranges: `tools/compare_prefix.py` reports `mismatch_ranges_first_100`.
 - [ ] Add instruction-aware disassembly comparison.
 - [x] Validate demo-program patterns against the catalogue (2026-12-23): HEXDUMP/QSORT/CALC/CROSSREF/INSTALL compile; all call targets now named VERIFIED-BINARY. ~~DATABASE fails because V3.10 accepts only ONE `{$I}` include~~ CLAIM RETRACTED 2026-12-24: second top-level `{$I}` fails under cpmemu even when EMPTY, yet the identical DATABASE.PAS has a compiled DATABASE.COM on the JET80 work disk (Bits:30005923) — emulator-side suspect pending real-CP/M test. See `analysis/distribution-validation.md`.
-- [ ] Export JSON pattern catalogue.
-- [ ] Write Ghidra script to identify confirmed runtime signatures.
-- [ ] Add source-like pseudocode reconstruction only after ABI/pattern validation.
+- [x] Export JSON pattern catalogue: `tools/export_catalogue.py` → `analysis/runtime-routines.json` (139 routines); `analysis/codegen-patterns.json` for Ghidra.
+- [x] Write Ghidra script to identify confirmed runtime signatures: `ghidra_scripts/ppas80_apply_patterns.py` — written, UNTESTED (Ghidra not built/run on this host, §D).
+- [x] Add source-like pseudocode reconstruction after ABI/pattern validation: `tools/ppas_decompile.py` reconstructs PRIMES, QSORT, CALC, CROSSREF at 0 normalized diff (`analysis/decompiler.md`); remaining distribution programs still open in §H.
 
 ## G. Real-CP/M testbed (z80pack cpmsim)
 
@@ -132,7 +137,11 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 
 ## H. Remaining distribution programs — reconstruction plan ("planlæg dem alle")
 
-Done at 0 normalized diff: PRIMES, QSORT, CALC, D2, CROSSREF.
+Status 2026-12-24: call-target level complete for HEXDUMP, INSTCRT,
+INSTALL, QSORT, CALC, CROSSREF (all targets named VERIFIED-BINARY,
+`analysis/distribution-validation.md`). Full 0-diff decompile-reconstruction
+done: PRIMES, QSORT, CALC, D2, CROSSREF. Still open below: HEXDUMP,
+INSTCRT, INSTALL full reconstruction.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

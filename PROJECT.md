@@ -247,7 +247,8 @@ gets its pass.
    (RC700 "med eksempler" disk) — see `SOURCES.md`.
 2. Generate at least three `.COM` files (empty/minimal, arithmetic,
    control flow), including a compile of `PRIMES.PAS` on a copy.
-   Done: corpus in `TODO.md` section C is complete (32/32).
+   Done: corpus in `TODO.md` section C is complete (36/36, incl.
+   `35_builtin_sweep` and `36_operator_sweep`, added 2026-12-24).
 3. ~~Runtime prefix measured~~ done: 7,694-byte common prefix,
    EOFR = `0x1F01` for V3.10 (see above). Still open: per-output
    patching in the `0x1E0E-0x1F00` gap.

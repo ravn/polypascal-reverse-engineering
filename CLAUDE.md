@@ -109,8 +109,16 @@ dropped pointer-alias copies, LDIR source idiom). INSTCRT done
 2026-12-24 via `INCHOST` host (INSTALL helpers + inlined
 `org/INSTCRT.PAS`): `samples/source/INCDEC.PAS` ->
 `samples/generated/INCDEC.COM`, 21248 B, per-proc diff 18/19
->= 0.82. Next:
-**INSTALL**, then DATABASE. Editor
+>= 0.82. INSTALL in progress
+(2026-12-25 checkpoint committed bdd6c77f5): decompiler frozen
+per anti-loop rule; `tools/ppas_enum.py install2` = 30 OK /
+12 FAIL (50 procs collected). Hybrid strategy: regenerate draft
+with `tools/ppas_decompile.py INSTALL2`, apply the structural
+repairs + hand-author the 12 FAIL bodies verbatim from
+`org/INSTALL.PAS`/`org/INSTCRT.PAS` per the full proc->org
+handoff map in `analysis/reconstruction-plan.md` s5, then
+compile loop -> per-proc byte-diff vs `work/install.com` ->
+pin. Then DATABASE. Editor
 reconnaissance (§J) and the body-family question remain deferred
 by owner. CP/M environment + prefix comparison + fingerprinting +
 vendor install doc are DONE (see PROJECT.md,

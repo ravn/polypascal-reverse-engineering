@@ -240,3 +240,30 @@ the alias render through the target). `byte` is an integer
 subrange: only `char` needs ord/chr wraps. NOT binds to the
 first operand only in AND/OR combines. str_lens propagates
 through call sites (param <-> bare-name arg).
+
+INSTALL milestone (2026-12-25, PARTIAL — hybrid pivot):
+`tools/ppas_decompile.py` gained segment-splitter (islands
+between `RET`/`JP` with separate label spaces), `fill(a,n,v)`
+and untyped/typed `seek` statement parsers (01DB2h/01A05h/
+01B69h), paramless value-call recognition gated `>= 0x1F01`
+(the 0056Bh/BYTECHAR range is runtime-helper territory — an
+unguarded value-call guess there silently destroyed a 5400-
+line run), DIV/MOD/MUL write-arg forms, concat + literal
+compare forms, push-arg store `v_XXXX := <expr>;` +
+runtime-helper comment fallback, and **tolerant emit**: every
+proc body parses in its own try/except and a failing proc
+emits `(* DECOMPILE FAIL at ADDR: reason *)` instead of
+aborting the run. Enumeration via `tools/ppas_enum.py
+install2` (new harness trio: enum / trace / dump, see
+PROJECT.md Tooling): 50 procs collected, **30 OK / 12 FAIL**
+— metric unmoved across rounds 2-4 at proc level, so per the
+anti-loop rule the decompiler is FROZEN for INSTALL and the
+12 residual procs are hand-authored verbatim from
+`org/INSTALL.PAS`/`org/INSTCRT.PAS` (which compiles
+byte-exact to `work/install.com`, sha256 `2d50eca7...` —
+verbatim bodies are a 0-diff guarantee). The 6 residual
+families and the full proc->org handoff map:
+`analysis/reconstruction-plan.md` s5. Method lesson: the
+126-char PPAS line cap (PROJECT.md gotchas) bites drafts
+directly — long `WRITELN` strings must be pre-wrapped at
+generation or repair time.

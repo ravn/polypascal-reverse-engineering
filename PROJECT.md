@@ -280,6 +280,15 @@ prefix is evidence, not proof of a runtime boundary.
   comparison, JSON report. Validated by 8 synthetic-fixture tests
   in `tools/test_compare_prefix.py` (all pass, 2026-12-23):
   `.venv/bin/python tools/test_compare_prefix.py -v`.
+- **Decompiler harness trio** (VERIFIED on install2, 2026-12-24):
+  `tools/ppas_enum.py <name>` = per-proc OK/FAIL table +
+  `SUMMARY n OK / m FAIL` line (the anti-loop metric);
+  `tools/ppas_trace.py <name> <entry-hex>` = one proc: emitted
+  lines + full traceback (family root-causing);
+  `tools/ppas_dump.py <name> <lo-hex> <hi-hex>` = decoded
+  instruction listing over a window (the "dig before probing"
+  byte re-read). All read `work/<name>.memcode.bin` through
+  `tools/ppas_decompile.py`.
 - `z80dasm` 1.2.0 is available locally for quick linear disassembly
   of small regions (not a substitute for Ghidra). Ghidra itself not
   yet installed/verified in this environment.
@@ -334,6 +343,25 @@ prefix is evidence, not proof of a runtime boundary.
   family-wide exercise with older COMPAS/PolyPascal/Turbo compilers —
   it needs only a compiler that accepts string literals, no symbol
   info, and no decompiler. Reuse it there.
+- **PPAS source lines are hard-capped at 126 chars** (VERIFIED
+  runtime 2026-12-24: a 134-char `WRITELN` line dies as
+  `Error 52 "Strengkonstant ikke afsluttet" ... Line 3 Col 127`
+  — the editor buffer physically splits the line, cutting the
+  literal before its closing quote). Any generated source
+  (decompiler drafts!) must wrap every line at <=126.
+- **DEC-file headers must match the org oracle byte-exactly**
+  (`PROGRAM name; {$directives}` affect codegen and static
+  layout). Never trust the decompiler's synthesized header —
+  diff against `org/` line 1 before anything else (cost a
+  rebuild round on INSTALL: draft said `install2 {$A+,R-,S+}`,
+  org says `install {$A+,R-}`).
+- **DEC idiom** (DATMAN..INSTCRT precedent): `v_XXXX` names ARE
+  static addresses — give semantic names via `name: TYPE AT
+  v_XXXX` VAR aliases; PPAS allocates statics in declaration
+  order (descending addresses), so insert new globals in
+  address order, never append; VAR-params emit as pointer
+  params (NPFDEC precedent); `buflen` is built-in (no forward
+  declaration needed).
 - **Knowledge lives in git, not in chat** (owner rule 2026-12-24):
   every reusable fact, gotcha, and lesson goes into PROJECT.md /
   CLAUDE.md / analysis/ / tools/ and gets committed, so other sessions

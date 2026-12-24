@@ -2486,11 +2486,20 @@ def emit_proc(dec, p, indent, detached=False):
             # compiler limit: enum types with > 25 members fail;
             # no enum evidence: integer-indexed ARRAY[1..N] below
             ename = f"enum_{base_addr:04X}"
-            # comment on its own line: editor line-width limit makes an
-            # inline comment on the ~120-char member list fail (Error 91)
+            # comment on its own line: an inline comment on the member
+            # line easily crosses the 126-char source line limit (Error 67/91)
             lines.append(f"{indent}  {{ {_enum_reason(dec, base_addr, len(values))} }}")
-            lines.append(f"{indent}  {ename} = "
-                         f"({', '.join(_enum_member(k, ename) for k in range(len(values)))});")
+            members = [_enum_member(k, ename) for k in range(len(values))]
+            head = f"{indent}  {ename} = ("
+            cur = head
+            for k, m in enumerate(members):
+                piece = m + (", " if k + 1 < len(members) else ");")
+                # wrap: source lines must stay <= 126 chars (verified limit)
+                if len(cur) + len(piece) > 126 and cur != head:
+                    lines.append(cur)
+                    cur = f"{indent}    "
+                cur += piece
+            lines.append(cur)
             lines.append(f"{indent}  t_{base_addr:04X} = ARRAY[enum_{base_addr:04X}] "
                          f"OF STRING[{stride - 1}];")
         else:
@@ -2826,6 +2835,11 @@ def main():
         out += parsed[p.entry][0] + parsed[p.entry][1]
         out.append("")
     out += ["BEGIN"] + lines + ["END."]
+    # PPAS editor/compiler rejects source lines longer than 126 chars
+    # (verified: 126 OK, 127 -> Error 67/91 at compile time)
+    too_long = [i + 1 for i, l in enumerate(out) if len(l) > 126]
+    if too_long:
+        print(f"warning: lines over 126 chars: {too_long}", file=sys.stderr)
     text = "\n".join(out)
     if "-o" in sys.argv:
         open(sys.argv[sys.argv.index("-o") + 1], "w").write(text + "\n")

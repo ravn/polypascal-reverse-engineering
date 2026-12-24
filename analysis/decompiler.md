@@ -161,6 +161,20 @@ QSORT remain 0-diff; CALC (1131 vs 1129) and CROSSREF
 (2028 vs 2032) diffs are pre-existing - the pre-HEXDUMP
 decompiler produced the same diffs and LF-only output.
 
+ADDKEY (AKHOST) 2026-12-25 (per-procedure 23/26 clean; remaining
+hunks semantically identical, see distribution-validation.md).
+New patterns, all VERIFIED-BINARY: general call-arg parsing
+(`_push_is_call_arg` depth scan, `_collect_call`); bare nested
+procs (no `pop iy` prologue, e.g. `insert` at 0x91F5); LDIR record
+copies (`e[i] := e[i-1]`, `e[8] := te`, computed/push/imm index
+forms); byte field-0 loads/stores (`n^.ne`); `WITH pe DO` pointer
+aliasing (`ptr(addr(...))` store + `rec_var_fields` evidence so
+record-var field lists survive the alias window); VAR-scalar
+`^`-strip across all procs; body-scan locals from any proc's work
+area; record-array element `.f0` loads; VAR call arguments must be
+passed as direct variables or field chains through a `^` pointer
+(assigned function calls only).
+
 DATMAN (DMHOST) 2026-12-25 (per-procedure 22/23 clean; 2 hunks in
 `iocheck` 0x7C54 are decoder artefacts, see below). New patterns,
 all VERIFIED-BINARY:

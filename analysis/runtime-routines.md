@@ -1,5 +1,14 @@
 # Runtime routines — living catalogue
 
+**Coverage status (2026-12-24): NOT covered.** ~10 of an estimated
+100–150 routines characterised (<10 %); ~40 distinct call targets
+referenced across all analysis docs, most unnamed; `runtime-map.md`
+table still empty. Known so far: entry stub, exit `1EEB`, inits
+`0325`/`0515`, writeln chain. Unmapped despite codegen evidence:
+input, file I/O/FCB/IORESULT, real arithmetic helpers, sets, strings,
+overlay support, error handling. A systematic call-graph pass is NOT
+yet queued as a dedicated task (owner decision pending, 2026-12-24).
+
 Goal (owner): progressively describe and name runtime routines as
 evidence appears. This is **not** a full reverse engineering at
 this stage. Every entry below is VERIFIED-BINARY from generated

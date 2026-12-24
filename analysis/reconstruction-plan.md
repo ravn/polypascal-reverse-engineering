@@ -88,10 +88,16 @@ procs (all-inline topological emission), WITH-alias windows,
 variant records, LDIR copies, and the general call-arg
 machinery; a single lone `dec hl` after an index load is the
 1-based lower-bound adjustment, NOT a source `-1` (genuine
-`e[i-1]` is PUSH/SBC + DEC) — fixed. NPFKEY is the same
-family with 5 top-level procs and no nesting: lowest-risk
-next step. DATABASE includes NPFKEY, so NPFKEY stays before
-DATABASE.
+`e[i-1]` is PUSH/SBC + DEC) — fixed. NPFKEY DONE 2026-12-25:
+host `NPFHOST.PAS` -> `NPFDEC.PAS`, recompiles to 13056 B,
+per-procedure diff 21/28 clean; remaining hunks are documented
+idiom divergences (JR-decoder artefact, dropped pointer-alias
+copies, LDIR source idiom). Key fixes: array address through a
+record-pointer field, low-byte AND/OR combines, string copy into
+a record field/global, string equality `call 006cch`, valcond
+combines, `byte` (not boolean) for `ne`, pointer-valued
+WITH-alias slots, str_lens propagation through call sites,
+NOT binding to the first operand only. Next: INSTCRT (§4).
 
 Exit criterion: 0-diff reconstruction of each; procedure names
 recorded (string-marker method if the decompiler cannot bind

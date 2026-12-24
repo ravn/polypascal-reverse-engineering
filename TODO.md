@@ -164,11 +164,16 @@ WITH-alias deref-stores vs direct record-var stores, all
 semantically identical). `AKDEC.COM` sha256 `da82e010...` pinned
 in `samples/generated/`. DELKEY via minimal host `DELHOST.PAS`:
 decompiled to `DELDEC.PAS`, recompiles to 13440 B, per-procedure
-diff 24/27 clean (remaining hunks: JR-decoder artefact, AT-alias
-prologue, 2x A- frame `ld bc` exit loads — all documented
-idiom divergences). `DELDEC.COM` sha256 `76e102c7...` pinned.
-Still open below: NPFKEY, INSTCRT, INSTALL, DATABASE full
-reconstruction, plus the CALC/CROSSREF tails. Next: NPFKEY.
+diff 21/27 clean (remaining hunks: JR-decoder artefact, AT-alias
+prologue, 2x A- frame `ld bc` exit loads, 2x dropped pointer-alias
+copies — all documented idiom divergences). `DELDEC.COM` sha256
+`35111420...` pinned. NPFKEY via minimal host `NPFHOST.PAS`:
+decompiled to `NPFDEC.PAS`, recompiles to 13056 B, per-procedure
+diff 21/28 clean (remaining hunks: JR-decoder artefact, dropped
+pointer-alias copies, LDIR source idiom). `NPFDEC.COM` sha256
+`1996bb1d...` pinned.
+Still open below: INSTCRT, INSTALL, DATABASE full
+reconstruction, plus the CALC/CROSSREF tails. Next: INSTCRT.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

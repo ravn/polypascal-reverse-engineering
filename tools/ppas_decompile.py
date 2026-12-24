@@ -501,6 +501,9 @@ class Dec:
         self.file_slots = set()     # slots used as text file variables
         self.file_io_byte_slots = set()  # read/write dests of FILE OF byte
         self.byte_arith_fields = set()  # (slot, off) byte fields used in arithmetic
+        self.byte_int_fields = set()  # (slot, off) byte fields used as integers:
+                                      #   compared against a non-0/1 value, used
+                                      #   as array index or FOR bound
         self.at_aliases = {}  # proc entry -> {base name} for AT byte aliases
         self.pp_needed = set()  # base names needing an ^r_Nptr type
         self.f0_push_slots = set()  # offset-0 byte access via pushed base
@@ -834,7 +837,10 @@ class Dec:
                     self.i += 5
                     self.field_evidence[(slot, 0)] = ("str", strlen)
                     return ("fieldstr", slot, 0, src)
-                return ("val", f"{self.name(slot)}^")
+                # a pointer-valued WITH-alias derefs through the
+                #   alias target (v_EFE1 := v_EFDB), not the slot
+                _al = self.alias_slots.get(slot)
+                return ("val", f"{self.name(_al if _al is not None and _al not in self.rec_vars else slot)}^")
             if self.cur(1) and self.cur(1).op == "ld" \
                     and self.cur(1).args == "l,(hl)" \
                     and self.cur(2) and self.cur(2).op == "ld" \
@@ -909,6 +915,12 @@ class Dec:
             return ("val", str(s16(base)))
         raise ValueError(f"at {ins.addr}: bad primary {ins.op} {ins.args}")
 
+    def _arr_base(self, slot):
+        # an alias slot holding the owning record (WITH-alias:
+        #   v_EFE1 := v_EFDB) renders array accesses through the
+        #   owner slot; element accesses keep the element slot
+        return self.alias_slots.get(slot, slot)
+
     def _finish_field_access(self, slot, off):
         """After `LD HL,(ptr); LD DE,off; ADD HL,DE`: field load or
         store address. Returns ('val', expr) for loads, or
@@ -959,7 +971,7 @@ class Dec:
                     and self.cur(1) and self.cur(1).op == "add" \
                     and self.cur(1).args == "hl,de":
                 foff = h16(self.cur().args[3:]); self.i += 2
-            return ("addr", (("field", slot, off),
+            return ("addr", (("field", self._arr_base(slot), off),
                              f"({idx} - {imm})", lower, stride, False, foff))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
@@ -998,7 +1010,7 @@ class Dec:
             stride = h16(self.cur().args[3:]); self.i += 2
             self.expect("pop", "de"); self.expect("add", "hl,de")
             self.field_evidence.setdefault((slot, off), ("arr", stride))
-            return ("addr", (("field", slot, off), res[1], lower, stride,
+            return ("addr", (("field", self._arr_base(slot), off), res[1], lower, stride,
                              False, None))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
@@ -1034,7 +1046,7 @@ class Dec:
                     and self.cur(1) and self.cur(1).op == "add" \
                     and self.cur(1).args == "hl,de":
                 foff = h16(self.cur().args[3:]); self.i += 2
-            return ("addr", (("field", slot, off), str(idx), lower, stride,
+            return ("addr", (("field", self._arr_base(slot), off), str(idx), lower, stride,
                              False, foff))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
@@ -1076,9 +1088,14 @@ class Dec:
             self.i += 1  # push base
             idx = self.name(h16(self.cur().args[4:-1])); self.i += 1
             if self.cur().op == "ld" and self.cur().args == "l,(hl)":
-                idx = f"{idx}^.f0"; self.i += 2
-                self.field_evidence.setdefault(
-                    (h16(self.ins[self.i - 3].args[4:-1]), 0), ("byte",))
+                # index is a byte field of a record pointer; an
+                #   arr_ptr alias slot renders through its owner
+                _islot = h16(self.ins[self.i - 1].args[4:-1])
+                idx = f"{self.name(self.alias_slots.get(_islot, _islot))}^.f0"
+                self.i += 2
+                _bslot = h16(self.ins[self.i - 3].args[4:-1])
+                self.field_evidence.setdefault((_bslot, 0), ("byte",))
+                self.byte_int_fields.add((_bslot, 0))  # byte field as index
             dec = self.cur().op == "dec"; self.i += 1
             stride = h16(self.cur().args[3:]); self.i += 2
             self.expect("pop", "de"); self.expect("add", "hl,de")
@@ -1093,7 +1110,7 @@ class Dec:
             # dec: lower-bound only, index is idx (verified);
             # inc: no host specimen exercises this arm; keep the
             #   pre-existing (idx + 1) rendering as a placeholder
-            return ("addr", (("field", slot, off),
+            return ("addr", (("field", self._arr_base(slot), off),
                              idx if dec else f"({idx} + 1)",
                              1 if dec else 0, stride, False, foff))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
@@ -1131,7 +1148,7 @@ class Dec:
             stride = h16(self.cur().args[3:]); self.i += 2
             self.expect("pop", "de"); self.expect("add", "hl,de")
             self.field_evidence.setdefault((slot, off), ("arr", stride))
-            return ("addr", (("field", slot, off), res[1], lower, stride,
+            return ("addr", (("field", self._arr_base(slot), off), res[1], lower, stride,
                              False, None))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
@@ -1172,7 +1189,41 @@ class Dec:
                     and self.cur(1).args == "hl,de":
                 foff = h16(self.cur().args[3:]); self.i += 2
             # leave the final PUSH HL for parse_statement's store branch
-            return ("addr", (("field", slot, off), idx, lower, stride, False, foff))
+            return ("addr", (("field", self._arr_base(slot), off), idx, lower, stride, False, foff))
+        if self.cur() and self.cur().op == "call" \
+                and self.cur().args == "00579h" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("b,") \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("hl,(") \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "00621h":
+            # string copy into a record field, destination in HL:
+            #   LD HL,(slot); LD DE,off; ADD HL,DE; CALL 00579h;
+            #   LD B,maxlen; LD HL,(src); CALL 00621h
+            src = h16(self.cur(2).args[4:-1])
+            strlen = h16(self.cur(1).args[2:])
+            self.i += 4
+            self.str_ptrs.add(src)
+            self.str_lens[src] = strlen
+            if slot in self.alias_slots:
+                if self.alias_slots[slot] in self.rec_vars:
+                    self.rec_var_fields[(self.alias_slots[slot], off)] = \
+                        ("str", strlen)
+                else:  # pointer-valued alias: field of the target
+                    self.field_evidence[(self.alias_slots[slot], off)] = \
+                        ("str", strlen)
+                return ("strfield", self.alias_slots[slot], off, src, True)
+            # a slot holding an array-element address (ptr(addr(arr[i])))
+            #   accesses the element's fields, not its own record:
+            #   key the evidence by the element stride
+            stride = self.new_sizes.get(("slot", slot))
+            if slot in self.arr_ptr_slots and stride is not None:
+                self.elem_field_evidence.setdefault((stride, off),
+                                                    ("str", strlen))
+            else:
+                self.field_evidence[(slot, off)] = ("str", strlen)
+            return ("strfield", slot, off, src)
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
                 and (self.cur(1).args.startswith("hl,(")
@@ -1196,13 +1247,57 @@ class Dec:
             self.str_lens[src] = strlen  # pk: STRING[25] AT pk
             if slot in self.alias_slots:
                 # WITH-alias: the string field belongs to the aliased
-                #   record variable (pe.key := pkey)
-                self.rec_var_fields[(self.alias_slots[slot], off)] = \
-                    ("str", strlen)
+                #   record variable (pe.key := pkey) or target pointer
+                if self.alias_slots[slot] in self.rec_vars:
+                    self.rec_var_fields[(self.alias_slots[slot], off)] = \
+                        ("str", strlen)
+                else:
+                    self.field_evidence[(self.alias_slots[slot], off)] = \
+                        ("str", strlen)
                 return ("strfield", self.alias_slots[slot], off, src, True)
-            self.field_evidence[(slot, off)] = ("str", strlen)
+            stride = self.new_sizes.get(("slot", slot))
+            if slot in self.arr_ptr_slots and stride is not None:
+                self.elem_field_evidence.setdefault((stride, off),
+                                                    ("str", strlen))
+            else:
+                self.field_evidence[(slot, off)] = ("str", strlen)
             return ("strfield", slot, off, src)
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl":
+            # array address through a record field: PUSH base;
+            #   <index (slot or field load)>; [DEC/INC]; LD DE,stride;
+            #   CALL 00734h; POP DE; ADD HL,DE (e.g. idxf^.f191[f189-1]
+            #   * 4). Only a store has ex de,hl; pop hl after the RHS.
+            #   Probe with save/restore: a failed probe falls through
+            #   to the fieldaddr store form below.
+            saved_i = self.i
+            try:
+                self.i += 1
+                _, idx = self.parse_expr()
+                lower = 0
+                if self.cur() and self.cur().op in ("dec", "inc") \
+                        and self.cur().args == "hl":
+                    lower = 1 if self.cur().op == "dec" else 0
+                    self.i += 1
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args.startswith("de,") \
+                        and is_imm16(self.cur().args[3:]) \
+                        and self.cur(1) and self.cur(1).op == "call" \
+                        and self.cur(1).args == "00734h":
+                    stride = h16(self.cur().args[3:]); self.i += 2
+                    self.expect("pop", "de"); self.expect("add", "hl,de")
+                    self.field_evidence.setdefault((slot, off), ("arr", stride))
+                    foff = None
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args.startswith("de,") \
+                            and is_imm16(self.cur().args[3:]) \
+                            and self.cur(1) and self.cur(1).op == "add" \
+                            and self.cur(1).args == "hl,de":
+                        foff = h16(self.cur().args[3:]); self.i += 2
+                    return ("addr", (("field", self._arr_base(slot), off), idx, lower,
+                                     stride, False, foff))
+            except ValueError:
+                pass
+            self.i = saved_i
             self.i += 1
             return ("fieldaddr", slot, off)
         if self.cur() and self.cur().op == "ld" and self.cur().args == "l,(hl)" \
@@ -1453,8 +1548,10 @@ class Dec:
             self.i += 1
         self.expect("pop", "hl")
         self.expect("ld", "(hl),e")
-        if size == 2 or (size is None and self.cur() and self.cur().op == "inc"
-                         and self.cur().args == "hl"):
+        # INC HL; LD (HL),D right after LD (HL),E is always the
+        #   second half of a word store, whatever the element
+        #   stride (e.g. a word array of stride 4)
+        if self.cur() and self.cur().op == "inc" and self.cur().args == "hl":
             self.expect("inc", "hl")
             self.expect("ld", "(hl),d")
             return 2
@@ -1478,6 +1575,22 @@ class Dec:
             res = self.parse_expr()
             if res[0] == "addr":
                 return ("push", res[1])  # address operand push (move)
+            if res[0] == "cond":
+                # boolean value AND/OR a comparison: the comparison
+                #   result is combined low-byte: POP DE; LD A,L;
+                #   AND/OR E; LD L,A
+                if self.cur() and self.cur().op == "pop" \
+                        and self.cur().args == "de" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args == "a,l" \
+                        and self.cur(2) and self.cur(2).op in ("and", "or") \
+                        and self.cur(2).args == "e" \
+                        and self.cur(3) and self.cur(3).op == "ld" \
+                        and self.cur(3).args == "l,a":
+                    op = self.cur(2).op.upper()
+                    self.i += 4
+                    return ("valcond", left, res, op)
+                raise ValueError(f"at {self.cur().addr}: cond in binary tail")
             if res[0] != "val":
                 raise ValueError(f"at {self.cur().addr}: cond in binary tail")
             right = res[1]
@@ -1492,8 +1605,14 @@ class Dec:
                                      int(fm.group(2)))] = name2addr[b]
         # a byte field compared against a bare name or arithmetic
         #   (not a 0/1 or char literal, not another field) is a
-        #   char/byte, not a boolean (p_xkey: ord(key[0]) > klen)
-        for a, b in ((left, right), (right, left)):
+        #   char/byte, not a boolean (p_xkey: ord(key[0]) > klen);
+        #   AND/OR combines (pop de; ld a,l/h; and ...) are boolean
+        #   operands, not integer comparisons (ok AND dupkey)
+        _bool_tail = self.cur() and self.cur().op == "pop" \
+            and self.cur().args == "de" and self.cur(1) \
+            and self.cur(1).op == "ld" and self.cur(1).args in ("a,l", "a,h") \
+            and self.cur(2) and self.cur(2).op in ("and", "or")
+        for a, b in (() if _bool_tail else ((left, right), (right, left))):
             fm = re.fullmatch(r"(\w+)\^\.f(\d+)", a)
             if fm and fm.group(1) in name2addr \
                     and self.field_evidence.get(
@@ -1502,6 +1621,43 @@ class Dec:
                     and not re.fullmatch(r"(\w+)\^\.f\d+", b):
                 self.field_int_cmp.add((name2addr[fm.group(1)],
                                         int(fm.group(2))))
+        # a byte field compared against anything but a 0/1 literal is
+        #   an integer (subrange), not a boolean -- including a field
+        #   on the other side (f2 = n^.ne). 0/1 comparisons stay
+        #   ambiguous and keep the boolean default
+        for a, b in (() if _bool_tail else ((left, right), (right, left))):
+            fm = re.fullmatch(r"(\w+)\^\.f(\d+)", a)
+            if fm and fm.group(1) in name2addr \
+                    and self.field_evidence.get(
+                        (name2addr[fm.group(1)], int(fm.group(2)))) == ("byte",) \
+                    and not re.fullmatch(r"-?[01]", b.strip()):
+                self.byte_int_fields.add((name2addr[fm.group(1)],
+                                          int(fm.group(2))))
+        if self.cur() and self.cur().op == "call" \
+                and self.cur().args == "00579h" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("hl,") \
+                and is_imm16(self.cur(1).args[3:]) \
+                and self.cur(2) and self.cur(2).op == "call" \
+                and self.cur(2).args == "00579h" \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "006cch":
+            # string equality: LD HL,src1; CALL 00579h; LD HL,src2;
+            #   CALL 00579h; CALL 006cch (result in L)
+            src2 = h16(self.cur(1).args[3:])
+            self.i += 4
+            if self.cur() and self.cur().op == "pop" \
+                    and self.cur().args == "de" \
+                    and self.cur(1) and self.cur(1).op == "ld" \
+                    and self.cur(1).args == "a,l" \
+                    and self.cur(2) and self.cur(2).op in ("and", "or") \
+                    and self.cur(2).args == "e" \
+                    and self.cur(3) and self.cur(3).op == "ld" \
+                    and self.cur(3).args == "l,a":
+                op = self.cur(2).op.upper()
+                self.i += 4
+                return ("val", f"({left} {op} ({right} = {self.name(src2)}))")
+            return ("cond", right, "=", self.name(src2))
         if getattr(self, "_pending_ex", False):
             self._pending_ex = False
             self.expect("ex", "de,hl")
@@ -1536,6 +1692,16 @@ class Dec:
             # inlined AND: LD A,H; AND D; LD H,A; LD A,L; AND E; LD L,A
             self.i += 6
             return ("val", f"({left} AND {right})")
+        if nxt.op == "ld" and nxt.args == "a,l" \
+                and self.cur(1) and self.cur(1).op in ("and", "or") \
+                and self.cur(1).args == "e" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args == "l,a":
+            # low-byte boolean combine: LD A,L; AND/OR E; LD L,A
+            #   (both operands are bytes, H/D are 0)
+            op = self.cur(1).op.upper()
+            self.i += 3
+            return ("val", f"({left} {op} {right})")
         if nxt.op == "add" and nxt.args == "hl,de":
             self.i += 1
             return ("val", f"({left} + {right})")
@@ -1656,7 +1822,7 @@ class Dec:
             save = self.i
             self.i += 1
             res = self._binary_tail(left)
-            if res[0] == "cond":
+            if res[0] in ("cond", "valcond"):
                 return res
             if res[0] == "push":
                 # statement-level operand push: rewind to the PUSH itself
@@ -2451,10 +2617,24 @@ class Dec:
                         and self.cur(1).op == "ld" and self.cur(1).args == "e,(hl)" \
                         and self.cur(4) and self.cur(4).op == "ex" \
                         and self.cur(5) and self.cur(5).op == "push":
-                    # VAR-parameter argument: deref word load, PUSH HL
+                    # VAR-parameter argument: deref word load, PUSH HL.
+                    #   Only a VAR scalar param of this proc renders
+                    #   bare; a local pointer deref (path[pp].nr) keeps
+                    #   the ^ (v_EFF3^, not v_EFF3)
                     _, a = self.parse_primary()
                     self.expect("push", "hl")
-                    args.append(a[:-1] if a.endswith("^") else a)
+                    slot = h16(self.ins[self.i - 6].args[4:-1]) \
+                        if self.ins[self.i - 6].args.startswith("hl,(") \
+                        else None
+                    if slot is not None and a.endswith("^") \
+                            and not a.endswith("^^"):
+                        if self.cur_proc \
+                                and slot in self.cur_proc.params \
+                                and _param_is_var(self, self.cur_proc, slot):
+                            a = a[:-1]  # VAR scalar param: the variable itself
+                        elif self.slot_types.get(slot, "").endswith("ptr"):
+                            a = a + ".f0"  # record pointer: word load is field 0
+                    args.append(a)
                 elif self.cur(1) and self.cur(1).op == "push" \
                         and self.cur(1).args == "hl":
                     if is_imm16(self.cur().args[3:]) \
@@ -3101,7 +3281,8 @@ class Dec:
                 for o in chain:
                     lhs += f"^.f{o}"
             else:
-                lhs = self.name(ev_slot) + f".f{off}"
+                _sep = ".f" if ev_slot in self.rec_vars else "^.f"
+                lhs = self.name(ev_slot) + f"{_sep}{off}"
             return [f"{indent}{lhs} := {unpar(val)};"]
         if kind == "fieldstr":
             _, slot, off, src = res
@@ -3109,7 +3290,8 @@ class Dec:
         if kind == "strfield":
             if len(res) > 4:  # WITH-alias: record variable, no ^
                 _, slot, off, src, _ = res
-                return [f"{indent}{self.name(slot)}.f{off} := {self.name(src)};"]
+                _sep = ".f" if slot in self.rec_vars else "^.f"
+                return [f"{indent}{self.name(slot)}{_sep}{off} := {self.name(src)};"]
             _, slot, off, src = res
             return [f"{indent}{self.name(slot)}^.f{off} := {self.name(src)};"]
         if kind == "addr" and len(left) == 6 and isinstance(left[2], str):
@@ -3174,6 +3356,14 @@ class Dec:
                 if isinstance(base_key, tuple) and base_key and base_key[0] == "field":
                     _, fslot, foff2 = base_key
                     lhs = f"{self.name(fslot)}^.f{foff2}[{unpar(idx)}]"
+                    if foff is None and size not in (1, 2):
+                        # word/byte store at element offset 0 with no
+                        #   trailing LD DE,off: the element's field 0
+                        #   (path[pp].nr := r), not the whole record
+                        lhs += ".f0"
+                        self.elem_field_evidence.setdefault(
+                            (size, 0),
+                            ("word",) if fsize == 2 else ("byte",))
                     if foff is not None:
                         # element field store (e[k].nr := ...): keep the
                         #   element field offset, record its type
@@ -3265,7 +3455,13 @@ class Dec:
                 # address assignment: v := ptr(addr(arr[idx])) (p_getn)
                 slot = h16(self.cur().args[1:-4])
                 self.i += 1
+                self.alias_slots.pop(slot, None)  # store ends alias
                 self.rec_ptrs.add(slot)
+                # the pointee is an array element: its size is the
+                #   stride, else the fallback max-offset+2 sizing
+                #   (6 for a lone f4 access) pollutes the record
+                if size is not None:
+                    self.new_sizes[("slot", slot)] = size
                 if isinstance(base_key, int):
                     self.arrays[base_key] = (lower, f"arr_{base_key:04X}")
                     self.arr_ptr_slots[slot] = base_key
@@ -3275,7 +3471,8 @@ class Dec:
                     return [f"{indent}{self.name(slot)} := "
                             f"ptr(addr({self.arr_name(base_key)}[{unpar(idx)}]));"]
                 return [f"{indent}{self.name(slot)} := "
-                        f"ptr(addr({self.name(base_key[1])}[{unpar(idx)}]));"]
+                        f"ptr(addr({self.name(base_key[1])}^.f{base_key[2]}"
+                        f"[{unpar(idx)}]));"]
             else:
                 left = self._array_load(base_key, idx, lower, size, is_str, foff)
         if self.cur() and self.cur().op == "ld" and self.cur().args == "h,000h":
@@ -3286,7 +3483,9 @@ class Dec:
                 and self.cur(1).op == "xor" and self.cur(1).args == "001h" \
                 and self.cur(2) and self.cur(2).op == "ld" and self.cur(2).args == "l,a":
             self.i += 3  # NOT: LD A,L; XOR 001h; LD L,A
-            not_flag = True
+            # NOT binds to the first operand only: wrap it now,
+            #   before any AND/OR combine in the push loop below
+            left = f"NOT ({left})"
         while self.cur() and self.cur().op == "push" and self.cur().args == "hl":
             if self._push_is_call_arg():
                 # call as assignment RHS: (arg; PUSH HL)+ CALL <fn>;
@@ -3302,6 +3501,17 @@ class Dec:
                 break
             self.i += 1
             res = self._binary_tail(left)
+            if res[0] == "valcond":
+                # boolean value combined with a comparison
+                _, lval, cres, cop = res
+                if not_flag:
+                    lval = f"NOT {lval}"
+                cond = (f"({unpar(lval)}) {cop} "
+                        f"({unpar(cres[1])} {cres[2]} {unpar(cres[3])})")
+                self.expect("bit", "0,l")
+                jp = self.expect("jp")
+                return self._finish_condition(jp, start, cond, ends, indent,
+                                              stop_backjump, for_tail)
             if res[0] == "cond":
                 if self.cur() and self.cur().op == "ld" \
                         and self.cur().args == "a,l" \
@@ -3335,6 +3545,37 @@ class Dec:
                                 and self.cur().args == "h,000h":
                             self.i += 1
                             self._char_left = True
+                        if self.cur() and self.cur().args == "a,l" \
+                                and self.cur(1) and self.cur(1).op == "xor" \
+                                and self.cur(1).args == "001h" \
+                                and self.cur(2) and self.cur(2).op == "ld" \
+                                and self.cur(2).args == "l,a":
+                            self.i += 3
+                            left2 = f"NOT {left2}"
+                        if self.cur() and self.cur().op == "pop" \
+                                and self.cur().args == "de":
+                            # second operand is a boolean value, not a
+                            #   comparison: POP DE; LD A,L; AND/OR E; LD L,A
+                            self.i += 1
+                            self.expect("ld", "a,l")
+                            comb = self.cur()
+                            if not comb or comb.op not in ("and", "or"):
+                                raise ValueError(f"at {comb.addr if comb else 'EOF'}: "
+                                                 f"expected and/or, got {comb.op if comb else None}")
+                            self.i += 1
+                            self.expect("ld", "l,a")
+                            # NOT binds to the first operand only:
+                            #   NOT ok AND dupkey, not NOT(ok AND dupkey)
+                            _first = (f"({unpar(res[1])} {res[2]} "
+                                      f"{unpar(res[3])})")
+                            if not_flag:
+                                _first = f"NOT {_first}"
+                            cond = (f"{_first} {comb.op.upper()} "
+                                    f"({unpar(left2)})")
+                            self.expect("bit", "0,l")
+                            jp = self.expect("jp")
+                            return self._finish_condition(jp, start, cond, ends, indent,
+                                                          stop_backjump, for_tail)
                         self.expect("push", "hl")
                         res2 = self._binary_tail(left2)
                         if res2[0] != "cond":
@@ -3397,6 +3638,11 @@ class Dec:
                 self.field_evidence.setdefault((slot, 0), ("word",))
                 return [f"{indent}{self.name(slot)}^.f0 := {unpar(left)};"]
             self.var_slots.add(slot)
+            # a bare deref stored into a scalar VAR param is the
+            #   word load of field 0 (pdr := path[pp].dr)
+            if re.fullmatch(r"(\w+)\^", unpar(left)) \
+                    and slot not in self.slot_types:
+                left = f"{unpar(left)}.f0"
             return [f"{indent}{self.name(slot)} := {unpar(left)};"]
         tgt = self.cur()
         if tgt.op == "ret" and ins.args.startswith("hl,(") \
@@ -3417,6 +3663,15 @@ class Dec:
                 self.rec_ptrs.add(slot)
             self.alias_slots.pop(slot, None)  # any store ends the
             #   WITH-alias window for this slot
+            if re.fullmatch(r"\w+", left):
+                # pointer alias: v_EFE1 := v_EFDB (WITH n^ DO) --
+                #   later accesses through v_EFE1 belong to v_EFDB
+                _tgt = {v: k for k, v in self.slots.items()}.get(left)
+                if _tgt is not None and _tgt != slot:
+                    self.alias_slots[slot] = _tgt
+                    # the alias store itself is not source: later
+                    #   accesses render through the target
+                    return []
             if left.lstrip("-").isdigit() and (v := int(left) & 0xFFFF) >= 0x8000 \
                     and v in self.slots:
                 # pointer assignment from a global address:
@@ -3430,6 +3685,12 @@ class Dec:
                     return [f"{indent}{self.name(slot)} := "
                             f"ptr(addr({self.name(v)}));"]
                 return [f"{indent}{self.name(slot)} := {self.name(v)};"]
+            # a bare deref stored into a scalar slot is the word load
+            #   of field 0 (pdr := path[pp].dr); pointer slots keep
+            #   the bare ^ (pointer copy, e.g. VAR record params)
+            if re.fullmatch(r"(\w+)\^", unpar(left)) \
+                    and slot not in self.slot_types:
+                left = f"{unpar(left)}.f0"
             return [f"{indent}{self.name(slot)} := {unpar(left)};"]
         if tgt.op == "ld" and tgt.args == "a,l":
             # char/byte store: LD A,L; LD (slot),A
@@ -3460,6 +3721,26 @@ class Dec:
             return self._finish_condition(jp, start,
                                           f"NOT({left})" if not_flag else left,
                                           ends, indent, stop_backjump, for_tail)
+        if tgt.op == "call" and tgt.args == "00579h" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("b,") \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("hl,") \
+                and is_imm16(self.cur(2).args[3:]) \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "00621h":
+            # string copy into a global: LD HL,(src); CALL 00579h;
+            #   LD B,maxlen; LD HL,dst; CALL 00621h
+            dst = h16(self.cur(2).args[3:])
+            strlen = h16(self.cur(1).args[2:])
+            self.i += 4
+            self.str_ptrs.add(dst)
+            self.str_lens[dst] = strlen
+            name2addr = {v: k for k, v in self.slots.items()}
+            if left in name2addr:
+                self.str_ptrs.add(name2addr[left])
+                self.str_lens.setdefault(name2addr[left], strlen)
+            return [f"{indent}{self.name(dst)} := {unpar(left)};"]
         raise ValueError(f"at {tgt.addr}: expected store/test, got {tgt.op} {tgt.args}")
 
     def _finish_condition(self, jp, start, cond, ends, indent, stop_backjump, for_tail):
@@ -3560,6 +3841,7 @@ class Dec:
             self.i += 3
             hi = f"{self.name(slot)}^.f0"
             self.field_evidence.setdefault((slot, 0), ("byte",))
+            self.byte_int_fields.add((slot, 0))  # byte field as FOR bound
             if self.cur() and self.cur().op == "push" \
                     and self.cur().args == "hl":
                 self.i += 1
@@ -4001,7 +4283,8 @@ def synthesize_records(dec, warn=True):
             want = ("str", ev[1]) if ev[0] == "str" else \
                 ("chararr", ev[1]) if ev[0] == "chararr" else \
                 ("file", ev[1]) if ev[0] == "file" else \
-                "byte" if ev[0] == "byte" and (slot, off) in dec.byte_arith_fields else \
+                "byte" if ev[0] == "byte" and ((slot, off) in dec.byte_arith_fields
+                                               or (slot, off) in dec.byte_int_fields) else \
                 ("arr", ev[1]) if ev[0] == "arr" else \
                 "boolean" if ev[0] == "byte" else None
             if want and ftype.get((slot_size[slot], off)) != want:
@@ -4009,13 +4292,20 @@ def synthesize_records(dec, warn=True):
         for slot, vals in dec.store_vals.items():
             for val in vals:
                 r = resolve(val)
-                if r and r[0] == "rec" and slot not in slot_size:
+                # an array-element slot's seed is its own (stride);
+                #   it must not size other slots through propagation
+                _m = re.fullmatch(r"(\w+)\^?", val)
+                if r and r[0] == "rec" and slot not in slot_size \
+                        and not (_m and _m.group(1) in name2addr
+                                 and name2addr[_m.group(1)]
+                                 in getattr(dec, "arr_ptr_slots", {})):
                     slot_size[slot] = r[1]; changed = True
                 # reverse: a sized destination sizes a bare-name
                 #   source (local v_F16F := param v_F179, param
                 #   already sized from a call site)
                 m = re.fullmatch(r"(\w+)", val)
-                if m and m.group(1) in name2addr and slot in slot_size:
+                if m and m.group(1) in name2addr and slot in slot_size \
+                        and slot not in getattr(dec, "arr_ptr_slots", {}):
                     addr = name2addr[m.group(1)]
                     if addr not in slot_size:
                         slot_size[addr] = slot_size[slot]; changed = True
@@ -4049,12 +4339,17 @@ def synthesize_records(dec, warn=True):
         for (entry, param), args in dec.call_arg_vals.items():
             for a in args:
                 r = resolve(a)
-                if r and r[0] == "rec" and param not in slot_size:
+                _m = re.fullmatch(r"(\w+)\^?", a)
+                if r and r[0] == "rec" and param not in slot_size \
+                        and not (_m and _m.group(1) in name2addr
+                                 and name2addr[_m.group(1)]
+                                 in getattr(dec, "arr_ptr_slots", {})):
                     slot_size[param] = r[1]; changed = True
                 # reverse direction: a sized param sizes its bare-name
                 # argument (enter(v_FC69) with root already sized 11)
                 m = re.fullmatch(r"(\w+)", a)
-                if m and m.group(1) in name2addr and param in slot_size:
+                if m and m.group(1) in name2addr and param in slot_size \
+                        and param not in getattr(dec, "arr_ptr_slots", {}):
                     addr = name2addr[m.group(1)]
                     if addr not in slot_size:
                         slot_size[addr] = slot_size[param]; changed = True
@@ -4097,23 +4392,46 @@ def synthesize_records(dec, warn=True):
         groups.setdefault(find(slot), []).append(slot)
     for members in groups.values():
         seeded = {slot_size[s] for s in members if s in slot_size}
+        offs = [off for s in members for (ss, off) in dec.field_evidence
+                if ss == s]
+        # an ("arr", stride) field at offset a extends the record to
+        #   a + stride * count: a slot seeded only by an array-
+        #   element assignment (stride 30) must not drag a real
+        #   record (p_nodrec, extent 483) down to that size
+        extent = 0
+        if getattr(dec, "max_bound", None):
+            for s in members:
+                for (ss, off), ev in dec.field_evidence.items():
+                    if ss == s and isinstance(ev, tuple) and ev[0] == "arr":
+                        extent = max(extent, off + ev[1] * dec.max_bound)
         if seeded:
-            sz = max(seeded)
+            sz = max(max(seeded), extent)
         else:
-            offs = [off for s in members for (ss, off) in dec.field_evidence
-                    if ss == s]
             if not offs:
                 continue
-            sz = max(offs) + 2
+            sz = max(max(offs) + 2, extent)
         for s in members:
             slot_size[s] = sz
+    # drop fixpoint ftype entries not backed by evidence on a slot
+    #   currently sized to that size (a slot transiently sized 30 by
+    #   an element seed pollutes r_30 with its record fields before
+    #   the union-find re-sizes it; size 30 stays legit for EFF5)
+    _backed = {(slot_size[s], off) for (s, off) in dec.field_evidence
+               if s in slot_size} | \
+              {(slot_size[s], off) for (s, off) in dec.field_assign_val
+               if s in slot_size} | \
+              {(slot_size[k[1]], k[2]) for k in dec.new_sizes
+               if len(k) == 3 and k[1] in slot_size}
+    for k in [k for k in ftype if k not in _backed]:
+        del ftype[k]
     # one more field_evidence pass populates ftype for the new sizes
     for (slot, off), ev in dec.field_evidence.items():
         if slot in slot_size:
             want = ("str", ev[1]) if ev[0] == "str" else \
                 ("chararr", ev[1]) if ev[0] == "chararr" else \
                 ("file", ev[1]) if ev[0] == "file" else \
-                "byte" if ev[0] == "byte" and (slot, off) in dec.byte_arith_fields else \
+                "byte" if ev[0] == "byte" and ((slot, off) in dec.byte_arith_fields
+                                               or (slot, off) in dec.byte_int_fields) else \
                 ("arr", ev[1]) if ev[0] == "arr" else \
                 "boolean" if ev[0] == "byte" else None
             if want and (slot_size[slot], off) not in ftype:
@@ -4223,6 +4541,14 @@ def synthesize_records(dec, warn=True):
     for a, base in getattr(dec, "arr_ptr_slots", {}).items():
         if a not in dec.slot_types:
             dec.slot_types[a] = f"arr_{base:04X}ptr"
+    # a slot bound by ptr(addr(arr[idx])) holds an element address:
+    #   its stride seed is the element record's size, which is the
+    #   right type even when the union-find sized the slot as the
+    #   owning record (WITH-alias reuse: path[pp] then n^)
+    for a in getattr(dec, "arr_ptr_slots", {}):
+        if ("slot", a) in dec.new_sizes \
+                and dec.new_sizes[("slot", a)] in dec.rec_fields:
+            dec.slot_types[a] = f"r_{dec.new_sizes[('slot', a)]}ptr"
     # propagate pointer types through plain alias stores
     # (v_F16F := v_F179 in iocheck): the param has no direct field
     # evidence, but its value is stored into a typed pointer local
@@ -4264,6 +4590,23 @@ def synthesize_records(dec, warn=True):
             if re.fullmatch(r"\w+", a) and a in name2addr \
                     and name2addr[a] in param_slots:
                 dec.file_io_byte_slots.add(name2addr[a])
+    # string lengths propagate through call sites both ways:
+    #   findkey's pk (str_25) -> p_finkey's pk -> searchkey's pk,
+    #   which is only ever forwarded, never used as a string itself
+    _changed = True
+    while _changed:
+        _changed = False
+        for (entry, param), args in dec.call_arg_vals.items():
+            for a in args:
+                if not re.fullmatch(r"\w+", a) or a not in name2addr:
+                    continue
+                _aslot = name2addr[a]
+                if param in dec.str_lens and _aslot not in dec.str_lens:
+                    dec.str_lens[_aslot] = dec.str_lens[param]
+                    _changed = True
+                elif _aslot in dec.str_lens and param not in dec.str_lens:
+                    dec.str_lens[param] = dec.str_lens[_aslot]
+                    _changed = True
     unresolved = dec.rec_ptrs - set(dec.slot_types)
     if unresolved and warn:
         print(f"warning: pointer slots without record size: "
@@ -4300,14 +4643,11 @@ def _fixup_lines(dec, lines):
             if not mt or a not in dec.slots:
                 continue
             n = dec.slots[a]
-            # byte fields used in arithmetic on ANY slot of this
-            #   record type are bytes, not chars: skip ord/chr wraps
-            #   for every slot of the type, not just the arithmetic one
-            arith_offs = {off for (s, off) in dec.byte_arith_fields
-                          if dec.slot_types.get(s)
-                          == f"r_{mt.group(1)}ptr"}
+            # only char fields need ord()/chr(): byte is an integer
+            #   subrange in PPAS, so byte := integer and byte = integer
+            #   compile directly (n^.ne := k, f2 = n^.ne)
             for off, t in dec.rec_fields.get(int(mt.group(1)), []):
-                if t not in ("byte", "char") or off in arith_offs:
+                if t != "char":
                     continue
                 f = rf"{re.escape(n)}\^\.f{off}"
                 line = re.sub(
@@ -4512,6 +4852,24 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
             typ = "real"
         elif slot in dec.slot_types:
             typ = dec.slot_types[slot]
+            # a VAR param sized as a record pointer only by cross-proc
+            #   slot reuse (addrec's r: integer) must stay integer:
+            #   no deref and no ptr(addr(...)) assignment in its body
+            if var and typ.endswith("ptr") and slot not in dec.str_ptrs \
+                    and dec.name(slot) not in dec.at_aliases.get(p.entry, ()) \
+                    and dec.name(slot) not in {v[0] for v in
+                        rec_at_aliases.values()} \
+                    and not any(
+                    re.search(rf"\b{re.escape(dec.name(slot))}\^\.f\d+", ln)
+                    or re.search(rf"\b{re.escape(dec.name(slot))}\^ :=", ln)
+                    or re.search(rf"\b{re.escape(dec.name(slot))} := ptr\(addr\(",
+                                 ln) for ln in body):
+                typ = "integer"
+                # the parse rendered VAR-scalar derefs as name^;
+                #   strip them now that the param is an integer
+                _dn = dec.name(slot)
+                body = [re.sub(rf"\b{re.escape(_dn)}\^", _dn, ln)
+                        for ln in body]
         elif getattr(p, "str_param_lens", {}).get(slot) is not None:
             typ = f"str_{p.str_param_lens[slot]}"
         elif slot in dec.str_ptrs:
@@ -4545,7 +4903,20 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
         elif slot in dec.file_io_byte_slots:
             typ = "byte"
         else:
-            typ = "integer"
+            # a param used only as a call argument (p_finkey's pk,
+            #   only forwarded to p_xkey/p_ckey) inherits the string
+            #   type of the slots callers pass for it
+            _sl = None
+            _n2a = {v: k for k, v in dec.slots.items()}
+            _cands = list(dec.call_arg_vals.get((p.entry, slot), []))
+            for _k, _v in dec.call_arg_vals.items():
+                if dec.name(slot) in _v:
+                    _cands.append(dec.name(_k[1]))
+            for _a in _cands:
+                if re.fullmatch(r"\w+", _a) and _n2a.get(_a) in dec.str_lens:
+                    _sl = dec.str_lens[_n2a[_a]]
+                    break
+            typ = f"str_{_sl}" if _sl is not None else "integer"
         if dec.name(slot) in var_rec_names and typ.endswith("ptr"):
             typ = typ[:-3]  # VAR record, not a pointer
         params.append(f"{'VAR ' if var else ''}{dec.name(slot)}: {typ}")
@@ -4900,6 +5271,7 @@ def main():
         dec.file_slots |= pre.file_slots
         dec.file_io_byte_slots |= pre.file_io_byte_slots
         dec.byte_arith_fields |= pre.byte_arith_fields
+        dec.byte_int_fields |= pre.byte_int_fields
         dec.rec_vars.update(pre.rec_vars)
         dec.rec_var_fields.update(pre.rec_var_fields)
         dec.file_types.update(pre.file_types)
@@ -5051,7 +5423,23 @@ def main():
             pos = off + (field_size(rt) or 0)
         return lines
 
-    for sz, fields in sorted(dec.rec_fields.items()):
+    # emit records in dependency order: a record may only reference
+    #   records already emitted (pointer types are pre-declared
+    #   above, so only value references constrain the order)
+    _order, _seen = [], set()
+    def _visit(sz):
+        if sz in _seen:
+            return
+        _seen.add(sz)
+        for _, t in dec.rec_fields.get(sz, []):
+            if isinstance(t, tuple) and t[0] in ("arr", "rec") \
+                    and t[1] in dec.rec_fields:
+                _visit(t[1])
+        _order.append(sz)
+    for sz in sorted(dec.rec_fields):
+        _visit(sz)
+    for sz in _order:
+        fields = dec.rec_fields[sz]
         # a FILE OF byte field at offset 0 spans 176 bytes; fields
         #   at offsets inside that span belong to a second variant
         #   (original datafile: case 0 = file + ffre.., case 1 =
@@ -5193,10 +5581,10 @@ def main():
                 out.append(f"  {dec.slots[addr]}: real;")
             elif addr in dec.file_slots:
                 out.append(f"  {dec.slots[addr]}: {dec.file_types.get(addr, 'text')};")
-            elif addr in dec.char_slots:
-                out.append(f"  {dec.slots[addr]}: char;")
             elif addr in dec.bool_slots:
                 out.append(f"  {dec.slots[addr]}: boolean;")
+            elif addr in dec.char_slots:
+                out.append(f"  {dec.slots[addr]}: char;")
             else:
                 out.append(f"  {dec.slots[addr]}: integer;")
         out.append("")

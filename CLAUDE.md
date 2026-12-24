@@ -102,8 +102,11 @@ WITH-alias store shape). DELKEY done 2026-12-25 via `DELHOST`
 host (`samples/source/DELDEC.PAS` -> `samples/generated/DELDEC.COM`,
 13440 B, 24/27 procs clean; remaining hunks: JR-decoder artefact,
 AT-alias prologue, 2x A- frame `ld bc` exit loads — all documented
-idiom divergences). Next: **NPFKEY** (same family, 5 top-level
-procs, no nesting), then INSTCRT, INSTALL, DATABASE. Editor
+idiom divergences). NPFKEY done 2026-12-25 via `NPFHOST` host
+(`samples/source/NPFDEC.PAS` -> `samples/generated/NPFDEC.COM`,
+13056 B, 21/28 procs clean; remaining hunks: JR-decoder artefact,
+dropped pointer-alias copies, LDIR source idiom). Next:
+**INSTCRT**, then INSTALL, DATABASE. Editor
 reconnaissance (§J) and the body-family question remain deferred
 by owner. CP/M environment + prefix comparison + fingerprinting +
 vendor install doc are DONE (see PROJECT.md,

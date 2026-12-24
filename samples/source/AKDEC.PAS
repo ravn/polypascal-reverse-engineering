@@ -14,7 +14,6 @@ TYPE
   r_191ptr = ^r_191;
   r_489ptr = ^r_489;
   r_670ptr = ^r_670;
-  r_489pp = ^r_489ptr;
   r_2 = RECORD
     f0: char;
   END;
@@ -367,9 +366,9 @@ BEGIN
   v_F03A^.f487 := TRUE;
 END;
 
-PROCEDURE proc_90DB(v_F030: r_489pp);
+PROCEDURE proc_90DB(VAR v_F030: r_489ptr);
 VAR
-  v_F028: r_489ptr;
+  v_F028: r_489 AT v_F030;
 
   PROCEDURE proc_89C4(v_F101: r_191ptr; v_F0FF: integer);
     BEGIN
@@ -379,10 +378,9 @@ VAR
       v_F101^.f178 := v_F101^.f178 + 1;
     END;
 BEGIN
-  v_F028 := v_F030^;
-  proc_89C4(v_F028^.f483, v_F028^.f485);
-  v_F028^.f483 := NIL;
-  v_F028^.f487 := FALSE;
+  proc_89C4(v_F028.f483, v_F028.f485);
+  v_F028.f483 := NIL;
+  v_F028.f487 := FALSE;
 END;
 
 FUNCTION proc_915D(VAR v_F018; VAR v_F016; v_F014: integer; v_F012: integer; v_F011: boolean): integer;
@@ -430,27 +428,6 @@ VAR
   v_EFE2: r_489ptr;
   v_EFC2: r_30;
 
-  PROCEDURE proc_9127(VAR v_F026; v_F024: integer);
-  VAR
-    a_F026: ARRAY[0..maxint] OF byte AT v_F026;
-    BEGIN
-      IF a_F026[0] >  v_F024 THEN
-      BEGIN
-        a_F026[0] := v_F024;
-      END;
-    END;
-
-  PROCEDURE proc_952F(v_EFA2: integer);
-  VAR
-    v_EFEB: integer;
-    v_EFE7: integer;
-    v_EFE5: integer;
-    v_EFE4: boolean;
-    v_EFE2: r_489ptr;
-    v_EFC2: r_30;
-    v_EF9A: r_489ptr;
-    v_EF98: integer;
-
   PROCEDURE proc_91F5;
   VAR
     v_EFFD: r_191ptr;
@@ -474,7 +451,7 @@ VAR
     v_EF9A: r_489ptr;
     v_EF98: integer;
     v_EF90: r_489ptr;
-    BEGIN {proc_91F5}
+    BEGIN
       proc_8E69(v_EFFD, v_EFA2, v_EFE2);
       v_EF90 := v_EFE2;
       IF v_EF90^.f0 < 16 THEN
@@ -530,7 +507,28 @@ VAR
       END;
       proc_90C4(v_EFE2);
     END;
-    BEGIN {proc_952F}
+
+  PROCEDURE proc_9127(VAR v_F026; v_F024: integer);
+  VAR
+    a_F026: ARRAY[0..maxint] OF byte AT v_F026;
+    BEGIN
+      IF a_F026[0] >  v_F024 THEN
+      BEGIN
+        a_F026[0] := v_F024;
+      END;
+    END;
+
+  PROCEDURE proc_952F(v_EFA2: integer);
+  VAR
+    v_EFEB: integer;
+    v_EFE7: integer;
+    v_EFE5: integer;
+    v_EFE4: boolean;
+    v_EFE2: r_489ptr;
+    v_EFC2: r_30;
+    v_EF9A: r_489ptr;
+    v_EF98: integer;
+    BEGIN
       IF v_EFA2 = 0 THEN
       BEGIN
         v_EFE4 := TRUE;

@@ -3,8 +3,9 @@
 Goal: decompile-and-recompile every known distribution program to
 0 normalized instruction-stream diffs, as already achieved for
 PRIMES, QSORT, CALC, D2, CROSSREF (`analysis/decompiler.md`).
-Remaining: ADDKEY, DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE.
-(HEXDUMP done 2026-12-25, DATMAN done 2026-12-25 via `DMHOST`
+Remaining: NPFKEY, INSTCRT, INSTALL, DATABASE. (HEXDUMP done
+2026-12-25, DATMAN done 2026-12-25 via `DMHOST` host, ADDKEY done
+2026-12-25 via `AKHOST` host, DELKEY done 2026-12-25 via `DELHOST`
 host.) Order is by size and dependency: cheapest first, pattern
 unlocks before the programs that need them.
 
@@ -60,7 +61,7 @@ params for AT-aliases, pointer-to-pointer (`VAR np: p_nodrcp`),
 variant records for `FILE OF byte` overlays, boolean = 1 byte.
 Next: ADDKEY (§3).
 
-## 3. ADDKEY (113 lines), then DELKEY (153), then NPFKEY (150)
+## 3. ADDKEY (113 lines) DONE, DELKEY (153) DONE, then NPFKEY (150)
 
 Why this order: key-file utilities of increasing size, all
 depending on DATMAN patterns. Compile each one-per-run (the
@@ -68,9 +69,29 @@ V3.10 multi-`{$I}` RAM bug makes single-file DATABASE-style
 builds unreliable; `tools/ppas` with one include each works —
 see `analysis/distribution-validation.md`).
 
-Expected new patterns: key-file insert/delete/search via DATMAN
-calls, error-handling paths (`iores` checks), string-key
-comparison.
+ADDKEY: host `AKHOST.PAS` (CONSTs + `{$I DATMAN}` + inlined
+`org/ADDKEY.PAS`); `AKDEC.PAS` recompiles to 12160 B, per-proc
+diff 23/26 clean; remaining hunks are documented divergences
+(JR-decoder artefact, LDIR source idiom, WITH-alias store
+shape, AT-alias prologue). `AKDEC.COM` pinned (sha256
+`da82e010...`).
+
+DELKEY: host `DELHOST.PAS` (same pattern); `DELDEC.PAS`
+(655 lines) recompiles to 13440 B, per-proc diff 24/27 clean.
+Remaining 4 hunks, all documented idiom divergences, not
+source bugs: 2 in `iocheck` (JR-decoder artefact), 1 AT-alias
+prologue dropped by design (95D5), 2 `ld bc,<locals size>`
+A- frame exit loads dropped by A+ normalization (9D9A, 9ED9).
+`DELDEC.COM` pinned (sha256 `76e102c7...`). Plan evaluation
+(2026-12-25, per-file): the decompiler now handles nested
+procs (all-inline topological emission), WITH-alias windows,
+variant records, LDIR copies, and the general call-arg
+machinery; a single lone `dec hl` after an index load is the
+1-based lower-bound adjustment, NOT a source `-1` (genuine
+`e[i-1]` is PUSH/SBC + DEC) — fixed. NPFKEY is the same
+family with 5 top-level procs and no nesting: lowest-risk
+next step. DATABASE includes NPFKEY, so NPFKEY stays before
+DATABASE.
 
 Exit criterion: 0-diff reconstruction of each; procedure names
 recorded (string-marker method if the decompiler cannot bind

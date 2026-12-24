@@ -151,6 +151,17 @@ decompiler, compare vs org byte-normalized, update
    emulator fixes): reconstruct via DBL10 concatenation (single
    `{$I DATMAN}` twin, 24,576 B compiles) and treat NPFKEY/ADDKEY/
    DELKEY as separate units compiled one-per-run.
+   UPDATE 2 (2026-12-24, owner: goal is BINARY ANALYSIS not
+   running; "File too big" = free TPA): wrapper variant
+   `samples/source/DBSW.PAS` (48 B, one `{$I DBSBODY}`; body
+   `samples/source/DBSBODY.PAS`) also compiles BYTE-IDENTICAL to
+   DBL10.COM and loads on real CP/M where the single file was
+   "File too big". First static-analysis pass recorded in
+   distribution-validation.md; decompiler's last exit-gap
+   identified = MAIN PROGRAM (entry A71F, ends `JP 01EEBh`
+   runtime finalize instead of the `JP 00561h` proc epilogue) -
+   recognize main exit + literal resync in collect_procs to
+   unlock full DATABASE decompilation.
    UPDATE 2026-12-24: single-file build exists - `tools/ppas DBS`
    (samples/source/DBS.PAS, 27 KB) compiles with P to dbs.com
    BYTE-IDENTICAL to the DBL10 reference (24,576 B). Gotchas

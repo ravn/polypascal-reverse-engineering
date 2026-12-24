@@ -137,6 +137,10 @@ All determined 2026-12-23/24 (evidence: `analysis/abi.md` + specimen docs
 
 ## H. Remaining distribution programs — reconstruction plan ("planlæg dem alle")
 
+Execution plan for the remaining eight (HEXDUMP, DATMAN, ADDKEY,
+DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE) with per-program
+acceptance criteria: `analysis/reconstruction-plan.md` (2026-12-24).
+
 Status 2026-12-24: call-target level complete for HEXDUMP, INSTCRT,
 INSTALL, QSORT, CALC, CROSSREF (all targets named VERIFIED-BINARY,
 `analysis/distribution-validation.md`). Full 0-diff decompile-reconstruction

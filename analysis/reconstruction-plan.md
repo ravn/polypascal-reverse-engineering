@@ -1,0 +1,133 @@
+# Reconstruction plan: the remaining eight `org/` programs
+
+Goal: decompile-and-recompile every known distribution program to
+0 normalized instruction-stream diffs, as already achieved for
+PRIMES, QSORT, CALC, D2, CROSSREF (`analysis/decompiler.md`).
+Remaining: HEXDUMP, DATMAN, ADDKEY, DELKEY, NPFKEY, INSTCRT,
+INSTALL, DATABASE. Order is by size and dependency: cheapest
+first, pattern unlocks before the programs that need them.
+
+Acceptance per program (from `PLAN.md`):
+
+1. `tools/ppas_decompile.py` output in `samples/source/<NAME>DEC.PAS`
+   (CRLF) recompiles with `tools/ppas` to the same byte size as the
+   original, and the normalized instruction-stream diff (hex
+   immediates folded) is 0.
+2. Regression: PRIMES/QSORT/CALC/CROSSREF still 0-diff after any
+   decompiler change.
+3. New codegen patterns recorded in `analysis/` (VERIFIED-BINARY
+   only); generated `.COM` pinned in `samples/generated/`.
+4. Status updated in `analysis/distribution-validation.md` and
+   `TODO.md` §H; `MANIFEST.json` regenerated.
+
+Workflow per program: compile org source copy with `tools/ppas`
+only -> `work/<name>.memcode.bin` -> decompile -> fix pattern gaps
+in the decompiler -> recompile -> diff -> record. String-marker
+reverse mapping (`analysis/database-procedures.md` method) is the
+fallback for naming procedures the decompiler cannot bind.
+
+## 1. HEXDUMP (74 lines, `org/HEXDUMP.PAS`)
+
+Why first: smallest remaining program; pure I/O formatting.
+
+Expected new patterns: typed-file read/write (call targets
+`0x018E6`/`0x0190C` already named), `^` pointer-to-record write
+formatting, hex digit output. Verify whether `write` of a
+pointer value uses the `^` dereference form or a distinct call.
+
+Exit criterion: 0-diff reconstruction; `analysis/files.md` entry
+for the `^` formatting path.
+
+## 2. DATMAN (310 lines, `org/DATMAN.PAS`)
+
+Why second: it is an `{$I}` include, not a standalone program.
+Compile it standalone through a minimal host wrapper (one
+`{$I DATMAN}`, as in the DBS build) and decompile the host
+output. This completes the PolyFile data-manager picture that
+DATABASE, ADDKEY, DELKEY and NPFKEY all build on; patterns found
+here (record/key-file access, packed-key handling) unblock 3-5
+and 8.
+
+Exit criterion: 0-diff reconstruction of the host build;
+`analysis/` entry naming every DATMAN procedure.
+
+## 3. ADDKEY (113 lines), then DELKEY (153), then NPFKEY (150)
+
+Why this order: key-file utilities of increasing size, all
+depending on DATMAN patterns. Compile each one-per-run (the
+V3.10 multi-`{$I}` RAM bug makes single-file DATABASE-style
+builds unreliable; `tools/ppas` with one include each works —
+see `analysis/distribution-validation.md`).
+
+Expected new patterns: key-file insert/delete/search via DATMAN
+calls, error-handling paths (`iores` checks), string-key
+comparison.
+
+Exit criterion: 0-diff reconstruction of each; procedure names
+recorded (string-marker method if the decompiler cannot bind
+them).
+
+## 4. INSTCRT (441 lines, `org/INSTCRT.PAS`)
+
+Why fourth: terminal-config writer; first real test of
+unpacked-record codegen (record layout already VERIFIED from
+DATMAN analysis). Touches `INSTALL.TRM` / record arrays and
+the CRT prompt/sequence calls documented in
+`analysis/installer-doc.md`. Partially informative for the
+editor pass (§J), but compile-only analysis does not depend on
+§J landing first.
+
+Expected new patterns: unpacked-record field access, array-of-
+records iteration, sequence-string assignment into config
+fields.
+
+Exit criterion: 0-diff reconstruction; record-field pattern
+entries in `analysis/`.
+
+## 5. INSTALL (724 lines, `org/INSTALL.PAS`)
+
+Why fifth and its own session: biggest single unit; heavy
+`case` + packed strings; consumes `INSTALL.DAT` (terminal
+database). Depends on INSTCRT record patterns (4) and on the
+config-field layout already decoded in
+`analysis/installer-doc.md`. The DAT record identity
+(590/590 bytes) and the RC-702 driver in the patch area are
+already established — this step only reconstructs the program
+that writes them.
+
+Expected new patterns: packed-string record decoding, `case`
+over the terminal-type table, DAT slot iteration.
+
+Exit criterion: 0-diff reconstruction; `analysis/` entry for
+the DAT-reading path.
+
+## 6. DATABASE (589 lines, `org/DATABASE.PAS`)
+
+Why last: procedure map is already done (53 string markers,
+45 marker-confirmed regions, `analysis/database-procedures.md`);
+the remaining work is the decompiler unlock, not discovery.
+
+Known unlock (TODO §H, UPDATE 4): recognize the main program
+exit (`JP 01EEBh` runtime finalize instead of the `JP 00561h`
+procedure epilogue) and literal resync in `collect_procs`.
+Build reference: single-file `tools/ppas DBS`
+(`samples/source/DBS.PAS`, 27 KB) compiles byte-identical to
+the DBL10 reference; `DBSWU.PAS` (`{$U+}`) gives 1,014 RST 38h
+statement markers as block delimiters.
+
+Expected new patterns: main-program epilogue, mixed
+DATMAN + key-file control flow, large-file literal handling.
+
+Exit criterion: 0-diff reconstruction of `DBS.PAS`; the 6
+unmarked continuation-tail regions confirmed or refuted
+(currently HYPOTHESIS).
+
+## Deferred / out of scope
+
+- `PPAS.HLP` (screen-image editor help) and `PPAS.ERM`: not
+  programs; ERM already decoded, HLP belongs to the editor
+  pass (§J).
+- `INSTALL.COM` / `INSTALL.DAT` / `INSTALL.TRM`: binaries and
+  data files, already analysed; `INSTALL.COM`'s unknown
+  compiler build stays deferred by owner (2026-12-24).
+- Editor internals (`0x3400+`): §J, separate pass.

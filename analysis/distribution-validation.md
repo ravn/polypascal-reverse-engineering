@@ -148,6 +148,42 @@ Error 69 "Buffer overflow" at line 113, so the choice of which
 module stays an include matters; inlining the large DATMAN
 overflows a compiler buffer.
 
+## DATABASE single-file, wrapper, and first binary analysis (2026-12-24)
+
+Owner clarification: the "File too big" limit is free TPA (editor
+buffer competes with codegen for it), and the goal is BINARY
+ANALYSIS, not running the program. Two new routings compile the
+DATABASE text with `P` (cpmemu), both to a 24,576-byte .COM
+BYTE-IDENTICAL to DBL10.COM:
+
+* `samples/source/DBS.PAS` - true single file (DATMAN inlined,
+  Ctrl-Z EOF padding stripped from the fragment, whole-line
+  comments/blank lines removed to fit the ~30 KB editor; `{$...}`
+  directives MUST be kept - dropping `{$A+}`-class lines shifts
+  codegen by 128 B; a `{$` sequence inside a comment is still
+  parsed as a directive).
+* `samples/source/DBSW.PAS` + `DBSBODY.PAS` - 48-byte wrapper with
+  one `{$I DBSBODY}`; per the owner's TPA point the big body rides
+  the include path so the editor stays nearly empty. This variant
+  loads on real CP/M where the single file was "File too big"
+  (real-cpm-testbed.md table).
+
+First static analysis pass of the build (in-memory layout: Code
+16,796 B @ 7BB2-BD4E, Data 6,253 B @ E493-FD00, Free 10,053 B):
+8,449 linear-scan instructions, 17 procedures + 4 call trampolines,
+53 distinct runtime targets / 804 calls (matches the earlier
+DBL10.COM scan). Hottest runtime calls: 0579 set-current-string
+x110, 0734 integer-multiply x102, 14DC writeln-prologue x70,
+17DA write-string-var x68, 1DE1 gotoxy x56 - a menu UI over integer
+arithmetic. Embedded PolyFile error strings ("PolyFile I/O Error",
+"File", "Record", "Program terminated") are the NPFKEY/DATMAN
+reporting layer. The decompiler resolves 16/17 proc exits; the
+remaining gap is the literal-dense screen routine at ~A71F, where
+inline string literals after `call 0058Ch` desync the linear scan
+and the exit pattern (`LD BC,size; LD DE,base; JP 00561h`) is lost
+(VERIFIED by disassembly; fix = literal-resync in collect_procs,
+the known next step for full DATABASE reconstruction).
+
 Re-verified 2026-12-23 with a falsification battery (specimens
 `TW1`..`TW13`): the single-include limit is absolute in V3.10. A
 second `{$I}` fails with Error 4 "Dubleret identifier" at line 1/2

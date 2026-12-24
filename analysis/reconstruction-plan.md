@@ -135,6 +135,13 @@ sha256 `1255ba37...`.
 
 ## 5. INSTALL (724 lines, `org/INSTALL.PAS`)
 
+Measured project-wide gap map: `analysis/gap-analysis.md`. Key
+finding there: `org/INSTALL.COM` is NOT the compiled
+`org/INSTALL.PAS` (31,797/34,176 B differ; vendor runtime 2 B
+shorter; HYPOTHESIS: different PPAS revision). INSTLDEC's byte
+oracle is `work/install.com` (= org source compiled by our PPAS,
+reproduced byte-exact 2026-12-25).
+
 Why fifth and its own session: biggest single unit; heavy
 `case` + packed strings; consumes `INSTALL.DAT` (terminal
 database). Depends on INSTCRT record patterns (4) and on the

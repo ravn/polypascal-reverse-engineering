@@ -72,7 +72,10 @@ EXX
 LD HL,0FCE6h ; CALL 00610h      ; store into z
 ```
 
-Operators: `+` `00A25h`, `*` `00A36h`, `/` `00A3Bh`.
+Operators: `+` `00A25h`, `-` `00A2Eh` (real_sub, VERIFIED-BINARY
+from `OPSREAL.PAS`), `*` `00A36h`, `/` `00A3Bh`. Integer `/`
+converts each operand with `01044h` (`int_to_real`) then divides
+(VERIFIED-BINARY from `OPSIDIV.PAS`).
 
 ## `writeln(real)`
 
@@ -147,7 +150,7 @@ All real functions take the operand in the alternate bank
 | Function | Routine | Return |
 |---|---|---|
 | `arctan` | `00E82h` | real |
-| `abs`    | `00A2Eh` | real |
+| `abs`    | `00A2Eh` + `res 7,b` | real — no separate routine: subtract then clear the sign bit (VERIFIED-BINARY, `MATHFN`) |
 | `sqrt`   | `00C82h` | real |
 | `frac`   | `00C70h` | real |
 | `int`    | `00C39h` | real |

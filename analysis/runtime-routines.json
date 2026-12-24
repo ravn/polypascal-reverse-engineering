@@ -417,8 +417,8 @@
     },
     {
       "address": "0A2Eh",
-      "evidence": "`MATHFN` `abs`",
-      "name_or_note": "`real_abs`"
+      "evidence": "`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`",
+      "name_or_note": "`real_sub` \u2014 real subtraction; `abs` is this call followed by `res 7,b` (clear sign bit), not a separate routine"
     },
     {
       "address": "0C39h",

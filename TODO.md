@@ -155,9 +155,16 @@ bytes F16F/F177 vs CF9F/CFA9). The unreachable dead loop at
 (10752 B, sha256 `8d0cb476...`) pinned in `samples/generated/`.
 CALC and CROSSREF decompile and recompile but are NOT
 instruction-identical (baseline-confirmed pre-existing gaps, not
-regressions); D2 procedure-level only. Still open below: ADDKEY,
-DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE full reconstruction,
-plus the CALC/CROSSREF tails. Next: ADDKEY.
+regressions); D2 procedure-level only. ADDKEY via minimal host
+`AKHOST.PAS` (CONSTs + `{$I DATMAN}` + inlined `org/ADDKEY.PAS`):
+decompiled to `AKDEC.PAS`, recompiles to 12160 B, per-procedure
+diff 23/26 clean (2 `0x8621` hunks are the JR-decoder artefact;
+`insert` 2 hunks are an LDIR source idiom; `search` hunks are
+WITH-alias deref-stores vs direct record-var stores, all
+semantically identical). `AKDEC.COM` sha256 `1ca43c7c...` pinned
+in `samples/generated/`. Still open below: DELKEY, NPFKEY, INSTCRT,
+INSTALL, DATABASE full reconstruction, plus the CALC/CROSSREF
+tails. Next: DELKEY.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

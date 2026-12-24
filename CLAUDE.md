@@ -42,6 +42,19 @@ do not edit it locally.
   `tools/ppas_check` (CP/M 8.3 names incl. `{$I}` targets, CRLF-
   before-`^Z` EOF, ~30 KB editor limit) before paying the docker
   round-trip; see PROJECT.md "CP/M-80 build gotchas".
+- **Anti-loop / progress receipt (owner rule 2026-12-25)**: one
+  crash at a time is forbidden. Before fixing, enumerate ALL
+  failure sites in one pass (all crash addresses, all compile
+  errors via truncation bisect); use `org/` as ground truth for
+  what the code should be; make one general fix per pattern, not
+  one per crash site; regression-test the other specimens after
+  each change and report the metric (procs 0-diff / error count)
+  each iteration. If two consecutive iterations do not move the
+  metric, STOP: write a 5-line map (current model, what was
+  falsified, remaining candidates, where cost was burned, decision
+  wanted) instead of continuing. A minimal repro that cannot
+  reproduce the trigger after 3 probes means the model is wrong —
+  say so and re-model, do not probe a fourth time.
 - PolyPascal-80 / Z80 / CP/M-80 only. Do not conflate with
   PolyPascal-86/Piccoline (8086).
 - Do not invent addresses, routine names, runtime lengths, or
@@ -68,8 +81,11 @@ do not edit it locally.
 Reconstruction plan (`analysis/reconstruction-plan.md`) is the active
 task: DATMAN done 2026-12-25 via `DMHOST` host (`samples/source/DMDEC.PAS`
 -> `samples/generated/DMDEC.COM`, 22/23 procs clean, 2 hunks are
-decoder artefacts from embedded string literals). Next: **ADDKEY**
-(113 lines, one-per-run `tools/ppas`), then DELKEY, NPFKEY, INSTCRT,
+decoder artefacts from embedded string literals). ADDKEY done
+2026-12-25 via `AKHOST` host (`samples/source/AKDEC.PAS` ->
+`samples/generated/AKDEC.COM`, 23/26 procs clean, remaining hunks
+semantically identical: JR-decoder artefact, LDIR source idiom,
+WITH-alias store shape). Next: **DELKEY**, then NPFKEY, INSTCRT,
 INSTALL, DATABASE. Editor reconnaissance (§J) and the body-family
 question remain deferred by owner. CP/M environment + prefix
 comparison + fingerprinting + vendor install doc are DONE (see

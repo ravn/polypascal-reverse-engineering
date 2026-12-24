@@ -161,10 +161,14 @@ decompiled to `AKDEC.PAS`, recompiles to 12160 B, per-procedure
 diff 23/26 clean (2 `0x8621` hunks are the JR-decoder artefact;
 `insert` 2 hunks are an LDIR source idiom; `search` hunks are
 WITH-alias deref-stores vs direct record-var stores, all
-semantically identical). `AKDEC.COM` sha256 `1ca43c7c...` pinned
-in `samples/generated/`. Still open below: DELKEY, NPFKEY, INSTCRT,
-INSTALL, DATABASE full reconstruction, plus the CALC/CROSSREF
-tails. Next: DELKEY.
+semantically identical). `AKDEC.COM` sha256 `da82e010...` pinned
+in `samples/generated/`. DELKEY via minimal host `DELHOST.PAS`:
+decompiled to `DELDEC.PAS`, recompiles to 13440 B, per-procedure
+diff 24/27 clean (remaining hunks: JR-decoder artefact, AT-alias
+prologue, 2x A- frame `ld bc` exit loads — all documented
+idiom divergences). `DELDEC.COM` sha256 `76e102c7...` pinned.
+Still open below: NPFKEY, INSTCRT, INSTALL, DATABASE full
+reconstruction, plus the CALC/CROSSREF tails. Next: NPFKEY.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

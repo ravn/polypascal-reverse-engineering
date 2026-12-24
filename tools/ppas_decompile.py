@@ -462,6 +462,7 @@ class Dec:
         self.slots = {}
         self.arrays = {}       # base_key -> (lower, elem_type)
         self.array_field_evidence = {}  # (base, foff) -> ("word",)|("byte",)|("ptr",)
+        self.elem_field_evidence = {}  # (stride, foff) -> element record field evidence
         self.array_stride = {}  # base addr -> element size (CALL 00734h)
         self.ptr_bases = set()  # param slots used as array pointer base
         self.call_arg_bases = set()  # global array bases passed as VAR args
@@ -1024,21 +1025,92 @@ class Dec:
             stride = h16(self.cur().args[3:]); self.i += 2
             self.expect("pop", "de"); self.expect("add", "hl,de")
             self.field_evidence.setdefault((slot, off), ("arr", stride))
+            # trailing field offset inside the element: e[8].nr
+            #   (LD DE,off; ADD HL,DE before the PUSH HL)
+            foff = None
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("de,") \
+                    and is_imm16(self.cur().args[3:]) \
+                    and self.cur(1) and self.cur(1).op == "add" \
+                    and self.cur(1).args == "hl,de":
+                foff = h16(self.cur().args[3:]); self.i += 2
             return ("addr", (("field", slot, off), str(idx), lower, stride,
-                             False, None))
+                             False, foff))
+        if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("hl,(") \
+                and ((self.cur(2) and self.cur(2).op in ("dec", "inc") \
+                      and self.cur(2).args == "hl" \
+                      and self.cur(3) and self.cur(3).op == "ld" \
+                      and self.cur(3).args.startswith("de,") \
+                      and is_imm16(self.cur(3).args[3:]) \
+                      and self.cur(4) and self.cur(4).op == "call" \
+                      and self.cur(4).args == "00734h" \
+                      and self.cur(5) and self.cur(5).op == "pop" \
+                      and self.cur(5).args == "de" \
+                      and self.cur(6) and self.cur(6).op == "add" \
+                      and self.cur(6).args == "hl,de")
+                     or (self.cur(2) and self.cur(2).op == "ld" \
+                         and self.cur(2).args == "l,(hl)" \
+                         and self.cur(3) and self.cur(3).op == "ld" \
+                         and self.cur(3).args == "h,000h" \
+                         and self.cur(4) and self.cur(4).op in ("dec", "inc") \
+                         and self.cur(4).args == "hl" \
+                         and self.cur(5) and self.cur(5).op == "ld" \
+                         and self.cur(5).args.startswith("de,") \
+                         and is_imm16(self.cur(5).args[3:]) \
+                         and self.cur(6) and self.cur(6).op == "call" \
+                         and self.cur(6).args == "00734h" \
+                         and self.cur(7) and self.cur(7).op == "pop" \
+                         and self.cur(7).args == "de" \
+                         and self.cur(8) and self.cur(8).op == "add" \
+                         and self.cur(8).args == "hl,de")):
+            # array element, bare dec/inc after the index load: base
+            #   PUSH; LD HL,(idx) [or byte field LD L,(HL); LD H,0];
+            #   DEC; LD DE,stride; CALL 00734h; POP DE; ADD
+            # A lone DEC here is the 1-based lower-bound adjustment
+            # (e[i] on ARRAY[1..n]), NOT a source-level -1: genuine
+            # e[i-1] is emitted as PUSH/SBC then DEC (computed-index
+            # branch above). Rendering (idx - 1) here double-counts
+            # the adjustment and recompiles to (idx - 2) * stride.
+            self.i += 1  # push base
+            idx = self.name(h16(self.cur().args[4:-1])); self.i += 1
+            if self.cur().op == "ld" and self.cur().args == "l,(hl)":
+                idx = f"{idx}^.f0"; self.i += 2
+                self.field_evidence.setdefault(
+                    (h16(self.ins[self.i - 3].args[4:-1]), 0), ("byte",))
+            dec = self.cur().op == "dec"; self.i += 1
+            stride = h16(self.cur().args[3:]); self.i += 2
+            self.expect("pop", "de"); self.expect("add", "hl,de")
+            self.field_evidence.setdefault((slot, off), ("arr", stride))
+            foff = None
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("de,") \
+                    and is_imm16(self.cur().args[3:]) \
+                    and self.cur(1) and self.cur(1).op == "add" \
+                    and self.cur(1).args == "hl,de":
+                foff = h16(self.cur().args[3:]); self.i += 2
+            # dec: lower-bound only, index is idx (verified);
+            # inc: no host specimen exercises this arm; keep the
+            #   pre-existing (idx + 1) rendering as a placeholder
+            return ("addr", (("field", slot, off),
+                             idx if dec else f"({idx} + 1)",
+                             1 if dec else 0, stride, False, foff))
         if self.cur() and self.cur().op == "push" and self.cur().args == "hl" \
                 and self.cur(1) and self.cur(1).op == "ld" \
                 and self.cur(1).args.startswith("hl,(") \
                 and self.cur(2) and self.cur(2).op == "push" \
                 and self.cur(2).args == "hl" \
                 and self.cur(3) and self.cur(3).op == "ld" \
-                and self.cur(3).args.startswith("hl,") \
-                and is_imm16(self.cur(3).args[3:]) \
+                and (self.cur(3).args.startswith("hl,(")
+                     or (self.cur(3).args.startswith("hl,")
+                         and is_imm16(self.cur(3).args[3:]))) \
                 and self.cur(4) and self.cur(4).op == "pop" \
                 and self.cur(4).args == "de" \
                 and self.cur(5) and self.cur(5).op in ("add", "sub", "adc", "sbc"):
-            # array element with computed index idx +/- imm (e[r]):
-            #   base PUSH; LD HL,(idx); PUSH; LD HL,imm; POP DE;
+            # array element with computed index idx +/- imm or
+            #   idx +/- var (e[r], e[i + x - 1]):
+            #   base PUSH; LD HL,(idx); PUSH; LD HL,imm/slot; POP DE;
             #   ADD (idx + 1); DEC (lower 1); LD DE,stride; CALL
             #   00734h; POP DE; ADD
             self.i += 1  # push base
@@ -1340,11 +1412,16 @@ class Dec:
                 if isinstance(base_key, int):
                     self.array_field_evidence.setdefault(
                         (base_key, foff), ("word",))
+                else:
+                    # element record field (n^.e[k].dr): keyed by stride
+                    self.elem_field_evidence.setdefault((size, foff), ("word",))
             else:
                 self.expect("ld", "l,(hl)"); self.expect("ld", "h,000h")
                 if isinstance(base_key, int):
                     self.array_field_evidence.setdefault(
                         (base_key, foff), ("byte",))
+                else:
+                    self.elem_field_evidence.setdefault((size, foff), ("byte",))
             return lhs
         if is_str:
             self.expect("ld", "l,(hl)")
@@ -3097,6 +3174,13 @@ class Dec:
                 if isinstance(base_key, tuple) and base_key and base_key[0] == "field":
                     _, fslot, foff2 = base_key
                     lhs = f"{self.name(fslot)}^.f{foff2}[{unpar(idx)}]"
+                    if foff is not None:
+                        # element field store (e[k].nr := ...): keep the
+                        #   element field offset, record its type
+                        lhs += f".f{foff}"
+                        self.elem_field_evidence.setdefault(
+                            (size, foff),
+                            ("word",) if fsize == 2 else ("byte",))
                     return [f"{indent}{lhs} := {unpar(val)};"]
                 if foff is not None:
                     # array-of-record element field: p_nbuf[i].ifp := NIL
@@ -3219,6 +3303,19 @@ class Dec:
             self.i += 1
             res = self._binary_tail(left)
             if res[0] == "cond":
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args == "a,l" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args.startswith("(") \
+                        and self.cur(1).args.endswith("),a"):
+                    # boolean assignment: LD A,L; LD (slot),A
+                    #   (usize := n^.ne > 8)
+                    slot = h16(self.cur(1).args[1:self.cur(1).args.index(")")])
+                    self.i += 2
+                    cond = f"{unpar(res[1])} {res[2]} {unpar(res[3])}"
+                    if not_flag:
+                        cond = f"NOT {cond}"
+                    return [f"{indent}{self.name(slot)} := {cond};"]
                 if self.cur() and self.cur().op == "push" and self.cur().args == "hl":
                     # boolean AND of two comparisons: first result pushed,
                     # second comparison, POP DE; LD A,L; AND E; LD L,A
@@ -3450,6 +3547,26 @@ class Dec:
             if res[0] != "val":
                 raise ValueError(f"at {self.cur().addr}: bad for hi")
             hi = res[1]
+        elif self.cur().op == "ld" and self.cur().args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "l,(hl)" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args == "h,000h":
+            # byte field hi: LD HL,(ptr); LD L,(HL); LD H,0
+            #   (FOR i := 1 TO n^.ne), optionally with a constant
+            #   tail: PUSH; LD HL,1; POP DE; EX; SBC (n^.ne - 1)
+            slot = h16(self.cur().args[4:-1])
+            self.rec_ptrs.add(slot)
+            self.i += 3
+            hi = f"{self.name(slot)}^.f0"
+            self.field_evidence.setdefault((slot, 0), ("byte",))
+            if self.cur() and self.cur().op == "push" \
+                    and self.cur().args == "hl":
+                self.i += 1
+                res = self._binary_tail(hi)
+                if res[0] != "val":
+                    raise ValueError(f"at {self.cur().addr}: bad for hi")
+                hi = res[1]
         elif self.cur().op == "ld" and self.cur().args.startswith("hl,") \
                 and self.cur(1) and self.cur(1).op == "call" \
                 and self.cur(1).args == "00579h" \
@@ -3464,6 +3581,22 @@ class Dec:
         else:
             bound = s16(h16(self.cur().args[3:])); self.i += 1
             if self.cur() and self.cur().op == "pop" \
+                    and self.cur().args == "de" \
+                    and self.cur(1) and self.cur(1).op == "ex" \
+                    and self.cur(1).args == "de,hl" \
+                    and self.cur(2) and self.cur(2).op == "or" \
+                    and self.cur(2).args == "a" \
+                    and self.cur(3) and self.cur(3).op == "sbc" \
+                    and self.cur(3).args == "hl,de":
+                # lo with a subtraction tail (FOR i := nodehalf-1
+                #   DOWNTO 1): LD HL,8; PUSH; LD HL,1; POP DE; EX;
+                #   OR A; SBC; PUSH; LD HL,1; POP DE; CALL
+                lo = f"({lo} - {bound})"; self.i += 4
+                self.expect("push", "hl")
+                hi = s16(h16(self.cur().args[3:])); self.i += 1
+                self.max_bound = hi if self.max_bound is None \
+                    else max(self.max_bound, hi)
+            elif self.cur() and self.cur().op == "pop" \
                     and self.cur().args == "de" \
                     and self.cur(1) and self.cur(1).op == "add" \
                     and self.cur(1).args == "hl,de" \
@@ -4027,6 +4160,16 @@ def synthesize_records(dec, warn=True):
         if slot in slot_size and ev[0] == "word" \
                 and (slot_size[slot], off) not in ftype:
             ftype[(slot_size[slot], off)] = "integer"
+    # record-array element fields (n^.e[k].nr): evidence keyed by the
+    #   array stride, which is the element record's total size
+    for (stride, off), ev in dec.elem_field_evidence.items():
+        if (stride, off) not in ftype:
+            if ev[0] == "word":
+                ftype[(stride, off)] = "integer"
+            elif ev[0] == "byte":
+                ftype[(stride, off)] = "boolean"
+            elif ev[0] == "str":
+                ftype[(stride, off)] = f"str_{ev[1]}"
     # byte fields compared against integers are char, not boolean
     #   (p_xkey: key[0] of a STRING via AT; ord()/chr() wrap it)
     for slot, off in getattr(dec, "field_int_cmp", set()):
@@ -4258,7 +4401,7 @@ def _local_type(dec, a):
     return "integer"
 
 
-def emit_proc(dec, p, indent, detached=False):
+def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
     """Parse one procedure and return (declaration lines, body lines).
 
     PolyPascal is a one-pass compiler: a nested procedure must be
@@ -4307,9 +4450,20 @@ def emit_proc(dec, p, indent, detached=False):
     #   pointer TO a pointer (p_retn: VAR np: p_nodrcp, p := np^
     #   aliases the record np points to); size y as ^r_Nptr
     name2slot = {v: k for k, v in dec.slots.items()}
+    # p_retn pattern: local := param^ where param is a VAR pointer.
+    #   The original declares local as a RECORD AT the param
+    #   (p: p_nbfrcp AT np); `local := param^` is illegal (Error 43),
+    #   so declare the AT-alias and strip the deref marker.
+    rec_at_aliases = {}  # local name -> (param name, record type)
     for ln in body:
         m = re.fullmatch(r"\s*(\w+) := (\w+)\^;", ln)
         if not m:
+            continue
+        if name2slot.get(m.group(2)) in p.params:
+            dec.var_param_slots.add(name2slot[m.group(2)])
+            lt = dec.slot_types.get(name2slot.get(m.group(1), -1), "")
+            if lt.endswith("ptr"):
+                rec_at_aliases[m.group(1)] = (m.group(2), lt[:-3])
             continue
         lt, rt = dec.slot_types.get(name2slot.get(m.group(1), -1), ""), \
             dec.slot_types.get(name2slot.get(m.group(2), -1), "")
@@ -4483,14 +4637,16 @@ def emit_proc(dec, p, indent, detached=False):
     #   work area; declare any such slot the body references, as
     #   long as it belongs to some proc's work area (not a global)
     work_slots = set()
-    all_params = set()
     for q in dec.procs.values():
         work_slots.update(range(q.base, q.base + q.size))
-        all_params.update(q.params)
+    # only ancestor params are excluded: a slot that is a param of
+    #   a sibling (e.g. dela's v_EFEC used as a delb local) must
+    #   still be declared as a local of p
+    excluded = set(p.params) | set(ancestor_params)
     for ln in body:
         for m in re.finditer(r"\b(v_[0-9A-F]+)\b", ln):
             a = name2slot.get(m.group(1))
-            if a is not None and a in work_slots and a not in all_params \
+            if a is not None and a in work_slots and a not in excluded \
                     and a not in locals_:
                 locals_.append(a)
     locals_ = sorted(set(locals_), reverse=True)
@@ -4498,7 +4654,11 @@ def emit_proc(dec, p, indent, detached=False):
     if locals_ or aliases or byte_aliases or str_aliases or byte_alias_params:
         lines.append(f"{indent}VAR")
         for a in locals_:
-            lines.append(f"{indent}  {dec.slots[a]}: {_local_type(dec, a)};")
+            if dec.slots[a] in rec_at_aliases:
+                pname_, rtyp = rec_at_aliases[dec.slots[a]]
+                lines.append(f"{indent}  {dec.slots[a]}: {rtyp} AT {pname_};")
+            else:
+                lines.append(f"{indent}  {dec.slots[a]}: {_local_type(dec, a)};")
         for b in aliases:
             lines.append(f"{indent}  at_{b}: ARRAY[0..maxint] OF byte AT {b};")
         for pname_, alias in byte_aliases.items():
@@ -4515,6 +4675,12 @@ def emit_proc(dec, p, indent, detached=False):
                 for ln in body]
     # VAR-record params lose their deref marker: v_F0D3^.f3 -> v_F0D3.f3
     for n in sorted(var_rec_names):
+        body = [re.sub(rf"\b{re.escape(n)}\^", n, ln) for ln in body]
+    # RECORD AT-alias locals: drop the `local := param^;` line and
+    #   strip the deref marker (the local IS the record now)
+    for n, (pname_, _rtyp) in rec_at_aliases.items():
+        body = [ln for ln in body
+                if not re.fullmatch(rf"\s*{re.escape(n)} := {re.escape(pname_)}\^;", ln)]
         body = [re.sub(rf"\b{re.escape(n)}\^", n, ln) for ln in body]
     # byte AT-alias params: v_F026^.f0 -> a_F026[0] (unwrap the
     #   ord()/chr() wrappers _fixup_lines added for char fields)
@@ -4634,32 +4800,53 @@ def main():
     lines, _ = dec.parse_block(set(), "  ")
     lines = _fixup_lines(dec, lines)
 
-    def emit_tree(p, indent="", detached=False):
+    def emit_tree(p, indent="", detached=False,
+                  ancestor_params=frozenset()):
         # Recursive: parse children subtrees first so parameter/
         # local typing sees their str_ptrs/reals/char_slots
-        # evidence, then emit: parent declaration, first-declared
-        # nested proc inline (its name must anchor the nested
-        # scope), remaining declarations in descending base
-        # address (declaration order), remaining bodies in
-        # ascending entry address (code order, matching the
-        # original), then the parent's body. Returns
-        # (decl_lines, body_lines) so a parent can splice this
-        # subtree in as one inline block or as decl/body parts.
+        # evidence, then emit: parent declaration, kids in
+        #   ascending base (declaration order), then the parent's
+        #   body. Returns (decl_lines, body_lines) so a parent can
+        #   splice this subtree in as one inline block or as
+        #   decl/body parts. Kids are emitted in call-graph
+        #   topological order (see below).
         kids = sorted(children.get(p.entry, []),
-                      key=lambda a: dec.procs[a].base, reverse=True)
+                      key=lambda a: dec.procs[a].base)
+        # nested procs are emitted inline (declaration immediately
+        #   followed by its body) in call-graph topological order:
+        #   PolyPascal-80 generates code in encounter order, so a
+        #   proc's body must appear only after the bodies of the
+        #   procs it calls. Headers alone do not reserve code
+        #   (deferred BEGINs bind unpredictably), so all kids are
+        #   inline; cycles fall back to ascending base
         kid = {caddr: emit_tree(dec.procs[caddr], indent + "  ",
-                                detached=(caddr != kids[0]))
+                                ancestor_params=ancestor_params
+                                | set(p.params))
                for caddr in kids}
-        decls, bodies = emit_proc(dec, p, indent, detached)
+        decls, bodies = emit_proc(dec, p, indent,
+                                  ancestor_params=ancestor_params)
         if not kids:
             return decls, bodies
-        decl_lines = decls + kid[kids[0]][0] + kid[kids[0]][1]
-        for caddr in kids[1:]:
-            decl_lines += kid[caddr][0]
-        body_lines = []
-        for caddr in sorted(kids[1:], key=lambda a: dec.procs[a].entry):
-            body_lines += kid[caddr][1]
-        return decl_lines, body_lines + bodies
+        kid_set = set(kids)
+        deps = {}
+        for caddr in kids:
+            called = {int(m.group(1), 16)
+                      for ln in kid[caddr][1]
+                      for m in re.finditer(r"\bproc_([0-9A-F]+)\s*\(", ln)}
+            deps[caddr] = called & kid_set
+        order, done = [], set()
+        while len(order) < len(kids):
+            ready = [c for c in kids
+                     if c not in done and deps[c] <= done]
+            if not ready:
+                ready = [c for c in kids if c not in done]
+            pick = min(ready, key=lambda a: dec.procs[a].base)
+            order.append(pick)
+            done.add(pick)
+        decl_lines = decls
+        for caddr in order:
+            decl_lines += kid[caddr][0] + kid[caddr][1]
+        return decl_lines, bodies
 
     # Pre-parse every proc once (lines discarded) so record/pointer
     # synthesis sees all evidence before any declaration is emitted:
@@ -4719,6 +4906,7 @@ def main():
         dec.rec_ptrs |= pre.rec_ptrs
         dec.field_evidence.update(pre.field_evidence)
         dec.array_field_evidence.update(pre.array_field_evidence)
+        dec.elem_field_evidence.update(pre.elem_field_evidence)
         dec.array_stride.update(pre.array_stride)
         dec.new_sizes.update(pre.new_sizes)
         dec.field_assign.update(pre.field_assign)
@@ -4822,6 +5010,20 @@ def main():
             if t[0] == "file" and t[1] == "byte":
                 return 176
         return None
+    # element records with only some fields observed (p_idxrec via
+    #   e[k].nr/.dr): pad the unobserved tail so ARRAY OF r_{sz}
+    #   keeps the observed stride (offsets are what codegen sees)
+    arr_elem_sizes = {t[1] for fields in dec.rec_fields.values()
+                      for _, t in fields
+                      if isinstance(t, tuple) and t[0] == "arr"}
+    for sz in arr_elem_sizes:
+        fields = dec.rec_fields.get(sz)
+        if not fields:
+            continue
+        end = max((off + (field_size(t) or 0) for off, t in fields),
+                  default=0)
+        if end < sz:
+            dec.rec_fields[sz] = fields + [(end, ("bytearr", sz - end))]
 
     for sz in sorted(dec.rec_fields):
         type_lines.append(f"  r_{sz}ptr = ^r_{sz};")

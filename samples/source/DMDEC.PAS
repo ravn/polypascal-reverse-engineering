@@ -12,7 +12,6 @@ TYPE
   r_191ptr = ^r_191;
   r_489ptr = ^r_489;
   r_670ptr = ^r_670;
-  r_489pp = ^r_489ptr;
   r_2 = RECORD
     f0: char;
   END;
@@ -358,9 +357,9 @@ BEGIN
   v_F03A^.f487 := TRUE;
 END;
 
-PROCEDURE proc_870E(v_F030: r_489pp);
+PROCEDURE proc_870E(VAR v_F030: r_489ptr);
 VAR
-  v_F028: r_489ptr;
+  v_F028: r_489 AT v_F030;
 
   PROCEDURE proc_7FF7(v_F101: r_191ptr; v_F0FF: integer);
     BEGIN
@@ -370,10 +369,9 @@ VAR
       v_F101^.f178 := v_F101^.f178 + 1;
     END;
 BEGIN
-  v_F028 := v_F030^;
-  proc_7FF7(v_F028^.f483, v_F028^.f485);
-  v_F028^.f483 := NIL;
-  v_F028^.f487 := FALSE;
+  proc_7FF7(v_F028.f483, v_F028.f485);
+  v_F028.f483 := NIL;
+  v_F028.f487 := FALSE;
 END;
 
 PROCEDURE proc_875A(VAR v_F026; v_F024: integer);

@@ -175,6 +175,27 @@ area; record-array element `.f0` loads; VAR call arguments must be
 passed as direct variables or field chains through a `^` pointer
 (assigned function calls only).
 
+DELKEY (DELHOST) 2026-12-25 (per-procedure 24/27 clean; remaining
+hunks are documented idiom divergences, see
+distribution-validation.md). New patterns, all VERIFIED-BINARY:
+- Nested proc bodies emit in call-graph topological order, all
+  inline: PolyPascal-80 generates code in encounter order, so a
+  deferred `BEGIN {name}` body binds unpredictably (probes
+  T505-T518: multiple detached bodies all bind to the first
+  bodiless declaration). Declaration headers alone reserve no
+  code.
+- A lone `dec hl` after an index load is the 1-based
+  lower-bound adjustment, NOT a source `-1`; genuine `e[i-1]`
+  is PUSH/SBC then DEC. Rendering `(idx - 1)` for the lone DEC
+  double-counts and recompiles to `(idx - 2) * stride`.
+- Element-field evidence keyed by stride (`elem_field_evidence`)
+  so `ARRAY[1..n] OF r_30` elements get typed fields (`f0`/`f2`
+  integer, `f4` byte array) without a WITH-alias path.
+- `RECORD AT` alias locals for `local := param^` (p_retn/p_updn):
+  `r_N AT param`, assignment dropped, `^` stripped from uses.
+- A- frame procs emit `ld bc,<locals size>` before `ret`; the
+  decompiler normalizes to A+ frames and drops it.
+
 DATMAN (DMHOST) 2026-12-25 (per-procedure 22/23 clean; 2 hunks in
 `iocheck` 0x7C54 are decoder artefacts, see below). New patterns,
 all VERIFIED-BINARY:

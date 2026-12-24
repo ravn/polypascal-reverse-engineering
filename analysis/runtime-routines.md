@@ -93,6 +93,7 @@ an empty program is exactly runtime + a 29-byte exit stub.
 | `01AE0h` | `HEXDUMP` `close` (untyped `FILE`) | `untyped_close` |
 | `01AEEh` | `HEXDUMP` `blockread(f, buf, 1, n)` | `blockread` — count and result address on stack |
 | `0150Ch` | `HEXDUMP`/`INSTALL` `readln` from `input` | `input_select` — HL=(0211Eh), before `016BEh` |
+| `0150Dh` | `INSTALL2` readfn (@5F17, org `read(s)`) | `read` from `input` — same select as `0150Ch` but **differ by 1**: 0150C=readln, 0150D=read (VERIFIED-BINARY 2026-12-25; do not confuse) |
 | `005C0h` | `SET`/`SETOPS` | `set_clear_acc` — clear set accumulator |
 | `005D0h` | `SET` assignment | set one bit |
 | `00651h` | `SET`/`SETOPS` | `set_store` — store accumulator into variable |

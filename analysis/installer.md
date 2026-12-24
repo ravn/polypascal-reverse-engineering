@@ -7,6 +7,11 @@ område." — All three claims are now source-confirmed; the patch area is
 VERIFIED-BINARY against `org/PPAS.COM`. Companion deep-dive:
 [installer-trm.md](installer-trm.md) (INSTALL.TRM), machine-readable dump:
 `installer-config.json` (reproduce: `tools/parse_install.py --json`).
+**Authoritative vendor doc** (config-table addresses, driver contract,
+alternate-keyboard function numbers, 128-B patch area, the RC-702 driver
+shipped inside INSTALL.DAT slot 3, CP/M-80 vs -86 diff):
+[installer-doc.md](installer-doc.md) from the cached `INSTALL.DOC`
+Bits:30005922 — canonical over any inference below where they conflict.
 
 ## Files (org/, hashes in hashes/org.json; sha256 prefixes)
 

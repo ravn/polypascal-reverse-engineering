@@ -218,3 +218,25 @@ Bonus item: Bits:30008413 "PolyPascal til Turbo pascal konverter
 - Bits:30004325 `Polypascal_v3.10.imd` 272,982 B (Butler 96 TPI, +PIP).
 - rc700.dk hosts ONLY -86/Piccoline PolyPascal (RC759/RC750) — no -80
   material there (negative result).
+
+## 10. Research-agent report integrated (2026-12-24)
+
+Bits:30005317 is NOT a disk: it is the 10-page OCR'd PDF "PolyPascal-86
+Supplementary Documentation – Installation Notes" (1985) — 8086-only.
+Its CP/M-80 twin surfaced as clean text: `INSTALL.DOC` on Bits:30005922
+(RC700 disk, AutoArchaeologist listing `/aa/cpm/f0/f03928158.html`) and
+Bits:30002863 (JET80 disk, `/aa/cpm/09/09ad82a35.html`), cached with
+`INSTALL.PAS/INSTCRT.PAS/INSTALL.COM/DAT/TRM/README.DOC/PPAS.COM`;
+CP/M-86 twin set on Bits:30009529 (`/aa/cpm/b8/b8bf5a067.html`).
+Extracted into `analysis/installer-doc.md` (canonical config table,
+driver contract, altkey function numbers, 128-B patch area incl. the
+Z80 RC-702 driver shipped inside DAT slot 3, COMPAS-80 V3.03 DAT header
+(50,907) with 438-B x86 patch blobs in IBM-PC records, CP/M-80 vs -86
+diff, full terminal rosters — no VT100/ADM-3A anywhere, only VT-52).
+`Bits30009529/PPAS.CMD` = genuine unconfigured copy (zero-length
+termname). Productive discovery routes: `Bits:Keyword/COMPANY/POLYDATA`,
+`Bits:Keyword/LANGUAGES/PASCAL` (MediaWiki search API nearly useless).
+Unread cached leads: `LSTDRIVE.PAS` (sample user list driver,
+Bits30002857 dir), `KEYBD.PAS` (on Bits:30005707 imd, needs
+`ImdContainer`/`CpmFSButler1a`, https://codeberg.org/Datamuseum-DK/AutoArchaeologist),
+Piccoline records slots 7/8 in Bits30009529 DAT (1115 B, undecoded).

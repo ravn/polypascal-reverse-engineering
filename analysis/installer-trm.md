@@ -132,6 +132,8 @@ python3 tools/parse_install.py --json     # -> analysis/installer-config.json
   comparisons.
 - The RC-702/703 config in `org/PPAS.COM` matches TRM/DAT slot 3 —
   the shipped compiler is preconfigured from this very database:
-  **all 22 shared fields (termname, geometry, 17 sequences, 3 coordinate
-  fields, rdelay) are byte-identical to DAT record 3** (VERIFIED-BINARY,
-  this session; `altkey` region not in the DAT-comparable span).
+  **the whole 590-byte DAT record is byte-identical** to the COM's
+  head part (termname..f3, 332 B at file 32) spliced to its tail part
+  (rdelay+altkey, 258 B at file `0x1E04`) — VERIFIED-BINARY 2026-12-24,
+  upgraded from the earlier "22 fields" claim (altkey included: 7
+  nonzero bytes match exactly).

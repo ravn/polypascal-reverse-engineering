@@ -1,0 +1,35 @@
+[
+  {
+    "bits": "30004325",
+    "theme": "butler",
+    "artifact": "662d86116",
+    "file": "archive_cache/ppas_variants/PPAS_30004325_662d86116.COM",
+    "size": 28416,
+    "sha256": "662d861168891e3df5d5b256ac3e7d38a88e057020514246b2a3e8dc3d9ceaeb"
+  },
+  {
+    "bits": "30005922",
+    "theme": "rc700",
+    "artifact": "7d4890f57",
+    "file": "archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM",
+    "size": 28416,
+    "sha256": "7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56"
+  },
+  {
+    "bits": "30003066",
+    "theme": "cpm",
+    "artifact": "e72cf7502",
+    "file": "archive_cache/ppas_variants/PPAS_30003066_e72cf7502.COM",
+    "size": 28416,
+    "sha256": "e72cf7502acfe16991853ca7d215a073761b986a61131ed7f1622d165ae8098e"
+  },
+  {
+    "bits": "30002863",
+    "theme": "jet80",
+    "disk_base": "09/09ad82a35",
+    "artifact": "29b528571",
+    "file": "archive_cache/ppas_variants/PPAS_30002863_29b528571.COM",
+    "size": 28416,
+    "sha256": "29b528571e5aa2abfef9454e39dc7545df57ee565d9d553a462bf044649f7f1a"
+  }
+]

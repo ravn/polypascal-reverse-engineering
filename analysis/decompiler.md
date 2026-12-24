@@ -226,3 +226,17 @@ all VERIFIED-BINARY:
   order.
 Regression state (2026-12-25): PRIMES, QSORT, HEXDUMP all still
 decompile to the committed output byte-for-byte.
+
+NPFKEY milestone (2026-12-25): `NPFHOST` -> `NPFDEC.PAS`
+recompiles to 13056 B; per-procedure diff 21/28 clean. New
+codegen patterns: array address through a record-pointer field
+(`LD DE,off; ADD HL,DE; PUSH HL; <index>; [DEC]; LD DE,stride;
+CALL 00734h; POP DE; ADD HL,DE`), low-byte AND/OR combines,
+string copy into a record field without PUSH (`CALL 00579h;
+LD B,maxlen; LD HL,(src); CALL 00621h`), string equality
+(`CALL 006cch`), valcond combines, pointer-valued WITH-alias
+slots (`LD HL,(target); LD (alias),HL` then accesses through
+the alias render through the target). `byte` is an integer
+subrange: only `char` needs ord/chr wraps. NOT binds to the
+first operand only in AND/OR combines. str_lens propagates
+through call sites (param <-> bare-name arg).

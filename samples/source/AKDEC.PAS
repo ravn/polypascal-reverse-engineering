@@ -12,10 +12,10 @@ TYPE
   r_30ptr = ^r_30;
   r_180ptr = ^r_180;
   r_191ptr = ^r_191;
+  r_488ptr = ^r_488;
   r_489ptr = ^r_489;
-  r_670ptr = ^r_670;
   r_2 = RECORD
-    f0: char;
+    f0: byte;
   END;
   r_6 = RECORD
     pad_4: ARRAY[1..4] OF byte;
@@ -33,6 +33,10 @@ TYPE
     f178: integer;
   END;
   r_191 = RECORD
+    pad_189: ARRAY[1..189] OF byte;
+    f189: integer;
+  END;
+  r_488 = RECORD
     CASE integer OF
       0: (f0: FILE OF byte;
         f176: integer;
@@ -42,8 +46,15 @@ TYPE
         f184: boolean;
         f185: integer;
         f187: integer;
-        f189: integer);
-      1: (pad_4: ARRAY[1..4] OF byte;
+        f189: integer;
+        pad_483: ARRAY[1..292] OF byte;
+        f483: r_488ptr;
+        f485: integer;
+        f487: boolean;
+        pad_668: ARRAY[1..180] OF byte;
+        f668: integer);
+      1: (pad_3: ARRAY[1..3] OF byte;
+        f3: ARRAY[1..16] OF r_30;
         f4: integer;
         f6: integer;
         pad_12: ARRAY[1..4] OF byte;
@@ -58,18 +69,9 @@ TYPE
     f3: ARRAY[1..16] OF r_30;
     f4: s_25ptr;
     pad_483: ARRAY[1..477] OF byte;
-    f483: r_191ptr;
+    f483: r_488ptr;
     f485: integer;
     f487: boolean;
-  END;
-  r_670 = RECORD
-    pad_3: ARRAY[1..3] OF byte;
-    f3: ARRAY[1..16] OF r_30;
-    f483: r_191ptr;
-    f485: integer;
-    f487: boolean;
-    pad_668: ARRAY[1..180] OF byte;
-    f668: integer;
   END;
   arr_F185ptr = ^arr_F185;
   arr_F185 = RECORD
@@ -95,13 +97,12 @@ VAR
   v_F01C: ARRAY[1..102] OF integer;
   v_F01A: integer;
 
-PROCEDURE proc_8621(v_F179: r_191ptr; v_F177: integer);
+PROCEDURE proc_8621(v_F179: r_488ptr; v_F177: integer);
 VAR
-  v_F16F: r_191ptr;
+  v_F16F: r_488ptr;
 BEGIN
   IF v_FCF6 <> 0 THEN
   BEGIN
-    v_F16F := v_F179;
     writeln;
     writeln('PolyFile I/O Error ', v_FCF6);
     writeln('File ', chr(v_F16F^.f12 + 64), ':', v_F16F^.f13, '.', v_F16F^.f21, ' Record ', v_F177);
@@ -110,7 +111,7 @@ BEGIN
   END;
 END;
 
-PROCEDURE proc_86F8(v_F16B: r_191ptr; v_F169: integer; VAR v_F167);
+PROCEDURE proc_86F8(v_F16B: r_488ptr; v_F169: integer; VAR v_F167);
 VAR
   b_F167: byte AT v_F167;
 BEGIN
@@ -120,7 +121,7 @@ BEGIN
   proc_8621(v_F16B, v_F169);
 END;
 
-PROCEDURE proc_8730(v_F15D: r_191ptr; v_F15B: integer; VAR v_F159);
+PROCEDURE proc_8730(v_F15D: r_488ptr; v_F15B: integer; VAR v_F159);
 VAR
   b_F159: byte AT v_F159;
 BEGIN
@@ -140,7 +141,7 @@ BEGIN
   v_F0E9 := (v_F0E7^.f4 - v_F0E7^.f178) - 1;
 END;
 
-PROCEDURE proc_8AD8(VAR v_F0D3: r_670; v_F0D1: integer);
+PROCEDURE proc_8AD8(VAR v_F0D3: r_488; v_F0D1: integer);
 VAR
   v_F0C7: integer;
   at_v_F0D3: ARRAY[0..maxint] OF byte AT v_F0D3;
@@ -154,11 +155,11 @@ BEGIN
   END;
 END;
 
-PROCEDURE proc_8BDC(v_F0B7: r_191ptr; v_F0A8: str_14; v_F0A6: integer; v_F0A4: integer);
+PROCEDURE proc_8BDC(v_F0B7: r_488ptr; v_F0A8: str_14; v_F0A6: integer; v_F0A4: integer);
 VAR
   v_F09A: integer;
 
-  PROCEDURE proc_8768(v_F14F: r_191ptr; v_F140: str_14; v_F13E: integer);
+  PROCEDURE proc_8768(v_F14F: r_488ptr; v_F140: str_14; v_F13E: integer);
     BEGIN
       assign(v_F14F^.f0, v_F140);
       rewrite(v_F14F^.f0);
@@ -188,11 +189,11 @@ BEGIN
   v_F0B7^.f189 := 0;
 END;
 
-PROCEDURE proc_8C66(v_F098: r_191ptr; v_F089: str_14; v_F087: integer; v_F085: integer);
+PROCEDURE proc_8C66(v_F098: r_488ptr; v_F089: str_14; v_F087: integer; v_F085: integer);
 VAR
   v_F07B: integer;
 
-  PROCEDURE proc_8836(v_F134: r_191ptr; v_F125: str_14; v_F123: integer);
+  PROCEDURE proc_8836(v_F134: r_488ptr; v_F125: str_14; v_F123: integer);
     BEGIN
       assign(v_F134^.f0, v_F125);
       reset(v_F134^.f0);
@@ -222,12 +223,12 @@ BEGIN
   v_F098^.f189 := 0;
 END;
 
-PROCEDURE proc_8CF8(v_F079: r_191ptr);
+PROCEDURE proc_8CF8(v_F079: r_488ptr);
 VAR
-  v_F071: r_670ptr;
+  v_F071: r_488ptr;
   v_F06F: integer;
 
-  PROCEDURE proc_88DA(v_F119: r_191ptr);
+  PROCEDURE proc_88DA(v_F119: r_488ptr);
     BEGIN
       move(v_F119^.f176, v_FB0D, 8);
       proc_8730(v_F119, 0, v_FB0D);
@@ -271,14 +272,14 @@ BEGIN
   a_F17B[5] := v_F06D;
 END;
 
-PROCEDURE proc_8E69(v_F05F: r_191ptr; v_F05D: integer; VAR v_F05B: r_489ptr);
+PROCEDURE proc_8E69(v_F05F: r_488ptr; v_F05D: integer; VAR v_F05B: r_489ptr);
 VAR
-  v_F053: r_670ptr;
+  v_F053: r_488ptr;
   v_F051: integer;
   v_F04F: integer;
   v_F04C: boolean;
 
-  PROCEDURE proc_8B5A(VAR v_F0C5: r_670; v_F0C3: integer);
+  PROCEDURE proc_8B5A(VAR v_F0C5: r_488; v_F0C3: integer);
   VAR
     v_F0B9: integer;
     at_v_F0C5: ARRAY[0..maxint] OF byte AT v_F0C5;
@@ -295,17 +296,16 @@ BEGIN
   v_F04C := FALSE;
   FOR v_F04F := 1 TO 5 DO
   BEGIN
-    IF NOT(v_F04C) THEN
+    IF NOT (v_F04C) THEN
     BEGIN
       v_F053 := ptr(addr(a_F185[v_F04F]));
       IF (v_F053^.f483 = v_F05F) AND (v_F053^.f485 = v_F05D) THEN
       BEGIN
-        v_F051 := v_F04F;
         v_F04C := TRUE;
       END;
     END;
   END;
-  IF NOT(v_F04C) THEN
+  IF NOT (v_F04C) THEN
   BEGIN
     v_F051 := a_F17B[1];
     v_F053 := ptr(addr(a_F185[v_F051]));
@@ -324,12 +324,12 @@ BEGIN
   v_F05B := ptr(addr(a_F185[v_F051]));
 END;
 
-PROCEDURE proc_8FE6(v_F04A: r_191ptr; VAR v_F048: integer; VAR v_F046: r_489ptr);
+PROCEDURE proc_8FE6(v_F04A: r_488ptr; VAR v_F048: integer; VAR v_F046: r_489ptr);
 VAR
-  v_F03E: r_670ptr;
+  v_F03E: r_488ptr;
   v_F03C: integer;
 
-  PROCEDURE proc_891B(v_F10F: r_191ptr; VAR v_F10D: integer; VAR v_F10B);
+  PROCEDURE proc_891B(v_F10F: r_488ptr; VAR v_F10D: integer; VAR v_F10B);
   VAR
     b_F10B: byte AT v_F10B;
     BEGIN
@@ -370,7 +370,7 @@ PROCEDURE proc_90DB(VAR v_F030: r_489ptr);
 VAR
   v_F028: r_489 AT v_F030;
 
-  PROCEDURE proc_89C4(v_F101: r_191ptr; v_F0FF: integer);
+  PROCEDURE proc_89C4(v_F101: r_488ptr; v_F0FF: integer);
     BEGIN
       move(v_F101^.f176, v_FB0D, 2);
       proc_8730(v_F101, v_F0FF, v_FB0D);
@@ -383,12 +383,11 @@ BEGIN
   v_F028.f487 := FALSE;
 END;
 
-FUNCTION proc_915D(VAR v_F018; VAR v_F016; v_F014: integer; v_F012: integer; v_F011: boolean): integer;
+FUNCTION proc_915D(VAR v_F018: str_25; VAR v_F016; v_F014: integer; v_F012: integer; v_F011: boolean): integer;
 VAR
-  k_F018: str_255 AT v_F018;
   k_F016: str_255 AT v_F016;
 BEGIN
-  IF k_F018 = k_F016 THEN
+  IF v_F018 = k_F016 THEN
   BEGIN
     IF v_F011 THEN
     BEGIN
@@ -399,7 +398,7 @@ BEGIN
     END;
   END ELSE
   BEGIN
-    IF k_F018 > k_F016 THEN
+    IF v_F018 > k_F016 THEN
     BEGIN
       v_F01A := 1;
     END ELSE
@@ -414,10 +413,10 @@ BEGIN
   v_F007^.f189 := 0;
 END;
 
-PROCEDURE proc_96E5(v_EFFD: r_191ptr; VAR v_EFFB: integer; VAR v_EFF9: str_25);
+PROCEDURE proc_96E5(v_EFFD: r_488ptr; VAR v_EFFB: integer; VAR v_EFF9: str_25);
 VAR
   v_EFF3: r_489ptr;
-  v_EFF1: r_191ptr;
+  v_EFF1: r_488ptr;
   v_EFEF: integer;
   v_EFED: integer;
   v_EFEB: integer;
@@ -430,11 +429,11 @@ VAR
 
   PROCEDURE proc_91F5;
   VAR
-    v_EFFD: r_191ptr;
+    v_EFFD: r_488ptr;
     v_EFFB: integer;
     v_EFF9: str_25;
     v_EFF3: r_489ptr;
-    v_EFF1: r_191ptr;
+    v_EFF1: r_488ptr;
     v_EFEF: integer;
     v_EFED: integer;
     v_EFEB: integer;
@@ -453,15 +452,14 @@ VAR
     v_EF90: r_489ptr;
     BEGIN
       proc_8E69(v_EFFD, v_EFA2, v_EFE2);
-      v_EF90 := v_EFE2;
       IF v_EF90^.f0 < 16 THEN
       BEGIN
         v_EF90^.f0 := v_EF90^.f0 + 1;
         FOR v_EFE9 := v_EF90^.f0 DOWNTO (v_EF98 + 2) DO
         BEGIN
-          v_EF90^.f3[v_EFE9] := v_EF90^.f3[v_EFE9 - 1];
+          v_EFE2^.f3[v_EFE9] := v_EFE2^.f3[v_EFE9 - 1];
         END;
-        v_EF90^.f3[v_EF98 + 1] := v_EFC2;
+        v_EFE2^.f3[v_EF98 + 1] := v_EFC2;
         v_EFE4 := FALSE;
       END ELSE
       BEGIN
@@ -473,35 +471,34 @@ VAR
             v_EFA4 := v_EFC2;
           END ELSE
           BEGIN
-            v_EF90^.f3[8] := v_EFA4;
+            v_EFE2^.f3[8] := v_EFA4;
             FOR v_EFE9 := 8 DOWNTO (v_EF98 + 2) DO
             BEGIN
-              v_EF90^.f3[v_EFE9] := v_EF90^.f3[v_EFE9 - 1];
+              v_EFE2^.f3[v_EFE9] := v_EFE2^.f3[v_EFE9 - 1];
             END;
-            v_EF90^.f3[v_EF98 + 1] := v_EFC2;
+            v_EFE2^.f3[v_EF98 + 1] := v_EFC2;
           END;
           FOR v_EFE9 := 1 TO 8 DO
           BEGIN
-            v_EFE0^.f3[v_EFE9] := v_EF90^.f3[v_EFE9 + 8];
+            v_EFE0^.f3[v_EFE9] := v_EFE2^.f3[v_EFE9 + 8];
           END;
         END ELSE
         BEGIN
           v_EF98 := v_EF98 - 8;
-          v_EF90^.f3[8 + 1] := v_EFA4;
+          v_EFE2^.f3[8 + 1] := v_EFA4;
           FOR v_EFE9 := 1 TO (v_EF98 - 1) DO
           BEGIN
-            v_EFE0^.f3[v_EFE9] := v_EF90^.f3[(v_EFE9 + 8) + 1];
+            v_EFE0^.f3[v_EFE9] := v_EFE2^.f3[(v_EFE9 + 8) + 1];
           END;
           v_EFE0^.f3[v_EF98] := v_EFC2;
           FOR v_EFE9 := (v_EF98 + 1) TO 8 DO
           BEGIN
-            v_EFE0^.f3[v_EFE9] := v_EF90^.f3[v_EFE9 + 8];
+            v_EFE0^.f3[v_EFE9] := v_EFE2^.f3[v_EFE9 + 8];
           END;
         END;
         v_EF90^.f0 := 8;
         v_EFE0^.f0 := 8;
         v_EFE0^.f1 := v_EFA6;
-        v_EFA6 := v_EFED;
         v_EFC2 := v_EFA4;
         proc_90C4(v_EFE0);
       END;
@@ -512,7 +509,7 @@ VAR
   VAR
     a_F026: ARRAY[0..maxint] OF byte AT v_F026;
     BEGIN
-      IF a_F026[0] >  v_F024 THEN
+      IF a_F026[0] > v_F024 THEN
       BEGIN
         a_F026[0] := v_F024;
       END;
@@ -539,12 +536,11 @@ VAR
       END ELSE
       BEGIN
         proc_8E69(v_EFFD, v_EFA2, v_EFE2);
-        v_EF9A := v_EFE2;
         v_EFE5 := 1;
         v_EF98 := v_EF9A^.f0;
         REPEAT
           v_EFE7 := (v_EFE5 + v_EF98) DIV 2;
-          v_EFEB := proc_915D(v_EFF9, v_EF9A^.f3[v_EFE7].f4, v_EFFB, v_EF9A^.f3[v_EFE7].f0, v_EFFD^.f184);
+          v_EFEB := proc_915D(v_EFF9, v_EFE2^.f3[v_EFE7].f4, v_EFFB, v_EFE2^.f3[v_EFE7].f0, v_EFFD^.f184);
           IF v_EFEB <= 0 THEN
           BEGIN
             v_EF98 := v_EFE7 - 1;
@@ -565,7 +561,7 @@ VAR
             proc_952F(v_EF9A^.f1);
           END ELSE
           BEGIN
-            proc_952F(v_EF9A^.f3[v_EF98].f2);
+            proc_952F(v_EFE2^.f3[v_EF98].f2);
           END;
           IF v_EFE4 THEN
           BEGIN
@@ -575,7 +571,6 @@ VAR
       END;
     END;
 BEGIN
-  v_EFF1 := v_EFFD;
   proc_9127(v_EFF9, v_EFF1^.f185);
   v_FCF5 := TRUE;
   proc_952F(v_EFF1^.f187);
@@ -583,13 +578,12 @@ BEGIN
   BEGIN
     v_EFEF := v_EFF1^.f187;
     proc_8FE6(v_EFFD, v_EFF1^.f187, v_EFE2);
-    v_EFF3 := v_EFE2;
     v_EFF3^.f0 := 1;
-    v_EFF3^.f1 := v_EFEF;
-    v_EFF3^.f3[1] := v_EFC2;
+    v_EFE2^.f1 := v_EFEF;
+    v_EFE2^.f3[1] := v_EFC2;
     proc_90C4(v_EFE2);
   END;
-  v_EFF1^.f189 := 0;
+  v_EFFD^.f189 := 0;
 END;
 
 BEGIN

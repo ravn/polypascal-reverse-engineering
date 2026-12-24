@@ -11,6 +11,9 @@ cd "$(dirname "$0")/.."
 name=${1:?usage: tools/ppas <NAME>  (compiles samples/source/<NAME>.PAS)}
 src="samples/source/$name.PAS"
 [ -f "$src" ] || { echo "ppas: $src not found" >&2; exit 1; }
+# Fail fast on the recurring CP/M traps (8.3 names, EOF ^Z/CRLF, editor
+# limit) with a local message — see tools/ppas_check + PROJECT.md gotchas.
+"$(dirname "$0")/ppas_check" "$name"
 mkdir -p work
 cp -n org/PPAS.COM org/PPAS.ERM work/ 2>/dev/null || true
 cp "$src" "work/$name.PAS"

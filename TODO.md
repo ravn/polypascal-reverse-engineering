@@ -231,3 +231,10 @@ Method per compiler: compile the same probe corpus, run
 `tools/compare_prefix.py` + decompiler pattern extraction, register
 per-version signature sets in the Ghidra catalogue (`analysis/`
 runtime/pattern docs + `tools/export_catalogue.py`).
+**Name-anchoring: reuse the VERIFIED string-marker reverse mapping**
+(see PROJECT.md gotchas / `analysis/database-procedures.md`): inject
+one unique string constant per procedure, compile, locate the
+length-byte+ASCII literals in the produced binary - works for any
+compiler family member without symbol tables (older COMPAS versions
+may even encode strings differently: first probe the encoding with
+one test literal before mass-generating markers).

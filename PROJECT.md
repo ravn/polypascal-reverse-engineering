@@ -201,6 +201,44 @@ prefix is evidence, not proof of a runtime boundary.
   Grep it first; it beats the PDF's embedded OCR layer.
 - No build system, no CI yet — tests are run by hand.
 
+## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)
+
+- **8.3 filenames everywhere.** PPAS/CP/M reject names beyond 8+3 with
+  the misleading `Error 68 "Fil findes ikke"` (owner hit with
+  `{$I DBSBODY_PROBE}`). Applies to program names AND every `{$I}`
+  target. `tools/ppas_check` flags these locally before docker runs.
+- **EOF must be CRLF-then-^Z.** A file whose content ends `LF ^Z`
+  (instead of `CRLF ^Z`) dies as `Error 67 "Programmet kan ikke slutte
+  her" line 0`. Original editor-saved files use `^Z` padding
+  (thousands of bytes) — preserve the tail bytes when generating
+  variants; never re-join lines across the first `^Z`.
+- **Editor input limit ~30,070 B** ("File too big") — split into
+  wrapper + `{$I}` body instead of one big file.
+- **Single `{$I}` per unit** in V3.10 (see distribution-validation.md
+  falsification battery TW1..TW13).
+- **Whole-line comment stripping must keep `{$...}`**; a `{$` inside a
+  comment is still parsed as a directive.
+- **z80dasm 1.2.0 parsing rules** (cost hours of silent mis-walks):
+  hex immediates contain letters — match operands with
+  `([0-9a-f]+)h`, never `\d+h`; relative jumps print `$+n`/`$-n`
+  (decimal, PC-relative); conditional jumps `jp cc,<hex>`; no stdin —
+  write a temp file and pass it with `-g <origin>`; unknown bytes
+  print as `defb`.
+- **String-marker anchoring works** (owner: "put string konstanter
+  ind ... lede efter dem i koden"): inject `WRITELN('ZM<nn> <name>')`
+  per procedure, rebuild, search length-byte+ASCII in the `.COM` —
+  turns naming from inference into measurement (see
+  `analysis/database-procedures.md`). OWNER NOTE 2026-12-24: this
+  REVERSE mapping (binary -> source, via injected unique constants)
+  is the VERIFIED method for the name-anchoring step of the §I
+  family-wide exercise with older COMPAS/PolyPascal/Turbo compilers —
+  it needs only a compiler that accepts string literals, no symbol
+  info, and no decompiler. Reuse it there.
+- **Knowledge lives in git, not in chat** (owner rule 2026-12-24):
+  every reusable fact, gotcha, and lesson goes into PROJECT.md /
+  CLAUDE.md / analysis/ / tools/ and gets committed, so other sessions
+  and machines inherit it.
+
 ## Layout
 
 ```text

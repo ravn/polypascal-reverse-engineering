@@ -150,6 +150,77 @@ over the terminal-type table, DAT slot iteration.
 Exit criterion: 0-diff reconstruction; `analysis/` entry for
 the DAT-reading path.
 
+### Status 2026-12-25 (in progress)
+
+Input: `work/install2.memcode.bin` (26,417 B, INSTALL.COM
+offset 0x1E01, base 0x1F01). Enumeration (50 procs): 12 FAIL
+before and after the current decompiler round — per-proc
+failure sites moved deep into bodies, headline metric
+unmoved → strategy switched (owner-rule 5-line map):
+
+Decompiler gains landed (general, keep for DATABASE): segment
+splitter + fill/seek statement parsers (01DB2h/01A05h/01B69h),
+paramless value-call in `parse_primary` (>= 0x1F01 guard),
+DIV/MUL/MOD write-arg via ARITH helper calls, `fn(x)+'lit'`
+concat (0058Ch/00879h), `arr[i] <> 'lit'` compares, push-arg
+store via paramless callee (`:= proc_22AB(8)`), runtime-helper
+comment fallback (0150Dh/016BEh/018D4h/018E6h).
+
+Remaining 12 fails = 6 residual families, all with known org
+statements (`org/INSTALL.PAS` is ground truth): WITH-data
+indirect-base field stores incl. inline `'lit'` via 0058Ch
+(263F/26A5, org 208-226), readext concat tail (5F96, org 350),
+help writeln chain via 05DA5h copy-helper island (6724, org
+305-360), readyn condition tail (6B5B, org 457), DIV-write
+second arg (773B, org 589), blockread immediate-buffer shape
+(7966/7A14, org 615-633), 018D4h/0190Ch file-rw statements
+(5F05/72C2/7378, org 542-557).
+
+Decision (2026-12-25): freeze decompiler edits; generate
+`samples/source/INSTLDEC.PAS` (host `INSTLHOST` pattern),
+hand-author the ~12 residual procs from `org/INSTALL.PAS`,
+then standard gauntlet: `tools/ppas INSTLDEC` compile loop ->
+per-proc byte-diff vs `work/install.com` -> pin
+`samples/generated/INSTLDEC.COM` -> docs/commit ritual.
+
+**Handoff map (2026-12-25, session pause).** `org/INSTALL.PAS`
+header is `PROGRAM install; {$A+,R-}` and compiles byte-exact
+to `work/install.com` (34176 B, sha256 `2d50eca7...`), so
+verbatim org bodies are the zero-risk way to hand-author the
+FAIL procs (rename procs + already-emitted sibling helpers
+only). Draft (decompiler-emitted, 1140 lines) + half-done
+structural repair kept at session
+`files/INSTLDEC_wip.PAS` (NOT committed: incomplete, does not
+compile yet). Repair already applied there: org header,
+CONST maxterm, TYPE additions (str_31/str_36/filename/extstr/
+datarec/pdatrec per org 17-58), globals added in descending
+order (v_FAB8, v_EF05, v_ED05, v_ED03, v_ED01, v_E6B2,
+v_E6AE, v_E6AC). Still TODO: 12 bodies + hoist getdata out of
+putdata + compile loop.
+
+proc -> org map: 263F=clear1(205), 26A5=clear2(214),
+6B5B=clear(457), 5F05=**readfn**(337; `pop hl; ld (e734),hl`
+VAR-param; s=v_E71D str14, f=v_E6ED FILE; `buflen:=14;
+read(s); assign; move(mem[addr(f)+12],fn,12)`), 5F96=readext
+(350; VAR-param ptr e6eb, s=v_E6DF str_3, 0150Ch=readln/
+0150Dh=read, 00E1=buflen), 6724=help@358 (verbatim org
+359-454), 59A6=crt (INSTCRT 128-264 verbatim; E77C =
+`ptr(addr(data))` link; children: help1=proc_2B59? no:
+2B59=crt help1 SCREEN WIDTH, 37F9=crt help3 ALLOFF, readseq=
+proc_22B5, select=proc_2516, readnum=proc_21F7, yesno=
+proc_2181, pressreturn=proc_25F0, readyn=proc_2460, backsp=
+proc_21C4, upcase=proc_1F4D), 72C2=loadc(535; df=FB68,
+c=E6B2, done=E6AE byte, ch=E6AC, dropped p=^pdatrec,
+backsp(47)), 7378=savec(552; tf=FAB8, p-slot=E694,
+tnam=F305 stride 32), 773B=lsconfig body(528; param
+load=E6BE byte, cc=E6B0, i=E6B4 loop, tnam=F305 MUL 20h;
+children help1=proc_73EC, help2/noinst emitted),
+7966=getdata(611), 7A14=putdata(625). Slot map: data=F805,
+termname=F825, rdelay=F971, pstwd=F808, b1=EF05, b2=ED05,
+b2ofs=ED01, b2sec=ED03, i=E670. DEC idiom: `name: TYPE AT
+v_XXXX` aliases; `buflen` is built-in; new globals must
+preserve descending-address declaration order.
+
 ## 6. DATABASE (589 lines, `org/DATABASE.PAS`)
 
 Why last: procedure map is already done (53 string markers,

@@ -242,9 +242,9 @@ gets its pass.
 ## Status / next actions
 
 1. ~~CP/M-80 environment~~ done: cpmemu in Docker, wrappers in
-   `tools/`; `./tools/verify_primes.sh` passes. Still open: where
-   did `org/` come from (URL/date)? Record provenance in
-   `SOURCES.md` — currently unknown.
+   `tools/`; `./tools/verify_primes.sh` passes. ~~`org/` provenance~~
+   done 2026-12-24: all 18 files SHA-256-match Bits:30003287
+   (RC700 "med eksempler" disk) — see `SOURCES.md`.
 2. Generate at least three `.COM` files (empty/minimal, arithmetic,
    control flow), including a compile of `PRIMES.PAS` on a copy.
    Done: corpus in `TODO.md` section C is complete (32/32).

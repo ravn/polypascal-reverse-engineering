@@ -39,6 +39,9 @@ do not edit it locally.
   compiler behaviour. Label claims CONFIRMED-BY-OWNER,
   VERIFIED-BINARY, DOCUMENTED, HYPOTHESIS, or ILLUSTRATIVE.
 - Preserve `org/` byte-for-byte; work on copies in `samples/`.
+  (Owner-directed exception 2026-12-24: trailing `^Z` EOF padding
+  stripped from all `org/*.PAS`; original hashes kept in git history
+  and `PROJECT.md`.)
 - Start from hashes, format identification, and byte comparisons;
   keep a minimal source specimen + binary for every inferred pattern.
 - Prefer reproducible scripts and JSON reports. No premature

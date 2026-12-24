@@ -72,4 +72,3 @@ BEGIN
   UNTIL n=0;
   close(infile); close(outfile);
 END.
-

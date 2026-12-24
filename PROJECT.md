@@ -99,10 +99,15 @@ These are VERIFIED-BINARY unless labelled otherwise:
   Danish error-message table (`&Atype`, `&Budtryk`, …) referenced by
   name from `PPAS.COM` (`PPAS    ERM` at offset `0x1F19`). CRLF line
   endings, 123 lines.
-- `org/PRIMES.PAS` — 1,280 bytes, SHA-256
-  `b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a`.
+- `org/PRIMES.PAS` — 1,198 bytes, SHA-256
+  `ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714`
+  (originally 1,280 bytes padded with 82 trailing `0x1A` CP/M-EOF
+  bytes, SHA-256 `b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a`;
+  owner stripped the padding from all `org/*.PAS` on 2026-12-24 so
+  they are pure text files — padding was always contiguous trailing
+  bytes only, VERIFIED per file).
   A single specimen source: sieve of primes to 30,000, `{$R-}`,
-  CRLF, padded with `0x1A` (CP/M EOF) bytes.
+  CRLF.
   **Owner, 2026-12-23 (CONFIRMED-BY-OWNER):** `{$R-}` — the flag
   that disables range checks (array indexing and scalar
   assignments, DOCUMENTED Appendix C) — was the most-used
@@ -123,9 +128,10 @@ These are VERIFIED-BINARY unless labelled otherwise:
   Working copy for the emulator: `samples/source/PROGRAM.PAS`
   (1,198 bytes, SHA-256
   `ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714`)
-  — byte-identical to `org/PRIMES.PAS` except the 82 trailing `^Z`
-  (0x1A) EOF-padding bytes removed (owner: emulators supply EOF
-  themselves). `org/` stays untouched.
+  — byte-identical to `org/PRIMES.PAS` (the owner stripped the 82
+  trailing `^Z` (0x1A) EOF-padding bytes from `org/` on 2026-12-24;
+  `samples/source/PRIMES.PAS` still preserves the original padded
+  1,280-byte file).
 
 ## Runtime prefix — VERIFIED-BINARY (2026-12-23; boundary fixed 2026-12-24)
 
@@ -214,7 +220,10 @@ prefix is evidence, not proof of a runtime boundary.
   target. `tools/ppas_check` flags these locally before docker runs.
 - **EOF must be CRLF-then-^Z.** A file whose content ends `LF ^Z`
   (instead of `CRLF ^Z`) dies as `Error 67 "Programmet kan ikke slutte
-  her" line 0`. Original editor-saved files use `^Z` padding
+  her" line 0`. The `^Z` itself is NOT required — files with no EOF
+  padding compile fine (VERIFIED: `samples/source/PROGRAM.PAS`,
+  oracle-matched 2026-12-24); `tools/ppas_check` warns but allows.
+  Original editor-saved files use `^Z` padding
   (thousands of bytes) — preserve the tail bytes when generating
   variants; never re-join lines across the first `^Z`.
 - **Editor input limit ~30,070 B** ("File too big") — split into

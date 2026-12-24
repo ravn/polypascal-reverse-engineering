@@ -308,4 +308,3 @@ PROCEDURE clearkey(VAR idxf: indexfile);
 BEGIN
   idxf.pp:=0;
 END;
-

@@ -162,6 +162,13 @@ decompiler, compare vs org byte-normalized, update
    runtime finalize instead of the `JP 00561h` proc epilogue) -
    recognize main exit + literal resync in collect_procs to
    unlock full DATABASE decompilation.
+   UPDATE 3 (2026-12-24, owner hint "husk {$U+} saa du faar
+   rst38"): `samples/source/DBSWU.PAS` = DBSW wrapper + `{$U+}`.
+   1,014 RST 38h statement markers in the 17,822 B memcode - use
+   it as the Ghidra block delimiter for reconstruction (statement
+   boundaries for free); canonical dbs.com stays the reference
+   binary. `tools/trace_u.py` can additionally count EXECUTED
+   statements if dynamic coverage is ever wanted.
    UPDATE 2026-12-24: single-file build exists - `tools/ppas DBS`
    (samples/source/DBS.PAS, 27 KB) compiles with P to dbs.com
    BYTE-IDENTICAL to the DBL10 reference (24,576 B). Gotchas

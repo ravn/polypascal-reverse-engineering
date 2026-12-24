@@ -110,7 +110,7 @@ falsify it were confounded by the filename-length and
 editor-size limits. Do not rely on `^Z` anywhere except as
 trailing padding.
 
-## $U+ analysis of all five demos (2026-12-23)
+## $U+ analysis of all five demos (+ DATABASE, 2026-12-24)
 
 | Program | $U+ variant | Code (bytes) | RST 38h markers |
 |---|---|---|---|
@@ -119,6 +119,21 @@ trailing padding.
 | HEXDUMP | `HEXDUMPU.PAS` | 872 | 51 |
 | QSORT | `QSORTU.PAS` | 689 | 33 |
 | INSTALL | `INSTALLU.PAS` (via `P`) | 27,490 user bytes | 939 |
+| DATABASE | `DBSWU.PAS` (wrapper + `{$U+}`) | 17,822 | 1,014 |
+
+DATABASE $U+ variant (2026-12-24): `DBSWU.PAS` = DBSW wrapper with
+`{$U+}` prepended; DBSBODY.PAS contains no `{$U}` directive so the
+wrapper-level directive governs the whole program. Code grows
+16,796 -> 17,822 B (memcode via `tools/ppas_mem DBSWU`, base
+7BB8h); exactly 1,014 `RST 38h` statement markers (clean memcode
+slice; a whole-COM raw scan overcounts: data-region 0xFF bytes
+add ~10 false hits - count on disassembled `rst 38h` lines only,
+z80dasm prints the `h` suffix). The `{$U+}` runtime handler at
+01E04h (`CD 6C 02 7C B5 C8 3A EF`) is byte-identical to the other
+programs' (flags.md claim VERIFIED for DATABASE too); prefix
+diverges from the canonical build at 0x1E08, just past the
+handler. Gotcha: the wrapper MUST end CRLF before `^Z` - without
+the newline `{$I DBSBODY}` fails with Error 67 "line 0".
 
 Spot checks: CALCU's first procedure entry (`CALL 00547h`) is
 followed by `RST 38h` before the first statement (the `FOR`

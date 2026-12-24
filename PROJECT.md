@@ -145,12 +145,22 @@ These are VERIFIED-BINARY unless labelled otherwise:
   runs 13 B into the shared startup stub, not the runtime boundary.
 - Against `PPAS.COM` itself the prefix is identical from offset 5 to
   `0x1E01`; only bytes `0x03-0x04` differ (`90 90` in `PPAS.COM` vs
-  `00 00` in generated files — meaning unexplained, recorded
-  2026-12-23).
+  `00 00` in generated files). Meaning now EXPLAINED (2026-12-24): that
+  word is the INSTALL `pstwd` magic — INSTALL refuses to patch a file
+  without `$9090` there, and the compiled program correctly carries
+  zero (it is not an installer target). Owner-report "byte-identical
+  runtime prefix" is therefore VERIFIED-BINARY across offsets 0-2 and
+  5-`0x1E00` (5-byte entry jump + runtime), modulo the config head
+  documented in the next section.
 - Catalogue coverage: 138 named routines cover everything from
   0x0325 up (adjacency attribution); the head `[0x100,0x325)`
-  (549 B, load header + system-data area) is NOT characterised —
-  open item.
+  (549 B) is partly characterised: **RAM `0x100-0x263` (356 B) is the
+  INSTALL config head** (entry jump + `edofs`/`pstwd` + `f2` + termname
+  + geometry + escape sequences; present in every generated `.COM`
+  too, copied verbatim from the compiler's own config — VERIFIED-BINARY
+  2026-12-24), and RAM `0x1F04-0x2023` (tail block: rdelay, altkey,
+  flags, filenames) sits inside the "user code" region of `PPAS.COM`
+  itself. Remaining uncharacterised: `0x264-0x324` (193 B) — open item.
 - Compiler is one-pass with little optimisation (owner report,
   still untested).
 
@@ -172,7 +182,9 @@ probably a patch area. All three confirmed — see
   (40 × 590 B records); typed `FILE OF` files carry a 4-byte
   `count,recsize` header — first verified instance of that format.
 - `org/PPAS.COM` config is byte-identical to DAT record 3,
-  "Regnecentralen RC-702/RC-703" (22/22 comparable fields): the shipped
+  "Regnecentralen RC-702/RC-703" — full 590/590 BYTES: head part
+  (file 32, 332 B) spliced to tail part (file `0x1E04`, 258 B) —
+  INSTALL.DAT stores the two COM blocks contiguously. The shipped
   copy was installed from this very database.
 - Unconfigured marker: `termname` length byte 0; message string at
   PPAS.COM `0x29B8` ("***** This is an unconfigured copy of PolyPascal
@@ -180,6 +192,42 @@ probably a patch area. All three confirmed — see
 - CP/M-86 "Installation Notes" (owner pointer Bits:30005317) cached in
   `archive_cache/`; documents an additional machine-code patch area with
   driver vectors — an 86-era extra not exposed by the CP/M-80 installer.
+
+## Fingerprinting (VERIFIED-BINARY 2026-12-24)
+
+Owner idea: use install fingerprints to infer the compiler version of a
+random binary later. Tool `tools/fingerprint.py` + DB
+`analysis/fingerprints.json` + doc `analysis/fingerprinting.md`:
+
+- `build_id` (runtime prefix hash, config head + `pstwd` zeroed) is
+  shared by all 5 cached archive PPAS.COM copies AND programs compiled
+  by our copy — one runtime lineage, all advertising `V3.10`.
+- `body_id` (everything above the prefix, tail config zeroed)
+  separates two body families: ours+RC700 (`f95b292b7`) vs
+  Piccolo+Butler+JET80 (`ba33aae40`), ~13.9 KB apart at file
+  `0x3400+` (region containing the editor prompt strings). RC700 copy
+  vs ours: 1 byte in the whole file (`colblin` 255->0 at `0x55`).
+  Family split DEFERRED by owner 2026-12-24 — only one compiler in
+  scope so far, version inference "comes down the road".
+- Butler + JET80 copies carry terminals NOT in INSTALL.DAT (`'Butler'`,
+  `'AMPEX 210 (emulering: A210)'`) → custom installs exist beyond the
+  17 database entries.
+- Compiled programs inherit the config head verbatim (only `pstwd`
+  zeroed), so a random `.COM` names its compiler's installed terminal.
+- Variants cached in `archive_cache/ppas_variants/` with provenance
+  JSON (owner archive rule).
+
+## Editor (unexplored region)
+
+CONFIRMED-BY-OWNER 2026-12-24: "hovedparten af driverne bruges af
+editoren som vi ikke har kigget på endnu" — most terminal drivers are
+consumed by the EDITOR, which we have not examined yet. Editor code
+lives in `PPAS.COM` above the runtime; its prompt strings ('Help file
+not found', 'No block is marked', 'Read which file?') cluster at file
+`0x3400+`. The config tail fields (`altkey`, `rdelay`, `hlpstr`) and
+the TRM/DAT escape sequences are the editor's terminal-driver
+interface — candidates for the reverse-mapping exercise when the editor
+gets its pass.
 
 ## Status / next actions
 

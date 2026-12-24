@@ -1,0 +1,39 @@
+{
+  "builds": {
+    "27bf5fa83": {
+      "body_ids": [
+        "b0d5c6561",
+        "ba33aae40",
+        "f95b292b7"
+      ],
+      "seen_in": [
+        "archive_cache/ppas_variants/PPAS_30002863_29b528571.COM",
+        "archive_cache/ppas_variants/PPAS_30003066_e72cf7502.COM",
+        "archive_cache/ppas_variants/PPAS_30004325_662d86116.COM",
+        "archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM",
+        "org/PPAS.COM",
+        "work/program.com"
+      ],
+      "termnames": [
+        "AMPEX 210 (emulering: A210)",
+        "Butler",
+        "Regnecentralen RC-702/RC-703"
+      ],
+      "version_strings": [
+        "3.10"
+      ]
+    },
+    "f7e6fb261": {
+      "body_ids": [
+        "091211a44"
+      ],
+      "seen_in": [
+        "org/INSTALL.COM"
+      ],
+      "termnames": [
+        "IBM PC with Baby Blue II"
+      ],
+      "version_strings": []
+    }
+  }
+}

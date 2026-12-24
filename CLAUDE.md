@@ -56,6 +56,12 @@ do not edit it locally.
 
 ## Next task
 
-Acquire/configure a runnable PPAS and a CP/M-80 environment, record
-`org/` provenance in `SOURCES.md`, generate >=3 `.COM` specimens,
-then run `tools/compare_prefix.py` against real output.
+CP/M environment + prefix comparison are DONE (see PROJECT.md).
+Current next actions: (1) editor reconnaissance pass — TODO.md §J
+(string clusters at file `0x3400+`, config-field consumers); (2) use
+`tools/fingerprint.py` on any new binary before analysing it (known
+builds in `analysis/fingerprints.json`); (3) integrate the pending
+PolyPascal-86 manual research report when it lands. Deferred by owner
+2026-12-24: body-family question (`0x3400+` divergence) and
+INSTALL.COM's unknown compiler build — revisit when a second compiler
+version is in scope.

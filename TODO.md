@@ -218,8 +218,11 @@ Candidate compilers (sources already catalogued in
 - COMPAS-80 v3.02 / v3.03 (CP/M-80) — Bits:30005707 has COMPAS v3.03 +
   PolyPascal 3.10 + M80/L80/FORLIB on one disk; COMPAS->PolyPascal diff
   is the highest-value first step (same lineage, small delta).
-- PolyPascal-80 V3.10 variant corpus (/tmp/cmp: ours 5f5962397, RC700
-  7d4890f57 = 1-byte diff @0x86, JET80 c54866621, Butler 662d86116 pair)
+- PolyPascal-80 V3.10 variant corpus: 5 copies NOW CACHED in
+  `archive_cache/ppas_variants/` (was /tmp/cmp scratch); RC700
+  `7d4890f57` = 1-byte diff @ file `0x55` (`colblin`, corrected from
+  earlier `@0x86` note). Two body families at file `0x3400+` — see
+  `analysis/fingerprinting.md`.
   + disks Bits:30004325, Bits:30005922.
 - PolyPascal-86 / Piccoline (8086/MS-DOS) — keep artefacts and
   conclusions strictly separate from -80 (repo rule).
@@ -238,3 +241,28 @@ length-byte+ASCII literals in the produced binary - works for any
 compiler family member without symbol tables (older COMPAS versions
 may even encode strings differently: first probe the encoding with
 one test literal before mass-generating markers).
+
+## J. Editor pass (owner note, 2026-12-24)
+
+CONFIRMED-BY-OWNER: most terminal drivers (TRM/DAT escape sequences)
+are consumed by the EDITOR, not the compiler runtime — and the editor
+is unexplored. Queued as the next major pass after the current
+installer/fingerprint threads:
+
+- [ ] Locate editor entry + prompt routines: start from the string
+      clusters at file `0x3400+` ('Help file not found', 'No block is
+      marked', 'Read which file?', 'Write to which file?') and reverse-
+      map consumers of config fields (width 0x0164, height 0x0165,
+      sequences 0x0166-0x01EE, tail altkey 0x1F06.., rdelay 0x1F04,
+      hlpstr 0x200C..) using the VERIFIED string-marker reverse-mapping
+      method.
+- [ ] Map how TRM/DAT sequences are emitted (gotoxy emitter,
+      insert/delete-line, reverse video) — extends the runtime
+      catalogue candidates listed in analysis/installer-trm.md.
+- [ ] Editor buffer + block-marking structures (cross-check against
+      INSTCRT.PAS/INSTALL.PAS CRT calls already documented).
+- [ ] DEFERRED BY OWNER 2026-12-24: the two body families found by
+      `tools/fingerprint.py` (file `0x3400+`, ~13.9 KB, editor-string
+      region) — revisit only when a second compiler version/variant is
+      in scope; do not attribute to INSTALL patching (patch area is
+      676 B total).

@@ -83,10 +83,13 @@ offsets; not the load address).
 
 ## "Unconfigured copy" mechanism
 
-PPAS.COM's config is byte-identical to **INSTALL.DAT record 3** across all
-22 comparable fields (termname, width/height, 17 sequences, colblin/
-coorofs/coorfmt, rdelay) — VERIFIED-BINARY 2026-12-24: the shipped copy
-was installed from this very database (`INSTALL` → slot 3 → save).
+PPAS.COM's config is byte-identical to **INSTALL.DAT record 3** across
+the FULL 590-byte record — head part `termname..f3` (332 B at file 32)
+plus tail part `rdelay+altkey` (258 B at file `0x1E04`): the DAT record
+stores the two COM blocks CONTIGUOUSLY (VERIFIED-BINARY 2026-12-24,
+590/590 incl. the 7 nonzero altkey bytes; `tools/fingerprint.py`
+re-checks this). The shipped copy was installed from this very database
+(`INSTALL` → slot 3 → save).
 
 `misc` help text (INSTALL.PAS): "CONFIGURATION NAME … If no name is
 installed, PolyPascal will not run, since this indicates an unconfigured

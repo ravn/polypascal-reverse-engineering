@@ -117,12 +117,18 @@ for stort" -> direct evidence of a memory-size compile limit.
   Bits:30004778 WordStar+PolyPascal Butler (anomalous 12,032-byte PPAS -
   page 404 on re-check, UNVERIFIED), Apple II pair Bits:30004403/30004404
   (143,360 B each, NOT excavated - needs CP/M FS reader).
-- Five 28,416-byte PPAS.COM variants fetched to /tmp/cmp (scratch):
-  `7d4890f57` vs ours differ in exactly 1 byte (offset 86) -> likely
-  INSTALL-config byte; JET80/Butler pair differ 88 B from each other,
-  ~13,900 B from ours (INSTALL-patched per machine). Useful differential
-  corpus for locating the INSTALL config table. VERIFIED by agent diff,
-  not re-checked locally.
+- Five 28,416-byte PPAS.COM variants — RE-VERIFIED LOCALLY 2026-12-24,
+  all five now cached in `archive_cache/ppas_variants/` (see
+  `fingerprinting.md` for ids/tables): `7d4890f57` (RC700) differs from
+  ours in exactly 1 byte of the WHOLE file, at file `0x55` = `colblin`
+  255->0 (earlier "offset 86" note was off by one). Runtime prefix
+  `[0,0x1E01)` (config head excluded) is byte-identical across ALL five
+  copies. Two body families differ ~13.9 KB, concentrated at file
+  `0x3400..0x6FFF` (editor prompt strings live there): ours+RC700 vs
+  Piccolo+Butler+JET80; within family 80-151 B. "INSTALL-patched per
+  machine" explains only the 676-B patch area, NOT the family split —
+  nature UNINVESTIGATED, deferred by owner 2026-12-24 (one compiler in
+  scope for now).
 - Bits:30003270 COMPAS-80 V3.03 + COMPAS.COM (rename twin evidence).
 
 ## 4. Rejected / out of scope (do not re-chase)

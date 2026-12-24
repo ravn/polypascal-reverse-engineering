@@ -29,7 +29,11 @@ do not edit it locally.
   `analysis/fingerprinting.md`, `analysis/fingerprints.json`); vendor
   install doc extracted to `analysis/installer-doc.md` from cached
   `INSTALL.DOC`. Research-agent report fully integrated into
-  `analysis/datamuseum-corpus.md` §10 + `installer-doc.md`.
+  `analysis/datamuseum-corpus.md` §10 + `installer-doc.md`. Measured
+  gap map + vendor-binary finding: `analysis/gap-analysis.md`
+  (`org/INSTALL.COM` is NOT this compiler's output; INSTLDEC byte
+  oracle = `work/install.com`; canonical per-proc metric =
+  `tools/ppas_procdiff.py` hunks==0).
 
 ## Rules
 
@@ -100,9 +104,11 @@ decoder artefacts from embedded string literals). ADDKEY done
 semantically identical: JR-decoder artefact, LDIR source idiom,
 WITH-alias store shape). DELKEY done 2026-12-25 via `DELHOST`
 host (`samples/source/DELDEC.PAS` -> `samples/generated/DELDEC.COM`,
-13440 B, 24/27 procs clean; remaining hunks: JR-decoder artefact,
-AT-alias prologue, 2x A- frame `ld bc` exit loads — all documented
-idiom divergences). NPFKEY done 2026-12-25 via `NPFHOST` host
+13440 B; strict hunks==0 metric 21/27 per
+`tools/ppas_procdiff.py` — the earlier "24/27" used a looser
+definition, see `analysis/gap-analysis.md` s5; remaining hunks:
+JR-decoder artefact, AT-alias prologue, 2x A- frame `ld bc` exit
+loads — all documented idiom divergences). NPFKEY done 2026-12-25 via `NPFHOST` host
 (`samples/source/NPFDEC.PAS` -> `samples/generated/NPFDEC.COM`,
 13056 B, 21/28 procs clean; remaining hunks: JR-decoder artefact,
 dropped pointer-alias copies, LDIR source idiom). INSTCRT done

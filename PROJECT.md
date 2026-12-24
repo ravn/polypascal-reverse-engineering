@@ -305,6 +305,10 @@ prefix is evidence, not proof of a runtime boundary.
   (gitignored, 308 pages) from `tools/ocr_manual.py` — venv
   PyMuPDF @300 DPI + Docker `polypascal-ocr` (Tesseract dan+eng).
   Grep it first; it beats the PDF's embedded OCR layer.
+- `tools/ppas_procdiff.py` — canonical per-proc instruction-stream
+  diff (host vs DEC memcode images; `com` mode for disk-compiled
+  INSTALL-family). Clean = hunks==0; measured per-program counts in
+  `analysis/gap-analysis.md` §1.
 - No build system, no CI yet — tests are run by hand.
 
 ## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)
@@ -362,6 +366,13 @@ prefix is evidence, not proof of a runtime boundary.
   address order, never append; VAR-params emit as pointer
   params (NPFDEC precedent); `buflen` is built-in (no forward
   declaration needed).
+- **Memory compile (`L C M Q`) of big sources needs `PPAS.ERM`
+  moved off the emulated disk** (Error 70 with it present; restore
+  after — `distribution-validation.md`). INSTALL/INCDEC cannot
+  memory-compile at all (Error 69, line number drifts between runs)
+  → disk compile `P` + `tools/ppas_procdiff.py <host> <dec> com`.
+  `tools/ppas_mem` mis-extracts when `mem.log` has duplicate `Code:`
+  lines (INCHOST case) — take the LAST match.
 - **Knowledge lives in git, not in chat** (owner rule 2026-12-24):
   every reusable fact, gotcha, and lesson goes into PROJECT.md /
   CLAUDE.md / analysis/ / tools/ and gets committed, so other sessions

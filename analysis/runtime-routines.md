@@ -125,7 +125,7 @@ an empty program is exactly runtime + a 29-byte exit stub.
 | `00728h` | `REALCMP` `<` | `real_lt` — result in bit 0 of L |
 | `008A7h` | `STRBUILT` `copy` | `str_copy` |
 | `008DFh` | `STRBUILT` `len` | `str_len` — result in HL |
-| `00A2Eh` | `MATHFN` `abs` | `real_abs` |
+| `00A2Eh` | `OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)` | `real_sub` — real subtraction; `abs` is this call followed by `res 7,b` (clear sign bit), not a separate routine |
 | `00C39h` | `MATHFN` `int` | `real_int` — returns real |
 | `00C82h` | `MATHFN` `sqrt` | `real_sqrt` |
 | `00CBBh` | `REALIO` `cos(x)` | `real_cos` |

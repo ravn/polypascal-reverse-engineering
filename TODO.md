@@ -141,11 +141,15 @@ Execution plan for the remaining eight (HEXDUMP, DATMAN, ADDKEY,
 DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE) with per-program
 acceptance criteria: `analysis/reconstruction-plan.md` (2026-12-24).
 
-Status 2026-12-24: call-target level complete for HEXDUMP, INSTCRT,
+Status 2026-12-25: call-target level complete for HEXDUMP, INSTCRT,
 INSTALL, QSORT, CALC, CROSSREF (all targets named VERIFIED-BINARY,
 `analysis/distribution-validation.md`). Full 0-diff decompile-reconstruction
-done: PRIMES, QSORT, CALC, D2, CROSSREF. Still open below: HEXDUMP,
-INSTCRT, INSTALL full reconstruction.
+verified by normalized-instruction diff: PRIMES, QSORT, HEXDUMP
+(393/393; disk .COM byte-identical, sha256 `48465d2d...`, pinned in
+`samples/generated/`). CALC and CROSSREF decompile and recompile but
+are NOT instruction-identical (baseline-confirmed pre-existing gaps,
+not regressions); D2 procedure-level only. Still open below: INSTCRT,
+INSTALL, DATABASE full reconstruction, plus the CALC/CROSSREF tails.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

@@ -135,3 +135,28 @@ CRDEC vs `0x0A` in the original - the decompiler makes the
 slot, while the original allocates it in the work-area
 scratch area (W1-W4 probes). The hidden `buflen` store
 before `read(s)` is skipped, as in CALC.
+
+HEXDUMP 2026-12-25 (0-diff, 393/393 normalized instructions;
+disk .COM byte-identical). New patterns, all VERIFIED-BINARY:
+- A+ frames: `collect_procs` detects `POP IY; (POP HL; LD
+  (slot),HL)*; PUSH IY` exit; `main()` emits `{$A+,R-,S+}`
+  when any proc has an A+ entry (`{$S+}` is codegen-neutral).
+- CONST char arrays live in the code image (0x82BC: 16 raw
+  chars, byte load via `LD L,(HL); LD H,0`); detected by
+  base-in-code-image + size 1 + `AND <n>` mask; emitted as
+  `CONST c_<ADDR>: ARRAY[0..n] OF char = '...';`.
+- `{$I-}` emission: reset/rewrite/close with no following
+  `call 01E2Ah` is wrapped `{$I-} kw(...); {$I+}`.
+- `JP 01EEBh` is `halt;` except as the last instruction of
+  the stream (main-program exit -> no output); an IF whose
+  `JP Z` skips exactly past the halt merges the halt into
+  the then-block.
+- Untyped files: assign `013B1h`, reset `01AA0h`, close
+  `01AE0h` mark `FILE` (text assign/reset/close differ);
+  `blockread`/`blockwrite` use the array name, not the slot
+  name. `h[0] := chr(digits)` length-byte store and 2D byte
+  loads into char slots wrap values in `chr()`.
+Regression state (baseline-checked 2026-12-25): PRIMES and
+QSORT remain 0-diff; CALC (1131 vs 1129) and CROSSREF
+(2028 vs 2032) diffs are pre-existing - the pre-HEXDUMP
+decompiler produced the same diffs and LF-only output.

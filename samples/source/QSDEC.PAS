@@ -4,64 +4,64 @@ TYPE
   t_831C = ARRAY[1..1000] OF integer;
 
 VAR
-  data: t_831C;
-  i: integer;
+  a_F528: t_831C;
+  v_F526: integer;
 
-PROCEDURE quicksort(VAR a: t_831C; lo: integer; hi: integer);
+PROCEDURE proc_831C(VAR v_F524: t_831C; v_F522: integer; v_F520: integer);
 
-  PROCEDURE sort(l: integer; r: integer);
+  PROCEDURE proc_81C2(v_F516: integer; v_F514: integer);
   VAR
-    i: integer;
-    j: integer;
-    x: integer;
-    y: integer;
+    v_F50A: integer;
+    v_F508: integer;
+    v_F506: integer;
+    v_F504: integer;
     BEGIN
-      i := l;
-      j := r;
-      x := a[(l + r) DIV 2];
+      v_F50A := v_F516;
+      v_F508 := v_F514;
+      v_F506 := v_F524[(v_F516 + v_F514) DIV 2];
       REPEAT
-        WHILE a[i] < x DO
+        WHILE v_F524[v_F50A] < v_F506 DO
         BEGIN
-          i := i + 1;
+          v_F50A := v_F50A + 1;
         END;
-        WHILE x < a[j] DO
+        WHILE v_F506 < v_F524[v_F508] DO
         BEGIN
-          j := j - 1;
+          v_F508 := v_F508 - 1;
         END;
-        IF i <= j THEN
+        IF v_F50A <= v_F508 THEN
         BEGIN
-          y := a[i];
-          a[i] := a[j];
-          a[j] := y;
-          i := i + 1;
-          j := j - 1;
+          v_F504 := v_F524[v_F50A];
+          v_F524[v_F50A] := v_F524[v_F508];
+          v_F524[v_F508] := v_F504;
+          v_F50A := v_F50A + 1;
+          v_F508 := v_F508 - 1;
         END;
-      UNTIL i > j;
-      IF l < j THEN
+      UNTIL v_F50A > v_F508;
+      IF v_F516 < v_F508 THEN
       BEGIN
-        sort(l, j);
+        proc_81C2(v_F516, v_F508);
       END;
-      IF i < r THEN
+      IF v_F50A < v_F514 THEN
       BEGIN
-        sort(i, r);
+        proc_81C2(v_F50A, v_F514);
       END;
     END;
 BEGIN
-  sort(lo, hi);
+  proc_81C2(v_F522, v_F520);
 END;
 
 BEGIN
   write('Now generating 1000 random numbers...');
-  FOR i := 1 TO 1000 DO
+  FOR v_F526 := 1 TO 1000 DO
   BEGIN
-    data[i] := random(30000);
+    a_F528[v_F526] := random(30000);
   END;
   writeln;
   write('Now sorting random numbers...');
-  quicksort(data, 1, 1000);
+  proc_831C(v_F528, 1, 1000);
   writeln;
-  FOR i := 1 TO 1000 DO
+  FOR v_F526 := 1 TO 1000 DO
   BEGIN
-    write(data[i]:8);
+    write(a_F528[v_F526]:8);
   END;
 END.

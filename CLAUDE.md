@@ -47,6 +47,9 @@ do not edit it locally.
 - Prefer reproducible scripts and JSON reports. No premature
   decompiler work: establish runtime boundary, ABI, and instruction
   patterns first.
+- Cache Datamuseum/BitArchive artifacts in `archive_cache/` with source
+  URL + sha256 provenance (owner, 2026-12-24); search `archive_cache/`
+  and `hashes/` before any re-download.
 - Original identifiers/comments/formatting are generally
   unrecoverable; target semantic reconstruction with confidence
   annotations.

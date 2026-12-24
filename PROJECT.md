@@ -154,6 +154,33 @@ These are VERIFIED-BINARY unless labelled otherwise:
 - Compiler is one-pass with little optimisation (owner report,
   still untested).
 
+## Installer & patch area (VERIFIED-BINARY 2026-12-24)
+
+Owner brief: INSTALL.PAS is an interactive installer that modifies
+PPAS.COM to match the user's machine, with a terminal-type database and
+probably a patch area. All three confirmed — see
+`analysis/installer.md` (+ `analysis/installer-trm.md`,
+`analysis/installer-config.json`, `tools/parse_install.py`):
+
+- The patch area is a 676-byte config record **inside PPAS.COM**:
+  364 B head at file offset 0 (overlapping the entry `JP 1F01h`;
+  `edofs=0x1F01` doubles as anchor, `pstwd=0x9090` magic at offset 3 —
+  this explains the old "90 90 @ 0x03-04" note) + 312 B tail at
+  `edofs+3−256 = 0x1E04` (contains the `PPAS    ERM` string once
+  "found" at 0x1F19 — it is the `ermstr` field, not code).
+- Terminal database: `INSTALL.TRM` (40 × str31 names) + `INSTALL.DAT`
+  (40 × 590 B records); typed `FILE OF` files carry a 4-byte
+  `count,recsize` header — first verified instance of that format.
+- `org/PPAS.COM` config is byte-identical to DAT record 3,
+  "Regnecentralen RC-702/RC-703" (22/22 comparable fields): the shipped
+  copy was installed from this very database.
+- Unconfigured marker: `termname` length byte 0; message string at
+  PPAS.COM `0x29B8` ("***** This is an unconfigured copy of PolyPascal
+  *****").
+- CP/M-86 "Installation Notes" (owner pointer Bits:30005317) cached in
+  `archive_cache/`; documents an additional machine-code patch area with
+  driver vectors — an 86-era extra not exposed by the CP/M-80 installer.
+
 ## Status / next actions
 
 1. ~~CP/M-80 environment~~ done: cpmemu in Docker, wrappers in

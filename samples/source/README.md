@@ -4,8 +4,11 @@ Place minimal `.PAS` files here. Change one language feature at a time and prese
 
 ## Current specimens (2026-12-23)
 
-- `PROGRAM.PAS` — working copy of `org/PRIMES.PAS` with the 82 trailing
-  `^Z` (0x1A) EOF-padding bytes removed; otherwise byte-identical.
+- `PROGRAM.PAS` — working copy of the original `org/PRIMES.PAS` with
+  the 82 trailing `^Z` (0x1A) EOF-padding bytes removed; otherwise
+  byte-identical. Since 2026-12-24 (owner strip) it is identical to
+  `org/PRIMES.PAS` itself; `samples/source/PRIMES.PAS` keeps the
+  original padded 1,280-byte form.
   Compiles to `work/program.com` via `tools/ppas PROGRAM`.
 - `MINIMAL.PAS` — 4-line `writeln('HELLO')` program; first
   generated-vs-generated prefix specimen (7,694-byte common prefix

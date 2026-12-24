@@ -51,8 +51,11 @@ def eof_ok(path, label):
 src = sys.argv[1]
 label = os.path.basename(src)
 if b'\x1a' not in open(src, 'rb').read():
-    print(f"ppas_check: {label}: no EOF ^Z byte at all", file=sys.stderr)
-    bad = True
+    # Not fatal: PPAS compiles files with no ^Z (EOF comes from the
+    # device/CP/M side) — samples/source/PROGRAM.PAS has never had one
+    # and is the proven oracle specimen. Warn only.
+    print(f"ppas_check: {label}: no EOF ^Z byte (OK, PPAS tolerates it)",
+          file=sys.stderr)
 else:
     eof_ok(src, label)
 text = open(src, 'rb').read().split(b'\x1a')[0].decode('latin-1')
@@ -66,8 +69,8 @@ for inc in re.findall(r'\{\$I\s+([^\s}]+)', text, re.I):
                  f'samples/source/{nm}.PAS', f'samples/source/{nm.lower()}.pas'):
         if os.path.isfile(cand):
             if b'\x1a' not in open(cand, 'rb').read():
-                print(f"ppas_check: {cand}: include has no EOF ^Z", file=sys.stderr)
-                bad = True
+                print(f"ppas_check: {cand}: include has no EOF ^Z "
+                      f"(OK, PPAS tolerates it)", file=sys.stderr)
             else:
                 eof_ok(cand, cand)
             break

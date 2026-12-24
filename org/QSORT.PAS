@@ -57,4 +57,3 @@ BEGIN {qsort}
   writeln;
   FOR i:=1 TO 1000 DO write(data[i]:8);
 END.
-

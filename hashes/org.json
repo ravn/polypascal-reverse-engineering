@@ -1,46 +1,46 @@
 {
   "org": {
     "ADDKEY.PAS": {
-      "size": 2688,
-      "sha256": "6263ecce62859f4bf36cb5e74f917a28219d4f17e0e95fc9b96643b71558281e",
+      "size": 2614,
+      "sha256": "7b2f5b3176320d07c59dfe8f9a875c0390b1f2c0668fb151b8dcfeaafbd3286d",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS, not standalone"
+      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS, not standalone; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "CALC.PAS": {
-      "size": 4608,
-      "sha256": "0e2102f11ecadef27cf0f7425e3fc992af4f1aa330e9d0203e92f73f7c5ebc06",
+      "size": 4516,
+      "sha256": "5864dc61ab6f67d1a31460ad5fcd0d7ae06f6a501df472082044a777f9c499d3",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "standalone program; {$R-}"
+      "note": "standalone program; {$R-}; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "CROSSREF.PAS": {
-      "size": 11008,
-      "sha256": "6ae2c89d2728f16052dfcd565ab027b69700ba0696b76743b4184f7c66a01049",
+      "size": 10902,
+      "sha256": "fa9a27b5e0d14ba435a1ae794912074239ed9b75c34d324b1141ea048f750a08",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "standalone program; {$R-}; uses {$I-}/{$I+} around reset/rewrite"
+      "note": "standalone program; {$R-}; uses {$I-}/{$I+} around reset/rewrite; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "DATABASE.PAS": {
-      "size": 17280,
-      "sha256": "92e34776f3f3a8dd8a3ab8f22a07e378fbf0b1453ea0036f65791ee6bee4fb9a",
+      "size": 17160,
+      "sha256": "72000a38fc1c41a0b930b1512fd33a86ed73b7203541b6f85f809400c7d8e1e9",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "standalone program; {$A+,C-,R-,V-}; includes DATMAN/NPFKEY/ADDKEY/DELKEY"
+      "note": "standalone program; {$A+,C-,R-,V-}; includes DATMAN/NPFKEY/ADDKEY/DELKEY; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "DATMAN.PAS": {
-      "size": 7680,
-      "sha256": "66cba4786533e54586a225ba3360c4bf91c800b89f1cb4bff13632adbdaca5b5",
+      "size": 7643,
+      "sha256": "2784192364732646999c75d0ac57a000a79b4646a884953c00844e2844d5cea4",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "PolyFile 1.10 (CP/M-80) module; {$I} include into DATABASE.PAS"
+      "note": "PolyFile 1.10 (CP/M-80) module; {$I} include into DATABASE.PAS; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "DELKEY.PAS": {
-      "size": 3840,
-      "sha256": "343f4718efafde8ba46d4725a96f262183cfb717ca09c3a7ef712e14bed7af47",
+      "size": 3776,
+      "sha256": "9f979f27c5e4088e66e12b18fb9ae2fa7a7ac865d557e4f5ec058db7aa312985",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS"
+      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "HEXDUMP.PAS": {
-      "size": 1920,
-      "sha256": "9da34e78654691addeb50012fde093551e6a03ba56cc622b0e1a6b58052ce73b",
+      "size": 1890,
+      "sha256": "99f3f09badcceea42d2e1af5216da63afa6d1e5fc5a97a55db8d88222e679021",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "standalone program; {$A+,R-,S+}; uses {$I-}/{$I+} around reset"
+      "note": "standalone program; {$A+,R-,S+}; uses {$I-}/{$I+} around reset; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "INSTALL.COM": {
       "size": 34176,
@@ -55,10 +55,10 @@
       "note": "installer data file"
     },
     "INSTALL.PAS": {
-      "size": 20864,
-      "sha256": "9f2d12ebaf9d861e66a5262124d53524d12224842a0cfb4bf526ce80d448079b",
+      "size": 20792,
+      "sha256": "9542f113afbd0a3fa110ca8caadf014dd4f3a8f9815483e735a6ca86bbe8da86",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "installer source; {$A+,R-}"
+      "note": "installer source; {$A+,R-}; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "INSTALL.TRM": {
       "size": 1408,
@@ -67,16 +67,16 @@
       "note": "terminal definition used by INSTALL"
     },
     "INSTCRT.PAS": {
-      "size": 14976,
-      "sha256": "41444253a5ccd4d2a82c16baa1079f4ae3439eea9f8d3bafdc2eed7f50778126",
+      "size": 14860,
+      "sha256": "d75d967c50f46051df248cd1f8563ccc8a66bee521445297ce1810d6ae38b38a",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "PROCEDURE crt unit source, included by INSTALL.PAS"
+      "note": "PROCEDURE crt unit source, included by INSTALL.PAS; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "NPFKEY.PAS": {
-      "size": 3712,
-      "sha256": "8cb67939ea844b026a610f17bcb32d96274100bc0e8997d698341a5d114fd6ea",
+      "size": 3608,
+      "sha256": "10a40364abb0315277e4b8cb4e9ab90fcf56e2183baddb61e06fc47b52949799",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS"
+      "note": "PolyFile 1.10 module; {$I} include into DATABASE.PAS; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "PPAS.COM": {
       "size": 28416,
@@ -95,15 +95,16 @@
       "note": "compiler help text"
     },
     "PRIMES.PAS": {
-      "size": 1280,
-      "sha256": "b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a",
-      "provenance": "owner-supplied 2026-12-23; URL/date unknown"
+      "size": 1198,
+      "sha256": "ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714",
+      "provenance": "owner-supplied 2026-12-23; URL/date unknown",
+      "note": "; owner stripped trailing ^Z EOF padding 2026-12-24"
     },
     "QSORT.PAS": {
-      "size": 1664,
-      "sha256": "7e55fc03066d97b2dc22e6e0c342d4580a8227edc374425fc58d977a2623e12e",
+      "size": 1625,
+      "sha256": "363fdc757bca6abeceee2a3adaea83dd1118543d420f707d9be88482bb99b769",
       "provenance": "owner-supplied 2026-12-23 (full distribution); URL/date unknown",
-      "note": "standalone program; {$R-}"
+      "note": "standalone program; {$R-}; owner stripped trailing ^Z EOF padding 2026-12-24"
     }
   }
 }

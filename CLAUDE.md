@@ -19,7 +19,7 @@ do not edit it locally.
   SHA-256 the excavation listing of Bits:30003287 ("PolyPascal v. 3.10
   med eksempler for RC700") — see `SOURCES.md`. (The "no generated
   .COM / untested prefix" statements below are superseded: cpmemu
-  environment is built, corpus TODO §C is 32/32, prefix boundary
+  environment is built, corpus TODO §C is 36/36, prefix boundary
   VERIFIED-BINARY, EOFR = 0x1F01.)
 - `tools/compare_prefix.py` is implemented and validated on
   synthetic fixtures (`tools/test_compare_prefix.py`, 8 tests) AND

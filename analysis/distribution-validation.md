@@ -6,7 +6,7 @@ does not compile with the supplied V3.10 binary at all.
 
 | Program | Build | Result |
 |---|---|---|
-| HEXDUMP | `ppas_mem` | recognized; new typed-file HYPOTHESIs recorded |
+| HEXDUMP | `ppas_mem` | **0-diff reconstructed 2026-12-25**: decompiled `HEXDEC.PAS` recompiles to 393/393 identical base-normalized instructions and a byte-identical disk `.COM` (`samples/generated/HEXDEC.COM` == `HEXDUMP.COM`, sha256 `48465d2d...`). Decompiler patterns: A+ frames, CONST char arrays in the code image, `{$I-}` around file ops, `halt` in IF bodies, FILE vs text file types. |
 | QSORT | `ppas_mem` | recognized; `006CCh`/`00775h` HYPOTHESIs |
 | CALC | `ppas_mem` (2,451 B at 8C5Ch) | 48 runtime targets; 19 unrecognized (real functions, string built-ins) |
 | CROSSREF | `ppas_mem` (3,646 B at A4A8h) | 51 runtime targets; 15 unrecognized (`01D0Ah` HYPOTHESIS: `eof`) |

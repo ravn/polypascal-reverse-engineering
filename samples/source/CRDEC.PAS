@@ -201,7 +201,7 @@ BEGIN
     v_FA6E := v_FA6E + '.PAS';
   END;
   assign(v_FBB9, v_FA6E);
-  reset(v_FBB9);
+  {$I-} reset(v_FBB9); {$I+}
   IF iores > 0 THEN
   BEGIN
     writeln('Input File Error');
@@ -214,7 +214,7 @@ BEGIN
       v_FA2D := 'LST:';
     END;
     assign(v_FB09, v_FA2D);
-    rewrite(v_FB09);
+    {$I-} rewrite(v_FB09); {$I+}
     IF iores > 0 THEN
     BEGIN
       writeln('Output File Error');

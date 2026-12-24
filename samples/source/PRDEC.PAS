@@ -1,30 +1,30 @@
 PROGRAM primes; {$R-}
 
 VAR
-  i: integer;
-  j: integer;
-  k: integer;
-  test: ARRAY[2..15000] OF boolean;
+  v_FCF6: integer;
+  v_FCF4: integer;
+  v_FCF2: integer;
+  a_C25B: ARRAY[2..15000] OF boolean;
 
 BEGIN
   write(1:8, 2:8);
-  FOR i := 2 TO 15000 DO
+  FOR v_FCF6 := 2 TO 15000 DO
   BEGIN
-    test[i] := TRUE;
+    a_C25B[v_FCF6] := TRUE;
   END;
-  FOR i := 2 TO 15000 DO
+  FOR v_FCF6 := 2 TO 15000 DO
   BEGIN
-    IF test[i] THEN
+    IF a_C25B[v_FCF6] THEN
     BEGIN
-      j := (i + i) - 1;
-      write(j:8);
-      IF j < 10000 THEN
+      v_FCF4 := (v_FCF6 + v_FCF6) - 1;
+      write(v_FCF4:8);
+      IF v_FCF4 < 10000 THEN
       BEGIN
-        k := i + j;
-        WHILE k <= 15000 DO
+        v_FCF2 := v_FCF6 + v_FCF4;
+        WHILE v_FCF2 <= 15000 DO
         BEGIN
-          test[k] := FALSE;
-          k := k + j;
+          a_C25B[v_FCF2] := FALSE;
+          v_FCF2 := v_FCF2 + v_FCF4;
         END;
       END;
     END;

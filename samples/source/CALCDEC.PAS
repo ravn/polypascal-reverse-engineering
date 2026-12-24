@@ -4,306 +4,304 @@ TYPE
   str_48 = STRING[48];
 
 VAR
-  e: integer;
-  x1: real;
-  x2: real;
-  x3: real;
-  r: real;
-  s: str_48;
+  v_FCF6: integer;
+  v_FCE4: ARRAY[1..9] OF integer;
+  v_FCDE: real;
+  v_FCAD: str_48;
 
-PROCEDURE upcase(VAR s: str_48);
+PROCEDURE proc_8C79(VAR v_FCAB: str_48);
 VAR
-  i: integer;
+  v_FCA1: integer;
 BEGIN
-  FOR i := 1 TO len(s) DO
+  FOR v_FCA1 := 1 TO len(v_FCAB) DO
   BEGIN
-    IF (s[i] >= 'a') AND (s[i] <= 'z') THEN
+    IF (v_FCAB[v_FCA1] >= 'a') AND (v_FCAB[v_FCA1] <= 'z') THEN
     BEGIN
-      s[i] := chr(ord(s[i]) - 32);
+      v_FCAB[v_FCA1] := chr(ord(v_FCAB[v_FCA1]) - 32);
     END;
   END;
 END;
 
-PROCEDURE evaluate(VAR expr: str_48; VAR value: real; x: real; VAR errpos: integer);
+PROCEDURE proc_94A5(VAR v_FC9F: str_48; VAR v_FC9D: real; v_FC97: real; VAR v_FC95: integer);
 VAR
-  pos: integer;
-  ch: char;
+  v_FC8B: integer;
+  v_FC8A: char;
 
-  PROCEDURE nextchar;
+  PROCEDURE proc_8D0D;
     BEGIN
       REPEAT
-        pos := pos + 1;
-        IF pos <= len(expr) THEN
+        v_FC8B := v_FC8B + 1;
+        IF v_FC8B <= len(v_FC9F) THEN
         BEGIN
-          ch := expr[pos];
+          v_FC8A := v_FC9F[v_FC8B];
         END ELSE
         BEGIN
-          ch := chr(13);
+          v_FC8A := chr(13);
         END;
-      UNTIL ch <> ' ';
+      UNTIL v_FC8A <> ' ';
     END;
 
-  FUNCTION expression: real;
+  FUNCTION proc_93FA: real;
   VAR
-    e: real;
-    opr: char;
+    v_FC6E: real;
+    v_FC6D: char;
 
-  FUNCTION simexpr: real;
+  FUNCTION proc_931A: real;
   VAR
-    q: real;
-    s: real;
-    opr: char;
+    v_FC59: real;
+    v_FC53: real;
+    v_FC52: char;
 
-  FUNCTION term: real;
+  FUNCTION proc_9202: real;
   VAR
-    p: real;
-    f: real;
-    t: real;
+    v_FC3E: real;
+    v_FC38: real;
+    v_FC32: real;
 
-  FUNCTION signedfactor: real;
+  FUNCTION proc_91B9: real;
 
-  FUNCTION factor: real;
+  FUNCTION proc_8DB4: real;
   TYPE
-    { probably enum: 8 entries, indexed byte-wide by CASE/FOR var sf }
+    { probably enum: 8 entries, indexed byte-wide by CASE/FOR var v_FC08 }
     enum_8D7C = (enum_8D7C_0, enum_8D7C_1, enum_8D7C_2, enum_8D7C_3, enum_8D7C_4, enum_8D7C_5, enum_8D7C_6, enum_8D7C_7);
     t_8D7C = ARRAY[enum_8D7C] OF STRING[6];
   CONST
     c_8D7C: t_8D7C = ('ABS','SQRT','SIN','COS','TAN','ARCTAN','LN','EXP');
   VAR
-    p: integer;
-    e: integer;
-    sl: integer;
-    found: boolean;
-    f: real;
-    sf: enum_8D7C;
-    BEGIN {factor}
-      IF ch IN ['0'..'9'] THEN
+    v_FC14: integer;
+    v_FC12: integer;
+    v_FC10: integer;
+    v_FC0F: boolean;
+    v_FC09: real;
+    v_FC08: enum_8D7C;
+    BEGIN {proc_8DB4}
+      IF v_FC8A IN ['0'..'9'] THEN
       BEGIN
-        p := pos;
+        v_FC14 := v_FC8B;
         REPEAT
-          nextchar;
-        UNTIL NOT(ch IN ['0'..'9', '.']);
-        IF ch IN ['E', 'e'] THEN
+          proc_8D0D;
+        UNTIL NOT(v_FC8A IN ['0'..'9', '.']);
+        IF v_FC8A IN ['E', 'e'] THEN
         BEGIN
-          nextchar;
-          IF ch IN ['+', '-'] THEN
+          proc_8D0D;
+          IF v_FC8A IN ['+', '-'] THEN
           BEGIN
-            nextchar;
+            proc_8D0D;
           END;
-          WHILE ch IN ['0'..'9'] DO
+          WHILE v_FC8A IN ['0'..'9'] DO
           BEGIN
-            nextchar;
+            proc_8D0D;
           END;
         END;
-        val(copy(expr, p, (pos - p)), f, e);
-        IF e <> 0 THEN
+        val(copy(v_FC9F, v_FC14, (v_FC8B - v_FC14)), v_FC09, v_FC12);
+        IF v_FC12 <> 0 THEN
         BEGIN
-          pos := (p + e) - 1;
-          ch := '?';
+          v_FC8B := (v_FC14 + v_FC12) - 1;
+          v_FC8A := '?';
         END;
       END ELSE
       BEGIN
-        IF ch = 'P' THEN
+        IF v_FC8A = 'P' THEN
         BEGIN
-          nextchar;
-          IF ch = 'I' THEN
+          proc_8D0D;
+          IF v_FC8A = 'I' THEN
           BEGIN
-            f := pi;
+            v_FC09 := pi;
           END ELSE
           BEGIN
-            ch := '?';
+            v_FC8A := '?';
           END;
-          nextchar;
+          proc_8D0D;
         END ELSE
         BEGIN
-          IF ch = '(' THEN
+          IF v_FC8A = '(' THEN
           BEGIN
-            nextchar;
-            f := expression;
-            IF ch = ')' THEN
+            proc_8D0D;
+            v_FC09 := proc_93FA;
+            IF v_FC8A = ')' THEN
             BEGIN
-              nextchar;
+              proc_8D0D;
             END ELSE
             BEGIN
-              ch := '?';
+              v_FC8A := '?';
             END;
           END ELSE
           BEGIN
-            IF ch = 'X' THEN
+            IF v_FC8A = 'X' THEN
             BEGIN
-              nextchar;
-              f := x;
+              proc_8D0D;
+              v_FC09 := v_FC97;
             END ELSE
             BEGIN
-              found := FALSE;
-              FOR sf := enum_8D7C_0 TO enum_8D7C_7 DO
+              v_FC0F := FALSE;
+              FOR v_FC08 := enum_8D7C_0 TO enum_8D7C_7 DO
               BEGIN
-                IF NOT(found) THEN
+                IF NOT(v_FC0F) THEN
                 BEGIN
-                  sl := len(c_8D7C[sf]);
-                  IF copy(expr, pos, sl) = c_8D7C[sf] THEN
+                  v_FC10 := len(c_8D7C[v_FC08]);
+                  IF copy(v_FC9F, v_FC8B, v_FC10) = c_8D7C[v_FC08] THEN
                   BEGIN
-                    pos := (pos + sl) - 1;
-                    nextchar;
-                    f := factor;
-                    CASE sf OF
+                    v_FC8B := (v_FC8B + v_FC10) - 1;
+                    proc_8D0D;
+                    v_FC09 := proc_8DB4;
+                    CASE v_FC08 OF
                       enum_8D7C_0:
-                      f := abs(f);
+                      v_FC09 := abs(v_FC09);
                       enum_8D7C_1:
                       BEGIN
-                      IF f < 0 THEN
+                      IF v_FC09 < 0 THEN
                       BEGIN
-                        ch := '?';
+                        v_FC8A := '?';
                       END ELSE
                       BEGIN
-                        f := sqrt(f);
+                        v_FC09 := sqrt(v_FC09);
                       END;
                       END;
                       enum_8D7C_2:
-                      f := sin(f);
+                      v_FC09 := sin(v_FC09);
                       enum_8D7C_3:
-                      f := cos(f);
+                      v_FC09 := cos(v_FC09);
                       enum_8D7C_4:
                       BEGIN
-                      IF f = pi / 2 THEN
+                      IF v_FC09 = pi / 2 THEN
                       BEGIN
-                        ch := '?';
+                        v_FC8A := '?';
                       END ELSE
                       BEGIN
-                        f := sin(f) / cos(f);
+                        v_FC09 := sin(v_FC09) / cos(v_FC09);
                       END;
                       END;
                       enum_8D7C_5:
-                      f := arctan(f);
+                      v_FC09 := arctan(v_FC09);
                       enum_8D7C_6:
                       BEGIN
-                      IF f > 0 THEN
+                      IF v_FC09 > 0 THEN
                       BEGIN
-                        f := ln(f);
+                        v_FC09 := ln(v_FC09);
                       END ELSE
                       BEGIN
-                        ch := '?';
+                        v_FC8A := '?';
                       END;
                       END;
                       enum_8D7C_7:
-                      f := exp(f);
+                      v_FC09 := exp(v_FC09);
                     END;
-                    found := TRUE;
+                    v_FC0F := TRUE;
                   END;
                 END;
               END;
-              IF NOT(found) THEN
+              IF NOT(v_FC0F) THEN
               BEGIN
-                ch := '?';
+                v_FC8A := '?';
               END;
             END;
           END;
         END;
       END;
-      factor := f;
+      proc_8DB4 := v_FC09;
     END;
-    BEGIN {signedfactor}
-      IF ch = '-' THEN
+    BEGIN {proc_91B9}
+      IF v_FC8A = '-' THEN
       BEGIN
-        nextchar;
-        signedfactor := -factor;
+        proc_8D0D;
+        proc_91B9 := -proc_8DB4;
       END ELSE
       BEGIN
-        signedfactor := factor;
+        proc_91B9 := proc_8DB4;
       END;
     END;
-    BEGIN {term}
-      t := signedfactor;
-      WHILE ch = '`' DO
+    BEGIN {proc_9202}
+      v_FC32 := proc_91B9;
+      WHILE v_FC8A = '`' DO
       BEGIN
-        nextchar;
-        p := signedfactor;
-        IF t < 0 THEN
+        proc_8D0D;
+        v_FC3E := proc_91B9;
+        IF v_FC32 < 0 THEN
         BEGIN
-          IF p / 2 = int(p / 2) THEN
+          IF v_FC3E / 2 = int(v_FC3E / 2) THEN
           BEGIN
-            f := 1;
+            v_FC38 := 1;
           END ELSE
           BEGIN
-            f := -1;
+            v_FC38 := -1;
           END;
         END;
-        IF t <> 0 THEN
+        IF v_FC32 <> 0 THEN
         BEGIN
-          t := exp(ln(abs(t)) * p) * f;
+          v_FC32 := exp(ln(abs(v_FC32)) * v_FC3E) * v_FC38;
         END;
       END;
-      term := t;
+      proc_9202 := v_FC32;
     END;
-    BEGIN {simexpr}
-      s := term;
-      WHILE ch IN ['*', '/'] DO
+    BEGIN {proc_931A}
+      v_FC53 := proc_9202;
+      WHILE v_FC8A IN ['*', '/'] DO
       BEGIN
-        opr := ch;
-        nextchar;
-        q := term;
-        CASE opr OF
+        v_FC52 := v_FC8A;
+        proc_8D0D;
+        v_FC59 := proc_9202;
+        CASE v_FC52 OF
           '*':
-          s := s * q;
+          v_FC53 := v_FC53 * v_FC59;
           '/':
           BEGIN
-          IF q = 0 THEN
+          IF v_FC59 = 0 THEN
           BEGIN
-            ch := '?';
+            v_FC8A := '?';
           END ELSE
           BEGIN
-            s := s / q;
+            v_FC53 := v_FC53 / v_FC59;
           END;
           END;
         END;
       END;
-      simexpr := s;
+      proc_931A := v_FC53;
     END;
-    BEGIN {expression}
-      e := simexpr;
-      WHILE ch IN ['+', '-'] DO
+    BEGIN {proc_93FA}
+      v_FC6E := proc_931A;
+      WHILE v_FC8A IN ['+', '-'] DO
       BEGIN
-        opr := ch;
-        nextchar;
-        CASE opr OF
+        v_FC6D := v_FC8A;
+        proc_8D0D;
+        CASE v_FC6D OF
           '+':
-          e := e + simexpr;
+          v_FC6E := v_FC6E + proc_931A;
           '-':
-          e := e - simexpr;
+          v_FC6E := v_FC6E - proc_931A;
         END;
       END;
-      expression := e;
+      proc_93FA := v_FC6E;
     END;
 BEGIN
-  pos := 0;
-  nextchar;
-  value := expression;
-  IF ch = chr(13) THEN
+  v_FC8B := 0;
+  proc_8D0D;
+  v_FC9D := proc_93FA;
+  IF v_FC8A = chr(13) THEN
   BEGIN
-    errpos := 0;
+    v_FC95 := 0;
   END ELSE
   BEGIN
-    errpos := pos;
+    v_FC95 := v_FC8B;
   END;
 END;
 
 BEGIN
   REPEAT
     write('* ');
-    read(s);
-    upcase(s);
-    IF (s <> '') AND (s <> 'QUIT') THEN
+    read(v_FCAD);
+    proc_8C79(v_FCAD);
+    IF (v_FCAD <> '') AND (v_FCAD <> 'QUIT') THEN
     BEGIN
-      evaluate(s, r, 0, e);
-      IF e = 0 THEN
+      proc_94A5(v_FCAD, v_FCDE, 0, v_FCF6);
+      IF v_FCF6 = 0 THEN
       BEGIN
-        write(' =', r);
+        write(' =', v_FCDE);
       END ELSE
       BEGIN
         writeln;
-        write('` ERROR':e + 8);
+        write('` ERROR':v_FCF6 + 8);
       END;
     END;
     writeln;
-  UNTIL s = 'QUIT';
+  UNTIL v_FCAD = 'QUIT';
 END.

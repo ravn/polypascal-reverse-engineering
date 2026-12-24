@@ -202,21 +202,27 @@ the known next step for full DATABASE reconstruction).
 Canonical view = the STANDALONE .COM (what Ghidra loads; owner
 asked for command-line analysis, not in-PPAS memdumps): all three
 builds (dbs.com, DBSW.COM, DBL10.COM) hash-identical 00d6942d5,
-24,576 B. Ghidra: raw binary at load 0x100; prefix 0x0100-0x1E0D
-(the 7,694-byte VERIFIED runtime), user code 0x1E0E-0x5FA7
-(16,796 B), initialized data tail 86 B. CLI recipe: extract
-offsets 7694..24490 and `z80dasm -a -g 0x1E0E` (z80dasm prints
-lowercase hex - match accordingly). Scan result: 8,452
-instructions, 984 call sites = 52 distinct runtime targets (ALL
-named in the 139-routine catalogue - DATABASE introduces no new
-runtime patterns, confirming the 2026-12-23 DBL10 scan) + 52
-distinct intra-code call targets (19 `JP 00561h` proc epilogues).
-Hottest: 0579 set-current-string x110, 0734 integer-multiply x102,
-14DC writeln-prologue x70, 17DA write-string-var x68, 1DE1 gotoxy
-x56 - menu UI over integer arithmetic. Note: the in-memory
-memcode.bin scan (earlier in this section) relocates immediates
-and desyncs on inline literals, so it over/under-counts; trust the
-COM-layout scan for Ghidra work.
+24,576 B. Ghidra: raw binary at load 0x100; prefix 0x0100-0x1F00
+(the 7,681-byte runtime), user code 0x1F01-0x609D (16,796 B),
+initialized data tail 199 B. Origin VERIFIED-BINARY 2026-12-24:
+`LD SP,0100h` (31 00 01) at file 0x1E01 and the startup stub
+(`LD SP,0100h ... JP <main>`) match the dbswu startup pattern;
+`LD HL,609Dh` in the stub gives the code end. CLI recipe: extract
+file offsets 7681..24477 and `z80dasm -a -g 0x1F01` (z80dasm
+prints lowercase hex - match accordingly). The earlier scan
+figures (8,452 instr / 984 sites / 52+52 targets) were produced
+from the superseded 0x1E0E origin and are STALE; the
+marker-anchored CFG map in analysis/database-procedures.md is now
+the authoritative structural view (45 marker-confirmed regions +
+startup; all runtime helpers there are already named in the
+139-routine catalogue). Hot-list from the stale scan (directional
+only, counts unverified): 0579 set-current-string x110, 0734
+integer-multiply x102, 14DC writeln-prologue x70, 17DA
+write-string-var x68, 1DE1 gotoxy x56 - menu UI over integer
+arithmetic. Note: the in-memory memcode.bin scan (earlier in this
+section) relocates immediates and desyncs on inline literals, so
+it over/under-counts; the marker-anchored CFG walk
+(tools/db_procedure_map.py) is the reliable counter.
 
 Re-verified 2026-12-23 with a falsification battery (specimens
 `TW1`..`TW13`): the single-include limit is absolute in V3.10. A

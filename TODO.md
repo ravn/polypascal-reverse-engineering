@@ -275,4 +275,4 @@ installer/fingerprint threads:
       `tools/fingerprint.py` (file `0x3400+`, ~13.9 KB, editor-string
       region) — revisit only when a second compiler version/variant is
       in scope; do not attribute to INSTALL patching (patch area is
-      676 B total).
+      128 B @01EC per INSTALL.DOC).

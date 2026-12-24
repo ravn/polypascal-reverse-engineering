@@ -111,5 +111,25 @@ not yet in the corpus (fetch a candidate disk, re-run `--update-db`).
   version (pre-3.10) — the "version inference" use case is untested
   until a second version appears (TODO §I differential-corpus work).
 - The 0x3400+ family divergence (editor zone) is unexplained; do not
-  attribute it to INSTALL patching (the whole documented patch area is
-  only 676 B, and both families' patch areas match their own DAT data).
+  attribute it to INSTALL patching (the documented user patch area is
+  only 128 B at mem `01EC`..`026B` per `INSTALL.DOC`, and both
+  families' patch areas match their own DAT data).
+
+## Tool gotchas (bugs found and fixed 2026-12-24 — do not regress)
+
+- `struct` for the head record: little-endian `"<BH"` for
+  `(f1, edofs, pstwd)` — `"<HB"` silently misparses `edofs`.
+- Sanity bound on `edofs` must allow values up to `0x3000`; legit
+  PPAS.COM has `0x1F01` (rejecting `>= 0x1F01` rejects everything).
+- `build_id` must zero bytes 3-4 (`pstwd`) AND the config head
+  `[32,364)`; otherwise every installed copy gets its own build id.
+- DAT slot match requires the head+tail SPLICE
+  (`data[32:364] + data[edofs+3-256 : edofs+3+2]`), not a contiguous
+  590-B read; `body_id` must zero the same 312-B tail.
+- `STR8_FIELDS` need per-field widths — str4 fields (`gxyss`, `gxyts`)
+  are 5 B not 9 B; wrong widths shift all later offsets by 8.
+- Version regex must be `rb"PolyPascal.{0,12}?(\d+\.\d+)"` with
+  `re.S`: "PolyPascal-80 V3.10" breaks a naïve char-class version.
+- After any semantic change to the ids, `rm analysis/fingerprints.json`
+  and rebuild from scratch — `--update-db` merges and leaves stale
+  `seen_in` entries behind.

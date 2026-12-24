@@ -178,6 +178,27 @@ decompiler, compare vs org byte-normalized, update
    KEEP `{$...}` directives (`{$A+}`/`{$I-}` change codegen -
    dropping them cost 128 B); a `{$` sequence inside a comment
    is still parsed as a directive.
+   UPDATE 4 (2026-12-24, owner hint "put string konstanter ind"):
+   procedure map done - `analysis/database-procedures.md` +
+   `analysis/database-procedures.json` (tool
+   `tools/db_procedure_map.py`). Method: `samples/source/DBSBDY.PAS`
+   = DBSBODY + one unique `WRITELN('ZM<nn> <name>')` marker after
+   every procedure's own BEGIN (stack-based BEGIN binder for the 5
+   nested groups); `DBSPROBE.PAS` `{$U+}` wrapper -> `tools/ppas
+   DBSPROBE` -> `work/dbsprobe.com`; all 53 markers found exactly
+   once (length-byte+ASCII search, `work/probe_addrs.json`); CFG
+   walk from harvested CALL targets + `pop iy` (FD E1) entries
+   names 45 regions MARKER-confirmed + startup (JP 061DDh -> main).
+   6 remaining fragments = continuation tails (work-area prologue
+   `ld bc/ld hl/CALL 00547h`), HYPOTHESIS. Superseded wrong origin
+   in distribution-validation.md fixed: prefix = 7,681 B
+   [0x100..0x1F00], user code 0x1F01-0x609D (VERIFIED: `LD
+   SP,0100h` at file 0x1E01, `LD HL,609Dh` in stub). Build
+   gotchas: PPAS needs CRLF before EOF ^Z in every unit (LF
+   before ^Z -> Error 67 "line 0"); include names must fit 8.3
+   (`DBSBODY_PROBE` rejected); z80dasm: no stdin, hex immediates
+   contain letters (`([0-9a-f]+)h`), relative jumps print
+   `$+n`/`$-n`.
 6. **DATMAN**: already analysed as include; compile standalone and
    decompile - completes the PolyFile data-manager picture together
    with 5.

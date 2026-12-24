@@ -72,6 +72,7 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 - [x] `32_typedfile` (01840h family)
 - [x] `33_code_bdos` (`bdos` inline, `bios` via 01DF3h; no `{$code}` directive on CP/M-80)
 - [x] `34_appendix_a` (all CP/M-80 built-ins in manual App. A: `pred`/`succ`, `hi`/`lo`/`swap`, `abs`/`sqr` integer, `pwrten`, `random`/`randomize`, `move`, `size`, `ptr`/`ord(p)`/`addr`, `gotoxy`, `keypress`, `halt`, `exit`, `ovdrive`, `str(i)`, `eoln`, `flush`, `rename`)
+- [x] `35_builtin_sweep` (all 119 Chapter-1 standard identifiers: 8 new `BIU*` specimens; terminal strings map 1:1 to config-head sequence slots, VERIFIED-BINARY; `ovclose` phantom; `blkon`/`blkoff` spelling — see `analysis/builtin-coverage.md`)
 - [x] Demo-program validation: all CALL targets in HEXDUMP/QSORT/CALC/CROSSREF/INSTALL named VERIFIED-BINARY; DATABASE diagnosed (V3.10 single-`{$I}` limit).
 
 ## D. Ghidra baseline

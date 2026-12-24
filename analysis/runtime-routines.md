@@ -1,13 +1,17 @@
 # Runtime routines — living catalogue
 
-**Coverage status (2026-12-24): NOT covered.** ~10 of an estimated
-100–150 routines characterised (<10 %); ~40 distinct call targets
-referenced across all analysis docs, most unnamed; `runtime-map.md`
-table still empty. Known so far: entry stub, exit `1EEB`, inits
-`0325`/`0515`, writeln chain. Unmapped despite codegen evidence:
-input, file I/O/FCB/IORESULT, real arithmetic helpers, sets, strings,
-overlay support, error handling. A systematic call-graph pass is NOT
-yet queued as a dedicated task (owner decision pending, 2026-12-24).
+**Coverage status (2026-12-24, corrected): substantially catalogued,
+not finished.** 138 routines named in the table below (139 in the
+`runtime-routines.json` mirror via `tools/export_catalogue.py`),
+covering `0x0325`–`0x1A9F` with register conventions from generated
+`.COM` specimens; boundaries by adjacency attribution (next routine
+start). Remaining gaps: head `0x264`–`0x324` (193 B, uncharacterised),
+per-output patching in `0x1E0E`–`0x1F00`, and `runtime-map.md`'s
+routine table (still empty — presentation only). A prior header in
+this file claimed "~10 characterised"; that was wrong — it was
+measured from this file's opening rows only and contradicted the
+138-row table and JSON. (An earlier draft of this note also said
+"call-graph pass NOT queued" — still true; owner decision pending.)
 
 Goal (owner): progressively describe and name runtime routines as
 evidence appears. This is **not** a full reverse engineering at

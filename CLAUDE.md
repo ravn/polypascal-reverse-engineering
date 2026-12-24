@@ -13,14 +13,18 @@ do not edit it locally.
   and byte-level facts. The old "no compiler or disk image has been
   inspected" claim is false.
 - `org/PPAS.COM` is a **configured** copy (owner-confirmed).
-  Compile procedure: `PPAS` → `L PROGRAM` → `P` → `Q`. No
-  generated `.COM` exists yet (no CP/M-80 environment has run it),
-  so the byte-identical runtime-prefix claim (owner report only)
-  is still **untested**. The "unconfigured copy" string at
-  `0x29A7` is a conditional message, not a state marker.
+  Compile procedure: `PPAS` → `L PROGRAM` → `P` → `Q`. The "unconfigured
+  copy" string at `0x29A7` is a conditional message, not a state marker.
+  **Provenance CONFIRMED 2026-12-24:** all 18 `org/` files match by
+  SHA-256 the excavation listing of Bits:30003287 ("PolyPascal v. 3.10
+  med eksempler for RC700") — see `SOURCES.md`. (The "no generated
+  .COM / untested prefix" statements below are superseded: cpmemu
+  environment is built, corpus TODO §C is 32/32, prefix boundary
+  VERIFIED-BINARY, EOFR = 0x1F01.)
 - `tools/compare_prefix.py` is implemented and validated on
-  synthetic fixtures (`tools/test_compare_prefix.py`, 8 tests).
-  Not yet run on real generated output.
+  synthetic fixtures (`tools/test_compare_prefix.py`, 8 tests) AND
+  run on real output (7,694-byte common prefix; PPAS.COM matches from
+  offset 5 to `0x1E01` except bytes `0x03-0x04` = `pstwd` magic).
 - Fingerprinting toolchain DONE (`tools/fingerprint.py`,
   `analysis/fingerprinting.md`, `analysis/fingerprints.json`); vendor
   install doc extracted to `analysis/installer-doc.md` from cached

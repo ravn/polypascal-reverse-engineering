@@ -109,14 +109,17 @@ diff only, and check the manual first when something looks strange.
   fails with Error 52** ("string constant not terminated")
   (VERIFIED-BINARY); wrapping the initializer at ~76 characters
   fixes it.
-- **A trailing comment on a very long line fails with Error 91**
-  ("Reserveret ord") reported at a later line
-  (VERIFIED-BINARY, one instance): appending `{ probably enum:
-  ... }` to a ~185-char enum TYPE line failed; the identical
-  comment on its own line compiled cleanly. Suspected cause:
-  editor line-width truncation spilling the tail into the token
-  stream (not confirmed). The decompiler emits enum-evidence
-  comments on separate lines.
+- **Source lines longer than 126 characters fail to compile**
+  (VERIFIED-BINARY, bisected): 126 is accepted; 127+ fails at
+  compile time with Error 67 (bare/`{...}` comment line) or Error
+  91 "Reserveret ord" (trailing comment on a long TYPE line),
+  reported at later lines. Same content, only length differs.
+  Original sources max at 120 chars (DATABASE.PAS), consistent
+  with the limit. Not 256: the manual's 256 figures are the
+  set/scalar element limits (ch. on ordinals), not line length.
+  Suspected mechanism (not confirmed): editor line-buffer
+  truncation spilling the tail into the token stream. The
+  decompiler wraps long lines and warns on any line over 126.
 
 ## Unverified observations (do not generalise)
 

@@ -14,7 +14,12 @@ REPORTED (survey-agent finding, plausible, not re-checked), UNVERIFIED.
   `https://www.datamuseum.dk/aa/<theme>/<xx>/<9hex>.html`
 - Single file download: `https://datamuseum.dk/aa/<theme>/<xx>/<9hex>.bin`
 - Whole disk image: `https://datamuseum.dk/bits/<BitsID>` (verified live,
-  Content-Disposition attachment).
+  Content-Disposition attachment). NOTE: the direct Bits page is a RAW
+  byte dump — no links, no JSON. To go Bits:id -> excavated per-file
+  pages, fetch the theme index `https://www.datamuseum.dk/aa/<theme>/`
+  and take the artifact whose `href="<xx>/<9hex>_metrics.html"` appears
+  nearest before the `Bits:<id>` text; the container page's file table
+  then gives `<td>size</td><td>FILENAME</td><td><a href="../<hh>/<hash>.html">`.
 - **Artifact-hash rule (VERIFIED)**: the 9-hex id is just `sha256(file)[:9]`.
   Survey verified 18/18 against `org/`; this session re-verified 4/4 locally
   (PPAS.COM `5f5962397`, PPAS.ERM `e71471ecd`, DATABASE.PAS `92e34776f`,
@@ -126,7 +131,9 @@ for stort" -> direct evidence of a memory-size compile limit.
   copies. Two body families differ ~13.9 KB, concentrated at file
   `0x3400..0x6FFF` (editor prompt strings live there): ours+RC700 vs
   Piccolo+Butler+JET80; within family 80-151 B. "INSTALL-patched per
-  machine" explains only the 676-B patch area, NOT the family split —
+  machine" explains only the 676-B config region (of which the vendor
+  *patch area* is the 128-B head subfield at `01EC`), NOT the family
+  split —
   nature UNINVESTIGATED, deferred by owner 2026-12-24 (one compiler in
   scope for now).
 - Bits:30003270 COMPAS-80 V3.03 + COMPAS.COM (rename twin evidence).

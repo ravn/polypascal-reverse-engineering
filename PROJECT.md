@@ -172,12 +172,15 @@ probably a patch area. All three confirmed — see
 `analysis/installer.md` (+ `analysis/installer-trm.md`,
 `analysis/installer-config.json`, `tools/parse_install.py`):
 
-- The patch area is a 676-byte config record **inside PPAS.COM**:
+- INSTALL writes a 676-byte config record **inside PPAS.COM**:
   364 B head at file offset 0 (overlapping the entry `JP 1F01h`;
   `edofs=0x1F01` doubles as anchor, `pstwd=0x9090` magic at offset 3 —
   this explains the old "90 90 @ 0x03-04" note) + 312 B tail at
   `edofs+3−256 = 0x1E04` (contains the `PPAS    ERM` string once
-  "found" at 0x1F19 — it is the `ermstr` field, not code).
+  "found" at 0x1F19 — it is the `ermstr` field, not code). The
+  vendor-documented *user patch area* is only the 128 B subfield at
+  mem `01EC`..`026B` (record bytes 236..363, i.e. the last 128 B of
+  the 332-B head part) — see `analysis/installer-doc.md`.
 - Terminal database: `INSTALL.TRM` (40 × str31 names) + `INSTALL.DAT`
   (40 × 590 B records); typed `FILE OF` files carry a 4-byte
   `count,recsize` header — first verified instance of that format.

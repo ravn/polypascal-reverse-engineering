@@ -127,19 +127,24 @@ These are VERIFIED-BINARY unless labelled otherwise:
   (0x1A) EOF-padding bytes removed (owner: emulators supply EOF
   themselves). `org/` stays untouched.
 
-## Runtime prefix — VERIFIED-BINARY (2026-12-23)
+## Runtime prefix — VERIFIED-BINARY (2026-12-23; boundary fixed 2026-12-24)
 
-- Two programs compiled by `org/PPAS.COM` under cpmemu share a
-  **7,694-byte (0x1E0E) prefix** (`work/program.com` vs
-  `work/minimal.com`, `tools/compare_prefix.py`). Both report
-  `Code: … (1F01-…)` — user code starts at **EOFR = 0x1F01** for
-  V3.10, and the runtime occupies `0x0100-0x1E0D`. Against
-  `PPAS.COM` itself the prefix is identical from offset 5 to
-  `0x1E01` (7,676 bytes); only bytes `0x03-0x04` differ
-  (`90 90` in `PPAS.COM` vs `00 00` in generated files) and the
-  last 0x0D bytes before `0x1F01` differ. A common prefix is
-  evidence, not yet proof of the runtime boundary — the
-  `0x1E0E-0x1F00` gap likely holds per-program patched data.
+- Runtime occupies **0x0100-0x1F00 (7,681 bytes)**; user code starts at
+  **0x1F01** (file offset 0x1E01). VERIFIED-BINARY 2026-12-24 three
+  ways: startup stub `LD SP,0100h` (31 00 01) at file 0x1E01 in every
+  generated `.COM`; the stub ends `JP <main>` into user code; PPAS
+  `memcode` logs report `Code: … (1F01-…)`. The earlier "7,694-byte /
+  0x1E0E boundary" was wrong — 7,694 is only the **byte-identical
+  length between two generated builds** (compare_prefix.py), which
+  runs 13 B into the shared startup stub, not the runtime boundary.
+- Against `PPAS.COM` itself the prefix is identical from offset 5 to
+  `0x1E01`; only bytes `0x03-0x04` differ (`90 90` in `PPAS.COM` vs
+  `00 00` in generated files — meaning unexplained, recorded
+  2026-12-23).
+- Catalogue coverage: 138 named routines cover everything from
+  0x0325 up (adjacency attribution); the head `[0x100,0x325)`
+  (549 B, load header + system-data area) is NOT characterised —
+  open item.
 - Compiler is one-pass with little optimisation (owner report,
   still untested).
 

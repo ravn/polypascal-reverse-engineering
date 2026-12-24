@@ -48,15 +48,27 @@ Danish manifest of the distribution; confirms INSTALL/INSTCRT are PolyPascal.
 
 ## 3. Larger PolyPascal-80 programs (the survey goal)
 
-### 3.1 JET80 bank/transaction system — biggest known app corpus
+### 3.1 JET80 payment/transaction system — biggest known app corpus
+
+**What JET80 is (VERIFIED-BY-ARCHIVE-PAGE 2026-12-24):** a CP/M-80
+*computer* — the archive's theme page `/aa/jet80/` presents the
+collection as "Jet Computer Jet80" (Danish hardware vendor Jet
+Computer); its artifacts are machine-specific software builds "for
+JET80 CP/M" (PolyPascal, COMAL-80, COMPAS-80, BD C, CP/M Plus 3.0).
+Not a software product; "for JET80" = configured for that machine.
+
 Bits:30002863 "PolyPascal-80 V3.10 for JET80 CP/M"
 (`/aa/cpm/09/09ad82a35.html`, disk 819,200 B). Banner VERIFIED:
 "PolyPascal-80 V3.10 (CP/M Standard Version) ... Configured for AMPEX 210
-terminal" -> CP/M-80. 12 `.PAS` = 217,728 B: Danish bank transaction system
-(A1/A2/B1 + -300 variants, ~17-21 KB each), headers `UDSKRIFT DATO: 3/10-85`,
-initials KSJ; five `.COM` builds = version evolution. Dialect VERIFIED from
-fetched `.bin` (two files): PolyPascal `(. .)` subscript syntax, Danish
-bookkeeping fields. NOT Turbo Pascal.
+terminal" -> CP/M-80. 12 `.PAS` = 217,728 B: Danish payment-accounting
+system (A1/A2/B1 + -300 variants, ~17-21 KB each), headers `UDSKRIFT DATO:
+3/10-85`, initials KSJ; five `.COM` builds = version evolution. Dialect
+VERIFIED from fetched `.bin`; content re-checked locally 2026-12-24
+(A1.PAS `6d14a1055`): fields `DEBET/SALDO/BSVAR`, `'OPTALT I BANK ... KR.'`,
+`BETALTE DEBETERINGSPULSER` (debeteringspulser = payment pulses) — a
+transaction/afregnings system with DKK amounts; "bank" appears only as the
+cash-deposit line, so do NOT describe it as a bank's own system.
+PolyPascal `(. .)` subscript syntax confirmed. NOT Turbo Pascal.
 
 ### 3.2 JET80 developer work disks — ~30 unique programs
 Bits:30005923 (`PolyPascal_work1.imd`, `/aa/cpm/69/692ac107c.html`) +
@@ -143,6 +155,60 @@ for stort" -> direct evidence of a memory-size compile limit.
 - `org`-external files from Bits:30005716: README.DOC, INSTALL.DOC, GSX.PAS,
   HEXDUMP.CHN + DATABASE CHN (overlay `.CHN` format = uncharted territory),
   DATMAN.COM/NPFKEY.COM/HEXDUMP.COM (compiled twins for prefix diffs).
-- JET80 bank system (Bits:30002863) + work disk 1 programs (Bits:30005923)
+- JET80 payment/transaction system (Bits:30002863) + work disk 1 programs (Bits:30005923)
   as the decompiler stress corpus.
 - Apple II disks 30004403/404 via a CP/M FS reader (cpmtools).
+
+## 7. The textbook book: "En grundlæggende indføring i programmeringssproget Pascal"
+
+Owner question 2026-12-24 (survey agent, follow-up session).
+
+**Identity (VERIFIED-BY-ARCHIVE-PAGE):** Leif Pehrsson & Per Amdal
+Steffensen; exercise disks Bits:30003064/30003065 ("Indeholder øvelser,
+eksempler og løsningsforslag til alle opgaverne ... kan anvendes på alle
+de maskiner, hvorpå man kan anvende PolyPascal") + complete 120-file
+`.PAS` copy on JET80 Bits:30005927 (`Programmer_til_Pascalbog.imd`,
+marker `-PASBOG 027`).
+
+**Full text online: NOT FOUND** (VERIFIED-negative across queryable
+sources: datamuseum Bits ns506 keyword crawl, KB digitale samlinger,
+archive.org, Libris, DNB SRU, OpenLibrary/Crossref/OpenAlex, DDHF
+wiki+wp-json). **UNVERIFIED (bot-blocked, human browser needed):
+Google Books, HathiTrust, worldcat, eReolen, LibraryThing.**
+
+**Bibliographic imprint (publisher/year/ISBN): NOT ESTABLISHED** —
+bibliotek.dk API requires MitID token; every discovery layer is gated.
+
+**Best physical leads:** DDHF's own book collection (LibraryThing
+catalogue `dk.librarything.com/catalog/Datahistorisk/datahistoriskbibliotek`,
+403 to bots, browsable by human) and DDHF contact
+(`datamuseum.dk/kontakt-ddhf/` — they actively solicit PolyData/PolyPascal
+effects). Human 5-minute tasks.
+
+**No PolyData edition evidence:** README.DOC, the manual's own preface
+(recommends a generic "lærebog i Pascal", names only Jensen & Wirth),
+and the DDHF PolyData company chronology all fail to mention the book.
+
+## 8. Lineage note (DDHF wiki articles "PolyPascal"/"PolyData", VERIFIED-BY-ARCHIVE-PAGE)
+
+BLS Pascal (NASCOM, Anders Hejlsberg) -> COMPAS (1982) -> rights bought
+by Borland; from v3.02 editor got WordStar keys and sold as **Turbo
+Pascal**; the PolyData line renamed COMPAS Pascal -> **PolyPascal** July
+1984 (v3.10) to avoid confusion with Data Compas A/S. So PolyPascal-80
+and Turbo Pascal are *dialect cousins via Hejlsberg/Compas* — still do
+not conflate them (repo rule), but the kinship explains shared keywords.
+Bonus item: Bits:30008413 "PolyPascal til Turbo pascal konverter
+(MS-DOS)" = a real source-to-source converter, potential dialect oracle
+(it is -86 era).
+
+## 9. Additional PolyPascal-80 disks found (survey follow-up, 2026-12-24)
+
+- Bits:30005922 `PolyPascal_v3.10.imd` 298,575 B, **8"**, RC700-keyword:
+  full distribution incl. **README.DOC + INSTALL.DOC** (missing from
+  `org/`) — preferred import source over Bits:30005716 for those files.
+- Bits:30005707 `pascal.imd` 220,828 B (Butler/Bogika): COMPAS-80 v3.03
+  + PolyPascal-80 v3.10 + M80/L80 + **FORLIB.LIB** on one disk — good
+  COMPAS->PolyPascal comparison material.
+- Bits:30004325 `Polypascal_v3.10.imd` 272,982 B (Butler 96 TPI, +PIP).
+- rc700.dk hosts ONLY -86/Piccoline PolyPascal (RC759/RC750) — no -80
+  material there (negative result).

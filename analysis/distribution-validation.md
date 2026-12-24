@@ -44,13 +44,19 @@ New measurements (cpmemu, this session, all files CRLF, includes present):
 - `P` (compile-to-disk) leaves ~29 KB editor free (owner: `P` has more
   free space than `C`) — the failure is not raw exhaustion at these sizes.
 
-Working hypotheses (UNCONFIRMED, one is sufficient, not mutually
-exclusive): (a) cpmemu BDOS/FCP second-sequential-open bug (owner's
-emulator hypothesis); (b) memory-top/TPA misreport by cpmemu corrupting
-PPAS's include-buffer allocation; (c) a genuine PPAS multi-include bug
-that real-hardware memory layout happens to dodge. Decisive test: rerun
-the same compile under a real CP/M 2.2 on a Z80 emulator (in progress,
-per owner instruction).
+Decisive test RUN 2026-12-24 (see `analysis/real-cpm-testbed.md`): real
+CP/M 2.2 guest on z80pack's Z80 simulator. Outcome — (a) hypothesis (a)
+"cpmemu BDOS bug" is FALSIFIED: real CP/M fails the same programs too;
+(b) the failure SIGNATURES DIFFER between the two environments (TWD:
+Error 4 vs silent stall; TWB: compiles vs opcode trap ED 2F; DBL10:
+loads vs "File too big"). Same binary + same inputs + different crash
+signature per environment => PPAS V3.10 reads uninitialised/out-of-range
+RAM in its multi-include path and editor free-space check (mechanism:
+HYPOTHESIS; the signature divergence: VERIFIED). This also explains the
+real-hardware success: 1985 machines (JET80 disk with DATABASE.COM
+24,448 B) had RAM contents that happened to be benign. DATABASE remains
+uncompilable with this PPAS.COM under both environments; workaround for
+analysis stays: inline includes (NK5) or DBL10 concatenation.
 
 --- Historical text (kept for the record; claims 1-2 above supersede it) ---
 

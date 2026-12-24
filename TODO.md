@@ -113,3 +113,48 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 - [ ] Export JSON pattern catalogue.
 - [ ] Write Ghidra script to identify confirmed runtime signatures.
 - [ ] Add source-like pseudocode reconstruction only after ABI/pattern validation.
+
+## G. Real-CP/M testbed (z80pack cpmsim)
+
+- [x] Stand up real CP/M 2.2 on a Z80 emulator (2026-12-24): z80pack
+  1.39 cpmsim + genuine CP/M 2.2 guest; scripted console; cpmtools
+  diskdef `z80pack8`. Recipe + gotchas: `analysis/real-cpm-testbed.md`.
+- [x] Settle the emulator question (owner hypothesis, 2026-12-24):
+  real CP/M reproduces the multi-include failure with DIFFERENT
+  signatures (TWD stall vs Error 4; TWB trap vs OK; DBL10 "File too
+  big"). cpmemu exonerated; PPAS reads uninitialised/out-of-range RAM
+  (mechanism HYPOTHESIS, signature divergence VERIFIED).
+- [ ] Optional: SYSGEN a minimal-CCP system disk to widen the TPA and
+  test whether "File too big" for DBL10 (27 KB) is CCP-footprint-driven.
+- [ ] Optional: repeat DATABASE probe matrix (TWA/TWE/TWB) on real CP/M
+  for the full signature table.
+
+## H. Remaining distribution programs — reconstruction plan ("planlæg dem alle")
+
+Done at 0 normalized diff: PRIMES, QSORT, CALC, D2, CROSSREF.
+Remaining `org/` programs, in cost order (workflow per program =
+decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
+decompiler, compare vs org byte-normalized, update
+`analysis/distribution-validation.md`):
+
+1. **HEXDUMP** (~small): pure I/O formatting exercise; expect few new
+   patterns; validates `write`/`^` pointer-to-record formatting paths.
+2. **INSTCRT** (terminal-config writer): touches `INSTALL.TRM`/record
+   arrays; first real test of unpacked-record codegen (PolyPascal record
+   layout is already VERIFIED from DATMAN analysis).
+3. **INSTALL** (uses `INSTALL.DAT`, terminal DB): biggest single unit;
+   heavy `case` + packed strings; schedule its own session.
+4. **INSTALLU/INSTALL variants** if present on imported disks
+   (Bits:30005922 has `INSTALL.DOC` - read first, may rename scope).
+5. **DATABASE suite via DBL10** (blocked on the V3.10 multi-include
+   RAM bug - VERIFIED under BOTH environments; do NOT burn time on
+   emulator fixes): reconstruct via DBL10 concatenation (single
+   `{$I DATMAN}` twin, 24,576 B compiles) and treat NPFKEY/ADDKEY/
+   DELKEY as separate units compiled one-per-run.
+6. **DATMAN**: already analysed as include; compile standalone and
+   decompile - completes the PolyFile data-manager picture together
+   with 5.
+
+Cross-cutting per program: add generated `.COM` to `samples/generated/`,
+keep `tools/ppas_mem` diff scripts (recreate `/tmp/proc_diff_byindex.py`
+if lost), and pin each with a regression comparison before marking done.

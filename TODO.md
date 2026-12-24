@@ -158,3 +158,28 @@ decompiler, compare vs org byte-normalized, update
 Cross-cutting per program: add generated `.COM` to `samples/generated/`,
 keep `tools/ppas_mem` diff scripts (recreate `/tmp/proc_diff_byindex.py`
 if lost), and pin each with a regression comparison before marking done.
+
+## I. Family-wide pattern exercise (owner note, 2026-12-24)
+
+Repeat the codegen-pattern exercise (as done for PolyPascal-80 V3.10)
+for ALL versions of the COMPAS/PolyPascal/Turbo Pascal family, so the
+Ghidra pattern/signature catalogue covers as many binaries as possible.
+
+Candidate compilers (sources already catalogued in
+`analysis/datamuseum-corpus.md`):
+- COMPAS-80 v3.02 / v3.03 (CP/M-80) — Bits:30005707 has COMPAS v3.03 +
+  PolyPascal 3.10 + M80/L80/FORLIB on one disk; COMPAS->PolyPascal diff
+  is the highest-value first step (same lineage, small delta).
+- PolyPascal-80 V3.10 variant corpus (/tmp/cmp: ours 5f5962397, RC700
+  7d4890f57 = 1-byte diff @0x86, JET80 c54866621, Butler 662d86116 pair)
+  + disks Bits:30004325, Bits:30005922.
+- PolyPascal-86 / Piccoline (8086/MS-DOS) — keep artefacts and
+  conclusions strictly separate from -80 (repo rule).
+- Turbo Pascal (cousin via Hejlsberg/COMPAS, see corpus doc lineage
+  section) — patterns likely transfer partially; treat as separate
+  catalogue entries, never share signatures by assumption.
+
+Method per compiler: compile the same probe corpus, run
+`tools/compare_prefix.py` + decompiler pattern extraction, register
+per-version signature sets in the Ghidra catalogue (`analysis/`
+runtime/pattern docs + `tools/export_catalogue.py`).

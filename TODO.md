@@ -172,8 +172,12 @@ decompiled to `NPFDEC.PAS`, recompiles to 13056 B, per-procedure
 diff 21/28 clean (remaining hunks: JR-decoder artefact, dropped
 pointer-alias copies, LDIR source idiom). `NPFDEC.COM` sha256
 `1996bb1d...` pinned.
-Still open below: INSTCRT, INSTALL, DATABASE full
-reconstruction, plus the CALC/CROSSREF tails. Next: INSTCRT.
+INSTCRT done 2026-12-24 via host `INCHOST.PAS` (INSTALL helpers +
+inlined `org/INSTCRT.PAS`): decompiled to `INCDEC.PAS`, recompiles to
+21248 B (host 20992 B), per-procedure diff 18/19 procs ratio >= 0.82
+(remaining: decoder artefacts, dropped `buflen` prologue stores).
+`INCDEC.COM` sha256 `1255ba37...` pinned. Still open below: INSTALL,
+DATABASE full reconstruction, plus the CALC/CROSSREF tails. Next: INSTALL.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

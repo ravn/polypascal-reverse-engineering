@@ -120,6 +120,19 @@ fields.
 Exit criterion: 0-diff reconstruction; record-field pattern
 entries in `analysis/`.
 
+Done 2026-12-24: host `INCHOST.PAS` (INSTALL helpers + inlined
+`org/INSTCRT.PAS` + empty main), decompiled to `INCDEC.PAS`,
+recompiles to 21248 B (host 20992 B). Per-procedure diff 18/19
+procs ratio >= 0.82; remaining hunks are decoder artefacts
+(string tables decoded as NOP runs in `crt` 0x38B4) and dropped
+`buflen` prologue stores. Patterns found: integer CASE via
+`JP NZ` to an `ADD HL,DE` selector restore, char CASE `@n`
+labels for non-printables, `buflen` builtin slot 0x00E1,
+CONST control-char string arrays (`^X` rendering, `arr[idx][foff]`
+char access), alias-slot record unification, LCA re-parenting of
+nested functions. Pinned `samples/generated/INCDEC.COM`
+sha256 `1255ba37...`.
+
 ## 5. INSTALL (724 lines, `org/INSTALL.PAS`)
 
 Why fifth and its own session: biggest single unit; heavy

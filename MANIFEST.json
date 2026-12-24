@@ -166,6 +166,11 @@
    "sha256": "06414904ab53a98ffd84e0c240d758224016ff7415c61a124ad578b8901eeccc"
   },
   {
+   "bytes": 8731,
+   "path": "analysis/gap-analysis.md",
+   "sha256": "52502b492829d1130bae4fbe761dd0b9dae1cf02c4d01301f1668a9512b1eda4"
+  },
+  {
    "bytes": 1223,
    "path": "analysis/ghidra-notes.md",
    "sha256": "52b8133ad6b2a15f9fb37485a994e0b770d0f0ada094a8760fc169313819a610"
@@ -1716,6 +1721,11 @@
    "sha256": "1d9446fd9c6907f684a8327ab9f9f98bf518bc12edf37a1a643b6edb250bb688"
   },
   {
+   "bytes": 39053,
+   "path": "samples/wip/INSTLDEC_wip.PAS",
+   "sha256": "684d621efa06f3eda6ceddc8eed5a7455733332854a32bf882a0e176c882f837"
+  },
+  {
    "bytes": 1168,
    "path": "symbols/CALC.SYM",
    "sha256": "2ffe77759359d1d25b3e22b9eeebb892bc96c1aace834b7a836ec022490c036d"
@@ -1829,6 +1839,11 @@
    "bytes": 1965,
    "path": "tools/ppas_mem",
    "sha256": "bbceb0f38575b927266b324c12be3dcbaa3c84cc37867323469bece9fe23be7c"
+  },
+  {
+   "bytes": 2957,
+   "path": "tools/ppas_procdiff.py",
+   "sha256": "2962dcaa348a6334cfa3259d3cdbe4ac7b7ab5bae613fb70b375ff6ef29ab498"
   },
   {
    "bytes": 1767,

@@ -2,12 +2,20 @@
 
 This file distinguishes source leads from files actually inspected.
 
+## Full corpus survey (2026-12-24)
+
+- Larger PolyPascal-80 programs, disk provenance, download recipe,
+  rejected false positives, and negative web-search results:
+  **`analysis/datamuseum-corpus.md`** (start there for any "what else
+  exists" question).
+
 ## User-provided archive lead
 
 - Datamuseum record supplied by project owner:
   https://datamuseum.dk/aa/rc700/2b/2ba946bad.html
 - Description from conversation: original distribution diskette relevant to PolyPascal-80.
-- **Not yet downloaded or inspected in this handoff.**
+- RESOLVED 2026-12-24: this Piccolo disk is a different build; `org/` actually
+  comes from Bits:30003287 (see below).
 - The owner has specifically clarified that the target is CP/M-80 / Z80, not the Piccoline 8086 edition.
 
 ## Related archive lead mentioned during discussion
@@ -36,11 +44,28 @@ Turbo Pascal, PolyPascal, and COMPAS Pascal have been discussed as related produ
 
 ## Evidence status
 
-No disk image or generated user program has been inspected. Claims about runtime identity/layout are owner-provided and must be verified locally.
+`org/` files are bit-exact members of Bits:30003287 (VERIFIED 2026-12-24,
+above). Whole disk images have not been pulled locally (excavation `.bin`
+file fetches were scratch-only under `/tmp`). Generated `.COM` files exist
+under `work/` from the cpmemu toolchain (see `PROJECT.md`); runtime
+prefix/EOFR facts are recorded there as VERIFIED-BINARY.
 
-## Artefacts in `org/` (received 2026-12-23, provenance unknown)
+## Artefacts in `org/` (received 2026-12-23, provenance CONFIRMED 2026-12-24)
 
-`org/PPAS.COM`, `org/PPAS.ERM`, and `org/PRIMES.PAS` were added by the owner on 2026-12-23; the full distribution (13 further `.PAS` sources, `INSTALL.COM`/`.DAT`/`.TRM`, `PPAS.HLP`) was added the same day. The download URL, date, and archive record for these files are **not yet recorded** — fill in here before citing them. The `.PAS` set includes standalone programs (`CALC`, `CROSSREF`, `DATABASE`, `HEXDUMP`, `QSORT`, `INSTALL`) and PolyFile 1.10 modules (`DATMAN`, `NPFKEY`, `ADDKEY`, `DELKEY`) that are `{$I}` includes into `DATABASE.PAS`. Most sources use `{$R-}`; `DATABASE.PAS` uses `{$A+,C-,R-,V-}` and `HEXDUMP.PAS` `{$A+,R-,S+}`. Byte facts verified 2026-12-23 are in `PROJECT.md` (V3.10 banner at `0x203F`, Danish `PPAS.ERM`, prime-sieve `PRIMES.PAS`). Hashes: `hashes/org.json`. The owner confirms `PPAS.COM` is a configured copy; the "unconfigured copy" string at `0x29A7` is printed conditionally and does not prove otherwise (an earlier inference from its presence was wrong). Compile procedure (owner-confirmed): `PPAS`, then `L PROGRAM`, `P`, `Q` — see `PROJECT.md`.
+**Provenance (VERIFIED):** all 18 `org/` files match, by SHA-256, the
+excavation listing of **Bits:30003287 "PolyPascal v. 3.10 med eksempler
+for RC700"** — `https://www.datamuseum.dk/aa/cpm/72/725a95225.html`, whole
+disk `https://datamuseum.dk/bits/30003287` (`PolyPascal_v3.10.bin`,
+370,688 B). The archive's 9-hex artifact ids are `sha256(file)[:9]`
+(verified rule). 18/18 matched by the 2026-12-24 survey; 4/4 spot-re-checked
+locally (`PPAS.COM 5f5962397…`, `PPAS.ERM e71471ecd…`, `DATABASE.PAS
+92e34776f…`, `PRIMES.PAS b8998a5ae…`). This supersedes the earlier citation
+of Bits:30003066 (Piccolo build, different `PPAS.COM` hash `e72cf7502…`,
+no demos) — that disk is NOT the source of `org/`. Sibling disk
+Bits:30005716 (RC703) carries the identical `PPAS.COM`/`PPAS.ERM` plus
+extra documentation/binaries — see `analysis/datamuseum-corpus.md`.
+
+`org/PPAS.COM`, `org/PPAS.ERM`, and `org/PRIMES.PAS` were added by the owner on 2026-12-23; the full distribution (13 further `.PAS` sources, `INSTALL.COM`/`.DAT`/`.TRM`, `PPAS.HLP`) was added the same day. The `.PAS` set includes standalone programs (`CALC`, `CROSSREF`, `DATABASE`, `HEXDUMP`, `QSORT`, `INSTALL`) and PolyFile 1.10 modules (`DATMAN`, `NPFKEY`, `ADDKEY`, `DELKEY`) that are `{$I}` includes into `DATABASE.PAS`. Most sources use `{$R-}`; `DATABASE.PAS` uses `{$A+,C-,R-,V-}` and `HEXDUMP.PAS` `{$A+,R-,S+}`. Byte facts verified 2026-12-23 are in `PROJECT.md` (V3.10 banner at `0x203F`, Danish `PPAS.ERM`, prime-sieve `PRIMES.PAS`). Hashes: `hashes/org.json`. The owner confirms `PPAS.COM` is a configured copy; the "unconfigured copy" string at `0x29A7` is printed conditionally and does not prove otherwise (an earlier inference from its presence was wrong). Compile procedure (owner-confirmed): `PPAS`, then `L PROGRAM`, `P`, `Q` — see `PROJECT.md`.
 
 
 ## Danish manual — downloaded and inspected 2026-12-23 (DOCUMENTED)

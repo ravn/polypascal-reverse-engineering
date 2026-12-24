@@ -20,7 +20,39 @@ as HYPOTHESIS with source context. The wrapper tools (`tools/ppas`,
 a compile error PPAS drops into the editor (interactive by design).
 
 
-## DATABASE Error 4 — diagnosed (VERIFIED-BINARY)
+## DATABASE Error 4 — RE-INVESTIGATED 2026-12-24 (earlier "one include" claim RETRACTED)
+
+The 2026-12-23 conclusion below was wrong on two points, both re-verified
+this session:
+1. `work/TWOINC.compile.log` (single `{$I LIBONE}`) compiles cleanly — it
+   always did; citing it as a two-include reproduction was an error.
+2. `org/DATABASE.PAS` is byte-identical (SHA-256 `92e34776f…`) to the
+   DATABASE.PAS on the JET80 developer work disk (Datamuseum
+   Bits:30005923), which carries a compiled `DATABASE.COM` (24,448 B)
+   beside it — so this exact source DID compile on real 1980s hardware.
+   DATABASE.PAS is also NOT an edited file.
+
+New measurements (cpmemu, this session, all files CRLF, includes present):
+- First `{$I}` in a unit: always fine (TWOINC, DBL10, IBUF1).
+- SECOND top-level `{$I}` in the same unit: deterministically `Error 4
+  "Dubleret identifier"` at line 1 of the second file — even when that
+  file is EMPTY or comment-only (TWD/TWE), so content and size are not
+  the trigger. Line numbers/symptom are misleading; no such duplicate
+  exists in the source.
+- A NESTED chain (`{$I N1}` where N1 contains `{$I ONE2}`) plus a later
+  top-level include compiles (TWB).
+- `P` (compile-to-disk) leaves ~29 KB editor free (owner: `P` has more
+  free space than `C`) — the failure is not raw exhaustion at these sizes.
+
+Working hypotheses (UNCONFIRMED, one is sufficient, not mutually
+exclusive): (a) cpmemu BDOS/FCP second-sequential-open bug (owner's
+emulator hypothesis); (b) memory-top/TPA misreport by cpmemu corrupting
+PPAS's include-buffer allocation; (c) a genuine PPAS multi-include bug
+that real-hardware memory layout happens to dodge. Decisive test: rerun
+the same compile under a real CP/M 2.2 on a Z80 emulator (in progress,
+per owner instruction).
+
+--- Historical text (kept for the record; claims 1-2 above supersede it) ---
 
 Root cause (confirmed by minimal reproducers, 2026-12-23): V3.10 accepts
 only ONE `{$I}` include per compilation unit. A second `{$I}` fails with

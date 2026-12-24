@@ -109,7 +109,7 @@ SUBDIV; see `analysis/integer-ops.md`), PRIMES (oracle-verified).
 - [x] Run `tools/compare_prefix.py` on real compiler + generated COM files: `work/program.com` vs `work/minimal.com` share 7,694 bytes (0x1E0E); EOFR = 0x1F01 for V3.10. `PPAS.COM` matches from offset 5 to 0x1E01 (only 0x03-0x04 differ). See `PROJECT.md`.
 - [ ] Extend report to include all mismatch ranges.
 - [ ] Add instruction-aware disassembly comparison.
-- [x] Validate demo-program patterns against the catalogue (2026-12-23): HEXDUMP/QSORT/CALC/CROSSREF/INSTALL compile; all call targets now named VERIFIED-BINARY. DATABASE fails because V3.10 accepts only ONE `{$I}` include per compilation unit (reproduced with TWOINC; DATABASE uses four). See `analysis/distribution-validation.md`.
+- [x] Validate demo-program patterns against the catalogue (2026-12-23): HEXDUMP/QSORT/CALC/CROSSREF/INSTALL compile; all call targets now named VERIFIED-BINARY. ~~DATABASE fails because V3.10 accepts only ONE `{$I}` include~~ CLAIM RETRACTED 2026-12-24: second top-level `{$I}` fails under cpmemu even when EMPTY, yet the identical DATABASE.PAS has a compiled DATABASE.COM on the JET80 work disk (Bits:30005923) — emulator-side suspect pending real-CP/M test. See `analysis/distribution-validation.md`.
 - [ ] Export JSON pattern catalogue.
 - [ ] Write Ghidra script to identify confirmed runtime signatures.
 - [ ] Add source-like pseudocode reconstruction only after ABI/pattern validation.

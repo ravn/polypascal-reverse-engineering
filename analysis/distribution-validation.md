@@ -184,6 +184,25 @@ and the exit pattern (`LD BC,size; LD DE,base; JP 00561h`) is lost
 (VERIFIED by disassembly; fix = literal-resync in collect_procs,
 the known next step for full DATABASE reconstruction).
 
+Canonical view = the STANDALONE .COM (what Ghidra loads; owner
+asked for command-line analysis, not in-PPAS memdumps): all three
+builds (dbs.com, DBSW.COM, DBL10.COM) hash-identical 00d6942d5,
+24,576 B. Ghidra: raw binary at load 0x100; prefix 0x0100-0x1E0D
+(the 7,694-byte VERIFIED runtime), user code 0x1E0E-0x5FA7
+(16,796 B), initialized data tail 86 B. CLI recipe: extract
+offsets 7694..24490 and `z80dasm -a -g 0x1E0E` (z80dasm prints
+lowercase hex - match accordingly). Scan result: 8,452
+instructions, 984 call sites = 52 distinct runtime targets (ALL
+named in the 139-routine catalogue - DATABASE introduces no new
+runtime patterns, confirming the 2026-12-23 DBL10 scan) + 52
+distinct intra-code call targets (19 `JP 00561h` proc epilogues).
+Hottest: 0579 set-current-string x110, 0734 integer-multiply x102,
+14DC writeln-prologue x70, 17DA write-string-var x68, 1DE1 gotoxy
+x56 - menu UI over integer arithmetic. Note: the in-memory
+memcode.bin scan (earlier in this section) relocates immediates
+and desyncs on inline literals, so it over/under-counts; trust the
+COM-layout scan for Ghidra work.
+
 Re-verified 2026-12-23 with a falsification battery (specimens
 `TW1`..`TW13`): the single-include limit is absolute in V3.10. A
 second `{$I}` fails with Error 4 "Dubleret identifier" at line 1/2

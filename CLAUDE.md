@@ -105,8 +105,12 @@ AT-alias prologue, 2x A- frame `ld bc` exit loads — all documented
 idiom divergences). NPFKEY done 2026-12-25 via `NPFHOST` host
 (`samples/source/NPFDEC.PAS` -> `samples/generated/NPFDEC.COM`,
 13056 B, 21/28 procs clean; remaining hunks: JR-decoder artefact,
-dropped pointer-alias copies, LDIR source idiom). Next:
-**INSTCRT**, then INSTALL, DATABASE. Editor
+dropped pointer-alias copies, LDIR source idiom). INSTCRT done
+2026-12-24 via `INCHOST` host (INSTALL helpers + inlined
+`org/INSTCRT.PAS`): `samples/source/INCDEC.PAS` ->
+`samples/generated/INCDEC.COM`, 21248 B, per-proc diff 18/19
+>= 0.82. Next:
+**INSTALL**, then DATABASE. Editor
 reconnaissance (§J) and the body-family question remain deferred
 by owner. CP/M environment + prefix comparison + fingerprinting +
 vendor install doc are DONE (see PROJECT.md,

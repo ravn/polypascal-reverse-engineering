@@ -49,9 +49,26 @@ class Instr:
 
 
 def disasm_bytes(data, load_addr, tag):
-    """z80dasm -a on raw bytes; addresses remapped from origin 0x100."""
+    """z80dasm -a on raw bytes; addresses remapped from origin 0x100.
+    String literals embedded in the code stream (length byte + chars
+    right after CALL 017EAh / CALL 0058Ch) desync z80dasm's linear
+    decode; blank them to NOPs in the decode copy only (the parse
+    paths read literal text from the original raw bytes)."""
+    data = bytearray(data)
+    for pat in (b"\xcd\xea\x17", b"\xcd\x8c\x05"):
+        i = 0
+        while True:
+            j = data.find(pat, i)
+            if j < 0:
+                break
+            ln = data[j + 3] if j + 3 < len(data) else 0
+            if 1 <= ln <= 100 and j + 3 + ln + 1 <= len(data) \
+                    and all(0x20 <= b <= 0x7e for b in data[j + 4:j + 4 + ln]):
+                for k in range(j + 3, j + 4 + ln):
+                    data[k] = 0
+            i = j + 1
     path = os.path.join(ROOT, f"work/.decomp_{tag}.bin")
-    open(path, "wb").write(data)
+    open(path, "wb").write(bytes(data))
     out = subprocess.run(["z80dasm", "-a", path],
                          capture_output=True, text=True).stdout
     instrs = []
@@ -141,7 +158,9 @@ def decode_const_str_array(raw, base, stride):
             break
         ln = raw[off]
         chars = raw[off + 1:off + 1 + ln]
-        if not all(0x20 <= b <= 0x7E for b in chars):
+        # control chars are data (stdkey: ^J, ^S, ...); zero padding
+        #   terminates: entries are length-prefixed
+        if not all(1 <= b <= 0x7F for b in chars):
             break
         out.append(chars.decode("ascii"))
         off += stride
@@ -160,6 +179,34 @@ def _char_literal(code):
     if 0x20 <= code <= 0x7E:
         return "''''" if code == 0x27 else f"'{chr(code)}'"
     return f"chr({code})"
+
+
+def _ppas_str_literal(text):
+    # PPAS string literal: control chars as ^X (1->^A .. 26->^Z,
+    #   27->^[, 28->^\\, 29->^], 30->^^, 31->^_, 127->^?); '
+    #   doubled. (stdkey CONST array: '^J', '^Q^S', ...)
+    out = []
+    for ch in text:
+        c = ord(ch)
+        if c == 0x27:
+            out.append("''")
+        elif 1 <= c <= 26:
+            out.append("^" + chr(c + 64))
+        elif 27 <= c <= 31:
+            out.append("^" + chr(c + 64))
+        elif c == 127:
+            out.append("^?")
+        else:
+            out.append(ch)
+    return "'" + "".join(out) + "'"
+
+
+def _case_char_literal(code):
+    # CASE labels need char constants, not chr() (Error 49); PPAS
+    #   has @n for non-printables (verified: @128..@255, @8 compile)
+    if 0x20 <= code <= 0x7E:
+        return "''''" if code == 0x27 else f"'{chr(code)}'"
+    return f"@{code}"
 
 
 def unpar(expr):
@@ -196,6 +243,7 @@ class Proc:
         self.result_slot = None   # functions only: real result slot
         self.param_bytes = set()  # param slots stored as a byte (LD A,L)
         self.str_param_lens = {}  # string param slot -> max length
+        self.param_sets = set()   # param slots passed as a SET (CALL 00651h)
 
 
 def _is_function_exit(instrs, exit_addr):
@@ -214,10 +262,47 @@ def _is_function_exit(instrs, exit_addr):
     return None
 
 
-def collect_procs(instrs):
+def collect_procs(instrs, raw=None, base=None):
     """Find {$A-} procedure entries: LD BC,size; LD HL,base;
     CALL 00547h; then either POP IY; (POP HL; LD (slot),HL)*;
     PUSH IY (params) or directly the body (nested, no params)."""
+    if raw is not None and base is not None:
+        # A proc entry swallowed by a data-table decode (e.g. the
+        #   stdkey table ends in JR $-1 whose displacement byte is
+        #   the FD of POP IY at 0x4368): CALL/JP targets that are
+        #   not instruction boundaries get a resync decode from the
+        #   target and the missing prologue instructions spliced in.
+        by_addr = {ins.addr: k for k, ins in enumerate(instrs)}
+        for ins in list(instrs):
+            if ins.op not in ("call", "jp") or not is_imm16(ins.args):
+                continue
+            tgt = h16(ins.args)
+            if tgt < 0x2000 or tgt in by_addr or tgt - base >= len(raw):
+                continue
+            if raw[tgt - base] not in (0xfd, 0xcd, 0x21):
+                continue  # only POP IY / bare-nested starts recoverable
+            if raw[tgt - base] == 0xfd and raw[tgt - base + 1] != 0xe1:
+                continue
+            nxt = next((x for x in instrs if x.addr > tgt), None)
+            if nxt is None:
+                continue
+            fresh_all = disasm_bytes(raw[tgt - base:], tgt, "resync")
+            existing = {x.addr: x for x in instrs}
+            # first address where the resync decode and the original
+            #   decode agree again (same addr, op, args)
+            match = next((x for x in fresh_all if x.addr >= nxt.addr
+                          and x.addr in existing
+                          and existing[x.addr].op == x.op
+                          and existing[x.addr].args == x.args), None)
+            if match is None:
+                continue
+            fresh = [x for x in fresh_all if x.addr < match.addr]
+            if not fresh:
+                continue
+            at = next(k for k, x in enumerate(instrs) if x.addr >= tgt)
+            end = next(k for k, x in enumerate(instrs) if x.addr >= match.addr)
+            instrs[at:end] = fresh
+            by_addr = {x.addr: k for k, x in enumerate(instrs)}
     procs = []
     k = 0
     while k < len(instrs) - 3:
@@ -300,7 +385,17 @@ def collect_procs(instrs):
                          and instrs[k - 1].args == "00547h"):
             params_rev, byte_params_rev, j = [], [], k + 1
             str_param_lens = {}
+            set_params_rev = []
             while True:
+                if j + 1 < len(instrs) and instrs[j].op == "ld" \
+                        and instrs[j].args.startswith("hl,") \
+                        and is_imm16(instrs[j].args[3:]) \
+                        and instrs[j + 1].op == "call" \
+                        and instrs[j + 1].args == "00579h":
+                    # function-result prelude (0x444E: POP IY; LD HL,
+                    #   slot; CALL 00579h; PUSH IY; RET): not a param,
+                    #   skip it and keep looking for PUSH IY
+                    j += 2; continue
                 if j + 1 < len(instrs) and instrs[j].op == "pop" \
                         and instrs[j].args == "hl" and instrs[j + 1].op == "ld" \
                         and instrs[j + 1].args.startswith("(") \
@@ -315,6 +410,18 @@ def collect_procs(instrs):
                         and instrs[j + 2].args.endswith(",a"):
                     a = h16(instrs[j + 2].args[1:instrs[j + 2].args.index(")")])
                     params_rev.append(a); byte_params_rev.append(a); j += 3
+                elif j + 3 < len(instrs) and instrs[j].op == "ld" \
+                        and instrs[j].args.startswith("bc,") \
+                        and is_imm16(instrs[j].args[3:]) \
+                        and instrs[j + 1].op == "ld" \
+                        and instrs[j + 1].args.startswith("hl,") \
+                        and is_imm16(instrs[j + 1].args[3:]) \
+                        and instrs[j + 2].op == "call" \
+                        and instrs[j + 2].args == "00651h":
+                    # set parameter: LD BC,size; LD HL,slot;
+                    #   CALL 00651h (select's okch: charset)
+                    set_params_rev.append(h16(instrs[j + 1].args[3:]))
+                    params_rev.append(h16(instrs[j + 1].args[3:])); j += 3
                 elif j + 2 < len(instrs) and instrs[j].op == "ld" \
                         and instrs[j].args.startswith("b,") \
                         and instrs[j + 1].op == "ld" \
@@ -335,12 +442,14 @@ def collect_procs(instrs):
                     and instrs[j].args == "iy":
                 end, result_slot = None, None
                 for m in range(j + 1, len(instrs)):
-                    if instrs[m].op == "ret":
+                    if instrs[m].op == "ret" and instrs[m].args == "":
                         # first RET ends the body (conditional exits
                         # jump to it); result slot only in POP IY form
                         if m > 0 and instrs[m - 1].op == "push" \
                                 and instrs[m - 1].args == "iy":
-                            e = next((q for q in range(m - 1, max(j, m - 4) - 1, -1)
+                            # pop iy may be the proc's own prologue
+                            #   (0x444E: POP IY; ...; PUSH IY; RET)
+                            e = next((q for q in range(m - 1, k - 1, -1)
                                       if instrs[q].op == "pop" and instrs[q].args == "iy"),
                                      None)
                             if e is not None:
@@ -358,6 +467,13 @@ def collect_procs(instrs):
                                     and instrs[m - 1].args.startswith("hl,(") \
                                     and instrs[m - 1].args.endswith(")"):
                                 result_slot = h16(instrs[m - 1].args[4:-1])
+                            # char result: LD HL,(result); LD H,0; RET
+                            elif m > 1 and instrs[m - 1].op == "ld" \
+                                    and instrs[m - 1].args == "h,000h" \
+                                    and instrs[m - 2].op == "ld" \
+                                    and instrs[m - 2].args.startswith("hl,(") \
+                                    and instrs[m - 2].args.endswith(")"):
+                                result_slot = h16(instrs[m - 2].args[4:-1])
                             end = (m, m)
                             break
                 if end is not None:
@@ -387,6 +503,7 @@ def collect_procs(instrs):
                              params_rev[::-1], j + 1, instrs[j + 1].addr)
                     p.param_bytes = set(byte_params_rev)
                     p.str_param_lens = str_param_lens
+                    p.param_sets = set(set_params_rev)
                     p.exit_addr = instrs[e].addr
                     p.result_slot = result_slot
                     procs.append(p)
@@ -400,15 +517,17 @@ def collect_procs(instrs):
     #   routines and whose first instruction loads HL.
     entries = {p.entry for p in procs}
     by_addr = {ins.addr: k for k, ins in enumerate(instrs)}
-    for ins in instrs:
-        if ins.op != "call" or not is_imm16(ins.args):
-            continue
-        tgt = h16(ins.args)
+
+    def try_bare(tgt):
         if tgt in entries or tgt < 0x2000 or tgt not in by_addr:
-            continue
+            return False
         k = by_addr[tgt]
-        if not instrs[k].args.startswith("hl,") or instrs[k].op != "ld":
-            continue
+        # first instruction: LD HL,... or a runtime call (writeln
+        #   first: nested help procs start with CALL 014DCh)
+        if not ((instrs[k].op == "ld" and instrs[k].args.startswith("hl,"))
+                or (instrs[k].op == "call" and is_imm16(instrs[k].args)
+                    and h16(instrs[k].args) < 0x2000)):
+            return False
         # body must end at a RET before the next known entry
         nxt = min((p.entry for p in procs if p.entry > tgt), default=None)
         touched = set()
@@ -416,7 +535,7 @@ def collect_procs(instrs):
         for j in range(k, len(instrs)):
             if nxt is not None and instrs[j].addr >= nxt:
                 break
-            if instrs[j].op == "ret":
+            if instrs[j].op == "ret" and instrs[j].args == "":
                 exit_addr = instrs[j].addr
                 break
             if instrs[j].op == "ld" and instrs[j].args.startswith("hl,(") \
@@ -424,13 +543,49 @@ def collect_procs(instrs):
                 a = instrs[j].args[4:-1]
                 if re.fullmatch(r"[0-9a-f]+h", a):
                     touched.add(h16(a))
-        if exit_addr is None or not touched:
-            continue
-        p = Proc(tgt, min(touched), max(touched) - min(touched) + 2,
-                 [], k, instrs[k].addr)
-        p.exit_addr = exit_addr
-        procs.append(p)
+        if exit_addr is None or (not touched and instrs[k].op != "call"):
+            return False
+        procs.append(Proc(tgt, min(touched) if touched else 0,
+                          (max(touched) - min(touched) + 2) if touched else 0,
+                          [], k, instrs[k].addr))
+        procs[-1].exit_addr = exit_addr
+        # bare-RET function: LD HL,(result_slot); RET before the
+        #   first RET (readyn: 255/0 into F8AE) -- without this the
+        #   proc is emitted as a parameterless PROCEDURE and every
+        #   call site mis-parses its binary-op operand as an arg
+        _ek = by_addr[exit_addr]
+        if _ek > 0 and instrs[_ek - 1].op == "ld" \
+                and instrs[_ek - 1].args.startswith("hl,(") \
+                and instrs[_ek - 1].args.endswith(")"):
+            procs[-1].result_slot = h16(instrs[_ek - 1].args[4:-1])
         entries.add(tgt)
+        return True
+
+    for ins in instrs:
+        if ins.op != "call" or not is_imm16(ins.args):
+            continue
+        if try_bare(h16(ins.args)):
+            continue
+        # trampoline stub: CALL <stub>; stub is a bare JP <entry>
+        #   (keyboard subtree procs are called this way)
+        sk = by_addr.get(h16(ins.args))
+        if sk is not None and instrs[sk].op == "jp" \
+                and is_imm16(instrs[sk].args) \
+                and not instrs[sk].args.startswith(("z,", "nz,", "c,", "nc,")):
+            try_bare(h16(instrs[sk].args))
+    # Remaining bare procs are reached only through JP stubs whose
+    #   call sites sit in desynced decode (keyboard subtree). An
+    #   unconditional JP target outside every known proc body is a
+    #   stub target; internal JP exits land inside a body.
+    def in_body(tgt):
+        return any(p.body_addr is not None and p.exit_addr is not None
+                   and p.body_addr <= tgt <= p.exit_addr for p in procs)
+    for ins in instrs:
+        if ins.op == "jp" and is_imm16(ins.args) \
+                and not ins.args.startswith(("z,", "nz,", "c,", "nc,")):
+            tgt = h16(ins.args)
+            if tgt >= 0x2000 and not in_body(tgt):
+                try_bare(tgt)
     # call sites use CALL <trampoline> where the trampoline is a bare
     # JP <entry> just past the stub (e.g. CALL 081BFh -> JP 0831Ch)
     entries = {p.entry for p in procs}
@@ -479,9 +634,14 @@ class Dec:
         self.alias_slots = {}  # pointer slot -> record-var addr while
                                #   the compiler aliases a WITH target
                                #   through the pointer slot
+        self.addr_alias_map = {}  # pointer slot -> target addr bound by
+                               #   ptr(addr(target)): the target is a
+                               #   record variable, not a pointer
+        self.addr_alias_targets = set()  # targets of addr_alias_map
         self.rec_var_fields = {}  # (record-var addr, off) -> evidence
                                #   for fields accessed via an alias
         self.str_ptrs = set()  # slots used as string pointers (00579h)
+        self.str_value_fields = set()  # (slot, off) value STRING fields
         self.var_slots = set()  # slots dereferenced as VAR pointers
         self.char_slots = set()  # slots stored via LD A,L (char/byte)
         self.bool_slots = set()  # slots stored via LD A,L with 0/1
@@ -531,6 +691,12 @@ class Dec:
 
     def name(self, addr):
         return self.slots.setdefault(addr, self.sym.get(addr, f"v_{addr:04X}"))
+
+    def chr_of(self, addr):
+        # a char variable concatenates directly; only byte/integer
+        #   slots need chr() (chr(char) is Error 37)
+        return self.name(addr) if addr in self.char_slots \
+            else f"chr({self.name(addr)})"
 
     def arr_name(self, base_key):
         if isinstance(base_key, tuple):
@@ -788,6 +954,19 @@ class Dec:
             self.i += 7
             self.str_ptrs.add(sslot)
             return ("val", f"pos({_char_literal(code)}, {self.name(sslot)})")
+        if ins.op == "ld" and ins.args.startswith("hl,(") and ins.args.endswith(")") \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "h,000h" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args == "h,l" \
+                and self.cur(3) and self.cur(3).op == "ld" \
+                and self.cur(3).args == "l,001h" \
+                and self.cur(4) and self.cur(4).op == "push" \
+                and self.cur(4).args == "hl":
+            # char packed as (code<<8)|1 for a string function
+            #   argument: LD HL,(slot); LD H,0; LD H,L; LD L,1; PUSH
+            slot = h16(ins.args[4:-1]); self.i += 5
+            return ("val", self.chr_of(slot))
         if ins.op == "ld" and ins.args.startswith("hl,(") and ins.args.endswith(")"):
             slot = h16(ins.args[4:-1])
             if self.cur(1) and self.cur(1).op == "ld" \
@@ -889,6 +1068,12 @@ class Dec:
                 self.i += 2
                 self.str_ptrs.add(base)
                 return ("val", f"len({self.name(base)})")
+            if self.cur() and self.cur().op == "call" and self.cur().args == "00579h":
+                # string variable as current string (comparison left
+                #   operand): leave the CALL for the caller's 00579h
+                #   handler; rendering s16(addr) here was the -2928 bug
+                self.str_ptrs.add(base)
+                return ("val", self.name(base))
             if self.cur() and self.cur().op == "call" and self.cur().args == "00775h":
                 self.i += 1  # CALL 00775h; EX DE,HL follows (result in DE)
                 self._pending_ex = True
@@ -914,6 +1099,12 @@ class Dec:
                 return ("val", self.name(base))
             return ("val", str(s16(base)))
         raise ValueError(f"at {ins.addr}: bad primary {ins.op} {ins.args}")
+
+    def _fsel(self, slot):
+        # field separator for a record-variable slot (LDIR-copied
+        #   or bound by ptr(addr(v))): no deref ^
+        return ".f" if slot in self.rec_vars \
+            or slot in self.addr_alias_targets else "^.f"
 
     def _arr_base(self, slot):
         # an alias slot holding the owning record (WITH-alias:
@@ -1091,7 +1282,8 @@ class Dec:
                 # index is a byte field of a record pointer; an
                 #   arr_ptr alias slot renders through its owner
                 _islot = h16(self.ins[self.i - 1].args[4:-1])
-                idx = f"{self.name(self.alias_slots.get(_islot, _islot))}^.f0"
+                _tgt = self.alias_slots.get(_islot, _islot)
+                idx = f"{self.name(_tgt)}{self._fsel(_tgt)}0"
                 self.i += 2
                 _bslot = h16(self.ins[self.i - 3].args[4:-1])
                 self.field_evidence.setdefault((_bslot, 0), ("byte",))
@@ -1143,6 +1335,26 @@ class Dec:
                 res = self._binary_tail(res[1])
                 if res[0] != "val":
                     raise ValueError(f"at {self.cur().addr}: bad array index")
+            if self.cur() and self.cur().op == "pop" \
+                    and self.cur().args == "de" \
+                    and self.cur(1) and self.cur(1).op == "add" \
+                    and self.cur(1).args == "hl,de":
+                # stride-1 byte array with computed index (altkey[i+1]):
+                #   no scaling; the byte load or PUSH HL follows the
+                #   balancing POP DE; ADD directly
+                self.i += 2
+                self.field_evidence.setdefault((slot, off), ("arr", 1))
+                self.byte_int_fields.add((slot, off))
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args == "l,(hl)" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args == "h,000h":
+                    self.i += 2
+                    return ("val",
+                            f"{self.name(self._arr_base(slot))}{self._fsel(self._arr_base(slot))}{off}"
+                            f"[{unpar(res[1])}]")
+                return ("addr", (("field", self._arr_base(slot), off),
+                                 res[1], 0, 1, False, None))
             lower = 1 if self.cur().op == "dec" else 0
             self.i += 1
             stride = h16(self.cur().args[3:]); self.i += 2
@@ -1207,7 +1419,8 @@ class Dec:
             self.str_ptrs.add(src)
             self.str_lens[src] = strlen
             if slot in self.alias_slots:
-                if self.alias_slots[slot] in self.rec_vars:
+                if self.alias_slots[slot] in self.rec_vars \
+                        or self.alias_slots[slot] in self.addr_alias_targets:
                     self.rec_var_fields[(self.alias_slots[slot], off)] = \
                         ("str", strlen)
                 else:  # pointer-valued alias: field of the target
@@ -1248,7 +1461,8 @@ class Dec:
             if slot in self.alias_slots:
                 # WITH-alias: the string field belongs to the aliased
                 #   record variable (pe.key := pkey) or target pointer
-                if self.alias_slots[slot] in self.rec_vars:
+                if self.alias_slots[slot] in self.rec_vars \
+                        or self.alias_slots[slot] in self.addr_alias_targets:
                     self.rec_var_fields[(self.alias_slots[slot], off)] = \
                         ("str", strlen)
                 else:
@@ -1270,6 +1484,7 @@ class Dec:
             #   Probe with save/restore: a failed probe falls through
             #   to the fieldaddr store form below.
             saved_i = self.i
+            _probe_failed = False
             try:
                 self.i += 1
                 _, idx = self.parse_expr()
@@ -1295,8 +1510,117 @@ class Dec:
                         foff = h16(self.cur().args[3:]); self.i += 2
                     return ("addr", (("field", self._arr_base(slot), off), idx, lower,
                                      stride, False, foff))
+                if self.cur() and self.cur().op == "pop" \
+                        and self.cur().args == "de" \
+                        and self.cur(1) and self.cur(1).op == "add" \
+                        and self.cur(1).args == "hl,de" \
+                        and self.cur(2) and self.cur(2).op == "ld" \
+                        and self.cur(2).args == "l,(hl)" \
+                        and self.cur(3) and self.cur(3).op == "ld" \
+                        and self.cur(3).args == "h,000h":
+                    # byte array inside a record field (data.altkey[i]):
+                    #   stride 1 needs no 00734h scaling; the byte
+                    #   load follows the POP DE; ADD directly
+                    self.i += 4
+                    self.field_evidence.setdefault((slot, off), ("arr", 1))
+                    self.byte_int_fields.add((slot, off))
+                    return ("val",
+                            f"{self.name(self._arr_base(slot))}{self._fsel(self._arr_base(slot))}{off}"
+                            f"[{unpar(idx)}]")
+                if self.cur() and self.cur().op == "pop" \
+                        and self.cur().args == "de" \
+                        and self.cur(1) and self.cur(1).op == "add" \
+                        and self.cur(1).args == "hl,de" \
+                        and self.cur(2) and self.cur(2).op == "push" \
+                        and self.cur(2).args == "hl":
+                    # stride-1 indexed field address, saved for a
+                    #   move/call operand (move(altkey[i], akey[n], ...))
+                    self.i += 2
+                    self.field_evidence.setdefault((slot, off), ("arr", 1))
+                    return ("addr", (("field", self._arr_base(slot), off),
+                                     idx, 0, 1, False, None))
             except ValueError:
-                pass
+                _probe_failed = True
+            # function-call result stored through the pushed field
+            #   address: PUSH addr; <args...>; CALL fn; EX DE,HL;
+            #   POP HL; LD (HL),E (e.g. width := readnum(40, 255))
+            #   A parameterless callee takes no PUSHed arg: the PUSH
+            #   is the binary op's left operand (255 - readyn), and
+            #   the call itself is bare (no parens)
+            if not _probe_failed and self.cur() \
+                    and self.cur().op == "push" \
+                    and self.cur().args == "hl" \
+                    and self.cur(1) and self.cur(1).op == "call" \
+                    and is_imm16(self.cur(1).args) \
+                    and h16(self.cur(1).args) in self.procs \
+                    and not self.procs[h16(self.cur(1).args)].params:
+                _fn = self.sym.get(h16(self.cur(1).args),
+                                   f"proc_{h16(self.cur(1).args):04X}")
+                self.i += 2
+                if self.cur() and self.cur().op == "pop" \
+                        and self.cur().args == "de" \
+                        and self.cur(1) and self.cur(1).op == "ex" \
+                        and self.cur(1).args == "de,hl" \
+                        and self.cur(2) and self.cur(2).op == "or" \
+                        and self.cur(3) and self.cur(3).op == "sbc":
+                    self.i += 4
+                    self.expect("ex", "de,hl"); self.expect("pop", "hl")
+                    self.expect("ld", "(hl),e")
+                    return ("fieldcall", slot, off,
+                            f"({idx} - {_fn})", False)
+                raise ValueError(f"at {self.cur().addr}: bare call in "
+                                 f"field store without binary-op tail")
+            if not _probe_failed and self.cur() \
+                    and self.cur().op == "push" \
+                    and self.cur().args == "hl" \
+                    and self.cur(1) and (self.cur(1).op == "call" \
+                        or (self.cur(1).op == "ld"
+                            and self.cur(1).args.startswith("hl,"))):
+                expr = self._collect_call(idx)
+                if self.cur() and self.cur().op == "pop" \
+                        and self.cur().args == "de" \
+                        and self.cur(1) and self.cur(1).op == "ex" \
+                        and self.cur(1).args == "de,hl" \
+                        and self.cur(2) and self.cur(2).op == "or" \
+                        and self.cur(3) and self.cur(3).op == "sbc":
+                    # binary op with the call as right operand, dest
+                    #   address still on the stack (255 - readyn())
+                    self.i += 4
+                    self.expect("ex", "de,hl"); self.expect("pop", "hl")
+                    self.expect("ld", "(hl),e")
+                    return ("fieldcall", slot, off,
+                            f"({idx} - {expr})", False)
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args.startswith("b,") \
+                        and self.cur(1) and self.cur(1).op == "call" \
+                        and self.cur(1).args == "00640h":
+                    # string result into the field: LD B,maxlen;
+                    #   CALL 00640h
+                    strlen = h16(self.cur().args[2:]); self.i += 2
+                    self.field_evidence[(slot, off)] = ("str", strlen)
+                    # a string result copied into the field writes
+                    #   contents, so the field is a value STRING,
+                    #   not a pointer (datarec.gxyls := readseq(8))
+                    self.str_value_fields.add((slot, off))
+                    return ("fieldcall", slot, off, expr, "str")
+                if not (self.cur() and self.cur().op == "ex"
+                        and self.cur().args == "de,hl"):
+                    # the call result went to a temp slot, not
+                    #   through the pushed address: the field address
+                    #   is a VAR parameter of the call, not a store
+                    #   target -- rewind so the statement level parses
+                    #   the call with the address as an argument
+                    self.i = saved_i
+                    self.i += 1
+                    return ("fieldaddr", slot, off)
+                self.expect("ex", "de,hl"); self.expect("pop", "hl")
+                self.expect("ld", "(hl),e")
+                word = bool(self.cur() and self.cur().op == "inc"
+                            and self.cur().args == "hl")
+                if word:
+                    self.i += 1
+                    self.expect("ld", "(hl),d")
+                return ("fieldcall", slot, off, expr, word)
             self.i = saved_i
             self.i += 1
             return ("fieldaddr", slot, off)
@@ -1385,6 +1709,14 @@ class Dec:
             for o in chain:
                 expr += f"^.f{o}"
             return ("val", expr)
+        if self.cur() and self.cur().op == "call" \
+                and self.cur().args == "00579h":
+            # string field passed as current string to a function:
+            #   LD HL,(ptr); LD DE,off; ADD HL,DE; CALL 00579h;
+            #   CALL <fn> -- handled by parse_write's field-call
+            #   pre-check; elsewhere this is a bad field access
+            raise ValueError(f"at {self.cur().addr}: string field "
+                             f"through current string, slot {slot:04X}+{off}")
         raise ValueError(f"at {self.cur().addr if self.cur() else 'EOF'}: "
                          f"bad field access {slot:04X}+{off}")
 
@@ -1422,6 +1754,17 @@ class Dec:
                 and self.cur(1) and self.cur(1).op == "add" \
                 and self.cur(1).args == "hl,de":
             foff = h16(self.cur().args[3:]); self.i += 2
+        elif self.cur() and self.cur().op == "push" \
+                and self.cur().args == "hl" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("hl,") \
+                and is_imm16(self.cur(1).args[3:]) \
+                and self.cur(2) and self.cur(2).op == "pop" \
+                and self.cur(2).args == "de" \
+                and self.cur(3) and self.cur(3).op == "add" \
+                and self.cur(3).args == "hl,de":
+            # push form of the same offset (stdkey[n-1].f1 char)
+            foff = h16(self.cur(1).args[3:]); self.i += 4
         # code-stream CONST char array (e.g. hexdigit): base inside the
         # loaded code image, byte load, no lower-bound DEC (the 00579h
         # string-array path has CALL 00579h here instead)
@@ -1484,12 +1827,61 @@ class Dec:
                 return f"{self.arr_name(base_key)}[{unpar(idx1)}, {unpar(idx2)}]"
             return f"{self.name(base_key[1])}[{unpar(idx1)}, {unpar(idx2)}]"
         base_key, idx, lower, size, is_str, foff = args + (None,) * (6 - len(args))
-        if foff is None and isinstance(base_key, tuple) and size > 2:
-            # record array inside a record field, load at offset 0:
-            #   e[k].dr (no trailing LD DE,off; the word load at the
-            #   element base is field f0, not the whole element)
+        if foff is None and size > 2 and not is_str and self.cur() \
+                and self.cur().op == "ld" and self.cur().args == "l,(hl)":
+            # record array element, byte load at offset 0 (no trailing
+            #   LD DE,off; the load at the element base is field f0,
+            #   not the whole element): akey[i].val / e[k].dr
             foff = 0
         if foff is not None:
+            if isinstance(base_key, int) \
+                    and base_key in self.const_str_arrays:
+                # char of a CONST string-array element (stdkey[i][1]):
+                #   byte load at element offset foff (length byte at 0)
+                self.expect("ld", "l,(hl)"); self.expect("ld", "h,000h")
+                return f"{self.arr_name(base_key)}[{unpar(idx)}][{foff}]"
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "00579h" \
+                    and self.cur(1) and self.cur(1).op == "call" \
+                    and self.cur(1).args == "008dfh":
+                # len() of a string element field: address; CALL
+                #   00579h (current string = field); CALL 008DFh
+                #   (keyboard: len(akey[n].str) in move(...,+2))
+                self.i += 2
+                if isinstance(base_key, int):
+                    lhs = f"{self.arr_name(base_key)}[{unpar(idx)}].f{foff}"
+                else:
+                    lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}" \
+                        f"[{unpar(idx)}].f{foff}"
+                self.elem_field_evidence.setdefault((size, foff), ("str", 0))
+                if isinstance(base_key, int):
+                    # global array-of-record: string field runs to
+                    #   the stride end (length byte + chars)
+                    self.array_field_evidence[(base_key, foff)] = \
+                        ("str", size - foff - 1)
+                return f"len({lhs})"
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "00579h" \
+                    and self.cur(1) and self.cur(1).op == "call" \
+                    and is_imm16(self.cur(1).args) \
+                    and self.procs.get(h16(self.cur(1).args)) \
+                    and self.procs[h16(self.cur(1).args)].size is not None:
+                # string element field as function argument via the
+                #   current string: CALL 00579h; CALL <fn>
+                #   (keyseq(akey[c+i].str))
+                fn = self.sym.get(h16(self.cur(1).args),
+                                  f"proc_{h16(self.cur(1).args):04X}")
+                self.i += 2
+                if isinstance(base_key, int):
+                    lhs = f"{self.arr_name(base_key)}[{unpar(idx)}].f{foff}"
+                else:
+                    lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}" \
+                        f"[{unpar(idx)}].f{foff}"
+                self.elem_field_evidence.setdefault((size, foff), ("str", 0))
+                if isinstance(base_key, int):
+                    self.array_field_evidence[(base_key, foff)] = \
+                        ("str", size - foff - 1)
+                return f"{fn}({lhs})"
             # element field load: word or byte at the computed address
             if isinstance(base_key, int):
                 self.array_field_evidence.setdefault(
@@ -1499,7 +1891,7 @@ class Dec:
             else:
                 # base_key is ("field", slot, off): the array is a
                 #   field of a pointed-to record: n^.e[k].dr
-                lhs = f"{self.name(base_key[1])}^.f{base_key[2]}" \
+                lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}" \
                     f"[{unpar(idx)}].f{foff}"
             if self.cur() and self.cur().op == "ld" and self.cur().args == "e,(hl)":
                 self.expect("ld", "e,(hl)"); self.expect("inc", "hl")
@@ -1540,6 +1932,13 @@ class Dec:
             self.expect("ld", "d,(hl)")
             self.expect("ex", "de,hl")
             typ = "integer"
+        if isinstance(base_key, tuple) and size > 2:
+            # record-array field, load at element offset 0 (no
+            #   LD DE,off follows the address): field f0, not the
+            #   whole element (idxf^.f3[k].f0)
+            self.elem_field_evidence.setdefault((size, 0), ("word",))
+            return f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}" \
+                f"[{unpar(idx)}].f0"
         self.arrays[base_key] = (lower, typ)
         return f"{self.arr_name(base_key)}[{unpar(idx)}]"
 
@@ -1702,21 +2101,43 @@ class Dec:
             op = self.cur(1).op.upper()
             self.i += 3
             return ("val", f"({left} {op} {right})")
+        def _ord_if_char(x):
+            # arithmetic on a bare char variable needs ord()
+            #   (keystr OTHERWISE: chr(ord(ch) + 64))
+            if re.fullmatch(r"\w+", x) and name2addr.get(x) in self.char_slots:
+                return f"ord({x})"
+            return x
         if nxt.op == "add" and nxt.args == "hl,de":
             self.i += 1
-            return ("val", f"({left} + {right})")
+            return ("val", f"({_ord_if_char(left)} + {_ord_if_char(right)})")
         if nxt.op == "ex" and nxt.args == "de,hl":
             self.i += 1
             self.expect("or", "a")
             self.expect("sbc", "hl,de")
-            return ("val", f"({left} - {right})")
+            return ("val", f"({_ord_if_char(left)} - {_ord_if_char(right)})")
         if nxt.op == "call" and h16(nxt.args) in ARITH:
             self.i += 1
-            return ("val", f"({left} {ARITH[h16(nxt.args)]} {right})")
+            return ("val", f"({_ord_if_char(left)} {ARITH[h16(nxt.args)]} {_ord_if_char(right)})")
         if is_cmp:
             self.i += 1
+            self._z_tail = False
+            if h16(nxt.args) == 0x06A5 and self.cur() \
+                    and self.cur().op == "ld" and self.cur().args == "a,d" \
+                    and self.cur(1) and self.cur(1).op == "or" \
+                    and self.cur(1).args == "e":
+                # word <= via DE: LD A,D; OR E; JP Z (no BIT 0,L)
+                self.i += 2
+                self._z_tail = True
             return ("cond", left, CMPS[h16(nxt.args)], right)
         raise ValueError(f"at {nxt.addr}: bad binary tail {nxt.op} {nxt.args}")
+
+    def _cond_jp(self):
+        # after a comparison: BIT 0,L; JP, except the 006a5h word
+        #   <= tail (LD A,D; OR E already consumed) which goes JP directly
+        if not getattr(self, "_z_tail", False):
+            self.expect("bit", "0,l")
+        self._z_tail = False
+        return self.expect("jp")
 
     def _push_is_call_arg(self):
         """True if the PUSH HL at self.i pushes a call argument: the
@@ -1746,11 +2167,11 @@ class Dec:
         if isinstance(a, tuple) and len(a) == 2 and a[0] == "imm":
             return self.name(a[1])
         if isinstance(a, tuple) and len(a) == 3 and a[0] == "field":
-            return f"{self.name(a[1])}^.f{a[2]}"
+            return f"{self.name(a[1])}{self._fsel(a[1])}{a[2]}"
         base_key, idx, lower, size, is_str, foff = \
             a + (None,) * (6 - len(a))
         if isinstance(base_key, tuple) and base_key and base_key[0] == "field":
-            expr = f"{self.name(base_key[1])}^.f{base_key[2]}[{unpar(idx)}]"
+            expr = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}[{unpar(idx)}]"
         else:
             expr = f"{self.arr_name(base_key)}[{unpar(idx)}]"
         if foff is not None:
@@ -1772,11 +2193,29 @@ class Dec:
             if k == "addr":
                 a = self._render_addr(a)
             args.append(a)
+        if self.cur() and self.cur().op == "ld" \
+                and self.cur().args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).args == "h,000h" \
+                and self.cur(2) and self.cur(2).args == "h,l":
+            # next argument is a char-pair load (consumes its own PUSH)
+            args.append(self.parse_primary()[1])
         call_ins = self.expect("call")
         p = self.procs[h16(call_ins.args)]
         if p.params:
             for k, a in enumerate(args):
                 if k < len(p.params):
+                    # string index passed to a non-byte parameter
+                    #   needs ord() (hexseq: hex(ord(s[i]), 2));
+                    #   byte/char params take the char directly
+                    if re.fullmatch(r"(\w+)\[[^\]]+\]", a) \
+                            and p.params[k] not in p.param_bytes \
+                            and p.params[k] not in self.str_ptrs:
+                        base = next((s for s, n in self.slots.items()
+                                     if n == re.match(r"(\w+)", a).group(1)),
+                                    None)
+                        if base is not None and (base in self.str_ptrs
+                                                 or base in self.str_lens):
+                            args[k] = f"ord({a})"
                     self.call_arg_vals.setdefault(
                         (p.entry, p.params[k]), []).append(a)
         return (f"{self.sym.get(p.entry, f'proc_{p.entry:04X}')}"
@@ -1945,6 +2384,9 @@ class Dec:
                 and seq[2].op == "ld" and seq[2].args == "h,000h" \
                 and seq[3].op == "push" and seq[3].args == "hl":
             start = 3  # byte loop variable: LD HL,(slot); LD L,(HL); LD H,0
+        elif len(seq) >= 3 and seq[1].op == "ld" and seq[1].args == "h,000h" \
+                and seq[2].op == "push" and seq[2].args == "hl":
+            start = 2  # byte slot widening: LD HL,(slot); LD H,0; PUSH
         if len(seq) < 8 or seq[start].op != "push" or seq[start].args != "hl":
             return False
         for j in range(start + 1, len(seq) - 4):
@@ -1955,8 +2397,11 @@ class Dec:
                     and seq[j + 3].op == "or" and seq[j + 3].args == "e" \
                     and seq[j + 4].op == "jp" and seq[j + 4].args.startswith("z,"):
                 # a JP or other CALL before the pop-de means a separate
-                # IF guard precedes the FOR (e.g. param <> maxksize)
-                if any(s.op in ("jp", "call") for s in seq[2:j]):
+                #   IF guard precedes the FOR (e.g. param <> maxksize);
+                #   the len() triple (CALL 00579h; CALL 008DFh) is hi
+                if any(s.op == "jp" or (s.op == "call"
+                         and h16(s.args) not in (0x0579, 0x08DF))
+                        for s in seq[2:j]):
                     return False
                 return True
         return False
@@ -2108,6 +2553,15 @@ class Dec:
             j = i + 2  # bare value push, then the rest of the expression
         else:
             return False
+        # operand 1 may be a stride-1 indexed field address:
+        #   LD HL,(idx); POP DE; ADD HL,DE (no 00734h scaling)
+        if j + 2 < len(ins) and ins[j].op == "ld" \
+                and ins[j].args.startswith("hl,(") \
+                and ins[j + 1].op == "pop" and ins[j + 1].args == "de" \
+                and ins[j + 2].op == "add" and ins[j + 2].args == "hl,de":
+            j += 3
+            if j < len(ins) and ins[j].op == "push" and ins[j].args == "hl":
+                j += 1  # dest address saved before operand 2
         if j + 1 >= len(ins) or ins[j].op != "ld" \
                 or not ins[j].args.startswith("hl,") \
                 or not ((ins[j + 1].op == "push" and ins[j + 1].args == "hl")
@@ -2136,14 +2590,14 @@ class Dec:
             self.expect("push", "hl")
             if isinstance(base_key, tuple) and base_key and base_key[0] == "field":
                 _, fslot, foff2 = base_key
-                return f"{self.name(fslot)}^.f{foff2}[{unpar(idx)}]"
+                return f"{self.name(fslot)}{self._fsel(fslot)}{foff2}[{unpar(idx)}]"
             if foff is not None and isinstance(base_key, int):
                 self.arrays[base_key] = (lower, f"arr_{base_key:04X}")
                 return f"{self.arr_name(base_key)}[{unpar(idx)}].f{foff}"
             return f"{self.arr_name(base_key)}[{unpar(idx)}]"
         if res[0] == "fieldaddr":
             # _finish_field_access already consumed the PUSH HL
-            return f"{self.name(res[1])}^.f{res[2]}"
+            return f"{self.name(res[1])}{self._fsel(res[1])}{res[2]}"
         self.i = save
         _, v = self.parse_expr()
         self.expect("push", "hl")
@@ -2175,6 +2629,25 @@ class Dec:
 
     def parse_statement(self, ends, indent, stop_backjump, for_tail):
         ins = self.cur()
+        if ins.op == "call" and is_imm16(ins.args) \
+                and h16(ins.args) in self.procs \
+                and self.procs[h16(ins.args)].size is not None \
+                and not self.procs[h16(ins.args)].params:
+            # bare call to a parameterless procedure (e.g. help3);
+            #   PPAS takes no parens for parameterless procedures
+            self.i += 1
+            return [f"{indent}"
+                    f"{self.sym.get(h16(ins.args), f'proc_{h16(ins.args):04X}')};"]
+        if ins.op == "push" and ins.args == "de" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "a,l" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("(") \
+                and self.cur(2).args.endswith("),a"):
+            # CASE range guard: DE (the bound) is preserved and the
+            #   test value is re-stored to its own slot -- a no-op
+            self.i += 3
+            return []
         if ins.op == "ld" and ins.args.startswith("hl,") \
                 and is_imm16(ins.args[3:]) \
                 and self.cur(1) and self.cur(1).op == "ld" \
@@ -2194,8 +2667,7 @@ class Dec:
             start = ins.addr
             res = self.parse_real_expr()
             if res[0] == "cond":
-                self.expect("bit", "0,l")
-                jp = self.expect("jp")
+                jp = self._cond_jp()
                 return self._finish_condition(
                     jp, start, f"{unpar(res[1])} {res[2]} {unpar(res[3])}",
                     ends, indent, stop_backjump, for_tail)
@@ -2224,6 +2696,44 @@ class Dec:
                 return [f"{indent}{self.sym.get(self.cur_proc.entry, f'proc_{self.cur_proc.entry:04X}')} "
                         f":= {unpar(left)};"]
             return [f"{indent}{self.name(slot)} := {unpar(left)};"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and self.cur(1) \
+                and self.cur(1).op == "push" \
+                and self.cur(1).args == "hl" \
+                and self._is_array_address() \
+                and self.cur(7) and self.cur(7).op == "push" \
+                and self.cur(7).args == "hl" \
+                and self.cur(8) and self.cur(8).op == "call" \
+                and self.cur(8).args == "005c0h":
+            # IN literal set: <array char load>; PUSH HL; CALL 005C0h;
+            #   LD HL,val; CALL 005D0h; ...; CALL 01390h; [NOT flip]
+            base = h16(ins.args[3:])
+            self.i += 2
+            kind, addr = self._finish_array_address(base)
+            if kind == "addr":
+                test = self._array_load(*addr)
+            else:
+                test = addr
+            self.i += 2  # PUSH HL; CALL 005C0h
+            elems = []
+            while self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,") \
+                    and is_imm16(self.cur().args[3:]) \
+                    and self.cur(1) and self.cur(1).op == "call" \
+                    and self.cur(1).args == "005d0h":
+                elems.append(_in_elem(h16(self.cur().args[3:])))
+                self.i += 2
+            self.expect("call", "01390h")
+            cond = f"{test} IN [{', '.join(elems)}]"
+            if self.cur() and self.cur().args == "a,l" \
+                    and self.cur(1) and self.cur(1).op == "xor" \
+                    and self.cur(1).args == "001h" \
+                    and self.cur(2) and self.cur(2).op == "ld" \
+                    and self.cur(2).args == "l,a":
+                self.i += 3
+                cond = f"NOT {cond}"
+            jp = self._cond_jp()
+            return self._finish_condition(jp, ins.addr, cond, ends, indent,
+                                          stop_backjump, for_tail)
         if ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
                 and self.cur(1).op == "ld" and self.cur(1).args == "h,000h" \
                 and self.cur(2) and self.cur(2).op == "push" \
@@ -2248,6 +2758,21 @@ class Dec:
             set_addr = h16(self.cur(3).args[3:])
             bc = h16(self.cur(4).args[3:])
             self.i += 7
+            if set_addr >= self.base + len(self.raw):
+                # SET parameter stored in the work area (select's okch):
+                #   no bitmap to decode; the param name is the set
+                cond = f"{name} IN {self.name(set_addr)}"
+                if self.cur() and self.cur().args == "a,l" \
+                        and self.cur(1) and self.cur(1).op == "xor" \
+                        and self.cur(1).args == "001h" \
+                        and self.cur(2) and self.cur(2).op == "ld" \
+                        and self.cur(2).args == "l,a":
+                    self.i += 3
+                    cond = f"NOT {cond}"
+                jp = self._cond_jp()
+                return self._finish_condition(jp, ins.addr, cond, ends,
+                                              indent, stop_backjump,
+                                              for_tail)
             start_byte, count = bc >> 8, bc & 0xFF
             off = set_addr - self.base
             vals = []
@@ -2275,8 +2800,7 @@ class Dec:
                 self.i += 1
                 self.expect("xor", "001h"); self.expect("ld", "l,a")
                 cond = f"NOT({cond})"
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         if ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
@@ -2298,8 +2822,15 @@ class Dec:
                 if self.cur() and self.cur().op == "push":
                     self.i += 1
                     hi = self.expect("ld")
+                    if hi.args.startswith("hl,(") \
+                            and self.cur() and self.cur().op == "ld" \
+                            and self.cur().args == "h,000h":
+                        self.i += 1  # byte slot widening before 005DAh
+                        hi_txt = self.chr_of(h16(hi.args[4:-1]))
+                    else:
+                        hi_txt = _in_elem(h16(hi.args[3:]))
                     self.expect("call", "005dah")
-                    elems.append(f"{_in_elem(h16(ld.args[3:]))}..{_in_elem(h16(hi.args[3:]))}")
+                    elems.append(f"{_in_elem(h16(ld.args[3:]))}..{hi_txt}")
                 else:
                     self.expect("call", "005d0h")
                     elems.append(_in_elem(h16(ld.args[3:])))
@@ -2311,8 +2842,7 @@ class Dec:
                 self.i += 1
                 self.expect("xor", "001h"); self.expect("ld", "l,a")
                 cond = f"NOT({cond})"
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, start_addr := ins.addr, cond,
                                           ends, indent, stop_backjump, for_tail)
         if ins.op == "call" and h16(ins.args) in self.procs:
@@ -2320,19 +2850,235 @@ class Dec:
             if p.result_slot is None and not p.params:
                 self.i += 1
                 return [f"{indent}{self.sym.get(p.entry, f'proc_{p.entry:04X}')};"]
-        if ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
-                and self.cur(1).op == "call" and self.cur(1).args == "00579h" \
+        if ins.op == "ld" and ins.args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "h,000h" \
                 and self.cur(2) and self.cur(2).op == "ld" \
-                and self.cur(3) and self.cur(3).op == "push":
-            # val(copy(<str>, start, count), dest, err):
-            #   LD HL,(ptr); CALL 00579h; LD HL,start; PUSH HL;
-            #   <count>; CALL 008A7h; LD HL,dest; PUSH HL;
-            #   LD HL,err; CALL 01D57h
-            src = h16(ins.args[4:-1]); self.i += 2
+                and self.cur(2).args == "h,l" \
+                and self.cur(3) and self.cur(3).op == "ld" \
+                and self.cur(3).args == "l,001h" \
+                and self.cur(4) and self.cur(4).op == "push" \
+                and self.cur(5) and self.cur(5).op == "call" \
+                and h16(self.cur(5).args) in self.procs \
+                and self.procs[h16(self.cur(5).args)].result_slot is not None:
+            # char-pair function argument: <char>; LD H,L; LD L,1;
+            #   PUSH HL; CALL <fn>; then a width tail (writeln),
+            #   CALL 008DFh (len), or a value-store tail
+            slot = h16(ins.args[4:-1]); self.i += 5
+            call = self.expect("call")
+            fname = self.sym.get(self.procs[h16(call.args)].entry,
+                                 f"proc_{self.procs[h16(call.args)].entry:04X}")
+            call_expr = f"{fname}({self.chr_of(slot)})"
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur(1) and self.cur(1).op == "call" \
+                    and self.cur(1).args == "017dah":
+                width = s16(h16(self.cur().args[3:])); self.i += 2
+                return [f"{indent}writeln({call_expr}:{width});"]
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "008dfh":
+                self.i += 1
+                left = f"len({call_expr})"
+                if self.cur() and self.cur().op == "push" \
+                        and self.cur().args == "hl":
+                    self.i += 1
+                    _, left = self._binary_tail(left)
+                dst = self.expect("ld")
+                dslot = h16(dst.args[1:dst.args.index(")")])
+                return [f"{indent}{self.name(dslot)} := {unpar(left)};"]
+            raise ValueError(f"at {self.cur().addr}: char-pair fn tail "
+                             f"{self.cur().op} {self.cur().args}")
+        if ins.op == "ld" and ins.args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "h,000h" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args == "h,l" \
+                and self.cur(3) and self.cur(3).op == "ld" \
+                and self.cur(3).args == "l,001h" \
+                and self.cur(4) and self.cur(4).op == "push" \
+                and self.cur(5) and self.cur(5).op == "ld" \
+                and self.cur(5).args.startswith("b,"):
+            # single-char string assignment: <char>; LD H,L; LD L,1;
+            #   PUSH HL; LD B,maxlen; LD HL,dst; CALL 00621h
+            slot = h16(ins.args[4:-1]); self.i += 5
+            maxlen = h16(self.cur().args[2:])
+            dst = h16(self.cur(1).args[3:]); self.i += 3
+            self.str_ptrs.add(dst)
+            self.str_lens.setdefault(dst, maxlen)
+            return [f"{indent}{self.name(dst)} := {self.chr_of(slot)};"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "push" \
+                and self.cur(1).args == "hl" \
+                and not (self.cur(2) and self.cur(2).op == "ld"
+                         and self.cur(3) and self.cur(3).op == "call"
+                         and self.cur(3).args == "00579h") \
+                and any(x.op == "call" and x.args == "009deh"
+                        for x in self.ins[self.i:self.i + 20]):
+            # string built from char pairs:
+            #   LD HL,code; PUSH HL; then per term: <char>;
+            #   LD H,L; LD L,1; PUSH HL; CALL 009DEh/00879h
+            #   (first term is the bare PUSHed literal; the last
+            #   term's CALL is 00879h, earlier ones 009DEh)
+            terms = [_char_literal(h16(ins.args[3:]))]
+            self.i += 2
+            while True:
+                pair_done = False
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args.startswith("hl,") \
+                        and is_imm16(self.cur().args[3:]):
+                    terms.append(_char_literal(h16(self.cur().args[3:])))
+                    self.i += 1
+                else:
+                    kind, a = self.parse_primary()
+                    if kind == "addr":
+                        a = self._array_load(*a)
+                    # parse_primary's char-pair branch already consumed
+                    #   LD H,L; LD L,1; PUSH HL
+                    if self.cur() and self.cur().op == "call" \
+                            and self.cur().args in ("009deh", "00879h"):
+                        pair_done = True
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args == "h,000h":
+                        self.i += 1
+                    while self.cur() and self.cur().op == "push" \
+                            and self.cur().args == "hl":
+                        save = self.i
+                        self.i += 1
+                        try:
+                            _, a = self._binary_tail(a)
+                        except ValueError:
+                            self.i = save
+                            break
+                    # char-pair term: chr_of already wrapped integer
+                    #   slots, and a char variable concatenates bare
+                    _a = unpar(a)
+                    if _a.startswith("chr(") \
+                            or _a in {self.name(x) for x in self.char_slots}:
+                        terms.append(_a)
+                    else:
+                        terms.append(f"chr({_a})")
+                if not pair_done:
+                    self.expect("ld", "h,l")
+                    self.expect("ld", "l,001h")
+                    self.expect("push", "hl")
+                call = self.expect("call")
+                if call.args == "00879h":
+                    break
+                if call.args != "009deh":
+                    raise ValueError(f"at {call.addr}: char-pair call {call.args}")
+                # flush: CALL 00879h follows each 009DEh; the last
+                #   pair's flush is the terminator, detected by the
+                #   next instruction not starting another pair
+                if self.cur() and self.cur().op == "call" \
+                        and self.cur().args == "00879h":
+                    self.i += 1
+                    nxt = self.cur()
+                    if not ((nxt and nxt.op == "ld"
+                             and nxt.args.startswith("hl,")
+                             and is_imm16(nxt.args[3:])
+                             and self.cur(1) and self.cur(1).op == "ld"
+                             and self.cur(1).args == "h,l")
+                            or (nxt and nxt.op == "ld"
+                                and nxt.args.startswith("hl,(")
+                                and self.cur(1) and self.cur(1).op == "ld"
+                                and self.cur(1).args == "h,000h"
+                                and self.cur(2) and self.cur(2).op == "ld"
+                                and self.cur(2).args == "h,l")):
+                        break
+            expr = " + ".join(terms)
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("b,"):
+                maxlen = h16(self.cur().args[2:])
+                dst = h16(self.cur(1).args[3:]); self.i += 3
+                self.str_ptrs.add(dst)
+                self.str_lens.setdefault(dst, maxlen)
+                return [f"{indent}{self.name(dst)} := {expr};"]
+            raise ValueError(f"at {self.cur().addr}: char-pair string tail")
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "push" \
+                and self.cur(1).args == "hl" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("hl,") \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "00579h" \
+                and self.cur(4) and self.cur(4).op == "ld" \
+                and self.cur(5) and self.cur(5).op == "push":
+            # concat with a char-literal first term:
+            #   LD HL,code; PUSH HL; LD HL,addr; CALL 00579h;
+            #   <copy(...)>; CALL 009DEh (concat); CALL 00879h
+            first = _char_literal(h16(ins.args[3:]))
+            src = h16(self.cur(2).args[4:-1]) if self.cur(2).args.startswith("hl,(") \
+                else h16(self.cur(2).args[3:])
             self.str_ptrs.add(src)
+            self.i += 4
             st = self.expect("ld")
             self.expect("push", "hl")
             kind, count = self.parse_expr()
+            self.expect("call", "008a7h")
+            self.expect("call", "009deh")
+            self.expect("call", "00879h")
+            start = self.name(h16(st.args[4:-1])) if st.args.startswith("hl,(") \
+                else str(s16(h16(st.args[3:])))
+            expr = f"({first} + copy({self.name(src)}, {start}, {unpar(count)}))"
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("b,"):
+                maxlen = h16(self.cur().args[2:])
+                dst = h16(self.cur(1).args[3:]); self.i += 3
+                self.str_ptrs.add(dst)
+                self.str_lens.setdefault(dst, maxlen)
+                return [f"{indent}{self.name(dst)} := {expr};"]
+            d = self.expect("ld")
+            self.expect("push", "hl")
+            e = self.expect("ld")
+            self.expect("call", "01d57h") if self.cur().args == "01d57h" \
+                else self.expect("call", "01d58h")
+            return [f"{indent}val({expr}, "
+                    f"{self.name(h16(d.args[3:]))}, {self.name(h16(e.args[3:]))});"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and self.cur(1) \
+                and self.cur(1).op == "call" and self.cur(1).args == "00579h" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(3) and self.cur(3).op == "push" \
+                and self.cur(4) and self.cur(4).op == "ld":
+            # copy(<str>, start, count) consumed by CALL 008A7h:
+            #   val(...) tail or a function-result store
+            #   (LD B,maxlen; LD HL,dst; CALL 00621h)
+            ins_idx = self.i
+            src = h16(ins.args[4:-1]) if ins.args.startswith("hl,(") \
+                else h16(ins.args[3:]); self.i += 2
+            self.str_ptrs.add(src)
+            st = self.expect("ld")
+            self.expect("push", "hl")
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,(") \
+                    and self.cur(1) and self.cur(1).op == "pop" \
+                    and self.cur(1).args == "de":
+                # array index load, not a copy count: string expression
+                #   (s := s + hex(ord(seq[i]), 2) + ' ')
+                self.i = ins_idx
+                return self._parse_str_expr(indent)
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,(") \
+                    and self.cur(1) and self.cur(1).op in ("dec", "inc"):
+                # array address operand (stdkey[i-1]): string
+                #   comparison, left operand via current string
+                self.i = ins_idx
+                left = self.name(h16(ins.args[3:])); self.i += 2
+                k2r, right = self.parse_primary()
+                if k2r != "addr":
+                    raise ValueError(f"at {self.cur().addr}: expected "
+                                     f"array address, got {k2r}")
+                right = self._render_addr(right)
+                self.expect("call", "00579h")
+                cmp_ins = self.expect("call")
+                jp = self._cond_jp()
+                return self._finish_condition(
+                    jp, ins.addr, f"{left} {STR_CMPS[h16(cmp_ins.args)]} {right}",
+                    ends, indent, stop_backjump, for_tail)
+            kind, count = self.parse_expr()
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args != "008a7h":
+                # not a copy count: string-first-arg call (val(s,n,p))
+                self.i = ins_idx
+                return self._parse_str_expr(indent)
             self.expect("call", "008a7h")
             if st.args.startswith("hl,("):
                 start = self.name(h16(st.args[4:-1]))
@@ -2353,20 +3099,52 @@ class Dec:
                 if self.cur_proc:
                     self.const_owner.setdefault(addr[0], self.cur_proc.entry)
                 cmp_ins = self.expect("call")
-                self.expect("bit", "0,l")
-                jp = self.expect("jp")
+                jp = self._cond_jp()
                 return self._finish_condition(
                     jp, ins.addr,
                     f"{copy_expr} {STR_CMPS[h16(cmp_ins.args)]} "
                     f"{self.arr_name(addr[0])}[{unpar(addr[1])}]",
                     ends, indent, stop_backjump, for_tail)
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("b,"):
+                maxlen = h16(self.cur().args[2:])
+                dst = h16(self.cur(1).args[3:]); self.i += 3
+                self.str_ptrs.add(dst)
+                self.str_lens.setdefault(dst, maxlen)
+                return [f"{indent}{self.name(dst)} := {copy_expr};"]
             d = self.expect("ld")
             self.expect("push", "hl")
             e = self.expect("ld")
             self.expect("call", "01d57h")
             return [f"{indent}val({copy_expr}, "
                     f"{self.name(h16(d.args[3:]))}, {self.name(h16(e.args[3:]))});"]
-        if ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
+        _case_preloaded = ins.op == "ld" and ins.args.startswith("de,") \
+                and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "or" \
+                and self.cur(1).args == "a" \
+                and self.cur(2) and self.cur(2).op == "sbc" \
+                and self.cur(2).args == "hl,de" \
+                and self.cur(3) and self.cur(3).op == "jp"
+        # integer CASE: LD HL,(slot); LD DE,v; OR A; SBC HL,DE;
+        #   JP NZ,<restore> -- same test shape as IF <> v, but a
+        #   CASE chain restores HL (ADD HL,DE) at the JP target
+        #   before the next test, an IF target does not
+        _tgt = h16(self.cur(4).args[3:]) if self.cur(4) \
+            and self.cur(4).op == "jp" and self.cur(4).args.startswith("nz,") \
+            and len(self.cur(4).args) > 3 else None
+        _tgt_ins = next((k for k in self.ins if k.addr == _tgt), None) \
+            if _tgt is not None else None
+        _case_int = ins.op == "ld" and ins.args.startswith("hl,(") \
+            and self.cur(1) and self.cur(1).op == "ld" \
+            and self.cur(1).args.startswith("de,") \
+            and is_imm16(self.cur(1).args[3:]) \
+            and self.cur(2) and self.cur(2).op == "or" \
+            and self.cur(2).args == "a" \
+            and self.cur(3) and self.cur(3).op == "sbc" \
+            and self.cur(3).args == "hl,de" \
+            and _tgt_ins is not None and _tgt_ins.op == "add" \
+            and _tgt_ins.args == "hl,de"
+        if _case_preloaded or _case_int or (ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
                 and self.cur(1).op == "ld" and self.cur(1).args == "h,000h" \
                 and self.cur(2) and self.cur(2).op == "ld" \
                 and self.cur(2).args.startswith("de,") and is_imm16(self.cur(2).args[3:]) \
@@ -2382,24 +3160,84 @@ class Dec:
                          and self.cur(6) and self.cur(6).op == "or" \
                          and self.cur(7) and self.cur(7).op == "sbc" \
                          and self.cur(8) and self.cur(8).op == "jp" \
-                         and self.cur(8).args.startswith("c,"))):
+                         and (self.cur(8).args.startswith("c,")
+                              or self.cur(8).args.startswith("nc,"))))):
             # CASE: subtractive chain. Single step: LD DE,v; OR A;
             #   SBC HL,DE; JP NZ,next; <body fall-through>; JP end;
             #   ADD HL,DE (restore). Range step: LD DE,lo; LD BC,hi-lo+1;
-            #   OR A; SBC HL,DE; OR A; SBC HL,BC; JP C,<body out-of-line>;
+            #   OR A; SBC HL,DE; OR A; SBC HL,BC; JP C/nc,<body out-of-line>;
             #   ADD HL,DE; ADD HL,BC (restore). A single step may fall
             #   through into a range step's body (shared body, parsed once).
             #   Deltas are absolute label values (verified: simexpr
             #   42 then 47; getsymbol range 0x41 with BC=0x1A = 26).
-            slot = h16(ins.args[4:-1])
-            self.i += 2  # load, LD H,0
-            # char CASEs start with a printable constant; enum CASEs at 0
-            is_char_case = 0x20 <= h16(self.cur().args[3:]) <= 0x7E
+            if _case_preloaded:
+                # value load consumed by the IF guard; recover slot
+                #   from the nearest preceding LD HL,(slot)
+                slot = None
+                for k in range(self.i - 1, max(0, self.i - 300), -1):
+                    if self.ins[k].op == "ld" \
+                            and self.ins[k].args.startswith("hl,(") \
+                            and k + 4 < len(self.ins) \
+                            and self.ins[k + 1].op == "ld" \
+                            and self.ins[k + 1].args.startswith("de,") \
+                            and self.ins[k + 2].op == "or" \
+                            and self.ins[k + 3].op == "sbc" \
+                            and self.ins[k + 4].op == "jp":
+                        slot = h16(self.ins[k].args[4:-1])
+                        break
+                    # range form: LD DE,lo; LD BC,n; OR A; SBC HL,DE;
+                    #   OR A; SBC HL,BC; JP
+                    if self.ins[k].op == "ld" \
+                            and self.ins[k].args.startswith("hl,(") \
+                            and k + 7 < len(self.ins) \
+                            and self.ins[k + 1].op == "ld" \
+                            and self.ins[k + 1].args.startswith("de,") \
+                            and self.ins[k + 2].op == "ld" \
+                            and self.ins[k + 2].args.startswith("bc,") \
+                            and self.ins[k + 3].op == "or" \
+                            and self.ins[k + 4].op == "sbc" \
+                            and self.ins[k + 5].op == "or" \
+                            and self.ins[k + 6].op == "sbc" \
+                            and self.ins[k + 7].op == "jp":
+                        slot = h16(self.ins[k].args[4:-1])
+                        break
+                    # widened load: LD HL,(slot); LD H,0; LD DE,...;
+                    #   (LD BC,...); OR A; SBC HL,DE; ...; JP
+                    if self.ins[k].op == "ld" \
+                            and self.ins[k].args.startswith("hl,(") \
+                            and k + 5 < len(self.ins) \
+                            and self.ins[k + 1].op == "ld" \
+                            and self.ins[k + 1].args == "h,000h" \
+                            and self.ins[k + 2].op == "ld" \
+                            and self.ins[k + 2].args.startswith("de,"):
+                        rest = self.ins[k + 3:]
+                        if rest[0].op == "or" and rest[1].op == "sbc" \
+                                and rest[2].op == "jp":
+                            slot = h16(self.ins[k].args[4:-1])
+                            break
+                        if rest[0].op == "ld" and rest[0].args.startswith("bc,") \
+                                and rest[1].op == "or" and rest[2].op == "sbc" \
+                                and rest[3].op == "or" and rest[4].op == "sbc" \
+                                and rest[5].op == "jp":
+                            slot = h16(self.ins[k].args[4:-1])
+                            break
+                if slot is None:
+                    raise ValueError(f"at {ins.addr}: CASE without value load")
+                is_char_case = 0x20 <= h16(ins.args[3:]) <= 0x7E
+            else:
+                slot = h16(ins.args[4:-1])
+                self.i += 1 if _case_int else 2  # load[, LD H,0]
+                # char CASEs start with a printable constant; enum CASEs at 0
+                is_char_case = 0x20 <= h16(self.cur().args[3:]) <= 0x7E
             if not is_char_case:
                 self.enum_vars.add(slot)
                 self.enum_var_names.add(self.name(slot))
+            else:
+                # LD H,0 widening: selector is a char/byte value
+                #   (keystr's ch param, else typed boolean)
+                self.char_slots.add(slot)
             steps = []  # (label, body) in test order
-            pending = {}  # range body address -> step index
+            pending = {}  # range body address -> [step indexes] sharing the body
             end_t = None
             last_nz_t = None
 
@@ -2416,33 +3254,67 @@ class Dec:
                     self.expect("or", "a"); self.expect("sbc", "hl,bc")
                     jp = self.expect("jp")
                     if is_char_case:
-                        label = f"{_char_literal(v)}..{_char_literal(v + n - 1)}"
+                        label = f"{_case_char_literal(v)}..{_case_char_literal(v + n - 1)}"
                     else:
                         en = _enum_type_name(self)
                         label = f"{_enum_member(v, en)}..{_enum_member(v + n - 1, en)}"
-                    pending[h16(jp.args[2:])] = len(steps)
+                    _t = h16(jp.args.split(",", 1)[1])
+                    pending.setdefault(_t, []).append(len(steps))
                     steps.append((label, None))
-                    self.expect("add", "hl,de"); self.expect("add", "hl,bc")
+                    if jp.args.startswith("nc,") and self.cur() \
+                            and self.cur().addr != _t \
+                            and not (self.cur().op == "add"
+                                     and self.cur().args == "hl,de"):
+                        # out-of-range jump skips an inline body: the
+                        #   body falls through at cur and is shared
+                        #   with any JP C step targeting it (keystr
+                        #   32..126 JP C + 128..255 JP NC, one body)
+                        pending.setdefault(self.cur().addr, []).append(len(steps) - 1)
+                    # restore only when the next test follows in-line;
+                    #   a fall-through body (pending target) has none
+                    if self.cur() and self.cur().op == "add" \
+                            and self.cur().args == "hl,de":
+                        self.expect("add", "hl,de")
+                        self.expect("add", "hl,bc")
                     return
                 self.expect("or", "a"); self.expect("sbc", "hl,de")
                 jp = self.expect("jp")
                 last_nz_t = h16(jp.args[3:])
                 if is_char_case:
-                    label = _char_literal(v)
+                    label = _case_char_literal(v)
                 else:
                     label = _enum_member(v, _enum_type_name(self))
                 # last case may fall through to the end target (no JP)
                 be = ends | {end_t} if end_t is not None else ends
                 if self.cur() and self.cur().addr in pending:
-                    # fall-through into a range step's body: parse once
-                    idx = pending.pop(self.cur().addr)
-                    body, stopped = self.parse_block(
-                        be, indent + "  ", stop_uncond=True)
-                    if stopped:
-                        end_t = h16(self.cur().args)
+                    # fall-through into a range step's body: parse once.
+                    #   The pending target is the HL restore
+                    #   (ADD HL,DE; ADD HL,BC) preceding the body
+                    idxs = pending.pop(self.cur().addr)
+                    while self.cur() and self.cur().op == "add" \
+                            and self.cur().args in ("hl,de", "hl,bc"):
                         self.i += 1
-                    steps[idx] = (steps[idx][0], body)
-                    steps.append((label, body))
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args.startswith("de,") \
+                            and self.cur(1) and self.cur(1).op == "or" \
+                            and self.cur(1).args == "a":
+                        # restore precedes the next test, not a body
+                        steps.append((label, None))
+                    else:
+                        body, stopped = self.parse_block(
+                            be, indent + "  ", stop_uncond=True)
+                        if stopped:
+                            end_t = h16(self.cur().args)
+                            self.i += 1
+                        for j in idxs:
+                            steps[j] = (steps[j][0], body)
+                        steps.append((label, body))
+                elif self.cur() and self.cur().op == "ld" \
+                        and self.cur().args.startswith("de,") \
+                        and self.cur(1) and self.cur(1).op == "or" \
+                        and self.cur(1).args == "a":
+                    # next CASE test follows in-line, no body here
+                    steps.append((label, None))
                 else:
                     body, stopped = self.parse_block(
                         be, indent + "  ", stop_uncond=True)
@@ -2455,14 +3327,26 @@ class Dec:
             while True:
                 if self.cur() and self.cur().addr in pending:
                     # reached a range body placed after later tests
-                    idx = pending.pop(self.cur().addr)
+                    #   (target is the HL restore, skipped first)
+                    idxs = pending.pop(self.cur().addr)
+                    while self.cur() and self.cur().op == "add" \
+                            and self.cur().args in ("hl,de", "hl,bc"):
+                        self.i += 1
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args.startswith("de,") \
+                            and self.cur(1) and self.cur(1).op == "or" \
+                            and self.cur(1).args == "a":
+                        # restore precedes the next test, not a body
+                        parse_test()
+                        continue
                     be = ends | {end_t} if end_t is not None else ends
                     body, stopped = self.parse_block(
                         be, indent + "  ", stop_uncond=True)
                     if stopped:
                         end_t = h16(self.cur().args)
                         self.i += 1
-                    steps[idx] = (steps[idx][0], body)
+                    for j in idxs:
+                        steps[j] = (steps[j][0], body)
                     continue
                 if self.cur() and self.cur().op == "add" \
                         and self.cur().args == "hl,de":
@@ -2521,12 +3405,40 @@ class Dec:
                 and self.cur(2) and self.cur(2).op == "call" \
                 and self.cur(2).args == "014dch":
             # string variable as first write arg (current string set
-            #   before the write prologue)
+            #   before the write prologue); an address in the code
+            #   area (< 0x8000) is an embedded literal, not a slot
             slot = h16(ins.args[3:]); self.i += 2
+            if slot < 0x8000:
+                off = slot - self.base
+                n = self.raw[off]
+                text = self.raw[off + 1:off + 1 + n].decode("latin-1")
+                return self.parse_write(indent, pre_str_text="'" + text + "'")
             return self.parse_write(indent, pre_str_slot=slot)
         if ins.op == "ld" and ins.args.startswith("hl,") and self.cur(1) \
                 and self.cur(1).op == "call" and self.cur(1).args == "014dch":
             return self.parse_write(indent, preloaded=True)
+        if ins.op == "ld" and ins.args.startswith("hl,(") and self.cur(1) \
+                and self.cur(1).op == "ld" and self.cur(1).args == "h,000h" \
+                and self.cur(2) and self.cur(2).op == "call" \
+                and self.cur(2).args == "014dch":
+            # char variable as first write arg: LD HL,(slot); LD H,0;
+            #   CALL 014DCh; CALL 01752h (writeln(ch))
+            slot = h16(ins.args[4:-1]); self.i += 2
+            self.char_slots.add(slot)
+            self.expect("call", "014dch")
+            self.expect("call", "01752h")
+            args, writeln = [self.name(slot)], False
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "017fdh":
+                writeln = True; self.i += 1
+                if self.cur() and self.cur().op == "call" \
+                        and self.cur().args == "01e2ah":
+                    self.i += 1
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "01e2ah":
+                self.i += 1
+            return [f"{indent}writeln({args[0]});"] if writeln \
+                else [f"{indent}write({args[0]});"]
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
                 and self.cur(1) and self.cur(1).op == "push" and self.cur(1).args == "hl" \
                 and self._is_array_address() and self._is_array_write_preloaded():
@@ -2537,6 +3449,22 @@ class Dec:
             if self.i >= len(self.ins):
                 return []  # main-program exit, not a halt statement
             return [f"{indent}halt;"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "call" \
+                and self.cur(1).args == "00579h" \
+                and not (self.cur(2) and self.cur(2).op == "ld"
+                         and self.cur(2).args.startswith("b,")) \
+                and not (self.cur(2) and self.cur(2).op == "call"
+                         and self.cur(2).args == "0058ch") \
+                and not (self.cur(2) and self.cur(2).op == "call"
+                         and self.cur(2).args == "008dfh" \
+                         and self.cur(3) and self.cur(3).op == "push" \
+                         and self.cur(5) and self.cur(5).op == "pop"):
+            # string expression assignment / string-first-arg call:
+            #   LD HL,addr; CALL 00579h; <term> (CALL 00879h)* ;
+            #   LD B,maxlen; LD HL,dst; CALL 00621h
+            #   (s := s + hex(...) + ' '; val(s,n,p); x := upcase(x))
+            return self._parse_str_expr(indent)
         if ins.op == "ld" and ins.args.startswith("hl,") \
                 and (is_imm16(ins.args[3:]) or ins.args.startswith("hl,(")) \
                 and self._is_for_setup():
@@ -2700,8 +3628,7 @@ class Dec:
             self.str_ptrs.add(a); self.str_ptrs.add(b)
             cmp_ins = self.cur(); self.i += 1
             cond = f"{self.name(a)} {STR_CMPS[h16(cmp_ins.args)]} {self.name(b)}"
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
@@ -2761,8 +3688,7 @@ class Dec:
             if h16(cmp_ins.args) not in STR_CMPS:
                 raise ValueError(f"at {cmp_ins.addr}: bad string cmp {cmp_ins.args}")
             cond = f"{self.name(slot)} {STR_CMPS[h16(cmp_ins.args)]} {rhs}"
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
@@ -2809,8 +3735,7 @@ class Dec:
                 self.expect("ld", "l,a")
                 cond = (f"({cond}) {comb.op.upper()} "
                         f"({self.name(slot2)} {STR_CMPS[h16(cmp2.args)]} {lit2})")
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
@@ -3074,6 +3999,22 @@ class Dec:
             return [f"{indent}readln({self.name(fil)}, {self.name(slot)});"]
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
                 and self.cur(1) and self.cur(1).op == "call" \
+                and self.cur(1).args == "014eah" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("hl,") \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "01674h":
+            # read(f, ch): LD HL,f; CALL 014EAh; LD HL,slot;
+            #   CALL 01674h; CALL 01E2Ah
+            fil = h16(ins.args[3:]); slot = h16(self.cur(2).args[3:])
+            self.file_slots.add(fil)
+            self.char_slots.add(slot)
+            self.i += 4
+            if self.cur() and self.cur().op == "call" and self.cur().args == "01e2ah":
+                self.i += 1
+            return [f"{indent}read({self.name(fil)}, {self.name(slot)});"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "call" \
                 and self.cur(1).args == "014fbh":
             # write/writeln to a file: LD HL,f; CALL 014FBh; <args>
             fil = h16(ins.args[3:]); self.file_slots.add(fil)
@@ -3093,8 +4034,7 @@ class Dec:
                 cond = f"NOT eof({self.name(fil)})"
             else:
                 cond = f"eof({self.name(fil)})"
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         if ins.op == "jp" and self.cur_proc is not None \
@@ -3178,6 +4118,69 @@ class Dec:
             # string literal assignment: CALL 0058Ch; <literal>;
             #   LD B,maxlen; LD HL,addr; CALL 00621h
             lit = self._parse_cmp_literal()
+            # literal + chr(x) terms (string built via char pairs)
+            while self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,(") \
+                    and self.cur(1) and self.cur(1).args == "h,000h" \
+                    and self.cur(2) and self.cur(2).args == "h,l" \
+                    and self.cur(3) and self.cur(3).args == "l,001h" \
+                    and self.cur(4) and self.cur(4).op == "push" \
+                    and self.cur(5) and self.cur(5).op == "call" \
+                    and self.cur(5).args == "00879h":
+                lit = f"({lit} + {self.chr_of(h16(self.cur().args[4:-1]))})"
+                self.i += 6
+                if self.cur() and self.cur().op == "call" \
+                        and self.cur().args == "0058ch":
+                    lit = f"({lit} + {self._parse_cmp_literal()})"
+                    if self.cur() and self.cur().op == "call" \
+                            and self.cur().args == "00879h":
+                        self.i += 1
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "005c0h":
+                # set-parameter function call with a literal first
+                #   argument (select(prompt, [Z,X,Y], VAR ch)):
+                #   CALL 0058Ch; <literal>; CALL 005C0h;
+                #   LD HL,imm; CALL 005D0h (per element);
+                #   CALL <fn>; LD A,L; LD (slot),A
+                self.i += 1
+                elems = []
+                while True:
+                    ld = self.expect("ld")
+                    if self.cur() and self.cur().op == "push":
+                        self.i += 1
+                        hi = self.expect("ld")
+                        if self.cur() and self.cur().args == "h,000h":
+                            self.i += 1
+                        self.expect("call", "005dah")
+                        hi_v = self.chr_of(h16(hi.args[4:-1])) \
+                            if hi.args.startswith("hl,(") \
+                            else _char_literal(h16(hi.args[3:]))
+                        elems.append(f"{_char_literal(h16(ld.args[3:]))}..{hi_v}")
+                    else:
+                        self.expect("call", "005d0h")
+                        elems.append(_char_literal(h16(ld.args[3:])))
+                    if self.cur() and self.cur().op == "call" \
+                            and h16(self.cur().args) in self.procs:
+                        break
+                call = self.expect("call")
+                fname = self.sym.get(self.procs[h16(call.args)].entry,
+                                     f"proc_{self.procs[h16(call.args)].entry:04X}")
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args == "a,l" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args.startswith("(") \
+                        and self.cur(1).args.endswith(",a"):
+                    slot = h16(self.cur(1).args[1:self.cur(1).args.index(")")])
+                    self.i += 2
+                    self.char_slots.add(slot)
+                    if self.procs[h16(call.args)].result_slot is not None:
+                        # function result stored by the caller
+                        #   (select: LD A,L; LD (ch),A)
+                        return [f"{indent}{self.name(slot)} := "
+                                f"{fname}({lit}, [{', '.join(elems)}]);"]
+                    return [f"{indent}{fname}({lit}, [{', '.join(elems)}], "
+                            f"{self.name(slot)});"]
+                return [f"{indent}{fname}({lit}, [{', '.join(elems)}]);"]
             blen = self.expect("ld")
             addr_ins = self.expect("ld")
             self.expect("call", "00621h")
@@ -3225,8 +4228,7 @@ class Dec:
                 self.i += 2
                 self.bool_slots.add(slot)
                 return [f"{indent}{self.name(slot)} := {cond};"]
-            self.expect("bit", "0,l")
-            jp = self.expect("jp")
+            jp = self._cond_jp()
             return self._finish_condition(jp, ins.addr, cond, ends, indent,
                                           stop_backjump, for_tail)
         start = self.cur().addr
@@ -3236,12 +4238,45 @@ class Dec:
             return self._parse_move_general(indent)
         res = self.parse_primary()
         kind, left = res[0], res[1] if len(res) > 1 else None
+        if kind == "fieldcall":
+            _, slot, off, expr, word = res
+            ev_slot = self.alias_slots.get(slot, slot)
+            # alias target may be a record variable (WITH data):
+            #   no ^ when the target is a record variable
+            _caret = "" if ev_slot in self.rec_vars \
+                    or ev_slot in self.addr_alias_targets else "^"
+            if word == "str":
+                return [f"{indent}{self.name(ev_slot)}{_caret}.f{off} := {expr};"]
+            if word:
+                if ev_slot is slot:
+                    self.field_evidence.setdefault((slot, off), ("word",))
+                else:
+                    self.rec_var_fields.setdefault((ev_slot, off), ("word",))
+            else:
+                if ev_slot is slot:
+                    self.field_evidence.setdefault((slot, off), ("byte",))
+                else:
+                    self.rec_var_fields.setdefault((ev_slot, off), ("byte",))
+                # a function result stored as a byte is an integer
+                #   value (width := readnum(...)), not a boolean
+                self.byte_int_fields.add((ev_slot, off))
+                self.byte_int_fields.add((slot, off))
+            return [f"{indent}{self.name(ev_slot)}{_caret}.f{off} := {expr};"]
         if kind == "fieldaddr":
             _, slot, off = res[0], res[1], res[2]
             chain = res[3] if len(res) > 3 else [off]
             res_e = self.parse_expr()
             if res_e[0] == "cond":
                 _, val = res_e[0], f"({res_e[1]} {res_e[2]} {res_e[3]})"
+            elif res_e[0] == "calltail":
+                # RHS is a binary op whose right operand is a call:
+                #   255 PUSH; CALL fn; POP DE; EX DE,HL; OR A;
+                #   SBC HL,DE (dest address still on the stack)
+                call_res = self.parse_primary()
+                call_expr = call_res[1] if call_res[0] == "val" else call_res[-1]
+                self.expect("pop", "de"); self.expect("ex", "de,hl")
+                self.expect("or", "a"); self.expect("sbc", "hl,de")
+                val = f"({res_e[1]} - {call_expr})"
             else:
                 _, val = res_e
             self.expect("ex", "de,hl"); self.expect("pop", "hl")
@@ -3281,7 +4316,8 @@ class Dec:
                 for o in chain:
                     lhs += f"^.f{o}"
             else:
-                _sep = ".f" if ev_slot in self.rec_vars else "^.f"
+                _sep = ".f" if ev_slot in self.rec_vars \
+                        or ev_slot in self.addr_alias_targets else "^.f"
                 lhs = self.name(ev_slot) + f"{_sep}{off}"
             return [f"{indent}{lhs} := {unpar(val)};"]
         if kind == "fieldstr":
@@ -3290,7 +4326,8 @@ class Dec:
         if kind == "strfield":
             if len(res) > 4:  # WITH-alias: record variable, no ^
                 _, slot, off, src, _ = res
-                _sep = ".f" if slot in self.rec_vars else "^.f"
+                _sep = ".f" if slot in self.rec_vars \
+                        or slot in self.addr_alias_targets else "^.f"
                 return [f"{indent}{self.name(slot)}{_sep}{off} := {self.name(src)};"]
             _, slot, off, src = res
             return [f"{indent}{self.name(slot)}^.f{off} := {self.name(src)};"]
@@ -3320,7 +4357,7 @@ class Dec:
                 self.rec_vars[src] = h16(self.cur(1).args[3:])
                 self.i += 3
                 if isinstance(base_key, tuple) and base_key[0] == "field":
-                    lhs = f"{self.name(base_key[1])}^.f{base_key[2]}[{unpar(idx)}]"
+                    lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}[{unpar(idx)}]"
                 else:
                     lhs = f"{self.arr_name(base_key)}[{unpar(idx)}]"
                 return [f"{indent}{lhs} := {self.name(src)};"]
@@ -3346,16 +4383,54 @@ class Dec:
                     self.i += 3
                     rhs = self._render_addr(val)
                     if isinstance(base_key, tuple) and base_key[0] == "field":
-                        lhs = f"{self.name(base_key[1])}^.f{base_key[2]}[{unpar(idx)}]"
+                        lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}[{unpar(idx)}]"
                     else:
                         lhs = f"{self.arr_name(base_key)}[{unpar(idx)}]"
                     return [f"{indent}{lhs} := {rhs};"]
                 if k == "addr":
                     val = self._array_load(*val)  # RHS is an element load
-                fsize = self._array_store_tail(None if foff is not None else size)
+                if k == "val" and self.cur() and self.cur().op == "push" \
+                        and self.cur().args == "hl" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args.startswith("hl,") \
+                        and is_imm16(self.cur(1).args[3:]) \
+                        and self.cur(2) and self.cur(2).op == "call" \
+                        and self.cur(2).args == "01db2h":
+                    # fill(dest, count, value): dest addr PUSH;
+                    #   <count>; PUSH HL; LD HL,value; CALL 01DB2h
+                    fillval = h16(self.cur(1).args[3:])
+                    self.i += 3
+                    if isinstance(base_key, tuple) and base_key[0] == "field":
+                        lhs = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}" \
+                            f"[{unpar(idx)}]"
+                    else:
+                        lhs = f"{self.arr_name(base_key)}[{unpar(idx)}]"
+                    return [f"{indent}fill({lhs}, {unpar(val)}, "
+                            f"{fillval});"]
+                if self.cur() and self.cur().op == "call" \
+                        and self.cur().args == "00579h" \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args.startswith("b,") \
+                        and self.cur(2) and self.cur(2).op == "call" \
+                        and self.cur(2).args == "00640h":
+                    # string assignment from the current string: the
+                    #   element address stays on the stack and is
+                    #   consumed by CALL 00640h (akey[n].str := s)
+                    self.str_ptrs.add(h16(self.ins[self.i - 1].args[3:]))
+                    if foff is not None:
+                        # LD B is the field's max length: real evidence
+                        #   that beats the ("str", 0) recorded by the
+                        #   current-string function-call shape
+                        self.elem_field_evidence[(size, foff)] = \
+                            ("str", h16(self.cur(1).args[2:]))
+                    self.i += 3
+                    fsize = 1
+                else:
+                    fsize = self._array_store_tail(
+                        None if foff is not None else size)
                 if isinstance(base_key, tuple) and base_key and base_key[0] == "field":
                     _, fslot, foff2 = base_key
-                    lhs = f"{self.name(fslot)}^.f{foff2}[{unpar(idx)}]"
+                    lhs = f"{self.name(fslot)}{self._fsel(fslot)}{foff2}[{unpar(idx)}]"
                     if foff is None and size not in (1, 2):
                         # word/byte store at element offset 0 with no
                         #   trailing LD DE,off: the element's field 0
@@ -3377,10 +4452,12 @@ class Dec:
                     if isinstance(base_key, int):
                         self.arrays[base_key] = (lower, f"arr_{base_key:04X}")
                         lhs = f"{self.arr_name(base_key)}[{unpar(idx)}].f{foff}"
+                        # byte field storing a non-boolean value is a
+                        #   byte (akey[n].val := i), not boolean
                         ev = ("ptr",) if fsize == 2 and val == "0" else \
-                            ("word",) if fsize == 2 else ("byte",)
-                        self.array_field_evidence.setdefault(
-                            (base_key, foff), ev)
+                            ("word",) if fsize == 2 else \
+                            ("byteint",) if val not in ("1", "0") else ("byte",)
+                        self.array_field_evidence[(base_key, foff)] = ev
                         if ev == ("ptr",):
                             val = "NIL"
                     else:
@@ -3401,13 +4478,25 @@ class Dec:
                     if m and "[" in m.group(1):
                         val = f"chr(ord({m.group(1)}) {m.group(2)} {m.group(3)})"
                 else:
-                    self.arrays[base_key] = (lower, "boolean" if size == 1 else "integer")
-                    lhs = f"{self.arr_name(base_key)}[{unpar(idx)}]"
-                    if size == 1 and val in ("1", "0"):
-                        val = "TRUE" if val == "1" else "FALSE"
+                    if size not in (1, 2):
+                        # byte/word store at element offset 0 with no
+                        #   trailing LD DE,off: the element's field 0
+                        #   (akey[n].val := i), not the whole record
+                        self.arrays[base_key] = (lower, f"arr_{base_key:04X}")
+                        lhs = f"{self.arr_name(base_key)}[{unpar(idx)}].f0"
+                        # store evidence beats load-site ("byte",)
+                        self.array_field_evidence[(base_key, 0)] = \
+                            ("word",) if fsize == 2 else \
+                            ("byteint",) if val not in ("1", "0") else ("byte",)
+                    else:
+                        self.arrays[base_key] = (lower, "boolean" if size == 1 else "integer")
+                        lhs = f"{self.arr_name(base_key)}[{unpar(idx)}]"
+                        if size == 1 and val in ("1", "0"):
+                            val = "TRUE" if val == "1" else "FALSE"
                 return [f"{indent}{lhs} := {unpar(val)};"]
             if self.cur() and self.cur().op == "call" and self.cur().args == "00579h":
                 # string array element as current string: len(arr[idx])
+                #   or a string-parameter function call: keystr(arr[idx])
                 self.i += 1
                 self.const_str_arrays[base_key] = size
                 self.const_index_expr.setdefault(base_key, set()).add(str(idx).strip("()"))
@@ -3416,6 +4505,29 @@ class Dec:
                 if self.cur() and self.cur().op == "call" and self.cur().args == "008dfh":
                     self.i += 1
                     left = f"len({self.arr_name(base_key)}[{unpar(idx)}])"
+                elif self.cur() and self.cur().op == "call" \
+                        and is_imm16(self.cur().args) \
+                        and self.procs.get(h16(self.cur().args)) \
+                        and self.procs[h16(self.cur().args)].size is not None:
+                    fn = self.sym.get(h16(self.cur().args),
+                                      f"proc_{h16(self.cur().args):04X}")
+                    self.i += 1
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args.startswith("b,") \
+                            and self.cur(1) and self.cur(1).op == "ld" \
+                            and self.cur(1).args.startswith("hl,") \
+                            and is_imm16(self.cur(1).args[3:]) \
+                            and self.cur(2) and self.cur(2).op == "call" \
+                            and self.cur(2).args == "00621h":
+                        maxlen = h16(self.cur().args[2:])
+                        dst = h16(self.cur(1).args[3:]); self.i += 3
+                        self.str_ptrs.add(dst)
+                        self.str_lens.setdefault(dst, maxlen)
+                        return [f"{indent}{self.name(dst)} := "
+                                f"{fn}({self.arr_name(base_key)}"
+                                f"[{unpar(idx)}]);"]
+                    raise ValueError(f"at {self.cur().addr}: "
+                                     f"expected string store after {fn} call")
                 else:
                     raise ValueError(f"at {self.cur().addr}: expected len after 00579h")
             elif self.cur() and self.cur().op == "ex" \
@@ -3442,7 +4554,7 @@ class Dec:
                     self.arrays[base_key] = (lower, f"arr_{base_key:04X}")
                     elem = f"{self.arr_name(base_key)}[{unpar(idx)}]"
                 elif base_key and base_key[0] == "field":
-                    elem = f"{self.name(base_key[1])}^.f{base_key[2]}[{unpar(idx)}]"
+                    elem = f"{self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}[{unpar(idx)}]"
                 else:
                     elem = f"{self.name(base_key[1])}[{unpar(idx)}]"
                 if self.cur_proc and slot in self.cur_proc.params:
@@ -3471,7 +4583,7 @@ class Dec:
                     return [f"{indent}{self.name(slot)} := "
                             f"ptr(addr({self.arr_name(base_key)}[{unpar(idx)}]));"]
                 return [f"{indent}{self.name(slot)} := "
-                        f"ptr(addr({self.name(base_key[1])}^.f{base_key[2]}"
+                        f"ptr(addr({self.name(base_key[1])}{self._fsel(base_key[1])}{base_key[2]}"
                         f"[{unpar(idx)}]));"]
             else:
                 left = self._array_load(base_key, idx, lower, size, is_str, foff)
@@ -3487,6 +4599,32 @@ class Dec:
             #   before any AND/OR combine in the push loop below
             left = f"NOT ({left})"
         while self.cur() and self.cur().op == "push" and self.cur().args == "hl":
+            if self.cur(1) and self.cur(1).op == "ld" \
+                    and self.cur(1).args.startswith("hl,(") \
+                    and self.cur(2) and self.cur(2).args == "h,000h" \
+                    and self.cur(3) and self.cur(3).args == "h,l" \
+                    and self.cur(4) and self.cur(4).args == "l,001h":
+                # pushed operand is a binary operand, the next value
+                #   is a char-pair call argument:
+                #   pushed + len(fn(chr(x))) [+ tails]; store
+                pushed = left; self.i += 1
+                right = self.parse_primary()[1]
+                call_expr = self._collect_call(right)
+                if self.cur() and self.cur().op == "call" \
+                        and self.cur().args == "008dfh":
+                    self.i += 1
+                    call_expr = f"len({call_expr})"
+                    if self.cur() and self.cur().op == "pop" \
+                            and self.cur().args == "de" \
+                            and self.cur(1) and self.cur(1).op == "add" \
+                            and self.cur(1).args == "hl,de":
+                        self.i += 2
+                        left = f"({pushed} + {call_expr})"
+                    else:
+                        left = call_expr
+                else:
+                    left = call_expr
+                # fall through to further push tails / store
             if self._push_is_call_arg():
                 # call as assignment RHS: (arg; PUSH HL)+ CALL <fn>;
                 #   left is the first argument, already parsed
@@ -3508,8 +4646,7 @@ class Dec:
                     lval = f"NOT {lval}"
                 cond = (f"({unpar(lval)}) {cop} "
                         f"({unpar(cres[1])} {cres[2]} {unpar(cres[3])})")
-                self.expect("bit", "0,l")
-                jp = self.expect("jp")
+                jp = self._cond_jp()
                 return self._finish_condition(jp, start, cond, ends, indent,
                                               stop_backjump, for_tail)
             if res[0] == "cond":
@@ -3572,12 +4709,48 @@ class Dec:
                                 _first = f"NOT {_first}"
                             cond = (f"{_first} {comb.op.upper()} "
                                     f"({unpar(left2)})")
-                            self.expect("bit", "0,l")
-                            jp = self.expect("jp")
+                            jp = self._cond_jp()
+                            return self._finish_condition(jp, start, cond, ends, indent,
+                                                          stop_backjump, for_tail)
+                        if self.cur() and self.cur().op == "call" \
+                                and self.cur().args == "00579h":
+                            # second operand is a string comparison:
+                            #   LD HL,addr; CALL 00579h; <right addr>;
+                            #   CALL 00579h; CALL <str cmp>
+                            self.i += 1
+                            k2r, right2 = self.parse_primary()
+                            if k2r == "addr":
+                                # element address used as a string: no
+                                #   load follows, just CALL 00579h
+                                right2 = self._render_addr(right2)
+                            self.expect("call", "00579h")
+                            cmp_ins = self.expect("call")
+                            res2 = ("cond", left2,
+                                    STR_CMPS[h16(cmp_ins.args)], right2)
+                            self.expect("pop", "de")
+                            self.expect("ld", "a,l")
+                            comb = self.cur()
+                            if not comb or comb.op not in ("and", "or"):
+                                raise ValueError(f"at {comb.addr if comb else 'EOF'}: "
+                                                 f"expected and/or, got {comb.op if comb else None}")
+                            self.i += 1
+                            self.expect("ld", "l,a")
+                            cond = (f"({unpar(res[1])} {res[2]} {unpar(res[3])}) "
+                                    f"{comb.op.upper()} "
+                                    f"({unpar(res2[1])} {res2[2]} {unpar(res2[3])})")
+                            jp = self._cond_jp()
                             return self._finish_condition(jp, start, cond, ends, indent,
                                                           stop_backjump, for_tail)
                         self.expect("push", "hl")
                         res2 = self._binary_tail(left2)
+                        if res2[0] == "push":
+                            # right operand is an array element load
+                            #   (stdkey[n-1].f1): POP DE; CALL <cmps>
+                            right2 = self._array_load(*res2[1])
+                            self.expect("pop", "de")
+                            cmp_ins = self.expect("call")
+                            res2 = ("cond", left2,
+                                    CMPS[h16(cmp_ins.args)], right2)
                         if res2[0] != "cond":
                             raise ValueError("AND needs two comparisons")
                     self.expect("pop", "de")
@@ -3591,12 +4764,41 @@ class Dec:
                     cond = (f"({unpar(res[1])} {res[2]} {unpar(res[3])}) "
                             f"{comb.op.upper()} "
                             f"({unpar(res2[1])} {res2[2]} {unpar(res2[3])})")
-                    self.expect("bit", "0,l")
-                    jp = self.expect("jp")
+                    # chained combines: (a) AND (b) AND (c) ...: each
+                    #   further PUSH HL starts another comparison
+                    while self.cur() and self.cur().op == "push" \
+                            and self.cur().args == "hl":
+                        self.i += 1
+                        k3, left3 = self.parse_primary()
+                        if k3 == "addr":
+                            left3 = self._array_load(*left3)
+                        self.expect("push", "hl")
+                        res3 = self._binary_tail(left3)
+                        if res3[0] != "cond":
+                            raise ValueError("AND chain needs a comparison")
+                        self.expect("pop", "de")
+                        self.expect("ld", "a,l")
+                        comb = self.cur()
+                        if not comb or comb.op not in ("and", "or"):
+                            raise ValueError(f"at {comb.addr if comb else 'EOF'}: "
+                                             f"expected and/or, got {comb.op if comb else None}")
+                        self.i += 1
+                        self.expect("ld", "l,a")
+                        cond = (f"({cond}) {comb.op.upper()} "
+                                f"({unpar(res3[1])} {res3[2]} "
+                                f"{unpar(res3[3])})")
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args == "a,l" \
+                            and self.cur(1) and self.cur(1).op == "ld" \
+                            and self.cur(1).args.startswith("(") \
+                            and self.cur(1).args.endswith("),a"):
+                        slot = h16(self.cur(1).args[1:self.cur(1).args.index(")")])
+                        self.i += 2
+                        return [f"{indent}{self.name(slot)} := {cond};"]
+                    jp = self._cond_jp()
                     return self._finish_condition(jp, start, cond, ends, indent,
                                                   stop_backjump, for_tail)
-                self.expect("bit", "0,l")
-                jp = self.expect("jp")
+                jp = self._cond_jp()
                 # deref compared with 0 is the compiler's `p = NIL` test
                 # (for VAR params it dereferences through the pointer)
                 if res[1].endswith("^") and res[3] == "0" and res[2] == "=":
@@ -3606,6 +4808,16 @@ class Dec:
                 return self._finish_condition(jp, start, cond,
                                               ends, indent, stop_backjump, for_tail)
             left = res[1]
+        if self.cur() and self.cur().op in ("inc", "dec") \
+                and self.cur().args == "hl" \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args.startswith("(") \
+                and self.cur(1).args.endswith("),hl"):
+            # succ/pred: LD HL,(x); INC/DEC HL; LD (x),HL
+            slot = h16(self.cur(1).args[1:self.cur(1).args.index(")")])
+            fn = "succ" if self.cur().op == "inc" else "pred"
+            self.i += 2
+            return [f"{indent}{self.name(slot)} := {fn}({unpar(left)});"]
         if self.cur() and self.cur().op == "ex" and self.cur().args == "de,hl":
             # store through a VAR pointer: EX DE,HL; LD HL,(slot);
             #   LD (HL),E; INC HL; LD (HL),D
@@ -3681,10 +4893,27 @@ class Dec:
                 #   the target record variable directly)
                 self.rec_ptrs.add(slot)
                 self.alias_slots[slot] = v
-                if v in self.rec_vars:
+                self.addr_alias_map[slot] = v
+                self.addr_alias_targets.add(v)
+                if not self.slot_types.get(v, "").endswith("ptr"):
+                    # global record target (crt: F835 := data) or
+                    #   record variable: address-of, not a copy
                     return [f"{indent}{self.name(slot)} := "
                             f"ptr(addr({self.name(v)}));"]
                 return [f"{indent}{self.name(slot)} := {self.name(v)};"]
+            if left.lstrip("-").isdigit() and (v := int(left) & 0xFFFF) >= 0x8000 \
+                    and v != 0xFFFF \
+                    and slot not in self.slot_types \
+                    and slot not in self.char_slots \
+                    and slot not in self.bool_slots:
+                # pointer assignment from a global address whose
+                #   target slot was never named (crt: F835 := data)
+                self.rec_ptrs.add(slot)
+                self.alias_slots[slot] = v
+                self.addr_alias_map[slot] = v
+                self.addr_alias_targets.add(v)
+                return [f"{indent}{self.name(slot)} := "
+                        f"ptr(addr({self.name(v)}));"]
             # a bare deref stored into a scalar slot is the word load
             #   of field 0 (pdr := path[pp].dr); pointer slots keep
             #   the bare ^ (pointer copy, e.g. VAR record params)
@@ -3697,6 +4926,10 @@ class Dec:
             self.i += 1
             store = self.expect("ld")
             slot = h16(store.args[1:store.args.index(")")])
+            if slot == 0x00E1:
+                # compiler builtin: buflen := <integer expr>
+                #   (readseq: buflen := maxlen*3-1)
+                return [f"{indent}buflen := {unpar(left)};"]
             val = left
             if left.lstrip("-").isdigit():
                 v = int(left)
@@ -3714,6 +4947,11 @@ class Dec:
                 self.char_slots.add(slot)
                 if ", " in left:
                     val = f"chr({unpar(left)})"  # ch := chr(buffer[l,p])
+                elif re.fullmatch(r"\(.* [+\-*/] .*\)", left) \
+                        and not left.startswith("chr("):
+                    # integer arithmetic stored into a char slot
+                    #   (select: ch := chr(ord(ch) - 32))
+                    val = f"chr({unpar(left)})"
             return [f"{indent}{self.name(slot)} := {val};"]
         if tgt.op == "bit" and tgt.args == "0,l":
             self.i += 1
@@ -3721,6 +4959,24 @@ class Dec:
             return self._finish_condition(jp, start,
                                           f"NOT({left})" if not_flag else left,
                                           ends, indent, stop_backjump, for_tail)
+        if tgt.op == "ld" and tgt.args.startswith("de,") \
+                and is_imm16(tgt.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "or" \
+                and self.cur(1).args == "a" \
+                and self.cur(2) and self.cur(2).op == "sbc" \
+                and self.cur(2).args == "hl,de" \
+                and self.cur(3) and self.cur(3).op == "jp" \
+                and self.cur(3).args.split(",")[0] in ("z", "nz", "c", "nc"):
+            # direct register comparison: LD HL,(slot); LD DE,imm;
+            #   OR A; SBC HL,DE; JP <cond>  (addakey: i <> 1)
+            imm = s16(h16(tgt.args[3:]))
+            jp_arg = self.cur(3).args.split(",")[0]
+            op = {"z": "=", "nz": "<>", "c": "<", "nc": ">="}[jp_arg]
+            self.i += 3
+            jp = self.expect("jp")
+            return self._finish_condition(
+                jp, start, f"{unpar(left)} {op} {imm}",
+                ends, indent, stop_backjump, for_tail)
         if tgt.op == "call" and tgt.args == "00579h" \
                 and self.cur(1) and self.cur(1).op == "ld" \
                 and self.cur(1).args.startswith("b,") \
@@ -3744,9 +5000,9 @@ class Dec:
         raise ValueError(f"at {tgt.addr}: expected store/test, got {tgt.op} {tgt.args}")
 
     def _finish_condition(self, jp, start, cond, ends, indent, stop_backjump, for_tail):
-        if not jp.args.startswith("z,"):
-            raise ValueError(f"at {jp.addr}: expected JP Z, got {jp.args}")
-        else_t = h16(jp.args[2:])
+        if not jp.args.split(",")[0] in ("z", "nz", "c", "nc"):
+            raise ValueError(f"at {jp.addr}: expected conditional JP, got {jp.args}")
+        else_t = h16(jp.args.split(",", 1)[1])
         if else_t < start:
             return ("__UNTIL__", cond, else_t)  # backward: REPEAT body start
         j = self.i
@@ -3794,6 +5050,11 @@ class Dec:
                 return lines
             end_t = h16(self.cur().args)
             self.i += 1
+            # ELSE target may be a CASE HL restore (ADD HL,DE/BC)
+            #   for a CASE whose value load was the IF condition
+            while self.cur() and self.cur().op == "add" \
+                    and self.cur().args in ("hl,de", "hl,bc"):
+                self.i += 1
             else_lines, _ = self.parse_block(ends | {end_t}, indent + "  ",
                                              stop_backjump=stop_backjump,
                                              for_tail=for_tail)
@@ -3807,6 +5068,9 @@ class Dec:
             #   POP DE -- first-loaded bound is the loop start
             lo = self.name(h16(self.cur().args[4:-1])); self.i += 1
             hi = None
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args == "h,000h":
+                self.i += 1  # byte slot widening before PUSH
             if self.cur().op == "ld" and self.cur().args == "l,(hl)" \
                     and self.cur(1) and self.cur(1).op == "ld" \
                     and self.cur(1).args == "h,000h":
@@ -3828,6 +5092,18 @@ class Dec:
             if res[0] != "val":
                 raise ValueError(f"at {self.cur().addr}: bad for hi")
             hi = res[1]
+        elif self.cur().op == "ld" and self.cur().args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).op == "pop" \
+                and self.cur(1).args == "de":
+            # plain variable hi: LD HL,(slot); POP DE -- FOR i := 1 TO n
+            hi = self.name(h16(self.cur().args[4:-1])); self.i += 1
+        elif self.cur().op == "ld" and self.cur().args.startswith("hl,(") \
+                and self.cur(1) and self.cur(1).op == "ld" \
+                and self.cur(1).args == "h,000h" \
+                and self.cur(2) and self.cur(2).op == "pop" \
+                and self.cur(2).args == "de":
+            # byte variable hi: LD HL,(slot); LD H,0; POP DE
+            hi = self.name(h16(self.cur().args[4:-1])); self.i += 2
         elif self.cur().op == "ld" and self.cur().args.startswith("hl,(") \
                 and self.cur(1) and self.cur(1).op == "ld" \
                 and self.cur(1).args == "l,(hl)" \
@@ -3875,9 +5151,13 @@ class Dec:
                 #   OR A; SBC; PUSH; LD HL,1; POP DE; CALL
                 lo = f"({lo} - {bound})"; self.i += 4
                 self.expect("push", "hl")
-                hi = s16(h16(self.cur().args[3:])); self.i += 1
-                self.max_bound = hi if self.max_bound is None \
-                    else max(self.max_bound, hi)
+                if self.cur().op == "ld" and self.cur().args.startswith("hl,("):
+                    # hi is a variable: FOR i := n-1 DOWNTO m
+                    hi = self.name(h16(self.cur().args[4:-1])); self.i += 1
+                else:
+                    hi = s16(h16(self.cur().args[3:])); self.i += 1
+                    self.max_bound = hi if self.max_bound is None \
+                        else max(self.max_bound, hi)
             elif self.cur() and self.cur().op == "pop" \
                     and self.cur().args == "de" \
                     and self.cur(1) and self.cur(1).op == "add" \
@@ -3888,9 +5168,13 @@ class Dec:
                 #   LD HL,(r); PUSH; LD HL,1; POP DE; ADD; PUSH;
                 #   LD HL,8; POP DE; CALL
                 lo = f"({lo} + {bound})"; self.i += 3
-                hi = s16(h16(self.cur().args[3:])); self.i += 1
-                self.max_bound = hi if self.max_bound is None \
-                    else max(self.max_bound, hi)
+                if self.cur().op == "ld" and self.cur().args.startswith("hl,("):
+                    # hi is a variable (0x44F1: FOR i := n+1 TO m)
+                    hi = self.name(h16(self.cur().args[4:-1])); self.i += 1
+                else:
+                    hi = s16(h16(self.cur().args[3:])); self.i += 1
+                    self.max_bound = hi if self.max_bound is None \
+                        else max(self.max_bound, hi)
             elif self.cur() and self.cur().op == "push" \
                     and self.cur().args == "hl":
                 # computed hi: LD HL,5; PUSH; LD HL,1; POP DE; EX/SBC
@@ -3953,8 +5237,7 @@ class Dec:
         else:  # literal is one of several write args: no tail yet
             self._lit_done, self._lit_writeln = False, False
         if not self.cur() or self.cur().addr != end_addr:
-            self.ins = self.ins[:self.i] + disasm_bytes(
-                self.raw[end_addr - self.base:], end_addr, "resync")
+            self.ins = self._resync_from(end_addr)
         return f"'{text}'"
 
     def _parse_cmp_literal(self):
@@ -3968,9 +5251,196 @@ class Dec:
         end_addr = call.addr + 3 + 1 + ln
         self.i += 1  # consume the CALL 0058Ch
         if not self.cur() or self.cur().addr != end_addr:
-            self.ins = self.ins[:self.i] + disasm_bytes(
-                self.raw[end_addr - self.base:], end_addr, "resync")
+            self.ins = self._resync_from(end_addr)
         return f"'{text}'"
+
+    def _resync_from(self, end_addr):
+        """Re-disassemble from end_addr, but keep the old tail from
+        the first address where the new decode and the old decode
+        agree again: the old tail may hold collect_procs-spliced
+        prologues (0x2934) that a fresh resync decode desyncs past."""
+        new = disasm_bytes(
+            self.raw[end_addr - self.base:], end_addr, "resync")
+        existing = {x.addr: x for x in self.ins if x.addr >= end_addr}
+        match = next((x for x in new if x.addr in existing
+                      and existing[x.addr].op == x.op
+                      and existing[x.addr].args == x.args), None)
+        if match is not None:
+            return self.ins[:self.i] \
+                + [x for x in new if x.addr < match.addr] \
+                + [x for x in self.ins if x.addr >= match.addr]
+        return self.ins[:self.i] + new
+
+    def _parse_str_expr(self, indent):
+        """String expression assignment: LD HL,addr; CALL 00579h
+        (current string = LHS), then terms joined by CALL 00879h
+        (concat), ending LD B,maxlen; LD HL,dst; CALL 00621h.
+        Terms: function calls (first arg via parse_primary, rest via
+        _collect_call), array char loads with a binary tail, char
+        literals (LD HL,imm; LD H,L; LD L,1), and chr(...) wrappers
+        (LD H,L; LD L,1; PUSH HL after a value)."""
+        lhs_slot = h16(self.cur().args[3:]); self.i += 2
+        self.str_ptrs.add(lhs_slot)
+        expr = self.name(lhs_slot)
+        if self.cur() and self.cur().op == "call" \
+                and self.cur().args == "008dfh":
+            # len(s) as a call argument: CALL 008DFh; PUSH HL; CALL <fn>
+            self.i += 1
+            if self.cur() and self.cur().op == "push" \
+                    and self.cur().args == "hl":
+                self.i += 1
+                if self.cur() and self.cur().op == "ld" \
+                        and self.cur().args.startswith("hl,(") \
+                        and self.cur(1) and self.cur(1).args == "h,000h" \
+                        and self.cur(2) and self.cur(2).args == "h,l":
+                    # second argument is a char-pair load
+                    second = self.parse_primary()[1]
+                    entry = h16(self.expect("call").args)
+                    fn = self.sym.get(entry, f"proc_{entry:04X}")
+                    return [f"{indent}{fn}(len({expr}), {second});"]
+                if self.cur() and self.cur().op == "call":
+                    entry = h16(self.cur().args); self.i += 1
+                    fn = self.sym.get(entry, f"proc_{entry:04X}")
+                    return [f"{indent}{fn}(len({expr}));"]
+                # len(s) + tail (len(prompt)+2), then PUSH; CALL
+                res = self._binary_tail(f"len({expr})")
+                if self.cur() and self.cur().op == "push" \
+                        and self.cur().args == "hl":
+                    self.i += 1
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args.startswith("hl,(") \
+                            and self.cur(1) and self.cur(1).args == "h,000h" \
+                            and self.cur(2) and self.cur(2).args == "h,l":
+                        second = self.parse_primary()[1]
+                        entry = h16(self.expect("call").args)
+                        fn = self.sym.get(entry, f"proc_{entry:04X}")
+                        return [f"{indent}{fn}({unpar(res[1])}, {second});"]
+                    entry = h16(self.cur().args); self.i += 1
+                    fn = self.sym.get(entry, f"proc_{entry:04X}")
+                    return [f"{indent}{fn}({unpar(res[1])});"]
+            expr = f"len({expr})"
+        # string-first-arg call: LD HL,addr; PUSH HL ...; LD HL,addr;
+        #   CALL <fn> (val(s,n,p); the string is the current string)
+        # or a bare call on the current string (upcase(x): CALL fn,
+        #   result in the current string)
+        if self.cur() and self.cur().op == "ld" \
+                and self.cur().args.startswith("hl,") \
+                and self.cur(1) and self.cur(1).op == "push" \
+                and self.cur(1).args == "hl" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and self.cur(2).args.startswith("hl,") \
+                and self.cur(3) and self.cur(3).op in ("push", "call"):
+            # (array addresses have POP DE after the second LD HL)
+            args = [self.name(lhs_slot)]
+            while self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,") \
+                    and self.cur(1) and self.cur(1).op == "push":
+                args.append(self.name(h16(self.cur().args[4:-1]))
+                            if self.cur().args.startswith("hl,(")
+                            else self.name(h16(self.cur().args[3:])))
+                self.i += 2
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("hl,"):
+                args.append(self.name(h16(self.cur().args[4:-1]))
+                            if self.cur().args.startswith("hl,(")
+                            else self.name(h16(self.cur().args[3:])))
+                self.i += 1
+            if self.cur() and self.cur().op == "call":
+                entry = h16(self.cur().args)
+                fn = {0x1D58: "val"}.get(entry) or self.sym.get(
+                    entry, f"proc_{entry:04X}")
+                self.i += 1
+                return [f"{indent}{fn}({', '.join(args)});"]
+        if self.cur() and self.cur().op == "call" \
+                and h16(self.cur().args) in self.procs:
+            fn = self.sym.get(h16(self.cur().args),
+                              f"proc_{h16(self.cur().args):04X}")
+            self.i += 1
+            expr = f"{fn}({expr})"
+            # result stays in the current string; fall to the store
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("b,"):
+                pass
+            else:
+                raise ValueError(f"at {self.cur().addr}: expected string "
+                                 f"store after {fn}, got "
+                                 f"{self.cur().op} {self.cur().args}")
+            dst = h16(self.cur(1).args[3:]); maxlen = h16(self.cur().args[2:])
+            self.i += 3
+            self.str_ptrs.add(dst)
+            # a function result into a temp (keyseq -> v_F7F8): the
+            #   LD B,maxlen here is authoritative; a smaller earlier
+            #   length for the slot (its str12 identity) would
+            #   reject the str_48 assignment
+            self.str_lens[dst] = max(self.str_lens.get(dst, 0), maxlen)
+            return [f"{indent}{self.name(dst)} := {expr};"]
+        while True:
+            if self.cur() and self.cur().op == "ld" \
+                    and self.cur().args.startswith("b,"):
+                break  # store follows (no more concat terms)
+            term = self._parse_str_term()
+            expr = f"({expr} + {term})"
+            if self.cur() and self.cur().op == "call" \
+                    and self.cur().args == "00879h":
+                self.i += 1
+                continue
+            break
+        # store: LD B,maxlen; LD HL,dst; CALL 00621h
+        if not (self.cur() and self.cur().op == "ld"
+                and self.cur().args.startswith("b,")
+                and self.cur(1) and self.cur(1).op == "ld"
+                and self.cur(1).args.startswith("hl,")
+                and self.cur(2) and self.cur(2).op == "call"
+                and self.cur(2).args == "00621h"):
+            raise ValueError(f"at {self.cur().addr}: expected string store, "
+                             f"got {self.cur().op} {self.cur().args}")
+        dst = h16(self.cur(1).args[3:]); maxlen = h16(self.cur().args[2:])
+        self.i += 3
+        self.str_ptrs.add(dst)
+        self.str_lens.setdefault(dst, maxlen)
+        return [f"{indent}{self.name(dst)} := {expr};"]
+
+    def _parse_str_term(self):
+        ins = self.cur()
+        # char literal: LD HL,imm; LD H,L; LD L,1; PUSH HL
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).args == "h,l" \
+                and self.cur(2) and self.cur(2).args == "l,001h" \
+                and self.cur(3) and self.cur(3).op == "push":
+            v = s16(h16(ins.args[3:]))
+            self.i += 4
+            return _char_literal(v) if 0x20 <= v <= 0x7E else f"chr({v})"
+        res = self.parse_primary()
+        if res[0] == "addr":
+            term = self._array_load(*res[1])
+        else:
+            term = res[1]
+        if self.cur() and self.cur().args == "h,000h":
+            self.i += 1
+        # chr(...) wrapper: LD H,L; LD L,1; PUSH HL
+        if self.cur() and self.cur().args == "h,l" \
+                and self.cur(1) and self.cur(1).args == "l,001h" \
+                and self.cur(2) and self.cur(2).op == "push":
+            self.i += 3
+            return f"chr({unpar(term)})"
+        # function call: first arg parsed, PUSH HL sequence follows
+        if self.cur() and self.cur().op == "push" \
+                and self.cur().args == "hl":
+            if self._push_is_call_arg():
+                return self._collect_call(term)
+            # binary tail: PUSH HL; LD HL,imm; POP DE; EX/SBC/ADD
+            self.i += 1
+            r = self._binary_tail(term)
+            if r[0] != "val":
+                raise ValueError(f"at {self.cur().addr}: bad str term tail")
+            term = r[1]
+            if self.cur() and self.cur().args == "h,l" \
+                    and self.cur(1) and self.cur(1).args == "l,001h" \
+                    and self.cur(2) and self.cur(2).op == "push":
+                self.i += 3
+                return f"chr({unpar(term)})"
+            return term
+        return term
 
     def _parse_str_char_cmp(self):
         """At `LD HL,addr; CALL 00579h; LD HL,code; LD H,L; LD L,1;
@@ -4011,13 +5481,15 @@ class Dec:
             if ins.op == "call":
                 return h16(ins.args) in self.procs \
                     and self.procs[h16(ins.args)].result_slot is not None
-            if ins.op not in ("ld", "push", "pop", "add", "dec", "inc"):
+            if ins.op not in ("ld", "push", "pop", "add", "dec", "inc",
+                              "ex", "or", "sbc"):
                 return False
             j += 1
         return False
 
     def parse_write(self, indent, preloaded=False, file_slot=None,
-                    preloaded_real=None, pre_str_slot=None):
+                    preloaded_real=None, pre_str_slot=None,
+                    pre_str_text=None):
         if preloaded:
             left = self._parse_write_value()
             self.expect("call", "014dch")
@@ -4048,6 +5520,13 @@ class Dec:
             self.expect("call", "017dah")
             args, writeln = [f"{self.name(pre_str_slot)}:{width}" if width
                              else self.name(pre_str_slot)], False
+        elif pre_str_text is not None:
+            # first arg is an embedded literal in the code stream
+            self.expect("call", "014dch")
+            width = s16(h16(self.cur().args[3:])); self.i += 1
+            self.expect("call", "017dah")
+            args, writeln = [f"{pre_str_text}:{width}" if width
+                             else pre_str_text], False
         else:
             self.expect("call", "014dch")
             args, writeln = [], False
@@ -4095,6 +5574,35 @@ class Dec:
                 code = h16(ins.args[3:])
                 self.i += 2
                 args.append(_char_literal(code))
+            elif ins.op == "ld" and ins.args.startswith("hl,(") \
+                    and self.cur(1) and self.cur(1).op == "ld" \
+                    and self.cur(1).args == "h,000h" \
+                    and self.cur(2) and self.cur(2).op == "ld" \
+                    and self.cur(2).args == "h,l" \
+                    and self.cur(3) and self.cur(3).op == "ld" \
+                    and self.cur(3).args == "l,001h" \
+                    and self.cur(4) and self.cur(4).op == "push" \
+                    and self.cur(5) and self.cur(5).op == "call" \
+                    and h16(self.cur(5).args) in self.procs \
+                    and self.procs[h16(self.cur(5).args)].result_slot is not None:
+                # char-pair function argument: <char>; LD H,L; LD L,1;
+                #   PUSH HL; CALL <fn>; LD HL,width; CALL 017DAh
+                slot = h16(ins.args[4:-1]); self.i += 5
+                call = self.expect("call")
+                fname = self.sym.get(self.procs[h16(call.args)].entry,
+                                     f"proc_{self.procs[h16(call.args)].entry:04X}")
+                if self.cur().op == "ld" and self.cur(1) \
+                        and self.cur(1).op == "call" \
+                        and self.cur(1).args == "017dah":
+                    width = s16(h16(self.cur().args[3:])); self.i += 2
+                    args.append(f"{fname}({self.chr_of(slot)}):{width}" if width
+                                else f"{fname}({self.chr_of(slot)})")
+                else:
+                    self.expect("push", "hl")
+                    width = s16(h16(self.cur().args[3:])); self.i += 1
+                    self.expect("call", "01756h")
+                    args.append(f"{fname}({self.chr_of(slot)}):{width}" if width
+                                else f"{fname}({self.chr_of(slot)})")
             elif self._is_call_write_arg():
                 # function call as write argument:
                 #   (<arg>; PUSH HL)+ CALL <proc>; LD HL,width; CALL 017DAh
@@ -4104,11 +5612,22 @@ class Dec:
                     kind, a = self.parse_primary()
                     if kind == "addr":
                         a = self._array_load(*a)
+                    if self.cur() and self.cur().op == "ld" \
+                            and self.cur().args == "h,000h":
+                        self.i += 1  # byte argument widening
                     while self.cur() and self.cur().op == "push" \
-                            and self.cur().args == "hl" and self.cur(2) \
-                            and self.cur(2).op == "pop" and self.cur(2).args == "de":
+                            and self.cur().args == "hl":
+                        # binary tail: PUSH HL; <right>; POP DE; <op>.
+                        #   The right operand may be a field load, so
+                        #   no fixed distance; try _binary_tail and
+                        #   restore if it is not a binary op
+                        save = self.i
                         self.i += 1
-                        _, a = self._binary_tail(a)
+                        try:
+                            _, a = self._binary_tail(a)
+                        except ValueError:
+                            self.i = save
+                            break
                     call_args.append(unpar(a))
                     self.expect("push", "hl")
                     if self.cur().op == "call" and h16(self.cur().args) in self.procs \
@@ -4129,6 +5648,61 @@ class Dec:
                     args.append(f"{fname}({', '.join(call_args)}):{width}" if width
                                 else f"{fname}({', '.join(call_args)})")
             else:
+                if ins.op == "ld" and ins.args.startswith("hl,(") \
+                        and self.cur(1) and self.cur(1).op == "ld" \
+                        and self.cur(1).args.startswith("de,") \
+                        and is_imm16(self.cur(1).args[3:]) \
+                        and self.cur(2) and self.cur(2).op == "add" \
+                        and self.cur(2).args == "hl,de" \
+                        and self.cur(3) and self.cur(3).op == "call" \
+                        and self.cur(3).args == "00579h" \
+                        and self.cur(4) and self.cur(4).op == "call" \
+                        and h16(self.cur(4).args) in self.procs \
+                        and self.procs[h16(self.cur(4).args)].result_slot is not None:
+                    # function call as write argument with a string
+                    #   field as its only argument, passed via the
+                    #   current string (hexseq(gxyls), keyseq(...)):
+                    #   LD HL,(ptr); LD DE,off; ADD; CALL 00579h;
+                    #   CALL <fn>; LD HL,width; CALL 017DAh
+                    #   (slot 0F835h is a WITH alias to global data;
+                    #   offsets 64/65/66/75/80 are datarec fields)
+                    fslot = h16(ins.args[4:-1]); foff = h16(self.cur(1).args[3:])
+                    self.field_evidence.setdefault((fslot, foff), ("str", 0))
+                    self.i += 4
+                    call = self.expect("call")
+                    fname = self.sym.get(self.procs[h16(call.args)].entry,
+                                         f"proc_{self.procs[h16(call.args)].entry:04X}")
+                    if self.cur().op == "ld" and self.cur(1) \
+                            and self.cur(1).op == "call" \
+                            and self.cur(1).args == "017dah":
+                        width = s16(h16(self.cur().args[3:])); self.i += 2
+                        args.append(f"{fname}({self.name(fslot)}^.f{foff}):{width}" if width
+                                    else f"{fname}({self.name(fslot)}^.f{foff})")
+                    else:
+                        self.expect("push", "hl")
+                        width = s16(h16(self.cur().args[3:])); self.i += 1
+                        self.expect("call", "01756h")
+                        args.append(f"{fname}({self.name(fslot)}^.f{foff}):{width}" if width
+                                    else f"{fname}({self.name(fslot)}^.f{foff})")
+                    continue
+                if ins.op == "ld" and ins.args.startswith("hl,") \
+                        and is_imm16(ins.args[3:]) \
+                        and h16(ins.args[3:]) >= 0x8000 \
+                        and self.cur(1) and self.cur(1).op == "call" \
+                        and self.cur(1).args == "00579h" \
+                        and self.cur(2) and self.cur(2).op == "ld" \
+                        and self.cur(2).args.startswith("hl,") \
+                        and is_imm16(self.cur(2).args[3:]) \
+                        and self.cur(3) and self.cur(3).op == "call" \
+                        and self.cur(3).args == "017dah":
+                    # string variable as write argument:
+                    #   LD HL,slot; CALL 00579h; LD HL,width; CALL 017DAh
+                    slot = h16(ins.args[3:])
+                    width = s16(h16(self.cur(2).args[3:])); self.i += 4
+                    self.str_ptrs.add(slot)
+                    args.append(f"{self.name(slot)}:{width}" if width
+                                else self.name(slot))
+                    continue
                 left = self._parse_write_value()
                 if self.cur() and self.cur().op == "ld" \
                         and self.cur().args == "h,000h":
@@ -4187,6 +5761,26 @@ class Dec:
                         # bare deref written as integer: field 0 of the
                         # pointee (write(x^.number:8))
                         left += ".f0"
+                    # a byte field written as an integer is byte,
+                    #   not boolean (crt: writeln(pa1, width)); the
+                    #   access slot and the alias target both need
+                    #   the mark (evidence is keyed by access slot)
+                    _m = re.fullmatch(r"(\w+)\^?\.f(\d+)", unpar(left))
+                    if _m and self.slots.get(_m.group(1)) is not None:
+                        _a = self.slots[_m.group(1)]
+                        _off = int(_m.group(2))
+                        if self.field_evidence.get((_a, _off), (None,))[0] == "byte" \
+                                or self.field_evidence.get(
+                                    (self.alias_slots.get(_a, _a), _off),
+                                    (None,))[0] == "byte":
+                            self.byte_int_fields.add((_a, _off))
+                            self.byte_int_fields.add(
+                                (self.alias_slots.get(_a, _a), _off))
+                            # evidence may be keyed by the alias
+                            #   source slot instead of the target
+                            self.byte_int_fields.update(
+                                (s, _off) for s, t in self.alias_slots.items()
+                                if t == _a)
                     self.expect("push", "hl")
                     width = s16(h16(self.cur().args[3:])); self.i += 1
                     self.expect("call", "01756h")
@@ -4287,7 +5881,13 @@ def synthesize_records(dec, warn=True):
                                                or (slot, off) in dec.byte_int_fields) else \
                 ("arr", ev[1]) if ev[0] == "arr" else \
                 "boolean" if ev[0] == "byte" else None
-            if want and ftype.get((slot_size[slot], off)) != want:
+            # a FILE field at offset 0 is decisive: a byte load
+            #   through it (read(f, b)) must not demote it to boolean
+            _cur = ftype.get((slot_size[slot], off))
+            if want and _cur != want \
+                    and not (isinstance(_cur, tuple) and _cur[0] == "file"
+                             and not (isinstance(want, tuple)
+                                      and want[0] == "file")):
                 ftype[(slot_size[slot], off)] = want; changed = True
         for slot, vals in dec.store_vals.items():
             for val in vals:
@@ -4412,6 +6012,25 @@ def synthesize_records(dec, warn=True):
             sz = max(max(offs) + 2, extent)
         for s in members:
             slot_size[s] = sz
+    _by_target = {}
+    for _slot, _tgt in getattr(dec, "addr_alias_map", {}).items():
+        _by_target.setdefault(_tgt, []).append(_slot)
+    for _tgt, _slots in _by_target.items():
+        _sz = max((slot_size.get(_s, 0) for _s in _slots), default=0)
+        _offs = [off for _s in _slots
+                 for (ss, off) in dec.field_evidence if ss == _s]
+        _offs += [off for (a, off) in dec.rec_var_fields if a == _tgt]
+        if _offs:
+            _sz = max(_sz, max(_offs) + 2)
+        if getattr(dec, "max_bound", None):
+            for _s in _slots:
+                for (ss, off), ev in dec.field_evidence.items():
+                    if ss == _s and isinstance(ev, tuple) and ev[0] == "arr":
+                        _sz = max(_sz, off + ev[1] * dec.max_bound)
+        if _sz:
+            for _s in _slots:
+                slot_size[_s] = _sz
+            dec.rec_vars[_tgt] = _sz
     # drop fixpoint ftype entries not backed by evidence on a slot
     #   currently sized to that size (a slot transiently sized 30 by
     #   an element seed pollutes r_30 with its record fields before
@@ -4434,7 +6053,12 @@ def synthesize_records(dec, warn=True):
                                                or (slot, off) in dec.byte_int_fields) else \
                 ("arr", ev[1]) if ev[0] == "arr" else \
                 "boolean" if ev[0] == "byte" else None
-            if want and (slot_size[slot], off) not in ftype:
+            # ("arr", 1) is weak byte-array probe evidence: a later
+            #   word/str/byte load for the same (size, off) wins,
+            #   but ("arr", 1) never overwrites stronger evidence
+            if want and ((slot_size[slot], off) not in ftype
+                         or (ftype.get((slot_size[slot], off)) == ("arr", 1)
+                             and want != ("arr", 1))):
                 ftype[(slot_size[slot], off)] = want
     # NIL word stores make the field a pointer to the record itself;
     #   the fixpoint pass above missed slots sized only by the
@@ -4469,9 +6093,20 @@ def synthesize_records(dec, warn=True):
     #   the original p_idxrec.key is p_keystr, assigned by value
     for (addr, off), ev in getattr(dec, "rec_var_fields", {}).items():
         if addr in dec.rec_vars:
+            _cur = ftype.get((dec.rec_vars[addr], off))
+            if isinstance(_cur, tuple) and _cur[0] == "file":
+                continue  # FILE field is decisive; see fixpoint guard
+            if ev[0] == "str" and (_cur == "integer" or any(
+                    dec.field_evidence.get((s, off)) == ("word",)
+                    for s in slot_size if slot_size[s] == dec.rec_vars[addr])):
+                continue  # word access at this offset wins (variant
+                          #   overload: f4 is str in one variant,
+                          #   integer in the other)
             ftype[(dec.rec_vars[addr], off)] = \
                 f"str_{ev[1]}" if ev[0] == "str" else \
-                "integer" if ev[0] == "word" else "boolean"
+                "integer" if ev[0] == "word" else \
+                "byte" if (addr, off) in dec.byte_int_fields else \
+                "boolean"
     # word fields without pointer evidence are integers; offsets seen
     # only via evidence on sized slots get a default
     for (slot, off), ev in dec.field_evidence.items():
@@ -4481,7 +6116,7 @@ def synthesize_records(dec, warn=True):
     # record-array element fields (n^.e[k].nr): evidence keyed by the
     #   array stride, which is the element record's total size
     for (stride, off), ev in dec.elem_field_evidence.items():
-        if (stride, off) not in ftype:
+        if (stride, off) not in ftype or ftype.get((stride, off)) == ("arr", 1):
             if ev[0] == "word":
                 ftype[(stride, off)] = "integer"
             elif ev[0] == "byte":
@@ -4500,7 +6135,9 @@ def synthesize_records(dec, warn=True):
         if not isinstance(base, int):
             continue
         t = "integer" if ev[0] == "word" else \
-            "boolean" if ev[0] == "byte" else ("ptr",)
+            "boolean" if ev[0] == "byte" else \
+            "byte" if ev[0] == "byteint" else \
+            f"str_{ev[1]}" if ev[0] == "str" else ("ptr",)
         dec.array_rec_fields.setdefault(base, []).append((foff, t))
     # pointer slots bound to an array (ptr(addr(arr[i]))) access the
     #   same element record via ^.f<off>; merge their field evidence
@@ -4526,6 +6163,44 @@ def synthesize_records(dec, warn=True):
                 t = ftype.get((slot_size[slot], off))
                 if t and t[0] == "rec":
                     slot_size[name2addr[val]] = t[1]; changed = True
+    # a ("str", n) field is a value STRING[n] when the next field
+    #   starts n+1 bytes later (length byte + chars), a pointer
+    #   when it starts 2 bytes later (datarec.gxyls vs pkey); a
+    #   last field passed to a str-parameter function is a value
+    #   too (f205 -> hexseq, vs p_idxrec.key which stays a pointer)
+    _str_arg_fields = set()
+    for (entry, param), args in dec.call_arg_vals.items():
+        if param in dec.str_lens:
+            for a in args:
+                _m = re.fullmatch(r"(\w+)\^\.f(\d+)", a)
+                if _m and _m.group(1) in name2addr:
+                    _str_arg_fields.add((name2addr[_m.group(1)],
+                                         int(_m.group(2))))
+    for sz in {s for s, _ in ftype}:
+        offs = sorted(o for (s, o) in ftype if s == sz)
+        for off in offs:
+            t = ftype.get((sz, off))
+            if isinstance(t, tuple) and t[0] == "str":
+                nxt = [o for o in offs if o > off]
+                if nxt and nxt[0] - off == t[1] + 1:
+                    ftype[(sz, off)] = f"str_{t[1]}"
+                elif any((s, off) in _str_arg_fields
+                         for s in slot_size if slot_size[s] == sz) \
+                        or any((s, off) in dec.str_value_fields
+                               for s in slot_size if slot_size[s] == sz):
+                    ftype[(sz, off)] = f"str_{t[1]}"
+            # stride-1 byte array accessed byte-wise (altkey): a
+            #   byte array, not ARRAY OF element-record r_1; a
+            #   word/str load at the same offset wins instead
+            if isinstance(t, tuple) and t[0] == "arr" and t[1] == 1 \
+                    and any((s, off) in dec.byte_int_fields
+                            for s in slot_size if slot_size[s] == sz) \
+                    and not any(dec.field_evidence.get((s, off), (None,))[0]
+                                in ("word", "str")
+                                for s in slot_size if slot_size[s] == sz):
+                nxt = [o for o in offs if o > off]
+                ftype[(sz, off)] = ("bytearr", nxt[0] - off
+                                    if nxt else sz - off)
     sizes = sorted({sz for sz in slot_size.values()}
                    | {k[0] for k in ftype} | set(dec.rec_vars.values()))
     dec.rec_fields = {}
@@ -4635,6 +6310,11 @@ def _fixup_lines(dec, lines):
         for n in char_names:
             line = re.sub(rf"\({re.escape(n)} - (\d+)\)",
                           rf"chr(ord({n}) - \1)", line)
+        # string index inside chr(): chr(s[i] - n) -> chr(ord(s[i]) - n);
+        #   chr(s[i]) -> s[i] (already char)
+        line = re.sub(r"chr\((\w+\[[^\]]+\]) - (\d+)\)",
+                      r"chr(ord(\1) - \2)", line)
+        line = re.sub(r"chr\((\w+\[[^\]]+\])\)", r"\1", line)
         # byte record fields compared/stored against integers need
         #   ord()/chr() (p_xkey: ord(key[0]) > klen, key[0] := chr(klen));
         #   byte loads/stores compile identically with the wrappers
@@ -4656,6 +6336,42 @@ def _fixup_lines(dec, lines):
                 m = re.fullmatch(rf"(\s*){f} := (?!chr\()(.+);", line)
                 if m:
                     line = f"{m.group(1)}{n}^.f{off} := chr({m.group(2)});"
+        # string-index store/compare against an integer expression
+        #   needs chr()/ord() (readseq: seq[n] := chr(v))
+        str_names = {dec.slots[a] for a in dec.str_ptrs | set(dec.str_lens)
+                     if a in dec.slots}
+        m = re.fullmatch(r"(\s*)(\w+)\[([^\]]+)\] := (?!chr\()(.+);", line)
+        if m and m.group(2) in str_names \
+                and "[" not in m.group(4) \
+                and not m.group(4).startswith("'"):
+            # an index RHS (char array / string) is already char
+            line = f"{m.group(1)}{m.group(2)}[{m.group(3)}] := chr({m.group(4)});"
+        m = re.fullmatch(r"(\s*)(\w+)\[([^\]]+)\] (=|<>|<=|>=|<|>) (?!chr\()(.+)", line)
+        if m and m.group(2) in str_names and re.fullmatch(r"[\d\-+ ]+", m.group(5)):
+            line = f"{m.group(1)}{m.group(2)}[{m.group(3)}] {m.group(4)} chr({m.group(5)})"
+        # IN range on a char variable: numeric bounds need chr()
+        #   (keyboard: ch IN [1..26] -> ['1'..'Z'] codes)
+        mr = re.search(r"(\w+)\s+IN\s*\[(\d+)\.\.(\d+)\]", line)
+        if mr and mr.group(1) in char_names:
+            line = line[:mr.start()] + f"{mr.group(1)} IN [chr({mr.group(2)})..chr({mr.group(3)})]" \
+                + line[mr.end():]
+        # PPAS requires parentheses around NOT...IN (verified:
+        #   `NOT s[p] IN [...]` -> Error 42, `(NOT (s[p] IN [...]))` OK)
+        mn = re.search(r"\bNOT\s+(\S+(?:\[[^\]]*\])?)\s+IN\s*\[([^\]]+)\]", line)
+        if mn:
+            line = line[:mn.start()] \
+                + f"(NOT ({mn.group(1)} IN [{mn.group(2)}]))" \
+                + line[mn.end():]
+        # IN-set membership on a string/char index: bare numeric
+        #   elements need chr() (readseq: s[p] IN [' ', chr(13)])
+        mi = re.search(r"(\w+\[[^\]]+\])\s+IN\s*\[([^\]]+)\]", line)
+        if mi:
+            elems = []
+            for e in mi.group(2).split(","):
+                e = e.strip()
+                elems.append(f"chr({e})" if re.fullmatch(r"\d+", e) else e)
+            line = line[:mi.start()] + f"{mi.group(1)} IN [{', '.join(elems)}]" \
+                + line[mi.end():]
         # boolean array-of-record fields: byte stores of 0/1 become
         #   FALSE/TRUE (a_F185[i].f487 := 0 -> := FALSE)
         m = re.fullmatch(r"(\s*)(\w+)\[(.+)\]\.f(\d+) := ([01]);", line)
@@ -4848,7 +6564,9 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
                 and dec.slot_types.get(slot, "").endswith("ptr"):
             var = True
             var_rec_names.add(dec.name(slot))
-        if slot in dec.reals:
+        if slot in getattr(p, "param_sets", set()):
+            typ = "charset"
+        elif slot in dec.reals:
             typ = "real"
         elif slot in dec.slot_types:
             typ = dec.slot_types[slot]
@@ -4929,6 +6647,8 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
             rtyp = f"str_{dec.str_lens[p.result_slot]}"
         elif p.result_slot in dec.reals:
             rtyp = "real"
+        elif p.result_slot in dec.char_slots:
+            rtyp = "char"
         else:
             rtyp = "integer"
         lines.append(f"{indent}FUNCTION {pname}{plist}: {rtyp};")
@@ -4973,7 +6693,7 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
         parts = []
         cur = f"{indent}  c_{base_addr:04X}: t_{base_addr:04X} = ("
         for v in values:
-            piece = repr(v) + ","
+            piece = _ppas_str_literal(v) + ","
             if len(cur) + len(piece) > 76 and cur.strip() != f"c_{base_addr:04X}: t_{base_addr:04X} = (":
                 parts.append(cur); cur = f"{indent}    "
             cur += piece
@@ -5001,6 +6721,11 @@ def emit_proc(dec, p, indent, detached=False, ancestor_params=frozenset()):
         lines.append(f"{indent}  s_{set_addr:04X}: SET OF "
                      f"{_in_elem(lo)}..{_in_elem(hi)} = [{elems}];")
     # locals come before nested procs (nested bodies may use them)
+    # a parent's frame spans its nested procs' frames too, so slots
+    #   owned by a child frame are not the parent's locals (they
+    #   would shadow the child's own declarations with wrong types,
+    #   e.g. keyboard's v_F4F1: integer vs keyseq's str_12 param);
+    #   the body-reference scan below re-adds slots p actually uses
     locals_ = [a for a in sorted(dec.slots, reverse=True)
                if p.base <= a < p.base + p.size and a not in p.params]
     # a nested proc may use its parent's locals/params (search uses
@@ -5080,7 +6805,7 @@ def main():
         main_idx = next(k for k, ins in enumerate(instrs)
                         if ins.addr == h16(instrs[stub + 1].args))
     dec = Dec(instrs, raw, base, sym)
-    all_procs = collect_procs(instrs)
+    all_procs = collect_procs(instrs, raw, base)
     real = {p.entry: p for p in all_procs if p.exit_addr is not None}
     for p in all_procs:
         if p.exit_addr is None:  # JP trampoline -> map to the real proc
@@ -5156,6 +6881,27 @@ def main():
                    if b is not a and a.entry in callees(b)}
         if len(callers) == 1:
             parent[a.entry] = next(iter(callers))
+    # a nested proc called from several procs in one subtree (keyseq
+    #   from keyboard and from addakey) belongs to their lowest
+    #   common ancestor, not to the largest work-area candidate:
+    #   re-parent to the LCA of its callers when one exists
+    def _ancestors(e):
+        seen, out = set(), []
+        while e in parent and e not in seen:
+            seen.add(e); e = parent[e]; out.append(e)
+        return out
+    for a in dec.procs.values():
+        if a.result_slot is None:
+            continue
+        _callers = {b.entry for b in dec.procs.values()
+                    if b is not a and a.entry in callees(b)}
+        if len(_callers) < 2:
+            continue
+        _chains = [[c] + _ancestors(c) for c in _callers]
+        _common = [e for e in _chains[0]
+                   if all(e in ch for ch in _chains[1:])]
+        if _common and _common[-1] != parent.get(a.entry):
+            parent[a.entry] = _common[-1]
     children = {}
     for child, par in parent.items():
         children.setdefault(par, []).append(child)
@@ -5268,15 +7014,23 @@ def main():
         for k, v in pre.const_index_expr.items():
             dec.const_index_expr.setdefault(k, set()).update(v)
         dec.str_lens.update(pre.str_lens)
+        dec.str_value_fields |= pre.str_value_fields
         dec.file_slots |= pre.file_slots
         dec.file_io_byte_slots |= pre.file_io_byte_slots
         dec.byte_arith_fields |= pre.byte_arith_fields
         dec.byte_int_fields |= pre.byte_int_fields
         dec.rec_vars.update(pre.rec_vars)
         dec.rec_var_fields.update(pre.rec_var_fields)
+        dec.addr_alias_map.update(pre.addr_alias_map)
+        dec.addr_alias_targets |= pre.addr_alias_targets
         dec.file_types.update(pre.file_types)
         dec.rec_ptrs |= pre.rec_ptrs
-        dec.field_evidence.update(pre.field_evidence)
+        # a stride-1 byte-array probe is weak evidence: a word/str
+        #   load recorded by another proc must win over ("arr", 1)
+        for _k, _v in pre.field_evidence.items():
+            _cur = dec.field_evidence.get(_k)
+            if _cur is None or (_cur[0] == "arr" and _cur[1] == 1):
+                dec.field_evidence[_k] = _v
         dec.array_field_evidence.update(pre.array_field_evidence)
         dec.elem_field_evidence.update(pre.elem_field_evidence)
         dec.array_stride.update(pre.array_stride)
@@ -5298,7 +7052,8 @@ def main():
         for k, v in pre.at_aliases.items():
             dec.at_aliases.setdefault(k, set()).update(v)
         if pre.max_bound is not None:
-            dec.max_bound = pre.max_bound
+            dec.max_bound = pre.max_bound if dec.max_bound is None \
+                else max(dec.max_bound, pre.max_bound)
     synthesize_records(dec)
     parsed = {p.entry: emit_tree(p) for p in top_procs}
     synthesize_records(dec)  # complete evidence: all procs parsed
@@ -5336,7 +7091,9 @@ def main():
     str_lens_all = set(dec.str_lens.values()) | \
         {t[1] for fields in dec.rec_fields.values()
          for _, t in fields if isinstance(t, tuple)
-         and t[0] in ("str", "chararr")}
+         and t[0] in ("str", "chararr")} | \
+        {int(t[4:]) for fields in dec.rec_fields.values()
+         for _, t in fields if isinstance(t, str) and t.startswith("str_")}
     for n in sorted(str_lens_all):
         type_lines.append(f"  str_{n} = STRING[{n}];")
     # named pointer types precede the records that use them
@@ -5399,8 +7156,8 @@ def main():
 
     for sz in sorted(dec.rec_fields):
         type_lines.append(f"  r_{sz}ptr = ^r_{sz};")
-    for base in sorted(getattr(dec, "pp_needed", ())):
-        type_lines.append(f"  {base}pp = ^{base}ptr;")
+    for base_name in sorted(getattr(dec, "pp_needed", ())):
+        type_lines.append(f"  {base_name}pp = ^{base_name}ptr;")
     def emit_field_list(flist, indent):
         # fields packed sequentially with pads to land at the
         #   observed offsets; returns the lines for the list
@@ -5470,22 +7227,24 @@ def main():
             type_lines.append(f"  r_{sz} = RECORD")
             type_lines += emit_field_list(fields, "    ")
             type_lines.append("  END;")
-    for base in sorted(getattr(dec, "array_rec_fields", {})):
-        type_lines.append(f"  arr_{base:04X}ptr = ^arr_{base:04X};")
-        type_lines.append(f"  arr_{base:04X} = RECORD")
+    for base_key in sorted(getattr(dec, "array_rec_fields", {})):
+        type_lines.append(f"  arr_{base_key:04X}ptr = ^arr_{base_key:04X};")
+        type_lines.append(f"  arr_{base_key:04X} = RECORD")
         pos = 0
-        for off, t in sorted(dec.array_rec_fields[base]):
+        for off, t in sorted(dec.array_rec_fields[base_key]):
             if off > pos:
                 type_lines.append(
                     f"    pad_{off}: ARRAY[1..{off - pos}] OF byte;")
                 pos = off
             rt = t
             if isinstance(t, tuple):
-                t = f"arr_{base:04X}ptr"
+                t = f"arr_{base_key:04X}ptr"
             type_lines.append(f"    f{off}: {t};")
             pos = off + (field_size(rt) or 0)
         type_lines.append("  END;")
     const_lines = []
+    if any(getattr(p, "param_sets", set()) for p in dec.procs.values()):
+        type_lines.append("  charset = SET OF char;")
     if dec.type_for:
         for (lower, upper_t, typ), tname in dec.type_for.items():
             type_lines.append(f"  {tname} = ARRAY[{lower}..{upper_t}] OF {typ};")
@@ -5501,11 +7260,18 @@ def main():
     for p in dec.procs.values():
         proc_slots.update(range(p.base, p.base + p.size))
     upper = dec.max_bound if dec.max_bound is not None else 1000
+    # code-stream addresses (string-literal addresses recorded as
+    #   slots by the pre_str_slot write dispatch) are never globals;
+    #   runtime data below base (0x00CA kbd file, 0x00E1 byte)
+    #   is a real global, just never gap-filled
     globals_ = sorted(
         [a for a in dec.arrays if not isinstance(a, tuple)
-         and a not in dec.const_char_arrays]
-        + [a for a in dec.arrays2d]
-        + [a for a in dec.slots if a not in proc_slots and a not in dec.arrays
+         and a >= base and a not in dec.const_char_arrays
+         and a not in dec.const_str_arrays]
+        + [a for a in dec.arrays2d if a >= base]
+        + [a for a in dec.slots if a != 0x00E1  # buflen builtin
+           and (a < 0x100 or a >= 0x8000)
+           and a not in proc_slots and a not in dec.arrays
            and a not in dec.arrays2d and a not in dec.const_char_arrays],
         reverse=True)
     if globals_:
@@ -5539,7 +7305,8 @@ def main():
         decls = []
         prev_end = None
         for addr in sorted(globals_):
-            if prev_end is not None and addr > prev_end:
+            if prev_end is not None and addr > prev_end and prev_end >= base \
+                    and addr >= base:
                 named = sorted(a for a in dec.sym
                                if prev_end <= a < addr
                                and a not in proc_slots
@@ -5583,7 +7350,9 @@ def main():
                 out.append(f"  {dec.slots[addr]}: {dec.file_types.get(addr, 'text')};")
             elif addr in dec.bool_slots:
                 out.append(f"  {dec.slots[addr]}: boolean;")
-            elif addr in dec.char_slots:
+            elif addr in dec.char_slots and addr >= 0x100:
+                # runtime data below 0x100 (buflen at 0x00E1) is
+                #   an integer despite the byte-store shape
                 out.append(f"  {dec.slots[addr]}: char;")
             else:
                 out.append(f"  {dec.slots[addr]}: integer;")

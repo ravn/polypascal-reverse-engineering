@@ -160,3 +160,34 @@ Regression state (baseline-checked 2026-12-25): PRIMES and
 QSORT remain 0-diff; CALC (1131 vs 1129) and CROSSREF
 (2028 vs 2032) diffs are pre-existing - the pre-HEXDUMP
 decompiler produced the same diffs and LF-only output.
+
+DATMAN (DMHOST) 2026-12-25 (per-procedure 22/23 clean; 2 hunks in
+`iocheck` 0x7C54 are decoder artefacts, see below). New patterns,
+all VERIFIED-BINARY:
+- `{$I-}` detection: write/file-op calls present + zero
+  `call 01E2Ah` => header `{$A+,C-,R-,V-,I-}` (the `{$S+}` emit
+  is codegen-neutral in A+ frames).
+- A+ procs exit with bare `RET` (no `PUSH IY`); entry params
+  popped in reverse declaration order, byte params via
+  `POP HL; LD A,L; LD (slot),A`, string params via prologue
+  `LD B,maxlen; LD HL,slot; CALL 00621h` interleaved with pops.
+- AT-aliases of pointer params: `VAR <name>: r_N` records give
+  `ld hl,(slot)` bases; pointer params give immediate slot
+  addresses. Byte field 0 via pushed base (`LD HL,(ptr); PUSH HL;
+  LD HL,0; POP DE; ADD HL,DE`) emits an untyped `VAR` + local
+  `ARRAY[0..maxint] OF byte AT <name>`; `a[0] > n` / `a[0] := n`
+  (not `ord`/`chr`) matches the host codegen.
+- Pointer-to-pointer: `VAR np: p_nodrcp` with `r_489pp = ^r_489ptr`.
+- Variant records: a record with a `FILE OF byte` field at offset
+  0 (0xB0 bytes) and other fields inside that span emits
+  `CASE integer OF 0: (file + offsets >= filesize) 1: (offsets
+  inside span) END;` — exactly ONE `END;` closes both CASE and
+  RECORD (two ENDs -> Error 91). Boolean fields are 1 byte, not 2.
+- The unreachable dead loop after `usedrecs`'s `ret` (0x80A1)
+  is dropped: no call/jp/jr targets it.
+- Per-procedure diff pairing must use content similarity (greedy
+  `SequenceMatcher` on normalized streams): nested proc bodies
+  emit before their parent's, so declaration order != binary
+  order.
+Regression state (2026-12-25): PRIMES, QSORT, HEXDUMP all still
+decompile to the committed output byte-for-byte.

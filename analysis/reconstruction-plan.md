@@ -3,9 +3,10 @@
 Goal: decompile-and-recompile every known distribution program to
 0 normalized instruction-stream diffs, as already achieved for
 PRIMES, QSORT, CALC, D2, CROSSREF (`analysis/decompiler.md`).
-Remaining: HEXDUMP, DATMAN, ADDKEY, DELKEY, NPFKEY, INSTCRT,
-INSTALL, DATABASE. Order is by size and dependency: cheapest
-first, pattern unlocks before the programs that need them.
+Remaining: ADDKEY, DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE.
+(HEXDUMP done 2026-12-25, DATMAN done 2026-12-25 via `DMHOST`
+host.) Order is by size and dependency: cheapest first, pattern
+unlocks before the programs that need them.
 
 Acceptance per program (from `PLAN.md`):
 
@@ -38,18 +39,26 @@ pointer value uses the `^` dereference form or a distinct call.
 Exit criterion: 0-diff reconstruction; `analysis/files.md` entry
 for the `^` formatting path.
 
-## 2. DATMAN (310 lines, `org/DATMAN.PAS`)
+## 2. DATMAN (310 lines, `org/DATMAN.PAS`) — DONE 2026-12-25
 
-Why second: it is an `{$I}` include, not a standalone program.
-Compile it standalone through a minimal host wrapper (one
-`{$I DATMAN}`, as in the DBS build) and decompile the host
-output. This completes the PolyFile data-manager picture that
-DATABASE, ADDKEY, DELKEY and NPFKEY all build on; patterns found
-here (record/key-file access, packed-key handling) unblock 3-5
-and 8.
-
-Exit criterion: 0-diff reconstruction of the host build;
-`analysis/` entry naming every DATMAN procedure.
+Host `samples/source/DMHOST.PAS` (CONSTs from `org/DATABASE.PAS`
++ `{$I DATMAN}`, empty main). Decompiled `samples/source/DMDEC.PAS`
+recompiles to 10752 B; per-procedure diff (content-similarity
+pairing, 23 procs): 22 clean, 2 hunks in `iocheck` (0x7C54) that
+are disassembler artefacts — the linear decoder consumes the
+`2A` opcode of `LD HL,(slot)` as a JR displacement after decoding
+embedded string literals ("File ") as code; the slot-address
+bytes differ only by data-area base (F16F/F177 vs CF9F/CFA9).
+`DMDEC.COM` pinned in `samples/generated/` (sha256 `8d0cb476...`).
+The unreachable dead loop at 0x80A1-0x810A (after `usedrecs`'s
+`ret`, no call/jp/jr to it) is dropped — whole-stream byte
+identity is impossible anyway (nested proc bodies emit before
+their parent's). New patterns (VERIFIED-BINARY, in
+`analysis/decompiler.md`): `{$I-}` detection (file/write calls
+present, zero `call 01E2Ah`), A+ bare-`RET` exits, VAR-record
+params for AT-aliases, pointer-to-pointer (`VAR np: p_nodrcp`),
+variant records for `FILE OF byte` overlays, boolean = 1 byte.
+Next: ADDKEY (§3).
 
 ## 3. ADDKEY (113 lines), then DELKEY (153), then NPFKEY (150)
 

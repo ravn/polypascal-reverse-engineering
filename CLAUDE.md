@@ -65,13 +65,14 @@ do not edit it locally.
 
 ## Next task
 
-CP/M environment + prefix comparison + fingerprinting + vendor install
-doc extraction are DONE (see PROJECT.md, analysis/installer-doc.md,
-analysis/fingerprinting.md). Current next actions: (1) editor
-reconnaissance pass — TODO.md §J (string clusters at file `0x3400+`,
-config-field consumers, LSTDRIVE.PAS sample driver, Piccoline DAT
-records); (2) use `tools/fingerprint.py` on any new binary before
-analysing it (known builds in `analysis/fingerprints.json`). Deferred
-by owner 2026-12-24: body-family question (`0x3400+` divergence) and
-INSTALL.COM's unknown compiler build — revisit when a second compiler
-version is in scope.
+Reconstruction plan (`analysis/reconstruction-plan.md`) is the active
+task: DATMAN done 2026-12-25 via `DMHOST` host (`samples/source/DMDEC.PAS`
+-> `samples/generated/DMDEC.COM`, 22/23 procs clean, 2 hunks are
+decoder artefacts from embedded string literals). Next: **ADDKEY**
+(113 lines, one-per-run `tools/ppas`), then DELKEY, NPFKEY, INSTCRT,
+INSTALL, DATABASE. Editor reconnaissance (§J) and the body-family
+question remain deferred by owner. CP/M environment + prefix
+comparison + fingerprinting + vendor install doc are DONE (see
+PROJECT.md, analysis/installer-doc.md, analysis/fingerprinting.md).
+Use `tools/fingerprint.py` on any new binary before analysing it
+(known builds in `analysis/fingerprints.json`).

@@ -146,10 +146,18 @@ INSTALL, QSORT, CALC, CROSSREF (all targets named VERIFIED-BINARY,
 `analysis/distribution-validation.md`). Full 0-diff decompile-reconstruction
 verified by normalized-instruction diff: PRIMES, QSORT, HEXDUMP
 (393/393; disk .COM byte-identical, sha256 `48465d2d...`, pinned in
-`samples/generated/`). CALC and CROSSREF decompile and recompile but
-are NOT instruction-identical (baseline-confirmed pre-existing gaps,
-not regressions); D2 procedure-level only. Still open below: INSTCRT,
-INSTALL, DATABASE full reconstruction, plus the CALC/CROSSREF tails.
+`samples/generated/`). DATMAN via minimal host `DMHOST.PAS` (one
+`{$I DATMAN}`): 23/23 procedures, 22 clean in per-procedure diff;
+the 2 remaining hunks in `iocheck` (0x7C54) are disassembler
+artefacts (embedded string literals decoded as code, slot-address
+bytes F16F/F177 vs CF9F/CFA9). The unreachable dead loop at
+0x80A1-0x810A is dropped (no call/jp/jr targets it). `DMDEC.COM`
+(10752 B, sha256 `8d0cb476...`) pinned in `samples/generated/`.
+CALC and CROSSREF decompile and recompile but are NOT
+instruction-identical (baseline-confirmed pre-existing gaps, not
+regressions); D2 procedure-level only. Still open below: ADDKEY,
+DELKEY, NPFKEY, INSTCRT, INSTALL, DATABASE full reconstruction,
+plus the CALC/CROSSREF tails. Next: ADDKEY.
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

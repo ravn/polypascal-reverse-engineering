@@ -28,5 +28,6 @@ The SYM file is generated, never edited by hand. To add a routine:
 
 The exporter fails loudly on catalogue/SYMBOLS drift, so a missing
 name cannot silently drop a routine from the file. Addresses cover
-the fixed runtime prefix only (0x0100-0x1E0D); per-program patched
-data at 0x1E0E-0x1F00 and user code are not included.
+the fixed runtime prefix (0x0100-0x1F00, VERIFIED boundary 2026-12-24:
+user code starts at 0x1F01) and the BIOS-table call at 0x00B0; user
+code is not included (use per-program files like CALC.SYM for that).

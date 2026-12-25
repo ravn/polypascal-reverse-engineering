@@ -93,6 +93,19 @@ do not edit it locally.
   unrecoverable; target semantic reconstruction with confidence
   annotations.
 
+## Ghidra Function ID (DONE 2026-12-26)
+
+Ghidra 12.2 now recognises PolyPascal-80 binaries: build + demo via
+`tools/ghidra_fidb.sh [TARGET]` (fast: `--apply`). fidb = 221 runtime
+functions from HEXDUMP+DMDEC (NOT PPAS.COM: overlays pollute the
+library); apply on a vanilla import matches 10/86 stock-created
+functions and labels them `Library: PolyPascal-80 V3.10 PPAS-80`
+with vendor names. Verified traps (FID relabels existing functions
+only; preScript registration; -process/-deleteProject semantics;
+never inline multi-line scripts into `docker run bash -c`/heredoc)
+are in `analysis/ghidra-notes.md` — read before touching
+`ghidra_scripts/ppas80_*` or the driver.
+
 ## Next task
 
 Reconstruction plan (`analysis/reconstruction-plan.md`) is the active

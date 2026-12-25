@@ -321,6 +321,18 @@ Bootstrap, in order:
   `tools/ppas_decompile.py`.
 - `z80dasm` 1.2.0 is available locally for quick linear disassembly
   of small regions (not a substitute for Ghidra).
+- **uasm (Dereuter) — candidate Z80 assembler, NOT installed
+  (2026-12-25).** Owner has good experience with it from another
+  project. Intended use here: hand-written Z80 probes against
+  runtime routines and a round-trip byte check of
+  `analysis/runtime-disasm.asm` (disassemble -> assemble ->
+  byte-identical). Availability checked 2026-12-25: no GitHub
+  repo (`dereuter/uasm` 404), `uasm.sourceforge.net` 404, no
+  Homebrew on this host; likely Windows-first. Do not re-search
+  without new leads. Fallbacks in use: `z80dasm` for disassembly
+  and PPAS itself for code probes. Open-source Z80 assembler
+  `pasmo` is the unevaluated alternative if a probe ever needs
+  raw assembly.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

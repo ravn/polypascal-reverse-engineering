@@ -62,16 +62,21 @@ DMDEC.COM: same verdict, 140 functions, 136 named.
   `ppas_copy_literal_into_variable` - semantically matches
   org/HEXDUMP.PAS `FUNCTION hex`.
 - Named `ppas_*` runtime helpers decompile as readable C functions.
-- KNOWN LIMITATION (root cause HYPOTHESIS, not confirmed): MAIN@0x1F01
-  (and ~17 others) fail with "Bad instruction count exceeded:
-  instruction at 0x1fda overlaps instruction at 0x1fd8". The listing
-  at 0x1fd8 is a clean CALL stream and the export-side overlap scan
-  finds nothing, so the overlap appears to be created by
-  decompiler-side re-disassembly of spurious flow blocks: MAIN's body
-  contains blocks in the runtime tail (0x1f9b, 0x1fb5-0x2026) from
-  misparsed conditional-branch flow. Candidate fixes (not yet tried):
-  prune body blocks via reflection `Function.setBody`, or forbid flow
-  below EOFR for the program body.
+- KNOWN LIMITATION (root cause NARROWED BY DIAGNOSTIC 2026-12-26):
+  MAIN@0x1F01 (and ~17 others) fail with "Bad instruction count
+  exceeded: instruction at 0x1fda overlaps instruction at 0x1fd8".
+  Listing dump at export time shows the LISTING IS CLEAN there (CALL
+  0x16be @1FD8, CALL 0x1e2a @1FDB, ...), and `Function.setBody`
+  pruning of the body to [EOFR,END) removed ZERO blocks - so the
+  earlier spurious-flow-block hypothesis is FALSIFIED. The overlap is
+  produced by the Z80 SLEIGH decoder during the decompiler's own
+  re-disassembly, in the neighbourhood of a conditional
+  `CALL M,0x0ccd` (bytes `FC CD 0C CC CC` region 1FD0-1FD7, itself
+  misaligned data decoded as code). SLEIGH Z80 conditional-CALL
+  decoding is the prime suspect; fixing it means patching
+  `data/languages/z80.sinc` (ghidra fork available) - not attempted.
+  Attempted and ruled out: listing-level overlap repair, setBody
+  pruning, per-instruction disassembly order.
 
 ## Demo commands
 

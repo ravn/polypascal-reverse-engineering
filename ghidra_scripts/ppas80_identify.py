@@ -21,6 +21,8 @@
 # Jython 2.7 (Ghidra Jython extension). Plain GhidraScript globals are used.
 
 import json
+from java.lang import Object
+from java.lang.reflect import Array
 
 _a = list(getScriptArgs())
 ROUTINES_JSON = _a[0] if len(_a) > 0 else "analysis/runtime-routines.json"
@@ -182,6 +184,75 @@ for t, sites in call_targets.items():
         made += 1
     except Exception, exc:
         skipped.append((hex(t), str(exc)))
+
+# ------------------------------------------------- prune MAIN body blocks
+# Auto-flow from a misparsed conditional branch spills MAIN's body into
+# the runtime tail (blocks below EOFR, e.g. 0x1f9b/0x1fb5); the
+# decompiler then re-disassembles those bytes against the runtime's own
+# instructions -> "Bad instruction count exceeded: 0x1fda overlaps
+# 0x1fd8". Keep only body addresses inside the program zone [EOFR, END).
+try:
+    from ghidra.program.model.address import AddressSet
+except Exception, exc:
+    AddressSet = None
+    verdict_notes.append("AddressSet import: %s" % exc)
+if AddressSet is not None:
+    mainf = getFunctionAt(toAddr(EOFR))
+    if mainf is not None:
+        getBody = None
+        setBody = None
+        for m in mainf.getClass().getMethods():
+            n = str(m.getName())
+            npar = len(m.getParameterTypes())
+            if n == "getBody" and npar == 0:
+                getBody = m
+            elif n == "setBody" and npar == 1:
+                setBody = m
+        if getBody is not None and setBody is not None:
+            body = getBody.invoke(mainf, Array.newInstance(Object, 0))
+            kept = AddressSet(toAddr(EOFR))
+            removed_blocks = []
+            # AddressSetView is Iterable<AddressBlock> in Jython.
+            try:
+                blocks = list(body)
+            except Exception:
+                blocks = []
+                getIt = None
+                for m in body.getClass().getMethods():
+                    if str(m.getName()) == "getBlockIterator" and \
+                            len(m.getParameterTypes()) == 0:
+                        getIt = m
+                        break
+                if getIt is not None:
+                    bit = getIt.invoke(body, Array.newInstance(Object, 0))
+                    while bit.hasNext(Array.newInstance(Object, 0)):
+                        blocks.append(bit.next(Array.newInstance(Object, 0)))
+            for block in blocks:
+                try:
+                    lo, hi = int(block.getMin()), int(block.getMax())
+                except Exception:
+                    import re as _re
+                    hexes = _re.findall(r"[0-9a-fA-F]{4,8}", str(block))
+                    lo = int(hexes[0], 16) if hexes else 0
+                    hi = int(hexes[-1], 16) if hexes else 0
+                if hi < EOFR:
+                    removed_blocks.append("full:%X-%X" % (lo, hi))
+                    continue
+                if lo < EOFR:
+                    removed_blocks.append("clip:%X-%X" % (lo, hi))
+                    lo = EOFR
+                for a in range(lo, hi + 1):
+                    kept.add(toAddr(a))
+            argv = Array.newInstance(Object, 1)
+            argv[0] = kept
+            try:
+                setBody.invoke(mainf, argv)
+                verdict_notes.append("main body pruned to [EOFR,END); "
+                                     "dropped %s" % removed_blocks)
+            except Exception, exc:
+                verdict_notes.append("main setBody failed: %s" % exc)
+        else:
+            verdict_notes.append("getBody/setBody unreachable")
 
 # ------------------------------------------------------------- report json
 report = {

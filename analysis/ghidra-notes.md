@@ -86,6 +86,9 @@ DMDEC.COM: same verdict, 140 functions, 136 named.
 
 ## Function ID database: "Ghidra recognises PolyPascal-80" (2026-12-26)
 
+User-facing guide (how to SEE the matches in the Ghidra GUI):
+`analysis/ghidra-fidb-guide.md`.
+
 `tools/ghidra_fidb.sh [TARGET]` builds `work/ghidra/PolyPascal80.fidb`
 and demonstrates recognition of a FRESH vanilla import against it.
 

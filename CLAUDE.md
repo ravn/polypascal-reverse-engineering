@@ -138,10 +138,15 @@ bodies + main body hand-authored verbatim from `org/`), compiles
 dominated by COM-mode segmentation loss; INSTALL is too large
 for memory compile, `C` = Error 70). See
 `analysis/reconstruction-plan.md` s5 "Done 2026-12-25/26".
-Next: DATABASE (unlocks: main-exit `JP 01EEBh` recognition +
-literal resync in `collect_procs`; reference `DBS.PAS`).
-Editor reconnaissance (§J) and the body-family question remain
-deferred by owner. CP/M environment + prefix comparison +
+DATABASE done 2026-12-26 (byte-identical pin): `DBDEC.PAS`
+= `DBS.PAS` renamed to proc_XXXX/slot names, compiles to
+`samples/generated/DBDEC.COM` (24,576 B) byte-identical to
+`work/dbl10.com`, procdiff dbsw 50/50 hunks==0; the decompiler
+draft was unusable (merged-record type model, Error 36) and
+the 6 unmarked fragments are confirmed continuation tails.
+See `analysis/reconstruction-plan.md` s6. Next: no active
+reconstruction target — editor reconnaissance (§J) and the
+body-family question remain deferred by owner. CP/M environment + prefix comparison +
 fingerprinting + vendor install doc are DONE (see PROJECT.md,
 analysis/installer-doc.md, analysis/fingerprinting.md).
 Use `tools/fingerprint.py` on any new binary before analysing it

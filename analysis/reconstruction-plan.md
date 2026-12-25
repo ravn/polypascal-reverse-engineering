@@ -276,6 +276,31 @@ Exit criterion: 0-diff reconstruction of `DBS.PAS`; the 6
 unmarked continuation-tail regions confirmed or refuted
 (currently HYPOTHESIS).
 
+Done 2026-12-26 (byte-identical pin, NOT decompiler-generated):
+`samples/source/DBDEC.PAS` is `DBS.PAS` with top-level procedure
+names renamed to `proc_XXXX` by mem-layout entry (procedure map
+`analysis/database-procedures.md`, COM + 0x5EB1) and the 5 globals
+renamed to draft slot names (iosts->v_FCF6, ok->v_FCF5,
+p_rbuf->v_FB0D, p_nbuf->a_F185, p_nmap->a_F17B); nested procs
+(search/insert/delb/uflow/select/add) keep DBS names. Compiles
+via `tools/ppas DBDEC` to `samples/generated/DBDEC.COM` (24,576 B,
+sha256 00d6942d...) BYTE-IDENTICAL to `work/dbl10.com` (names do
+not affect codegen); `tools/ppas_procdiff.py dbsw dbdec com` =
+50/50 hunks==0, no unmatched. Why not the decompiler draft:
+`ppas_enum.py dbsw` = 32 OK / 18 FAIL and the draft does not
+compile — the decompiler's merged-record type model (one CASE
+record shared by datafile/p_nodrec/p_nbfrec layouts) fails PPAS
+type checking (Error 36, e.g. proc_7BCF r_488ptr vs r_603ptr,
+proc_8086 v_F071^ vs r_603) and it dropped makefile (0x7C6D)
+and initindex (0x7F53), whose entries do not match the
+collect_procs head pattern. The 6 unmarked fragments
+(0x2114/0x21e5/0x3bdf/0x3dbc/0x4734/0x60e7) are CONFIRMED
+continuation tails: DBS source has no declarations there and
+the rename compiles byte-identical, so no separate procedure
+exists at those addresses. Decompiler gains kept in
+`tools/ppas_decompile.py` (crash guards, gotoxy idiom,
+collect_procs target check) are metric-neutral for dbsw.
+
 ## Deferred / out of scope
 
 - `PPAS.HLP` (screen-image editor help) and `PPAS.ERM`: not

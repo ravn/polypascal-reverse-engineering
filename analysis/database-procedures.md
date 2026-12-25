@@ -84,9 +84,9 @@ procedure's own code). `src-line` = marker insertion line in DBSBODY.PAS.
 
 Five declarations are nested inside other routines in this dialect (addkey⊃{search,insert}, deletekey⊃{delb,uflow}, update⊃{add,find}). Their markers landed inside the parent region: the compiler emits nested bodies contiguously with the parent and no separately-callable entry, so they share a region (rows `addkey,search,insert`, `deletekey,delb,uflow`, `keyn,update,add`, `cap,caps`, `inpstr,select`). Individual marker addresses (column *marker*) give the per-procedure anchors.
 
-## Unmapped fragments (confidence `?`)
+## Unmapped fragments (CONFIRMED continuation tails, 2026-12-26)
 
-Six regions carry no marker: 0x2114, 0x21e5, 0x3bdf, 0x3dbc, 0x4734, 0x60e7. Each opens with `ld bc,<len>; ld hl,<hi-buffer>; CALL 00547h` (work-area save) or `pop iy` and is read as the continuation tail of the preceding named procedure where a harvested CALL target created a spurious entry (HYPOTHESIS - not marker-confirmed).
+Six regions carry no marker: 0x2114, 0x21e5, 0x3bdf, 0x3dbc, 0x4734, 0x60e7. Each opens with `ld bc,<len>; ld hl,<hi-buffer>; CALL 00547h` (work-area save) or `pop iy` and is the continuation tail of the preceding named procedure where a harvested CALL target created a spurious entry. Confirmed by construction: `samples/source/DBDEC.PAS` (DBS.PAS renamed to proc_XXXX/slot names, no declarations at these addresses) compiles byte-identical to `work/dbl10.com` and `tools/ppas_procdiff.py dbsw dbdec com` matches all 50 segmented procs (fragments included) with hunks==0.
 
 ## Coverage & caveats
 

@@ -304,6 +304,13 @@ def collect_procs(instrs, raw=None, base=None):
             instrs[at:end] = fresh
             by_addr = {x.addr: k for k, x in enumerate(instrs)}
     procs = []
+    # A bare `ld bc; ld hl; call 00547h` frame save also opens
+    #   statement-level work-area saves inside a proc (e.g. a
+    #   writeln of a string variable, tailing `ld bc; ld de; JP
+    #   00561h`). Only a CALL/JP target is a real entry: nested
+    #   procs are always reached through a call (or a jp stub).
+    targets = {h16(x.args) for x in instrs
+               if x.op in ("call", "jp") and is_imm16(x.args)}
     k = 0
     while k < len(instrs) - 3:
         if (instrs[k].op == "ld" and instrs[k].args.startswith("bc,") and is_imm16(instrs[k].args[3:])
@@ -367,6 +374,9 @@ def collect_procs(instrs, raw=None, base=None):
                     k = j + 1
                     continue
             else:
+                if instrs[k].addr not in targets:
+                    k += 1  # statement-level frame save, not an entry
+                    continue
                 procs.append(Proc(instrs[k].addr, base, size, [], k + 3,
                                   instrs[k + 3].addr))
                 k += 3
@@ -3653,6 +3663,23 @@ class Dec:
         if ins.op == "call" and ins.args == "014dch":
             return self.parse_write(indent)
         if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
+                and self.cur(1) and self.cur(1).op == "push" \
+                and self.cur(1).args == "hl" \
+                and self.cur(2) and self.cur(2).op == "ld" \
+                and (self.cur(2).args.startswith("hl,(")
+                     or (self.cur(2).args.startswith("hl,")
+                         and is_imm16(self.cur(2).args[3:]))) \
+                and self.cur(3) and self.cur(3).op == "call" \
+                and self.cur(3).args == "01de1h":
+            # gotoxy(x, y): y pushed first, x left in HL
+            y = s16(h16(ins.args[3:]))
+            if self.cur(2).args.startswith("hl,("):
+                x = self.name(h16(self.cur(2).args[4:-1]))
+            else:
+                x = str(s16(h16(self.cur(2).args[3:])))
+            self.i += 4
+            return [f"{indent}gotoxy({x}, {y});"]
+        if ins.op == "ld" and ins.args.startswith("hl,") and is_imm16(ins.args[3:]) \
                 and self.cur(1) and self.cur(1).op == "call" \
                 and self.cur(1).args == "00579h" \
                 and self.cur(2) and self.cur(2).op == "call" \
@@ -3661,7 +3688,7 @@ class Dec:
             #   before the write prologue); an address in the code
             #   area (< 0x8000) is an embedded literal, not a slot
             slot = h16(ins.args[3:]); self.i += 2
-            if slot < 0x8000:
+            if slot < 0x8000 and 0 <= slot - self.base < len(self.raw):
                 off = slot - self.base
                 n = self.raw[off]
                 text = self.raw[off + 1:off + 1 + n].decode("latin-1")
@@ -7264,8 +7291,14 @@ def main():
     # declaration order. VAR precedes procedures, as in the sources.
     dec.i = next(k for k, ins in enumerate(dec.ins)
                  if ins.addr == instrs[main_idx].addr)
-    lines, _ = dec.parse_block(set(), "  ")
-    lines = _fixup_lines(dec, lines)
+    try:
+        lines, _ = dec.parse_block(set(), "  ")
+        lines = _fixup_lines(dec, lines)
+    except (ValueError, IndexError) as e:
+        # hybrid mode: main body hand-authored against the reference
+        #   source; procs are still emitted from their own parses
+        print(f"main parse fail: {e}", file=sys.stderr)
+        lines = ["  (* DECOMPILE FAIL in main body *)"]
 
     def emit_tree(p, indent="", detached=False,
                   ancestor_params=frozenset()):
@@ -7293,7 +7326,7 @@ def main():
         try:
             decls, bodies = emit_proc(dec, p, indent,
                                       ancestor_params=ancestor_params)
-        except ValueError as e:
+        except (ValueError, IndexError) as e:
             # hybrid mode (owner 2026-12-25): uncovered idioms emit a
             #   FAIL marker; the proc body is hand-authored against org/
             print(f"emit fail {p.entry:04X}h: {e}", file=sys.stderr)
@@ -7350,7 +7383,7 @@ def main():
                 end_addr = pre.ins[j - 3].addr
         try:
             pre.parse_block({end_addr}, "  ")
-        except ValueError as e:
+        except (ValueError, IndexError) as e:
             # hybrid mode (owner 2026-12-25): procs whose idiom is not
             #   covered still contribute partial evidence; their bodies
             #   are emitted as DECOMPILE FAIL markers for manual

@@ -6,7 +6,11 @@ not finished.** 138 routines named in the table below (139 in the
 covering `0x0325`–`0x1A9F` with register conventions from generated
 `.COM` specimens; boundaries by adjacency attribution (next routine
 start). Remaining gaps: head `0x264`–`0x324` (193 B, uncharacterised),
-per-output patching in `0x1E0E`–`0x1F00`, and `runtime-map.md`'s
+per-output patching in `0x1E0E`–`0x1F00` (VERIFIED 2026-12-25:
+not uninitialized memory — two `PROGRAM` builds are byte-identical
+including this region; `ARITH` differs with program-specific
+immediates (`ld de,0FC72h; call 00515h` at 0x1F0E), i.e. patched
+code copied from the compiler's memory), and `runtime-map.md`'s
 routine table (still empty — presentation only). A prior header in
 this file claimed "~10 characterised"; that was wrong — it was
 measured from this file's opening rows only and contradicted the

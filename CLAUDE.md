@@ -37,6 +37,11 @@ do not edit it locally.
 
 ## Rules
 
+- **Questions about reasoning/choices are not pushback**
+  (owner fact 2026-12-25): the owner asks "why" to understand
+  the background, not to challenge the decision. Answer plainly
+  with the real grounds (including what was NOT evaluated);
+  do not defend, over-justify, or re-litigate the choice.
 - **All knowledge goes into git** (owner rule 2026-12-24): facts,
   gotchas, build traps, and method lessons are recorded in
   `PROJECT.md` (gotchas section), `CLAUDE.md`, `analysis/`, or

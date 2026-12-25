@@ -1,1881 +1,384 @@
 {
- "files": [
-  {
-   "bytes": 111,
-   "path": ".gitattributes",
-   "sha256": "0e1bb8a1fad09eab37f60fd10d8a0ec88c8510e085eec551d6ac935cf29f99e3"
-  },
-  {
-   "bytes": 429,
-   "path": ".gitignore",
-   "sha256": "ed1019ec009f0c5f198d33a0f3d860f54f9e4bbb60b0900253008c3326ed51d1"
-  },
-  {
-   "bytes": 111,
-   "path": ".gitmodules",
-   "sha256": "e1eba8d27e0733ad5d260b2a23cb3a0c2cb782913b0b9298cf40cbc58377dfbd"
-  },
-  {
-   "bytes": 19459,
-   "path": "AGENTS.md",
-   "sha256": "fc1ac7d50ef613a6254b76077970fe5897e1568bbd465a1c2d9aff24360a712e"
-  },
-  {
-   "bytes": 7444,
-   "path": "CLAUDE.md",
-   "sha256": "46bc026658fb0791cd851a0ef120572e2e5125f777f8ae40f89591aea0e13ff9"
-  },
-  {
-   "bytes": 3920,
-   "path": "PLAN.md",
-   "sha256": "9a667541a8a425adfaded815e264cecf40394c3c831d9ba57d3b2d7f48aca3a1"
-  },
-  {
-   "bytes": 21904,
-   "path": "PROJECT.md",
-   "sha256": "e0337c33e751a3fa8945a4397849bffe90a01b784f4874a551c1315a4daa0670"
-  },
-  {
-   "bytes": 3936,
-   "path": "PROJECT_NOTES.md",
-   "sha256": "ea1266492fc55c954f8e1f89b8433e64f11252242af4c594c3b6f6f9d22fddfa"
-  },
-  {
-   "bytes": 10359,
-   "path": "README.md",
-   "sha256": "53191cc2633f56bf79a66eff617475e3a61a9f837ca20f2ea56308e83ff805c3"
-  },
-  {
-   "bytes": 8500,
-   "path": "SOURCES.md",
-   "sha256": "a184e32ff87a2381ab1b3217fad1467f9c81b60dd33b41718da67fdc18eab976"
-  },
-  {
-   "bytes": 23341,
-   "path": "TODO.md",
-   "sha256": "450bb1c3e963cffc74357965375ad7132c3945fd98ce99e6b70b6bd70cabc3b2"
-  },
-  {
-   "bytes": 3577,
-   "path": "analysis/abi.md",
-   "sha256": "7ffe2c97ef061424b22ac438782078db4dd9bee27af65ae384b944ac5aa7a50a"
-  },
-  {
-   "bytes": 2624,
-   "path": "analysis/arrays.md",
-   "sha256": "88e233463b75abcbe2373b23a714c22a890365326d10ea2678165ac5d606ceba"
-  },
-  {
-   "bytes": 1605,
-   "path": "analysis/bitops.md",
-   "sha256": "856bb37079cba4301f395ea170bb7d901f7ef403d37c66c4dd3f2009476b49a4"
-  },
-  {
-   "bytes": 16655,
-   "path": "analysis/builtin-coverage.md",
-   "sha256": "adabef2e75ac3721940fe6dcf36bf6d4c481d88a6664cfa6586d3f2ea0c6a5d5"
-  },
-  {
-   "bytes": 1438,
-   "path": "analysis/byte-char-boolean.md",
-   "sha256": "ed522dd7de03b02faeece06ff398dbd98616fdfc7520e5538c13534216c3b047"
-  },
-  {
-   "bytes": 1269,
-   "path": "analysis/case-with.md",
-   "sha256": "e20de568185954d319d0a2d0dcad0c5ee8dbd2b1c851e00eae0684fd7ecc73b7"
-  },
-  {
-   "bytes": 6464,
-   "path": "analysis/codegen-model.md",
-   "sha256": "cf22535315f265672e67fad8202315c3edaebb10d54329bd48925d60f06f64c6"
-  },
-  {
-   "bytes": 6578,
-   "path": "analysis/codegen-patterns.json",
-   "sha256": "b5524396f7c2f0a7215709493298a208de7015870665815a1f45eecff97df317"
-  },
-  {
-   "bytes": 1255,
-   "path": "analysis/comparisons.md",
-   "sha256": "96fc9c8c70477ffe89db8b4968452a3744b1a3c421540340750c1aae6a568e70"
-  },
-  {
-   "bytes": 1642,
-   "path": "analysis/compiler-flags.md",
-   "sha256": "bf852ffef9ffbfa7b2f9de0f6bf7acbba8d011b174fcc6eabfe58b841492074e"
-  },
-  {
-   "bytes": 7531,
-   "path": "analysis/compiler-quirks.md",
-   "sha256": "f23ed3e845f598165e888652e181a3837b02d93136b20035f9b8db9fa672fba7"
-  },
-  {
-   "bytes": 14618,
-   "path": "analysis/database-procedures.json",
-   "sha256": "2146fa5c33ac2cdb62fd5ba220c44a47b861b4f85b0b3c878bd1d1536c9acc76"
-  },
-  {
-   "bytes": 6266,
-   "path": "analysis/database-procedures.md",
-   "sha256": "9c7e27625fd014d4ddb1864627bd69bbb4530113d7baaa2b84fa565aca04e22e"
-  },
-  {
-   "bytes": 14096,
-   "path": "analysis/datamuseum-corpus.md",
-   "sha256": "ec750adb4ca64a715e09de317541e4002c18827539c97fa7afb2ad1a4454aba3"
-  },
-  {
-   "bytes": 14212,
-   "path": "analysis/decompiler.md",
-   "sha256": "2b70e8558f5e56c70229ff96fe388579310f831ef238b6632c372c17aff12aa1"
-  },
-  {
-   "bytes": 17440,
-   "path": "analysis/distribution-validation.md",
-   "sha256": "1b56ce5adb1dc96fa6c376066660d42f0bdee16e636b682e130771a4e2f687eb"
-  },
-  {
-   "bytes": 1911,
-   "path": "analysis/external.md",
-   "sha256": "860e4799617af15bc45a01d83955c239d14675e43de010bb99645a5457b97554"
-  },
-  {
-   "bytes": 3351,
-   "path": "analysis/files.md",
-   "sha256": "aa2d794aab0ef7159d9a701cf1b279414b25b05bcd302886316de58f3d79a690"
-  },
-  {
-   "bytes": 7668,
-   "path": "analysis/fingerprinting.md",
-   "sha256": "778cdfddef2ea7e78f1a1450aede47fcd2218434c9414c89d622fc41d052f819"
-  },
-  {
-   "bytes": 883,
-   "path": "analysis/fingerprints.json",
-   "sha256": "1c002aa615acd468368d756877445b5374fb13866e5332452d3f8ce0c727959e"
-  },
-  {
-   "bytes": 5362,
-   "path": "analysis/flags.md",
-   "sha256": "9a53efc189918f0890defa09bdb3b0dc5c2920268bea4c413c251d75f87b6111"
-  },
-  {
-   "bytes": 1059,
-   "path": "analysis/for.md",
-   "sha256": "06414904ab53a98ffd84e0c240d758224016ff7415c61a124ad578b8901eeccc"
-  },
-  {
-   "bytes": 8731,
-   "path": "analysis/gap-analysis.md",
-   "sha256": "52502b492829d1130bae4fbe761dd0b9dae1cf02c4d01301f1668a9512b1eda4"
-  },
-  {
-   "bytes": 1223,
-   "path": "analysis/ghidra-notes.md",
-   "sha256": "52b8133ad6b2a15f9fb37485a994e0b770d0f0ada094a8760fc169313819a610"
-  },
-  {
-   "bytes": 9538,
-   "path": "analysis/installer-config.json",
-   "sha256": "65205e63b039e010582aadee770409a4fe315af347b51c9ed3e986b144dc37b2"
-  },
-  {
-   "bytes": 9340,
-   "path": "analysis/installer-doc.md",
-   "sha256": "23e702b0157c5df1264adf8abe92ef8075211020f48a2f5d68e95ce47576d20d"
-  },
-  {
-   "bytes": 6609,
-   "path": "analysis/installer-trm.md",
-   "sha256": "c6224fc44174f813ebac90eed29106c913c5d02b3489dfbbf883d3b771d42f57"
-  },
-  {
-   "bytes": 8063,
-   "path": "analysis/installer.md",
-   "sha256": "f73f7b88649896b7bc4ec3aebc3a7110155555077a37e554bc761fa72182832d"
-  },
-  {
-   "bytes": 3378,
-   "path": "analysis/integer-ops.md",
-   "sha256": "f90890309e115489f28cf22858dc7bd87132b4061f4818a4a02737df87821696"
-  },
-  {
-   "bytes": 917,
-   "path": "analysis/loops.md",
-   "sha256": "671b18ac3e770cd98115f7ee00b35995be41336cb4ca780f52fa918f010ff37e"
-  },
-  {
-   "bytes": 9377,
-   "path": "analysis/manual-findings.md",
-   "sha256": "9edfdf0f37a5294490c7630ea1d5bd628a27aa823d2f2b1b2b24495930e36484"
-  },
-  {
-   "bytes": 1849,
-   "path": "analysis/overlays.md",
-   "sha256": "9890f135bf054c2855bd96690df83f4f674a1a9558b8a6eedeb2079f9ffeef10"
-  },
-  {
-   "bytes": 2634,
-   "path": "analysis/patterns.md",
-   "sha256": "33aee573b235d39c4290c28ae2a5be5a4c574bf2a08765220c978afdf94437c6"
-  },
-  {
-   "bytes": 1869,
-   "path": "analysis/pointers.md",
-   "sha256": "f1a7712e08f8b53b78ddd7d33405dbd38410d88b0fd14b66030b9f8bf2c00979"
-  },
-  {
-   "bytes": 3754,
-   "path": "analysis/procedures.md",
-   "sha256": "ca0c8e6b1afa4d8a6e56ba75036ee3b13b2be6b68f4ba8158e9c99bb8ad7adc0"
-  },
-  {
-   "bytes": 4312,
-   "path": "analysis/real-cpm-testbed.md",
-   "sha256": "ea5628feb196b394c24c6672a0077c3c2f771508bb2d4628582966edd9c19c0a"
-  },
-  {
-   "bytes": 5077,
-   "path": "analysis/reals.md",
-   "sha256": "dcd2ac865f33f0462c53778c5e999c596d0bd410cd27a92e4a8114f33c059b8b"
-  },
-  {
-   "bytes": 12369,
-   "path": "analysis/reconstruction-plan.md",
-   "sha256": "b9af280b69f2ee2d480b87d16353c5c6967914e1d872da60e3ebde846f2b7e79"
-  },
-  {
-   "bytes": 970,
-   "path": "analysis/records.md",
-   "sha256": "89a30c9f6a1c694d67ea41211362bf36a759e4d1afc0c14e3de4a439fd501dc0"
-  },
-  {
-   "bytes": 82433,
-   "path": "analysis/runtime-disasm.asm",
-   "sha256": "7e6d44ad6c646e647b1cb999387836ad267cc1da0ba961a0968963be58de083a"
-  },
-  {
-   "bytes": 2237,
-   "path": "analysis/runtime-map.md",
-   "sha256": "10492e1663d5edfaf37b3937d12674f73eeb6034b2d01d14db6470043e3bc4c3"
-  },
-  {
-   "bytes": 19183,
-   "path": "analysis/runtime-routines.json",
-   "sha256": "0d9213527361d425da1dd614ea6952790bf158ffe618235dea4fdf6b18c74273"
-  },
-  {
-   "bytes": 13890,
-   "path": "analysis/runtime-routines.md",
-   "sha256": "215c7891fc0c383f77b053b523a3a1dde525b5da426a88f81ded7a12cd01c7aa"
-  },
-  {
-   "bytes": 3167,
-   "path": "analysis/sets.md",
-   "sha256": "2200e95dd2b6aaecfa01d3ae3696d4867778ad379ab3354bbfa023efacc4fb8c"
-  },
-  {
-   "bytes": 1452,
-   "path": "analysis/strings.md",
-   "sha256": "c37f9624699dd00632eb745c02edb0f6ea12dea8eec142c5a522d0203c05afae"
-  },
-  {
-   "bytes": 27904,
-   "path": "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/COMPAS.COM",
-   "sha256": "86dc56e9505f2042500873a6dd51c2ed07ddfe27462983d6885f54dce320b5b2"
-  },
-  {
-   "bytes": 45440,
-   "path": "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/INSTALL.DAT",
-   "sha256": "ed700963187a3fdccf81ba4315f52882ee34cb44f71ee39058521d01ad0c8bcb"
-  },
-  {
-   "bytes": 1664,
-   "path": "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/INSTALL.TRM",
-   "sha256": "01e0d7c19d7b9669ecbcc8db15e744b099d440e0c5dbea26c0c050342ee2364e"
-  },
-  {
-   "bytes": 1024,
-   "path": "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/LSTDRIVE.PAS",
-   "sha256": "c709290fc93747f72d1af8eefe7d27b79f26b5ac87146be61c7e2a6a518931ce"
-  },
-  {
-   "bytes": 23680,
-   "path": "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_INSTALL.DAT",
-   "sha256": "3ec31bf051a784e2076e3587bf2fe8a083ed05bff9412bff2b2164e75dfc73bf"
-  },
-  {
-   "bytes": 1408,
-   "path": "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_INSTALL.TRM",
-   "sha256": "1df847798ed2c00a50c7a5db66e3f6fa596ffff0edbde432de024a1516969448"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_PPAS.COM",
-   "sha256": "29b528571e5aa2abfef9454e39dc7545df57ee565d9d553a462bf044649f7f1a"
-  },
-  {
-   "bytes": 650088,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03.imd",
-   "sha256": "7efded92d586b9d1bfdb5d473b9edaa50da4a8f68e6a97e52d0642830f151c71"
-  },
-  {
-   "bytes": 27904,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/COMPAS.COM",
-   "sha256": "eaad685c2bb4d83fb5ce41fbc66803f1d5e09691a2c7b1ff8736c932cdf68986"
-  },
-  {
-   "bytes": 36736,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.COM",
-   "sha256": "6b9b710f6dee174aef51f18207d4b2b752e1af95acab599046291bf56c517afb"
-  },
-  {
-   "bytes": 45440,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.DAT",
-   "sha256": "6e12fd4c1baca6c2324240455ff56e53bc53bdde663f8bfe55fe879ae2f1e75b"
-  },
-  {
-   "bytes": 19840,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.PAS",
-   "sha256": "58c4c1a81835046e60ae9fd9e081b1fab9efe3294929d8b68d6fc60835ea8a97"
-  },
-  {
-   "bytes": 1664,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.TRM",
-   "sha256": "43f3db0824af616ec7c9a170b64b41373a5836f137470c70f7447c163be70d89"
-  },
-  {
-   "bytes": 16512,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/INSTCRT.PAS",
-   "sha256": "e59d22a3a20ff6f1a4e03642b1e2a093db1298506dc463f56e675d57be969c6f"
-  },
-  {
-   "bytes": 5376,
-   "path": "archive_cache/Bits30004605_COMPAS_v3.03/README.DOC",
-   "sha256": "2426db5ead17305e70e55f1cc412d382f1e85cc19d4df333001e14afaecef107"
-  },
-  {
-   "bytes": 821883,
-   "path": "archive_cache/Bits30005317_PolyPascal-86-installation_v3.10.pdf",
-   "sha256": "4b82f615ecd8c4b45cc1d6ba3d34d1b87197c11992d6622f7195b97a8f229c2d"
-  },
-  {
-   "bytes": 509059,
-   "path": "archive_cache/Bits30005318_PolyPascal-86_v3.10_supplementary_documentation.pdf",
-   "sha256": "1a99b306d1415b6d87c3fb06c1f7cecf034d2f30b89c6999223e697d4dfd42f8"
-  },
-  {
-   "bytes": 220828,
-   "path": "archive_cache/Bits30005707_pascal.imd",
-   "sha256": "62e9adc5db92731b154c26454ced2fb16f8db1ae9a902b98673c28fd97c77ee2"
-  },
-  {
-   "bytes": 34176,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.COM",
-   "sha256": "ba5050064321797a78f56f1c031eb129823de13d5b582287db6547a5cd72b5dc"
-  },
-  {
-   "bytes": 23680,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.DAT",
-   "sha256": "77eadf9e9155306de128e5e273c23c7d6c6c7e5cea251b949f09546dd589ceb3"
-  },
-  {
-   "bytes": 16011,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.DOC",
-   "sha256": "f5332519cc49cc2871b7847790d1c6ef457fba7f0bb0da5c2040062197704fe5"
-  },
-  {
-   "bytes": 20864,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.PAS",
-   "sha256": "9f2d12ebaf9d861e66a5262124d53524d12224842a0cfb4bf526ce80d448079b"
-  },
-  {
-   "bytes": 1408,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.TRM",
-   "sha256": "777541cb8e967b81589d2272b15917fb04c1428f4af41c05dac9d03271330df8"
-  },
-  {
-   "bytes": 14976,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTCRT.PAS",
-   "sha256": "41444253a5ccd4d2a82c16baa1079f4ae3439eea9f8d3bafdc2eed7f50778126"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/PPAS.COM",
-   "sha256": "7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56"
-  },
-  {
-   "bytes": 8753,
-   "path": "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/README.DOC",
-   "sha256": "9ba650f4c5e36e30b345bb54f02fce0f76f9017d7662858c69c06e3b74210495"
-  },
-  {
-   "bytes": 42880,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.CMD",
-   "sha256": "707ecf6bdbf76ca04240c721d7ead9720e7a100f78945b3f719a7b824151f46a"
-  },
-  {
-   "bytes": 44672,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.DAT",
-   "sha256": "fcad1b7e4561bcc56e45490f36595d340b9b65d80eaa1dd981155db005d87194"
-  },
-  {
-   "bytes": 21027,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.DOC",
-   "sha256": "f44d6aff5acb5e572079bcae7c22f466aaa3e9ad13e4c3805b15541f0bf2a545"
-  },
-  {
-   "bytes": 44032,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.PAS",
-   "sha256": "904939f7b198893b169a38c4d5a368d20975951978b5106199e4823312a3c9c9"
-  },
-  {
-   "bytes": 1408,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.TRM",
-   "sha256": "322db86ee40bfbae4a0a541ec078ad18e18402c6b71ed0457b0d76561caaf346"
-  },
-  {
-   "bytes": 35840,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/PPAS.CMD",
-   "sha256": "48d7b64082d4665faed125cd51dc2235778d08e520e71d51b1ccf4c5e35799cd"
-  },
-  {
-   "bytes": 12160,
-   "path": "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/README.DOC",
-   "sha256": "4084dff0307f3dbc29c2657895f296e41815350f7a5eedd76e8d7f654dfe58d1"
-  },
-  {
-   "bytes": 7519,
-   "path": "archive_cache/PROVENANCE.md",
-   "sha256": "f9122759607036b2292ba2408657377c65796e31eb6d448ffc06a9aaaa9be19e"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/ppas_variants/PPAS_30002863_29b528571.COM",
-   "sha256": "29b528571e5aa2abfef9454e39dc7545df57ee565d9d553a462bf044649f7f1a"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/ppas_variants/PPAS_30003066_e72cf7502.COM",
-   "sha256": "e72cf7502acfe16991853ca7d215a073761b986a61131ed7f1622d165ae8098e"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/ppas_variants/PPAS_30004325_662d86116.COM",
-   "sha256": "662d861168891e3df5d5b256ac3e7d38a88e057020514246b2a3e8dc3d9ceaeb"
-  },
-  {
-   "bytes": 28416,
-   "path": "archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM",
-   "sha256": "7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56"
-  },
-  {
-   "bytes": 1054,
-   "path": "archive_cache/ppas_variants/PROVENANCE_ppas_variants.json",
-   "sha256": "efc4f82a24026879d85896c7314213fb73d800506c418edd3bbee6788a7bccb9"
-  },
-  {
-   "bytes": 0,
-   "path": "docs/manuals/zsid_text.txt",
-   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  },
-  {
-   "bytes": 2437,
-   "path": "ghidra_scripts/ppas80_apply_patterns.py",
-   "sha256": "26a37b8b1912b956e7f96cfaf38785e13b2675cc124fd88fb8de02a230ebc9ac"
-  },
-  {
-   "bytes": 463,
-   "path": "hashes/README.md",
-   "sha256": "1275d4024ac4678008fd8c9c55d28df06de52575518be2610cb3e3a0fc5572ad"
-  },
-  {
-   "bytes": 1853,
-   "path": "hashes/manuals.json",
-   "sha256": "b150950dbcc9baf635193a9bb53b0b3782bcb1e44b44d1e61d3c74d57968fd22"
-  },
-  {
-   "bytes": 5473,
-   "path": "hashes/org.json",
-   "sha256": "ce23989e69b07becbbe9657c1b87de622c2bd105b1de5731ed683bd93ba87f1d"
-  },
-  {
-   "bytes": 2614,
-   "path": "org/ADDKEY.PAS",
-   "sha256": "7b2f5b3176320d07c59dfe8f9a875c0390b1f2c0668fb151b8dcfeaafbd3286d"
-  },
-  {
-   "bytes": 4516,
-   "path": "org/CALC.PAS",
-   "sha256": "5864dc61ab6f67d1a31460ad5fcd0d7ae06f6a501df472082044a777f9c499d3"
-  },
-  {
-   "bytes": 10902,
-   "path": "org/CROSSREF.PAS",
-   "sha256": "fa9a27b5e0d14ba435a1ae794912074239ed9b75c34d324b1141ea048f750a08"
-  },
-  {
-   "bytes": 17160,
-   "path": "org/DATABASE.PAS",
-   "sha256": "72000a38fc1c41a0b930b1512fd33a86ed73b7203541b6f85f809400c7d8e1e9"
-  },
-  {
-   "bytes": 7643,
-   "path": "org/DATMAN.PAS",
-   "sha256": "2784192364732646999c75d0ac57a000a79b4646a884953c00844e2844d5cea4"
-  },
-  {
-   "bytes": 3776,
-   "path": "org/DELKEY.PAS",
-   "sha256": "9f979f27c5e4088e66e12b18fb9ae2fa7a7ac865d557e4f5ec058db7aa312985"
-  },
-  {
-   "bytes": 1890,
-   "path": "org/HEXDUMP.PAS",
-   "sha256": "99f3f09badcceea42d2e1af5216da63afa6d1e5fc5a97a55db8d88222e679021"
-  },
-  {
-   "bytes": 34176,
-   "path": "org/INSTALL.COM",
-   "sha256": "ba5050064321797a78f56f1c031eb129823de13d5b582287db6547a5cd72b5dc"
-  },
-  {
-   "bytes": 23680,
-   "path": "org/INSTALL.DAT",
-   "sha256": "77eadf9e9155306de128e5e273c23c7d6c6c7e5cea251b949f09546dd589ceb3"
-  },
-  {
-   "bytes": 20792,
-   "path": "org/INSTALL.PAS",
-   "sha256": "9542f113afbd0a3fa110ca8caadf014dd4f3a8f9815483e735a6ca86bbe8da86"
-  },
-  {
-   "bytes": 1408,
-   "path": "org/INSTALL.TRM",
-   "sha256": "777541cb8e967b81589d2272b15917fb04c1428f4af41c05dac9d03271330df8"
-  },
-  {
-   "bytes": 14860,
-   "path": "org/INSTCRT.PAS",
-   "sha256": "d75d967c50f46051df248cd1f8563ccc8a66bee521445297ce1810d6ae38b38a"
-  },
-  {
-   "bytes": 3608,
-   "path": "org/NPFKEY.PAS",
-   "sha256": "10a40364abb0315277e4b8cb4e9ab90fcf56e2183baddb61e06fc47b52949799"
-  },
-  {
-   "bytes": 28416,
-   "path": "org/PPAS.COM",
-   "sha256": "5f5962397d663370e59e5670602a31e3626a0cd061dfdcb61f00bceaba1805f4"
-  },
-  {
-   "bytes": 2432,
-   "path": "org/PPAS.ERM",
-   "sha256": "e71471ecdb59feb406ac75fa916b76df5072327bcfade967e9b5f0819140d665"
-  },
-  {
-   "bytes": 14464,
-   "path": "org/PPAS.HLP",
-   "sha256": "436f675a7dfab52177b4970b51406337e31b2e44a17ca710d6f1d9c4544e525e"
-  },
-  {
-   "bytes": 1198,
-   "path": "org/PRIMES.PAS",
-   "sha256": "ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714"
-  },
-  {
-   "bytes": 1625,
-   "path": "org/QSORT.PAS",
-   "sha256": "363fdc757bca6abeceee2a3adaea83dd1118543d420f707d9be88482bb99b769"
-  },
-  {
-   "bytes": 231,
-   "path": "requirements.txt",
-   "sha256": "119bcca3a235919234b3bdc87f01726e080085be79b93126f005acc09586abf8"
-  },
-  {
-   "bytes": 12032,
-   "path": "samples/generated/AKDEC.COM",
-   "sha256": "b0d537199c8d9b07bfdfa014030f88757635154a45c4dd1ce2b721ac76c8ec0c"
-  },
-  {
-   "bytes": 13440,
-   "path": "samples/generated/DELDEC.COM",
-   "sha256": "351114208050b76c4493c035316ed15ed199d7783d5860b7166efd40d34bec33"
-  },
-  {
-   "bytes": 10752,
-   "path": "samples/generated/DMDEC.COM",
-   "sha256": "101370c59edb52e4f1352fcab2d6af50a1acc718853dbd19343e221c61ea5885"
-  },
-  {
-   "bytes": 8576,
-   "path": "samples/generated/HEXDEC.COM",
-   "sha256": "48465d2dcff2ccaaf56ef6012c00c358bdd996af208568029e5826655e186ea1"
-  },
-  {
-   "bytes": 8576,
-   "path": "samples/generated/HEXDUMP.COM",
-   "sha256": "48465d2dcff2ccaaf56ef6012c00c358bdd996af208568029e5826655e186ea1"
-  },
-  {
-   "bytes": 21248,
-   "path": "samples/generated/INCDEC.COM",
-   "sha256": "1255ba37b3f809409644ba40bcb04433623652530ff9527043609ac07fa5352b"
-  },
-  {
-   "bytes": 13056,
-   "path": "samples/generated/NPFDEC.COM",
-   "sha256": "1996bb1df55c98e1207a0d1d91e5efa9b7f612ca520d35c35d6bbb6400a6cf65"
-  },
-  {
-   "bytes": 150,
-   "path": "samples/generated/README.md",
-   "sha256": "7adf28abe7e687e7d236c99a614f8f7d87c5c54ab8ccb40bda023fbcdf5af85d"
-  },
-  {
-   "bytes": 14015,
-   "path": "samples/source/AKDEC.PAS",
-   "sha256": "e284cde6077b793ad1dec1deb04dad388c51d75ceaa0661237c57b868a46d92d"
-  },
-  {
-   "bytes": 2817,
-   "path": "samples/source/AKHOST.PAS",
-   "sha256": "7f22095f1f1d248067c30d0db626b84c25f86986cc8cd6f5c48578e003c79f05"
-  },
-  {
-   "bytes": 233,
-   "path": "samples/source/ALLOC.PAS",
-   "sha256": "592e8e793aa26b5cb7103011c0e89ea053fea68c75df520f331cd69baa14e43c"
-  },
-  {
-   "bytes": 116,
-   "path": "samples/source/ARCRM.PAS",
-   "sha256": "ee4ac122a133766a06786e19d2d1384992d3af25ce1053d6801805dd25e8579f"
-  },
-  {
-   "bytes": 107,
-   "path": "samples/source/ARITH.PAS",
-   "sha256": "a723dca624fb6c185968862ac8edf9f2c607c5e562f4f81c0404ce7c56a8cbf0"
-  },
-  {
-   "bytes": 167,
-   "path": "samples/source/ARR.PAS",
-   "sha256": "93386a577fd13878752497f2a0c82479d0642b3e7f186c7e8353973dcd350173"
-  },
-  {
-   "bytes": 236,
-   "path": "samples/source/ARR2.PAS",
-   "sha256": "a37d313c5dd157388848208d9381a123061ee40991a38e97cc42eb89c995c5cc"
-  },
-  {
-   "bytes": 243,
-   "path": "samples/source/ARR2M.PAS",
-   "sha256": "11720b305daadc1fcdb1c09d6947c31f10942003c8fb72546a8c0bd379359a0d"
-  },
-  {
-   "bytes": 108,
-   "path": "samples/source/ARRC.PAS",
-   "sha256": "d89fe002c792ce14adaba03541717af57bfe7f3aed88a197f31d0d5254c97293"
-  },
-  {
-   "bytes": 115,
-   "path": "samples/source/ARRR.PAS",
-   "sha256": "1f3b3c02d21e9b737b32d9a585a3edc38adbdd779672f40a21f236e4d0043a90"
-  },
-  {
-   "bytes": 172,
-   "path": "samples/source/ARRSM.PAS",
-   "sha256": "d64157779919305f6192c423209575865da18562a0152bcac4546d168deaf928"
-  },
-  {
-   "bytes": 68,
-   "path": "samples/source/ATTINC.PAS",
-   "sha256": "e5773102c78c3423ba84102ef6f0e099ad4a67f238d394da33c39b610cc3a025"
-  },
-  {
-   "bytes": 245,
-   "path": "samples/source/ATTINC2.PAS",
-   "sha256": "73c196cc475b685151d284011fb999098a89bb91ee29a87d9b1cbf41c4772820"
-  },
-  {
-   "bytes": 97,
-   "path": "samples/source/ATTLIB.PAS",
-   "sha256": "0de79ef0ea8911a867bfaa27c227a8fab99bb351a96598d678f071f46c26a98b"
-  },
-  {
-   "bytes": 195,
-   "path": "samples/source/ATTMAIN.PAS",
-   "sha256": "70a1c2c250ec19de0a7cdc27ee840a6590f1aad3da3116ad3c44e28a8f0ee700"
-  },
-  {
-   "bytes": 187,
-   "path": "samples/source/ATTST.PAS",
-   "sha256": "c836faf180e5947677df97fbd27faa226ca20e5d2f513ba79d7957f4c0e43c19"
-  },
-  {
-   "bytes": 118,
-   "path": "samples/source/BDOSIO.PAS",
-   "sha256": "ab66b9f9bae60e30fd826bc3a57dc3dac3f5513b5e5595e2574651b84a2eac36"
-  },
-  {
-   "bytes": 90,
-   "path": "samples/source/BIOSIO.PAS",
-   "sha256": "31363e680d4a4017ac86befe85b535d06cab3f87bef6a987b3f3053b46f67228"
-  },
-  {
-   "bytes": 214,
-   "path": "samples/source/BITLOGIC.PAS",
-   "sha256": "8444eaa42aac308da759ebe1b5ca1b02d1a7b645ef20ee5ee466eff09ff21457"
-  },
-  {
-   "bytes": 160,
-   "path": "samples/source/BITS.PAS",
-   "sha256": "34278629257a5710707736f13e014571ff56ed30c8db4954baa5b0d4ccd459fd"
-  },
-  {
-   "bytes": 142,
-   "path": "samples/source/BIUADDR.PAS",
-   "sha256": "8ea80c6f4c291551d24f343bb218973cc3268732d990c003ce442d1d444a05dd"
-  },
-  {
-   "bytes": 67,
-   "path": "samples/source/BIUAUX.PAS",
-   "sha256": "81e3eda94e933df73991829ea298ca92a536b161e9ebeeef82abb5340cdef4db"
-  },
-  {
-   "bytes": 101,
-   "path": "samples/source/BIUBDOS.PAS",
-   "sha256": "1aa37556c1438bf38db76d49c976374a0b180625f8638a81278a885a635347ec"
-  },
-  {
-   "bytes": 53,
-   "path": "samples/source/BIUBIOS.PAS",
-   "sha256": "ac099d62c69928dee543c4aecca7e58b67b48f08a5e571c360c1b1c2898d0c5e"
-  },
-  {
-   "bytes": 65,
-   "path": "samples/source/BIUBLK.PAS",
-   "sha256": "c2b2156af4af178b1534a1abeaeb30f856de9a017a6c9537593af71390c6e93a"
-  },
-  {
-   "bytes": 144,
-   "path": "samples/source/BIUCONC.PAS",
-   "sha256": "6195ffaa2a5d684f9a1a99879548bfd2a9c824c1f4d03b093487c8731d12694c"
-  },
-  {
-   "bytes": 142,
-   "path": "samples/source/BIUEXE.PAS",
-   "sha256": "27a98c61c6089f253ff80f33d9e2a436ed04e60cbc2bdab208baf1436f0a6ee9"
-  },
-  {
-   "bytes": 84,
-   "path": "samples/source/BIUHP.PAS",
-   "sha256": "a9346fedd9885067cbfb18785d114f60da602eb45a7a644fae5d6b729431b622"
-  },
-  {
-   "bytes": 42,
-   "path": "samples/source/BIUOVC.PAS",
-   "sha256": "dd39d03120f3581f1894be1907c7de905c7eea59ea1c6c2b8c2bbdaab5ddfe7c"
-  },
-  {
-   "bytes": 75,
-   "path": "samples/source/BIUPORT.PAS",
-   "sha256": "aa9766dff4c3f00f9ec357ffadaf7b79f21295191974074c445883d66e1531f2"
-  },
-  {
-   "bytes": 104,
-   "path": "samples/source/BIUSEOF.PAS",
-   "sha256": "c5e5944b89ec635fb113834fe8a5d2bf178d6861550c25dcfa745fe4f6e4bded"
-  },
-  {
-   "bytes": 118,
-   "path": "samples/source/BIUTRM.PAS",
-   "sha256": "f4228b7ca48df46fca9254901604d46d0c8d8bfcc26b23aa454ca4ad71ab1b0a"
-  },
-  {
-   "bytes": 67,
-   "path": "samples/source/BIUUSR.PAS",
-   "sha256": "8ab50ab83b67822922cd5e0cdfb199d2c61731a1253a049acac732e364fe8ac3"
-  },
-  {
-   "bytes": 322,
-   "path": "samples/source/BLKWRT.PAS",
-   "sha256": "e0bbeb58aded629bd81ab19332cbaea970a51a8bd36382f400133970dd18b7cc"
-  },
-  {
-   "bytes": 218,
-   "path": "samples/source/BOOLLOG.PAS",
-   "sha256": "614b3a2f2445a6bf927a2770377b3d6691e4de81d68669d52a2818153ff75de2"
-  },
-  {
-   "bytes": 104,
-   "path": "samples/source/BUFLEN.PAS",
-   "sha256": "de4f11055220e28b36c7ee1143b4e561b99326cd61e7f5ef805b2a2db104836c"
-  },
-  {
-   "bytes": 163,
-   "path": "samples/source/BYTECHAR.PAS",
-   "sha256": "ade73a33ce3c16dc880e68bcad48e457ad336ca2472137c012e754152fdd5c9e"
-  },
-  {
-   "bytes": 4608,
-   "path": "samples/source/CALC.PAS",
-   "sha256": "0e2102f11ecadef27cf0f7425e3fc992af4f1aa330e9d0203e92f73f7c5ebc06"
-  },
-  {
-   "bytes": 7585,
-   "path": "samples/source/CALCDEC.PAS",
-   "sha256": "3783da76cc024eca4d03de09b36528ed92913a897dbec2b070ce702e83cda9cc"
-  },
-  {
-   "bytes": 4614,
-   "path": "samples/source/CALCU.PAS",
-   "sha256": "2ad6f0bbe7ac1f5e7945bf35b7f8fb514db9b898464d61f2afd9a94a9435a643"
-  },
-  {
-   "bytes": 176,
-   "path": "samples/source/CASE.PAS",
-   "sha256": "2c0ef7cdda1f16f3b71cac636bbf88a7a5ecd08f8bbc274f3d05d0a3a045900b"
-  },
-  {
-   "bytes": 150,
-   "path": "samples/source/CHARCAT.PAS",
-   "sha256": "08a70060c2a3ed5d1bf96485abf548f73bfda9ad9d0e3137a9e4a997c097dc25"
-  },
-  {
-   "bytes": 468,
-   "path": "samples/source/CHARCMP.PAS",
-   "sha256": "68ed39c92cf7386bdee61efabd8cd93d3b9b77776499ef4e036c5159e01af07e"
-  },
-  {
-   "bytes": 126,
-   "path": "samples/source/CHR2.PAS",
-   "sha256": "f916fc4d8564c8469fa04e018cd124d25520b6f38a108c37c56be4c8233da63f"
-  },
-  {
-   "bytes": 349,
-   "path": "samples/source/COMPARE.PAS",
-   "sha256": "032c97deb2b9718fb3daf84ae3ff2843215f0ce443d354009ae3840d3c701c3e"
-  },
-  {
-   "bytes": 8536,
-   "path": "samples/source/CRDEC.PAS",
-   "sha256": "b7ee90205708a9931d3385b7f17fe2492c52acb87aa69d22559afba1ed4706a2"
-  },
-  {
-   "bytes": 11008,
-   "path": "samples/source/CROSSREF.PAS",
-   "sha256": "6ae2c89d2728f16052dfcd565ab027b69700ba0696b76743b4184f7c66a01049"
-  },
-  {
-   "bytes": 11014,
-   "path": "samples/source/CROSSU.PAS",
-   "sha256": "004587bbac3ba90173da5df9be64fc486606e8f20ec59a0679002e2fa65a4423"
-  },
-  {
-   "bytes": 128,
-   "path": "samples/source/CRT1.PAS",
-   "sha256": "67f05870d806b283d522db7025379c8b38d3cb330e5a8031841607730820ab50"
-  },
-  {
-   "bytes": 261,
-   "path": "samples/source/D2.PAS",
-   "sha256": "b2f374ba68b3ec3529f616eebf2b7c194598b262f17e7f1f43fa9df200874cb8"
-  },
-  {
-   "bytes": 339,
-   "path": "samples/source/D2DEC.PAS",
-   "sha256": "dec527b555d8d1d79e5000ab63da27dbe61ff36a8595eb1eb58c052043cc3bb6"
-  },
-  {
-   "bytes": 17280,
-   "path": "samples/source/DATABASE.PAS",
-   "sha256": "92e34776f3f3a8dd8a3ab8f22a07e378fbf0b1453ea0036f65791ee6bee4fb9a"
-  },
-  {
-   "bytes": 7643,
-   "path": "samples/source/DATMAN.PAS",
-   "sha256": "2784192364732646999c75d0ac57a000a79b4646a884953c00844e2844d5cea4"
-  },
-  {
-   "bytes": 78,
-   "path": "samples/source/DATMAN_T.PAS",
-   "sha256": "7a81c78ea8f78ba20600c26cc7bd802eeedb875bb9e75b66c5567fc8777d6281"
-  },
-  {
-   "bytes": 27239,
-   "path": "samples/source/DBL10.PAS",
-   "sha256": "7de1950a1c9f6c65f543f306b5e64ff799869412b69555ed98c7544ad487cb47"
-  },
-  {
-   "bytes": 31106,
-   "path": "samples/source/DBL9.PAS",
-   "sha256": "c14146278ecd36b8c119228b6408dc6258724a9af8aca3d4d5d327a378f1822a"
-  },
-  {
-   "bytes": 27099,
-   "path": "samples/source/DBS.PAS",
-   "sha256": "2aa1387c0ccc1ce3d5a248303bc1f9662e62e493686db57aecfe7d76b8efbb74"
-  },
-  {
-   "bytes": 27902,
-   "path": "samples/source/DBSBDY.PAS",
-   "sha256": "b6cfdbe153817146613ceecaa82409958b6a8d8870709db0010d158dccf41e01"
-  },
-  {
-   "bytes": 26566,
-   "path": "samples/source/DBSBODY.PAS",
-   "sha256": "5c7f4e3aac579f374e4400f42021fbe9a7368d5f2367f8896b43ba1271ac1d6b"
-  },
-  {
-   "bytes": 58,
-   "path": "samples/source/DBSPROBE.PAS",
-   "sha256": "b0d16835626c5cd41b44a7f117df633452b17818ea3a97a2b4f29740e28f87ce"
-  },
-  {
-   "bytes": 48,
-   "path": "samples/source/DBSW.PAS",
-   "sha256": "0367bd37e867d86e9f7ac432fb1a5e2f677abb956996217677af056541ff4915"
-  },
-  {
-   "bytes": 54,
-   "path": "samples/source/DBSWU.PAS",
-   "sha256": "b3e084c292bf358fece13c2d9e1796fbd65669f726f067d9707027264f3d6db6"
-  },
-  {
-   "bytes": 16330,
-   "path": "samples/source/DELDEC.PAS",
-   "sha256": "92c9535030812a8ee7295d0cf7f914acc88c30dad25287e4a43342f0c90d51b8"
-  },
-  {
-   "bytes": 4131,
-   "path": "samples/source/DELHOST.PAS",
-   "sha256": "40f9b17d6a10685e3ea2daa5e72b5f52faca5bcf8b4b75c6052d2ffe2e8bddf1"
-  },
-  {
-   "bytes": 9722,
-   "path": "samples/source/DMDEC.PAS",
-   "sha256": "96ec0b5c086f9438e76b7d020f8a2fd7585d584e8d39029a705db0c6bb40f121"
-  },
-  {
-   "bytes": 191,
-   "path": "samples/source/DMHOST.PAS",
-   "sha256": "003264c6496691760a4474773f24ebbbe9c7a31faf1a45454e4e9919b600969f"
-  },
-  {
-   "bytes": 29,
-   "path": "samples/source/EMPTY.PAS",
-   "sha256": "7bae96a8d84cece97349e18814a9cb1ed40c4792f192a732f3da9e6da7a465eb"
-  },
-  {
-   "bytes": 245,
-   "path": "samples/source/EOFDBG.PAS",
-   "sha256": "090f5935b51e367a5a1aa86155e5c046ed50006d12dd395bfd0ea58556576d7f"
-  },
-  {
-   "bytes": 180,
-   "path": "samples/source/EOFTEST.PAS",
-   "sha256": "8a9ca3c1b1bc68f5717b635ca4d8a702001b243d612286f19c42ab6721bfc1e4"
-  },
-  {
-   "bytes": 209,
-   "path": "samples/source/EOLN1.PAS",
-   "sha256": "0cd371e37b4852323e37952193d0b3237e9e0ee7ed4b765eee4d27074cb7512b"
-  },
-  {
-   "bytes": 141,
-   "path": "samples/source/EXITT.PAS",
-   "sha256": "1e42db8903925f9669bb5fede53628560e3ba7e6cd5318a7c1266180b5f74ec4"
-  },
-  {
-   "bytes": 198,
-   "path": "samples/source/EXT.PAS",
-   "sha256": "2cd1f7f5f19d701daae9190e6c0198ec587dbf7c60d9e73438ea7a48a4403714"
-  },
-  {
-   "bytes": 334,
-   "path": "samples/source/FILEOPS.PAS",
-   "sha256": "9e85aaa685e45f1f85aad1754701c49f52dbee142d8efc149684e3bd5c65f950"
-  },
-  {
-   "bytes": 111,
-   "path": "samples/source/FILLT.PAS",
-   "sha256": "60f122212a0f8756efd06a0d838de8d21f64ff1ee3a615a734d4d87543d1813a"
-  },
-  {
-   "bytes": 195,
-   "path": "samples/source/FIO.PAS",
-   "sha256": "0563d3dd4b562f6c682208ecd8b45a453e06a158806a982931afced5a3c93452"
-  },
-  {
-   "bytes": 142,
-   "path": "samples/source/FIOW.PAS",
-   "sha256": "e6fafc61756ec6b80365f3acd4a40b5f6866b58f736f27c4f5415cee89290f79"
-  },
-  {
-   "bytes": 64,
-   "path": "samples/source/FLAG86.PAS",
-   "sha256": "ad1cc4a3a835fd39063922ec10198585995079a1edbfbec2e28568cfb912e45b"
-  },
-  {
-   "bytes": 43,
-   "path": "samples/source/FLAGC.PAS",
-   "sha256": "400fc844bbcf7f6fa3e1edd08a4fcfbcfe48e84af7447cf0925bcd650397a2c4"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLAGD.PAS",
-   "sha256": "234cd076056e7ed921bf9fba0d7acca7c647d674dfb37a7abc7961cdbeb7b371"
-  },
-  {
-   "bytes": 51,
-   "path": "samples/source/FLAGF.PAS",
-   "sha256": "844dd7c30dbb4dcbbedde6a84a08f45fddba5f1730ab550b4bc78fd2082e1981"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLAGG.PAS",
-   "sha256": "c24d0d6c5780ffb35dd0d9f0327317413a3f11bff6dbfa978cfd72c2fe705e56"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLAGK.PAS",
-   "sha256": "c1d011545b11b6e70bed57198238ebd1a922fa352d9826c2fa9a488d51d33888"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLAGP.PAS",
-   "sha256": "68b9eb51da67d794fdb0621a5d962d4d71e0ff5397db1648ac2f01d24a8bb426"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLAGZ.PAS",
-   "sha256": "8bc504e695468e890a2c8f7e6b1e0dc376ecfc3cba61076fc9857569fb691dde"
-  },
-  {
-   "bytes": 57,
-   "path": "samples/source/FLG0.PAS",
-   "sha256": "978c79ac01d5cef65f24be4b1369da4a401ffd089a5d6a84b9a4cc9491b83132"
-  },
-  {
-   "bytes": 84,
-   "path": "samples/source/FLGB.PAS",
-   "sha256": "c9aa2926fab7cdf1be1bbd773c9b0661a559c802bbef4993d855390748bedc23"
-  },
-  {
-   "bytes": 92,
-   "path": "samples/source/FLGBM.PAS",
-   "sha256": "d34a8e10e3db5fc517cf8904562397f1b70d730e1fc68e64329ab453dde2691b"
-  },
-  {
-   "bytes": 66,
-   "path": "samples/source/FLGC.PAS",
-   "sha256": "e965f2434b1a10437d79f76d3a1fee6cef9bb8235f9517411d2061f4c3da7e5b"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLGC2.PAS",
-   "sha256": "ae3ac51ac7b7c42474c1a215dcf3564bcbfc7bbe397d6bb96a5ae1c1d935a000"
-  },
-  {
-   "bytes": 53,
-   "path": "samples/source/FLGCU.PAS",
-   "sha256": "2ff4df3643a71261bd9710fbb56721ffb81d15a4c6d861f3495439a6d0498b8a"
-  },
-  {
-   "bytes": 130,
-   "path": "samples/source/FLGI.PAS",
-   "sha256": "c04560e3b4f5fc308ace2589be6127c9cfcdff08c9621a562e4b2b0afd0e98bd"
-  },
-  {
-   "bytes": 66,
-   "path": "samples/source/FLGU.PAS",
-   "sha256": "bca4566af3461221e3015720f6bc45e08c1b4b6aaf01efc8d698717d01ca077b"
-  },
-  {
-   "bytes": 146,
-   "path": "samples/source/FLGU2.PAS",
-   "sha256": "74105fc76af27bd9f5eb4498683b6ba1b22af08b42e484b5051e8a4c9e9249bf"
-  },
-  {
-   "bytes": 50,
-   "path": "samples/source/FLGU3.PAS",
-   "sha256": "f727f38a9e87bc4c8e2ccfa1a5f8419ce3d46f9a85eb41a713dd8045cf9f8af3"
-  },
-  {
-   "bytes": 93,
-   "path": "samples/source/FLGU4.PAS",
-   "sha256": "a2d60cb5294eb5d4969aa9c0ede3e99f4a64de57ab30a7c447be2aaa562d6efa"
-  },
-  {
-   "bytes": 186,
-   "path": "samples/source/FLGV.PAS",
-   "sha256": "154ad668b8e3c6f66e7c651224bb18194ba37cd9a94e7517568b8b4194b31c5d"
-  },
-  {
-   "bytes": 186,
-   "path": "samples/source/FLGVP.PAS",
-   "sha256": "8ff7623b75d6afe7487d479e100a7392b6d28c0d1f3175125acf0f03627bbe87"
-  },
-  {
-   "bytes": 175,
-   "path": "samples/source/FLGW.PAS",
-   "sha256": "1277fc89411575c4ac8a44653c47b4c419e01999a790dadef6fb89375c9721dc"
-  },
-  {
-   "bytes": 188,
-   "path": "samples/source/FLUSH1.PAS",
-   "sha256": "b68a0800ef46793446db4b52a3cb8338f95d994c93efca4e7c3030d2792ea5b5"
-  },
-  {
-   "bytes": 131,
-   "path": "samples/source/FOR.PAS",
-   "sha256": "1511c66b39ad8ada0044d182c5c590bb2cc22406e53b19f7a5194ff771c5de79"
-  },
-  {
-   "bytes": 160,
-   "path": "samples/source/FUNC.PAS",
-   "sha256": "a6b25c13b3f605053bf1755486488c424bc9bd97db6740b23b305cda61f060fe"
-  },
-  {
-   "bytes": 88,
-   "path": "samples/source/HALT1.PAS",
-   "sha256": "21da5f73bf2be4f7e97d84d7468e2e35374e283448cc748f986370981a0ee9d5"
-  },
-  {
-   "bytes": 1963,
-   "path": "samples/source/HEXDEC.PAS",
-   "sha256": "ee9ea6dd435e96ddc3742ea4deae4b7ece9be24e330061269832c799a7f971f5"
-  },
-  {
-   "bytes": 1920,
-   "path": "samples/source/HEXDUMP.PAS",
-   "sha256": "9da34e78654691addeb50012fde093551e6a03ba56cc622b0e1a6b58052ce73b"
-  },
-  {
-   "bytes": 1926,
-   "path": "samples/source/HEXDUMPU.PAS",
-   "sha256": "09d1406f388190caa8eb6274b63fc12acc8f9bf819f3cdf8b9a62966d3b9cc0c"
-  },
-  {
-   "bytes": 25039,
-   "path": "samples/source/INCDEC.PAS",
-   "sha256": "165c889a0bd4661b10a9f5c97d861eeda2075dd573c2715d7ef91658caf10c3b"
-  },
-  {
-   "bytes": 18837,
-   "path": "samples/source/INCHOST.PAS",
-   "sha256": "474e4207ec1ed8975f19b444295d174ec23ed359fcaaf03ff84e4f694c3d7826"
-  },
-  {
-   "bytes": 20864,
-   "path": "samples/source/INSTALL.PAS",
-   "sha256": "9f2d12ebaf9d861e66a5262124d53524d12224842a0cfb4bf526ce80d448079b"
-  },
-  {
-   "bytes": 20870,
-   "path": "samples/source/INSTALLU.PAS",
-   "sha256": "fcbc08de00d708aa5b3e49e5c3ce5141e8038ebdc32d79c05cebe9134378d987"
-  },
-  {
-   "bytes": 14976,
-   "path": "samples/source/INSTCRT.PAS",
-   "sha256": "41444253a5ccd4d2a82c16baa1079f4ae3439eea9f8d3bafdc2eed7f50778126"
-  },
-  {
-   "bytes": 194,
-   "path": "samples/source/IORES.PAS",
-   "sha256": "54f3fec385bf4704b4e8ba089e46f7ea00de924e652e9aecf4d5114b82902abb"
-  },
-  {
-   "bytes": 163,
-   "path": "samples/source/IORES2.PAS",
-   "sha256": "686b63f505bea684f0d75611376d62afd6ff353e0bf1cfba9fb867521d9810ae"
-  },
-  {
-   "bytes": 16,
-   "path": "samples/source/LA.PAS",
-   "sha256": "1b4fdda2c2d2b17eb90ab2a97ffaa48d15b7998b3b65e82c4e359ef9745c322c"
-  },
-  {
-   "bytes": 16,
-   "path": "samples/source/LB.PAS",
-   "sha256": "538a5769ecf81006da4477c8dbe36903cb52e3d80d848523eac111c8a066be00"
-  },
-  {
-   "bytes": 16,
-   "path": "samples/source/LC.PAS",
-   "sha256": "4d425f8fdc55b93e7d602e7d2ee78e43d2d5161cb9dedc4449971e5649d46210"
-  },
-  {
-   "bytes": 16,
-   "path": "samples/source/LD.PAS",
-   "sha256": "480f30af89b7fc4a016d5b530acbc7af924dbab0d3273fe4777aa011ad52bdc3"
-  },
-  {
-   "bytes": 23,
-   "path": "samples/source/LIBA.PAS",
-   "sha256": "8c450fef48503a67f32452e6c11c4c87f9aef918cab6a25d2163770746349ff9"
-  },
-  {
-   "bytes": 29,
-   "path": "samples/source/LIBA2.PAS",
-   "sha256": "4c6204c29ff1f5681deff7e9d90b0ff002c061ac6f27cc3f8e3435474bae2a4a"
-  },
-  {
-   "bytes": 24,
-   "path": "samples/source/LIBB.PAS",
-   "sha256": "c653fb2c3259c4e2b9d61220dddda24dcaf2bd558f9b1a0db76c7337faaabb4e"
-  },
-  {
-   "bytes": 51,
-   "path": "samples/source/LIBC.PAS",
-   "sha256": "d60c075075c37264ee8706b9ea5cf1397b913fed67f423ff1fd5d63084d81243"
-  },
-  {
-   "bytes": 3,
-   "path": "samples/source/LIBE.PAS",
-   "sha256": "ac9f1901590446d3f224da817100d11427c8e82740800e93f111240d9af821c9"
-  },
-  {
-   "bytes": 58,
-   "path": "samples/source/LIBP.PAS",
-   "sha256": "1808498295526962eb9ea4906cac5977f3c1e2bf9f5eaec35ec02089ce8b7a8c"
-  },
-  {
-   "bytes": 63,
-   "path": "samples/source/LIBQ.PAS",
-   "sha256": "f9980fdb91c2711fd5596819e18e1f4b76785cdea34814deac61a7a0bcfeb313"
-  },
-  {
-   "bytes": 73,
-   "path": "samples/source/LIBR.PAS",
-   "sha256": "f4dca0d908899f727103ff9a603d6ee9f7c51cdce4728a45a290f48b6867f593"
-  },
-  {
-   "bytes": 28,
-   "path": "samples/source/LIBZ.PAS",
-   "sha256": "d218fafec43fd52681e1583cf1be6a0f83c753930052e41ad7b1c9135ac76ecf"
-  },
-  {
-   "bytes": 133,
-   "path": "samples/source/LOCAL.PAS",
-   "sha256": "35507ef1edcceacaee39b7a2954fe113e10707f7c9172fee11a674506f16af02"
-  },
-  {
-   "bytes": 138,
-   "path": "samples/source/LOCALA.PAS",
-   "sha256": "f882e4dd2f5632d6cdcbc266ea68e69f74023bf1e2fa2f557deb0dd40db8c68a"
-  },
-  {
-   "bytes": 269,
-   "path": "samples/source/MATHFN.PAS",
-   "sha256": "0b0b1a3dc0585a92708e81053a911898685b16ce1ca65ef73376e3b700da6a5a"
-  },
-  {
-   "bytes": 51,
-   "path": "samples/source/MINIMAL.PAS",
-   "sha256": "f0ec71adb019411efff78fb806a325413b60378c9adfd9cdb94e7e02c95e3a5c"
-  },
-  {
-   "bytes": 346,
-   "path": "samples/source/MISC1.PAS",
-   "sha256": "619c6e1e7a92ac556a6e1dabf74415a4bd771aa32382fd37506c007996d1d0e6"
-  },
-  {
-   "bytes": 113,
-   "path": "samples/source/MIXED.PAS",
-   "sha256": "edca73533ade091d2b8cce6bfe5c82e563b9b1a57c2f3a994e35034d2f487790"
-  },
-  {
-   "bytes": 1008,
-   "path": "samples/source/NK1.PAS",
-   "sha256": "cf2f109281be9959d1351efa9eb9cfb13975e7c749c791ddc1993bc85aa3264e"
-  },
-  {
-   "bytes": 1818,
-   "path": "samples/source/NK2.PAS",
-   "sha256": "da947e3906eecfce640f3026c916c4cbb70078cf31c135987260df2fe7ec62ef"
-  },
-  {
-   "bytes": 2726,
-   "path": "samples/source/NK3.PAS",
-   "sha256": "ba02c54d4138fcb7a5b78fcc11b2b97bd11f4a39719ba1f3f72ae993bb277768"
-  },
-  {
-   "bytes": 3006,
-   "path": "samples/source/NK4.PAS",
-   "sha256": "accfb9fc7df0f5f4965f0a04f3a0cfebd3d2d2e28b47b3fe1ac89a585aacd0ee"
-  },
-  {
-   "bytes": 3188,
-   "path": "samples/source/NK5.PAS",
-   "sha256": "78476790235911eb348604f21ac63b317ef65691084fc07d66f49906b3cdf1b2"
-  },
-  {
-   "bytes": 3188,
-   "path": "samples/source/NK6.PAS",
-   "sha256": "78476790235911eb348604f21ac63b317ef65691084fc07d66f49906b3cdf1b2"
-  },
-  {
-   "bytes": 3236,
-   "path": "samples/source/NK7.PAS",
-   "sha256": "301b82948502ab06ca65ae92c3d415fe6d2a3feaea9fc2d5e6cb4080a52193d9"
-  },
-  {
-   "bytes": 215,
-   "path": "samples/source/NPF2.PAS",
-   "sha256": "89103804ef5a21b3824e3300372cfd1199bf5bd878d1ac944d82c716055ff25a"
-  },
-  {
-   "bytes": 15011,
-   "path": "samples/source/NPFDEC.PAS",
-   "sha256": "2de3549abf6529be40ba3d625486416906b86722a82b67c8750485ddf7b76c28"
-  },
-  {
-   "bytes": 3811,
-   "path": "samples/source/NPFHOST.PAS",
-   "sha256": "0af71fd12f0e57da0b21ac9d424d701ca1fc70e2bd951fad652646ae2b6efc22"
-  },
-  {
-   "bytes": 214,
-   "path": "samples/source/NPF_T.PAS",
-   "sha256": "ef1cb34ead511e243ed572a0b25115d4170f5a8fcb7610fd79d8505915fa99a0"
-  },
-  {
-   "bytes": 118,
-   "path": "samples/source/OPSIDIV.PAS",
-   "sha256": "2ec89b3e6ea9dd302551f5c371a815fc4a29404e9af2ff0c6cec9b7fb619a2b0"
-  },
-  {
-   "bytes": 111,
-   "path": "samples/source/OPSREAL.PAS",
-   "sha256": "fee39960ba594c2944bf36a51251941a23913c8fa57bb27c0ece9e69bdd67b6b"
-  },
-  {
-   "bytes": 69,
-   "path": "samples/source/OVD1.PAS",
-   "sha256": "479e2e32516aa873606170701dbce01b08cec8da698c1afed084567006057257"
-  },
-  {
-   "bytes": 156,
-   "path": "samples/source/OVL.PAS",
-   "sha256": "e1ccd9c984b8e58df5c2809360da6bfa9f2fb44625d3980463b364e738ec80d8"
-  },
-  {
-   "bytes": 642,
-   "path": "samples/source/PRDEC.PAS",
-   "sha256": "c21ccf04f8eb48a94cda2e7234e396f9290675dfbdb41e329c51f40800b41327"
-  },
-  {
-   "bytes": 1280,
-   "path": "samples/source/PRIMES.PAS",
-   "sha256": "b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a"
-  },
-  {
-   "bytes": 25970,
-   "path": "samples/source/PRIMES_expected_output.txt",
-   "sha256": "7b8e6fc23ea351998aa6db0f11933f9265a66b12d68b6fbdbc3c9c59d006d3a2"
-  },
-  {
-   "bytes": 99,
-   "path": "samples/source/PROC0.PAS",
-   "sha256": "19b6a208b282927a644eedfa38a9cbe175b09ec2779f217845ddb24658e275c6"
-  },
-  {
-   "bytes": 191,
-   "path": "samples/source/PROCP.PAS",
-   "sha256": "00957093777ce368b90f19983f94f9f2ef8cdd5c657e7293276154a5116aa8ac"
-  },
-  {
-   "bytes": 1198,
-   "path": "samples/source/PROGRAM.PAS",
-   "sha256": "ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714"
-  },
-  {
-   "bytes": 186,
-   "path": "samples/source/PTR.PAS",
-   "sha256": "5ceaeceddff234edb0366f0f43c7838aec31a0084257596540d46edfb49e8b6c"
-  },
-  {
-   "bytes": 131,
-   "path": "samples/source/PTR2.PAS",
-   "sha256": "bbea452e369a09528f0733a04e3b6049883763faf622dc3d0053c59ece2a893a"
-  },
-  {
-   "bytes": 1522,
-   "path": "samples/source/QSDEC.PAS",
-   "sha256": "90c74ef47ed32473464c49c906ba23f73382976a77a2b59ee486efabf5a7198e"
-  },
-  {
-   "bytes": 1664,
-   "path": "samples/source/QSORT.PAS",
-   "sha256": "7e55fc03066d97b2dc22e6e0c342d4580a8227edc374425fc58d977a2623e12e"
-  },
-  {
-   "bytes": 1670,
-   "path": "samples/source/QSORTU.PAS",
-   "sha256": "3a5097592dd288b7f4d7256c78d8dbb744ea19a31b7206bcff9592423dda1ee3"
-  },
-  {
-   "bytes": 121,
-   "path": "samples/source/READBYT.PAS",
-   "sha256": "3ee430ebf1801d4eeef79b807f23fc4ffc786787d1ba5994957805b7e5aa86fd"
-  },
-  {
-   "bytes": 1642,
-   "path": "samples/source/README.md",
-   "sha256": "40d7e574a1cebad7f61e4240e2c1d44f8edc8406e0604480f20a14b980fff6ff"
-  },
-  {
-   "bytes": 90,
-   "path": "samples/source/READSTD.PAS",
-   "sha256": "efb3e50cdbc07503513662912e9b9732ae7ca7d9b9f589a49f6a023897cc6d5f"
-  },
-  {
-   "bytes": 148,
-   "path": "samples/source/REAL.PAS",
-   "sha256": "223c139d050fd3164158eebf22205b8d9e3848cac79dc95aa3f3ff307c864f17"
-  },
-  {
-   "bytes": 390,
-   "path": "samples/source/REALCMP.PAS",
-   "sha256": "fc126691de2fc55de4b3b6b5f11799f6308bbd16448f09b45e253afde7a57e6c"
-  },
-  {
-   "bytes": 200,
-   "path": "samples/source/REALINT.PAS",
-   "sha256": "c300e8c3954981e024d7aa570f2a195a3c8e405461bb77e8c12feb12e2289edf"
-  },
-  {
-   "bytes": 300,
-   "path": "samples/source/REALIO.PAS",
-   "sha256": "5c09d33d60bd01607da21bf3e9ede0bb58c3392cbd9a7af92b76739ac40935e0"
-  },
-  {
-   "bytes": 198,
-   "path": "samples/source/REC.PAS",
-   "sha256": "2bcedd18aca268f36274e2508daf6adea5c0e05b9a270dbd1dfe1ba640193efe"
-  },
-  {
-   "bytes": 235,
-   "path": "samples/source/RECV.PAS",
-   "sha256": "ad77daebac3cd19d6001fe2abd70952e182f360a6a5c6391eed25341debd6942"
-  },
-  {
-   "bytes": 145,
-   "path": "samples/source/REN1.PAS",
-   "sha256": "c2d7fb40431e3b1254384fdb3a9199043ffa203d754bc6c1f7831df4730a744c"
-  },
-  {
-   "bytes": 261,
-   "path": "samples/source/S3DM.PAS",
-   "sha256": "4d5b94eb61f466f00c3a1874b133aa217b245d07c7d23882d65a6431e3e3ec08"
-  },
-  {
-   "bytes": 268,
-   "path": "samples/source/S3DP.PAS",
-   "sha256": "282a8b7a46581c489b4d2a2349e2d41759112393939b40735c28f4378eae2bb5"
-  },
-  {
-   "bytes": 421,
-   "path": "samples/source/SCALAR.PAS",
-   "sha256": "a2f0f08e4ca434c5cc6cce1ad3a7d635863f044a1a93f69beea1aefb1a7e5421"
-  },
-  {
-   "bytes": 149,
-   "path": "samples/source/SEQ4.PAS",
-   "sha256": "12680d8caa2110bb1f17489dc03662ed96e1f83cf30d2c266be1159169c6b1ca"
-  },
-  {
-   "bytes": 261,
-   "path": "samples/source/SET.PAS",
-   "sha256": "b6160b9693a183fc432e4e7c360794992a04c6e454daaf67dd92231ca5b38900"
-  },
-  {
-   "bytes": 348,
-   "path": "samples/source/SETOPS.PAS",
-   "sha256": "a82b08d3b7aeb611fdeba965fda9c150a9069e5dadc809dacbb2b22c87ce42f5"
-  },
-  {
-   "bytes": 107,
-   "path": "samples/source/STR.PAS",
-   "sha256": "6b027dd216d265a43d4cffb7f5b0ba33555d5b53e6ae93d17ab25634c9a0b084"
-  },
-  {
-   "bytes": 350,
-   "path": "samples/source/STRBUILT.PAS",
-   "sha256": "e3973b9c0f58b28e5d0f1104a20f4223c4e7fd83ca30577a44c75e9171fdd7c9"
-  },
-  {
-   "bytes": 404,
-   "path": "samples/source/STRCMP.PAS",
-   "sha256": "e11d9ec50837899db6f2d1bd6668b1130e433cab1cc6f7456ed89e5db98774f1"
-  },
-  {
-   "bytes": 170,
-   "path": "samples/source/STRCONV.PAS",
-   "sha256": "3384cfab4c76f833ce68782f899c096d6052e3a14692dc5d6241b3a0c5b5d8c7"
-  },
-  {
-   "bytes": 265,
-   "path": "samples/source/STREQ.PAS",
-   "sha256": "74decc2f2803f119a2cef5cd40a9bc69b6063aa5ce1dbd6b9c4d221432111877"
-  },
-  {
-   "bytes": 90,
-   "path": "samples/source/STRINT.PAS",
-   "sha256": "b7fa5fd1fd157340e507502f8cc1a0696d80aa4af2d4bbcc4fbd39d6b789b0c3"
-  },
-  {
-   "bytes": 155,
-   "path": "samples/source/SUBDIV.PAS",
-   "sha256": "b7e1d7402257f2c1940e957fde1bc1a581ee01f8d016dfa7bced085c750ccbfb"
-  },
-  {
-   "bytes": 83,
-   "path": "samples/source/TW1.PAS",
-   "sha256": "16edd2950da0891d1cfeabf61e8d7122d4aebe69a7ccf6bec2853719786ce352"
-  },
-  {
-   "bytes": 87,
-   "path": "samples/source/TW10.PAS",
-   "sha256": "fba1328a5d686b50173279661a6a7033f58670ee1fa79e5ddffebd2b998ea236"
-  },
-  {
-   "bytes": 79,
-   "path": "samples/source/TW11.PAS",
-   "sha256": "b8596b245bc50fcd6e802e3ac93eaacb9be5efbdeb6469ace7f95afc848d1611"
-  },
-  {
-   "bytes": 87,
-   "path": "samples/source/TW12.PAS",
-   "sha256": "d73a715db1828420e0c05d5661c0aa6bfc50b319a22a3014d1ad195855fe1d0d"
-  },
-  {
-   "bytes": 79,
-   "path": "samples/source/TW13.PAS",
-   "sha256": "dad7aee6e15694ed01556c2b4c3b325b1a4cd75c16d0bcb4c54679b73cd8c924"
-  },
-  {
-   "bytes": 66,
-   "path": "samples/source/TW2.PAS",
-   "sha256": "651f791eeffd47bc34334ac5851a192d9aa9a0758908e45846ac7a77e1be5968"
-  },
-  {
-   "bytes": 73,
-   "path": "samples/source/TW3.PAS",
-   "sha256": "b84c3f77ac2c23a1821e4e08fe029dd52e4b1592eddc516371400acaa5a0ee51"
-  },
-  {
-   "bytes": 116,
-   "path": "samples/source/TW4.PAS",
-   "sha256": "10c50987ec5483a6e5d7c7dad088737161cca89fec1d43a3415e7e6bcdc466eb"
-  },
-  {
-   "bytes": 91,
-   "path": "samples/source/TW5.PAS",
-   "sha256": "4bc500d6931e60a8b57815ef98ef22250dae2cc929676b301fb818f297690266"
-  },
-  {
-   "bytes": 87,
-   "path": "samples/source/TW6.PAS",
-   "sha256": "6cef10118dfce9b59c2ae2021993eb0b6a66fc5399e80da9ce6850e6f6bf50c1"
-  },
-  {
-   "bytes": 88,
-   "path": "samples/source/TW7.PAS",
-   "sha256": "3740e8d9230ff28bbf8a9aa927a6cfbe50c2aadf8b04b24261f962bb7c714a26"
-  },
-  {
-   "bytes": 74,
-   "path": "samples/source/TW8.PAS",
-   "sha256": "b8e029d10fe73659509c2995b7c51aad91a42dad851f658547879bc5176a8093"
-  },
-  {
-   "bytes": 110,
-   "path": "samples/source/TW9.PAS",
-   "sha256": "9963f8d94762f74d34ad97c6c02eb3567307677719642d5f122ff57b639fea3c"
-  },
-  {
-   "bytes": 68,
-   "path": "samples/source/TWOINC.PAS",
-   "sha256": "8b1161ebbb66bb3e5824a07481fa4a6cd0e831809e546b2705a8e25390695ee6"
-  },
-  {
-   "bytes": 239,
-   "path": "samples/source/TXTSEEK.PAS",
-   "sha256": "0e056e2e4bdebcce5dbe43ed805666ad4a6ade6a855fed0b93c98fdb0d228879"
-  },
-  {
-   "bytes": 307,
-   "path": "samples/source/TYPEDF.PAS",
-   "sha256": "d878cc2eb99e35e8b39c65e9c79fc2dc80e81ddfb659f5903516bd48b0584a78"
-  },
-  {
-   "bytes": 163,
-   "path": "samples/source/UARR.PAS",
-   "sha256": "79059eb14ef5db75eee589c4ea1b4a32b057c15d06ff6139cbdabedbee3b63db"
-  },
-  {
-   "bytes": 156,
-   "path": "samples/source/UCSE.PAS",
-   "sha256": "486138a47807a952a1fc1e7a96f90e63d43f6be328b08b2597b12be3518ac663"
-  },
-  {
-   "bytes": 251,
-   "path": "samples/source/UEXIT.PAS",
-   "sha256": "8fdbc242a3ad1fab5e20701f3767d2d6b33fc96fbbe0bed55a15579097af4962"
-  },
-  {
-   "bytes": 134,
-   "path": "samples/source/UEXIT2.PAS",
-   "sha256": "31317dcca9aa91b0520aa855aed6d66aa2823e03f2f1028f2edef6fb1ca3e3b6"
-  },
-  {
-   "bytes": 116,
-   "path": "samples/source/UFN.PAS",
-   "sha256": "72694c2eb1085102982166797594b014ea27ec681900cc1b57c2b02004299d64"
-  },
-  {
-   "bytes": 93,
-   "path": "samples/source/UHEAP.PAS",
-   "sha256": "209f5a7de5141672b19b4f597870384daa0fa3cc199fc020f6b176f323e0d3e5"
-  },
-  {
-   "bytes": 127,
-   "path": "samples/source/UIDIR.PAS",
-   "sha256": "df9a995d7f345d3fc33490963256c64dbb583942da78d88e95b7ab7df55d511d"
-  },
-  {
-   "bytes": 109,
-   "path": "samples/source/UIF.PAS",
-   "sha256": "1af49a462469d436a1826ce7e92ec5af8d3ddf7ca759e98c82b854a5ad7929ae"
-  },
-  {
-   "bytes": 174,
-   "path": "samples/source/UNARY.PAS",
-   "sha256": "a0a0b79e0f37c5fa994d839828b02032d5c7e46388fc8b9b1e00bd90e91e41c5"
-  },
-  {
-   "bytes": 138,
-   "path": "samples/source/UNEST.PAS",
-   "sha256": "618994bbe22a8893aea0588db036ce870fa3505dab30b7af023ce514de1cd78e"
-  },
-  {
-   "bytes": 328,
-   "path": "samples/source/UNTSEEK.PAS",
-   "sha256": "7f836cf201fffeec4a122bac8651c4ac4fcfb37b8bbd0df45a64ca6749ecc50e"
-  },
-  {
-   "bytes": 106,
-   "path": "samples/source/UPCASE.PAS",
-   "sha256": "00402a4eeefa414cbc99416507906056681ee48852462bbc0eb7cd97f72bd465"
-  },
-  {
-   "bytes": 170,
-   "path": "samples/source/UREC.PAS",
-   "sha256": "750dea85c0dffab10f40783c0e11c57a6589088000e52ee726d4e98529fa2e4b"
-  },
-  {
-   "bytes": 237,
-   "path": "samples/source/UTEST.PAS",
-   "sha256": "3fd9e72e032ee931749c9c48c5ce85bbc8a8c9ad0bf2558bc573c682965695fb"
-  },
-  {
-   "bytes": 80,
-   "path": "samples/source/UZ.PAS",
-   "sha256": "0e3ee796dc8fcd1cc07512b5b03e2c07af1122f046aa9ee408296552c4130097"
-  },
-  {
-   "bytes": 121,
-   "path": "samples/source/VALREAL.PAS",
-   "sha256": "0d3f8badc221f9db76c09457e145548defe44fdb6145bedda6413d8e45403b0c"
-  },
-  {
-   "bytes": 348,
-   "path": "samples/source/VARARR.PAS",
-   "sha256": "47468bdeb1c4126bc61652d90dd54e79822c0980de9e94d3cb083c5592c907e9"
-  },
-  {
-   "bytes": 204,
-   "path": "samples/source/WHILE.PAS",
-   "sha256": "14cdcd2dfe5eacba822e2f19904694032722aee380ff2fd7d9e41967241615bf"
-  },
-  {
-   "bytes": 195,
-   "path": "samples/source/WITH.PAS",
-   "sha256": "499824e8ede2545c5b059f3b0b08d6b6f6e40929d51f15d7a92ceb6ac4a246fa"
-  },
-  {
-   "bytes": 64,
-   "path": "samples/source/ZINC.PAS",
-   "sha256": "0074796e83a61fc636ba25c3ee7683d4dc550e3a92ccaef9d3d0f5dc6e5e4892"
-  },
-  {
-   "bytes": 67,
-   "path": "samples/source/ZMID.PAS",
-   "sha256": "1d9446fd9c6907f684a8327ab9f9f98bf518bc12edf37a1a643b6edb250bb688"
-  },
-  {
-   "bytes": 39053,
-   "path": "samples/wip/INSTLDEC_wip.PAS",
-   "sha256": "684d621efa06f3eda6ceddc8eed5a7455733332854a32bf882a0e176c882f837"
-  },
-  {
-   "bytes": 1168,
-   "path": "symbols/CALC.SYM",
-   "sha256": "2ffe77759359d1d25b3e22b9eeebb892bc96c1aace834b7a836ec022490c036d"
-  },
-  {
-   "bytes": 2401,
-   "path": "symbols/PPAS.SYM",
-   "sha256": "295bf7ce09e9e3deeff984ceac421b8e14b77adf6e38b6ccd5b47185ccf0c0e3"
-  },
-  {
-   "bytes": 237,
-   "path": "symbols/PRIMES.SYM",
-   "sha256": "6345d46470e4e4d58dd7eabd3a1acf956069120420307af922d29827013f8b39"
-  },
-  {
-   "bytes": 338,
-   "path": "symbols/QSORT.SYM",
-   "sha256": "fdfb8462810289a0e91e3a517ab6a2fc3b49490ca6c8215a428436d92de15a39"
-  },
-  {
-   "bytes": 1322,
-   "path": "symbols/README.md",
-   "sha256": "bc0bc340b2203dea4132021c2df29c89e3afa0bb59e5ad65186362cfd6b94402"
-  },
-  {
-   "bytes": 2807,
-   "path": "tools/compare_prefix.py",
-   "sha256": "9303fbdd51357d0765bb1ed04db490c4d73364dc8f5db8359aedd1de135d35e3"
-  },
-  {
-   "bytes": 663,
-   "path": "tools/cpmemu.Dockerfile",
-   "sha256": "347d217e4c864abc900e93916f1e8df60ebc0062de5837792dcf929f3d7bec46"
-  },
-  {
-   "bytes": 14202,
-   "path": "tools/db_procedure_map.py",
-   "sha256": "f8ac9a04df6754763ee6cb55e8badf6326237dfd5e3b1ba407e6e6cc506ebff1"
-  },
-  {
-   "bytes": 3759,
-   "path": "tools/disasm_prefix.py",
-   "sha256": "79de1e87877165c1626a745dea13fd398113347d574a43ee32369a26c8582901"
-  },
-  {
-   "bytes": 957,
-   "path": "tools/export_catalogue.py",
-   "sha256": "9ee030b865a22cb94d57d24d81efd4cb491d2fe1d62bb257628f552378088beb"
-  },
-  {
-   "bytes": 5251,
-   "path": "tools/export_sym.py",
-   "sha256": "bf1753572fdb5aeaa8153e2b9300e2dc3259069124c1a51002022a7adf9e4bbc"
-  },
-  {
-   "bytes": 7923,
-   "path": "tools/fingerprint.py",
-   "sha256": "1162fe02b3a130129306e0b3a22c440671c6f5b128f6094a30904bd13e7bdb14"
-  },
-  {
-   "bytes": 981,
-   "path": "tools/memdump",
-   "sha256": "cc261e97387b9cbde66790725f5feafda7770cd659392c54fcf90c26e8c0b2e3"
-  },
-  {
-   "bytes": 248,
-   "path": "tools/ocr.Dockerfile",
-   "sha256": "cfc2ab6998fde13db035564d4fa6f46a4b71b37da1f37f188b4ff4bc94ea9e7c"
-  },
-  {
-   "bytes": 2695,
-   "path": "tools/ocr_manual.py",
-   "sha256": "99e49334f78e3d4ef19026a4044bbeda06e4411af342d5988bd26a04f86a66fd"
-  },
-  {
-   "bytes": 2658,
-   "path": "tools/ocr_zsid.py",
-   "sha256": "1dd0334f16dee8354a894b0852c8801e85b155152b9e293bd5beb95f81c7406e"
-  },
-  {
-   "bytes": 5720,
-   "path": "tools/parse_install.py",
-   "sha256": "42827db251d082b35dafc9d25282832a382b066c60373a357e3a610838403fe8"
-  },
-  {
-   "bytes": 1797,
-   "path": "tools/ppas",
-   "sha256": "8e68971e3aff3bd97fb6eb47f118196e5e1de30a6e02e9568973bed746a27021"
-  },
-  {
-   "bytes": 3629,
-   "path": "tools/ppas_check",
-   "sha256": "fd8ba555dc9caf022b05cec2e79ac6948a347d3bad953571b76dfc29279fc202"
-  },
-  {
-   "bytes": 418472,
-   "path": "tools/ppas_decompile.py",
-   "sha256": "1ca5e8c31c7674b5a9edd0c9baf4aacb073caa35dfd02c4f831067c058d0cfb8"
-  },
-  {
-   "bytes": 914,
-   "path": "tools/ppas_dump.py",
-   "sha256": "7ed0e056988522c8af91db90f150a6dccef8d387c2d6eeb881ad170aa482811f"
-  },
-  {
-   "bytes": 1963,
-   "path": "tools/ppas_enum.py",
-   "sha256": "956dcd1c19a7d7e4a0583972c5e48e3e6d506dc26a74fedd9f3a3f209628ac9b"
-  },
-  {
-   "bytes": 1965,
-   "path": "tools/ppas_mem",
-   "sha256": "bbceb0f38575b927266b324c12be3dcbaa3c84cc37867323469bece9fe23be7c"
-  },
-  {
-   "bytes": 2957,
-   "path": "tools/ppas_procdiff.py",
-   "sha256": "2962dcaa348a6334cfa3259d3cdbe4ac7b7ab5bae613fb70b375ff6ef29ab498"
-  },
-  {
-   "bytes": 1767,
-   "path": "tools/ppas_trace.py",
-   "sha256": "cb39ec2e361ef03f01fea6855bbb133e097c1e4bf14d6a21bfcb17d0d0e2edd8"
-  },
-  {
-   "bytes": 446,
-   "path": "tools/runcom",
-   "sha256": "8e007cfc848fb9fc8692fa6cad25680b9ca4267f0ed904d1a3084a0e0637670c"
-  },
-  {
-   "bytes": 3544,
-   "path": "tools/test_compare_prefix.py",
-   "sha256": "86874fe1cd90fd80c3f9ea64cbe4e9e0396a1af6668708758f3e7fc761dbe911"
-  },
-  {
-   "bytes": 2482,
-   "path": "tools/trace_u.py",
-   "sha256": "c3dacf1adeca825ac18a2cf6e17580dcabe7b7e0fb3d1605aad6de579060393b"
-  },
-  {
-   "bytes": 2958,
-   "path": "tools/validate_patterns.py",
-   "sha256": "1828125b3be0a3ade706df9c572127b542f0e5e053c6aaf56df0cbaa4536a3ce"
-  },
-  {
-   "bytes": 511,
-   "path": "tools/verify_primes.sh",
-   "sha256": "e3425dea8057ae28543bc1ef76dae1869cf6216acdb1f622f6306b4e9cb4acd8"
-  }
- ],
+ "files": {
+  ".gitattributes": "0e1bb8a1fad09eab37f60fd10d8a0ec88c8510e085eec551d6ac935cf29f99e3",
+  ".gitignore": "ed1019ec009f0c5f198d33a0f3d860f54f9e4bbb60b0900253008c3326ed51d1",
+  ".gitmodules": "e1eba8d27e0733ad5d260b2a23cb3a0c2cb782913b0b9298cf40cbc58377dfbd",
+  "AGENTS.md": "fc1ac7d50ef613a6254b76077970fe5897e1568bbd465a1c2d9aff24360a712e",
+  "CLAUDE.md": "46bc026658fb0791cd851a0ef120572e2e5125f777f8ae40f89591aea0e13ff9",
+  "PLAN.md": "9a667541a8a425adfaded815e264cecf40394c3c831d9ba57d3b2d7f48aca3a1",
+  "PROJECT.md": "e0337c33e751a3fa8945a4397849bffe90a01b784f4874a551c1315a4daa0670",
+  "PROJECT_NOTES.md": "ea1266492fc55c954f8e1f89b8433e64f11252242af4c594c3b6f6f9d22fddfa",
+  "README.md": "53191cc2633f56bf79a66eff617475e3a61a9f837ca20f2ea56308e83ff805c3",
+  "SOURCES.md": "a184e32ff87a2381ab1b3217fad1467f9c81b60dd33b41718da67fdc18eab976",
+  "TODO.md": "450bb1c3e963cffc74357965375ad7132c3945fd98ce99e6b70b6bd70cabc3b2",
+  "analysis/abi.md": "7ffe2c97ef061424b22ac438782078db4dd9bee27af65ae384b944ac5aa7a50a",
+  "analysis/arrays.md": "88e233463b75abcbe2373b23a714c22a890365326d10ea2678165ac5d606ceba",
+  "analysis/bitops.md": "856bb37079cba4301f395ea170bb7d901f7ef403d37c66c4dd3f2009476b49a4",
+  "analysis/builtin-coverage.md": "adabef2e75ac3721940fe6dcf36bf6d4c481d88a6664cfa6586d3f2ea0c6a5d5",
+  "analysis/byte-char-boolean.md": "ed522dd7de03b02faeece06ff398dbd98616fdfc7520e5538c13534216c3b047",
+  "analysis/case-with.md": "e20de568185954d319d0a2d0dcad0c5ee8dbd2b1c851e00eae0684fd7ecc73b7",
+  "analysis/codegen-model.md": "cf22535315f265672e67fad8202315c3edaebb10d54329bd48925d60f06f64c6",
+  "analysis/codegen-patterns.json": "b5524396f7c2f0a7215709493298a208de7015870665815a1f45eecff97df317",
+  "analysis/comparisons.md": "96fc9c8c70477ffe89db8b4968452a3744b1a3c421540340750c1aae6a568e70",
+  "analysis/compiler-flags.md": "bf852ffef9ffbfa7b2f9de0f6bf7acbba8d011b174fcc6eabfe58b841492074e",
+  "analysis/compiler-quirks.md": "f23ed3e845f598165e888652e181a3837b02d93136b20035f9b8db9fa672fba7",
+  "analysis/database-procedures.json": "2146fa5c33ac2cdb62fd5ba220c44a47b861b4f85b0b3c878bd1d1536c9acc76",
+  "analysis/database-procedures.md": "9c7e27625fd014d4ddb1864627bd69bbb4530113d7baaa2b84fa565aca04e22e",
+  "analysis/datamuseum-corpus.md": "ec750adb4ca64a715e09de317541e4002c18827539c97fa7afb2ad1a4454aba3",
+  "analysis/decompiler.md": "2b70e8558f5e56c70229ff96fe388579310f831ef238b6632c372c17aff12aa1",
+  "analysis/distribution-validation.md": "1b56ce5adb1dc96fa6c376066660d42f0bdee16e636b682e130771a4e2f687eb",
+  "analysis/external.md": "860e4799617af15bc45a01d83955c239d14675e43de010bb99645a5457b97554",
+  "analysis/files.md": "aa2d794aab0ef7159d9a701cf1b279414b25b05bcd302886316de58f3d79a690",
+  "analysis/fingerprinting.md": "778cdfddef2ea7e78f1a1450aede47fcd2218434c9414c89d622fc41d052f819",
+  "analysis/fingerprints.json": "1c002aa615acd468368d756877445b5374fb13866e5332452d3f8ce0c727959e",
+  "analysis/flags.md": "9a53efc189918f0890defa09bdb3b0dc5c2920268bea4c413c251d75f87b6111",
+  "analysis/for.md": "06414904ab53a98ffd84e0c240d758224016ff7415c61a124ad578b8901eeccc",
+  "analysis/gap-analysis.md": "52502b492829d1130bae4fbe761dd0b9dae1cf02c4d01301f1668a9512b1eda4",
+  "analysis/ghidra-notes.md": "339dbebf08f9221925a7e4c6d1661a966ef81a7bb42b3bd73e942b9dd2a29f87",
+  "analysis/installer-config.json": "65205e63b039e010582aadee770409a4fe315af347b51c9ed3e986b144dc37b2",
+  "analysis/installer-doc.md": "23e702b0157c5df1264adf8abe92ef8075211020f48a2f5d68e95ce47576d20d",
+  "analysis/installer-trm.md": "c6224fc44174f813ebac90eed29106c913c5d02b3489dfbbf883d3b771d42f57",
+  "analysis/installer.md": "f73f7b88649896b7bc4ec3aebc3a7110155555077a37e554bc761fa72182832d",
+  "analysis/integer-ops.md": "f90890309e115489f28cf22858dc7bd87132b4061f4818a4a02737df87821696",
+  "analysis/loops.md": "671b18ac3e770cd98115f7ee00b35995be41336cb4ca780f52fa918f010ff37e",
+  "analysis/manual-findings.md": "9edfdf0f37a5294490c7630ea1d5bd628a27aa823d2f2b1b2b24495930e36484",
+  "analysis/overlays.md": "9890f135bf054c2855bd96690df83f4f674a1a9558b8a6eedeb2079f9ffeef10",
+  "analysis/patterns.md": "33aee573b235d39c4290c28ae2a5be5a4c574bf2a08765220c978afdf94437c6",
+  "analysis/pointers.md": "f1a7712e08f8b53b78ddd7d33405dbd38410d88b0fd14b66030b9f8bf2c00979",
+  "analysis/procedures.md": "ca0c8e6b1afa4d8a6e56ba75036ee3b13b2be6b68f4ba8158e9c99bb8ad7adc0",
+  "analysis/real-cpm-testbed.md": "ea5628feb196b394c24c6672a0077c3c2f771508bb2d4628582966edd9c19c0a",
+  "analysis/reals.md": "dcd2ac865f33f0462c53778c5e999c596d0bd410cd27a92e4a8114f33c059b8b",
+  "analysis/reconstruction-plan.md": "b9af280b69f2ee2d480b87d16353c5c6967914e1d872da60e3ebde846f2b7e79",
+  "analysis/records.md": "89a30c9f6a1c694d67ea41211362bf36a759e4d1afc0c14e3de4a439fd501dc0",
+  "analysis/runtime-disasm.asm": "7e6d44ad6c646e647b1cb999387836ad267cc1da0ba961a0968963be58de083a",
+  "analysis/runtime-map.md": "10492e1663d5edfaf37b3937d12674f73eeb6034b2d01d14db6470043e3bc4c3",
+  "analysis/runtime-routines.json": "0d9213527361d425da1dd614ea6952790bf158ffe618235dea4fdf6b18c74273",
+  "analysis/runtime-routines.md": "215c7891fc0c383f77b053b523a3a1dde525b5da426a88f81ded7a12cd01c7aa",
+  "analysis/sets.md": "2200e95dd2b6aaecfa01d3ae3696d4867778ad379ab3354bbfa023efacc4fb8c",
+  "analysis/strings.md": "c37f9624699dd00632eb745c02edb0f6ea12dea8eec142c5a522d0203c05afae",
+  "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/COMPAS.COM": "86dc56e9505f2042500873a6dd51c2ed07ddfe27462983d6885f54dce320b5b2",
+  "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/INSTALL.DAT": "ed700963187a3fdccf81ba4315f52882ee34cb44f71ee39058521d01ad0c8bcb",
+  "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/INSTALL.TRM": "01e0d7c19d7b9669ecbcc8db15e744b099d440e0c5dbea26c0c050342ee2364e",
+  "archive_cache/Bits30002857_COMPAS-80_V3.03_JET80_AMPEX210/LSTDRIVE.PAS": "c709290fc93747f72d1af8eefe7d27b79f26b5ac87146be61c7e2a6a518931ce",
+  "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_INSTALL.DAT": "3ec31bf051a784e2076e3587bf2fe8a083ed05bff9412bff2b2164e75dfc73bf",
+  "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_INSTALL.TRM": "1df847798ed2c00a50c7a5db66e3f6fa596ffff0edbde432de024a1516969448",
+  "archive_cache/Bits30002863_PolyPascal-80_V3.10_JET80_PPAS.COM": "29b528571e5aa2abfef9454e39dc7545df57ee565d9d553a462bf044649f7f1a",
+  "archive_cache/Bits30004605_COMPAS_v3.03.imd": "7efded92d586b9d1bfdb5d473b9edaa50da4a8f68e6a97e52d0642830f151c71",
+  "archive_cache/Bits30004605_COMPAS_v3.03/COMPAS.COM": "eaad685c2bb4d83fb5ce41fbc66803f1d5e09691a2c7b1ff8736c932cdf68986",
+  "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.COM": "6b9b710f6dee174aef51f18207d4b2b752e1af95acab599046291bf56c517afb",
+  "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.DAT": "6e12fd4c1baca6c2324240455ff56e53bc53bdde663f8bfe55fe879ae2f1e75b",
+  "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.PAS": "58c4c1a81835046e60ae9fd9e081b1fab9efe3294929d8b68d6fc60835ea8a97",
+  "archive_cache/Bits30004605_COMPAS_v3.03/INSTALL.TRM": "43f3db0824af616ec7c9a170b64b41373a5836f137470c70f7447c163be70d89",
+  "archive_cache/Bits30004605_COMPAS_v3.03/INSTCRT.PAS": "e59d22a3a20ff6f1a4e03642b1e2a093db1298506dc463f56e675d57be969c6f",
+  "archive_cache/Bits30004605_COMPAS_v3.03/README.DOC": "2426db5ead17305e70e55f1cc412d382f1e85cc19d4df333001e14afaecef107",
+  "archive_cache/Bits30005317_PolyPascal-86-installation_v3.10.pdf": "4b82f615ecd8c4b45cc1d6ba3d34d1b87197c11992d6622f7195b97a8f229c2d",
+  "archive_cache/Bits30005318_PolyPascal-86_v3.10_supplementary_documentation.pdf": "1a99b306d1415b6d87c3fb06c1f7cecf034d2f30b89c6999223e697d4dfd42f8",
+  "archive_cache/Bits30005707_pascal.imd": "62e9adc5db92731b154c26454ced2fb16f8db1ae9a902b98673c28fd97c77ee2",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.COM": "ba5050064321797a78f56f1c031eb129823de13d5b582287db6547a5cd72b5dc",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.DAT": "77eadf9e9155306de128e5e273c23c7d6c6c7e5cea251b949f09546dd589ceb3",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.DOC": "f5332519cc49cc2871b7847790d1c6ef457fba7f0bb0da5c2040062197704fe5",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.PAS": "9f2d12ebaf9d861e66a5262124d53524d12224842a0cfb4bf526ce80d448079b",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTALL.TRM": "777541cb8e967b81589d2272b15917fb04c1428f4af41c05dac9d03271330df8",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/INSTCRT.PAS": "41444253a5ccd4d2a82c16baa1079f4ae3439eea9f8d3bafdc2eed7f50778126",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/PPAS.COM": "7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56",
+  "archive_cache/Bits30005922_PolyPascal-80_V3.10_RC700/README.DOC": "9ba650f4c5e36e30b345bb54f02fce0f76f9017d7662858c69c06e3b74210495",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.CMD": "707ecf6bdbf76ca04240c721d7ead9720e7a100f78945b3f719a7b824151f46a",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.DAT": "fcad1b7e4561bcc56e45490f36595d340b9b65d80eaa1dd981155db005d87194",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.DOC": "f44d6aff5acb5e572079bcae7c22f466aaa3e9ad13e4c3805b15541f0bf2a545",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.PAS": "904939f7b198893b169a38c4d5a368d20975951978b5106199e4823312a3c9c9",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/INSTALL.TRM": "322db86ee40bfbae4a0a541ec078ad18e18402c6b71ed0457b0d76561caaf346",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/PPAS.CMD": "48d7b64082d4665faed125cd51dc2235778d08e520e71d51b1ccf4c5e35799cd",
+  "archive_cache/Bits30009529_PolyPascal-3.10_CP-M-86/README.DOC": "4084dff0307f3dbc29c2657895f296e41815350f7a5eedd76e8d7f654dfe58d1",
+  "archive_cache/PROVENANCE.md": "f9122759607036b2292ba2408657377c65796e31eb6d448ffc06a9aaaa9be19e",
+  "archive_cache/ppas_variants/PPAS_30002863_29b528571.COM": "29b528571e5aa2abfef9454e39dc7545df57ee565d9d553a462bf044649f7f1a",
+  "archive_cache/ppas_variants/PPAS_30003066_e72cf7502.COM": "e72cf7502acfe16991853ca7d215a073761b986a61131ed7f1622d165ae8098e",
+  "archive_cache/ppas_variants/PPAS_30004325_662d86116.COM": "662d861168891e3df5d5b256ac3e7d38a88e057020514246b2a3e8dc3d9ceaeb",
+  "archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM": "7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56",
+  "archive_cache/ppas_variants/PROVENANCE_ppas_variants.json": "efc4f82a24026879d85896c7314213fb73d800506c418edd3bbee6788a7bccb9",
+  "docs/manuals/zsid_text.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "ghidra_scripts/ppas80_apply_patterns.py": "26a37b8b1912b956e7f96cfaf38785e13b2675cc124fd88fb8de02a230ebc9ac",
+  "ghidra_scripts/ppas80_export_decompile.py": "5b2411e2f20235b23e0c0517e36e3eaaa791f546b6f8e618a587e4ccdb6e5da5",
+  "ghidra_scripts/ppas80_identify.py": "089aa179509bd6ff46a91d0eb59c48937d4ca2252ce5bea511971f8095abc7c0",
+  "hashes/README.md": "1275d4024ac4678008fd8c9c55d28df06de52575518be2610cb3e3a0fc5572ad",
+  "hashes/manuals.json": "b150950dbcc9baf635193a9bb53b0b3782bcb1e44b44d1e61d3c74d57968fd22",
+  "hashes/org.json": "ce23989e69b07becbbe9657c1b87de622c2bd105b1de5731ed683bd93ba87f1d",
+  "org/ADDKEY.PAS": "7b2f5b3176320d07c59dfe8f9a875c0390b1f2c0668fb151b8dcfeaafbd3286d",
+  "org/CALC.PAS": "5864dc61ab6f67d1a31460ad5fcd0d7ae06f6a501df472082044a777f9c499d3",
+  "org/CROSSREF.PAS": "fa9a27b5e0d14ba435a1ae794912074239ed9b75c34d324b1141ea048f750a08",
+  "org/DATABASE.PAS": "72000a38fc1c41a0b930b1512fd33a86ed73b7203541b6f85f809400c7d8e1e9",
+  "org/DATMAN.PAS": "2784192364732646999c75d0ac57a000a79b4646a884953c00844e2844d5cea4",
+  "org/DELKEY.PAS": "9f979f27c5e4088e66e12b18fb9ae2fa7a7ac865d557e4f5ec058db7aa312985",
+  "org/HEXDUMP.PAS": "99f3f09badcceea42d2e1af5216da63afa6d1e5fc5a97a55db8d88222e679021",
+  "org/INSTALL.COM": "ba5050064321797a78f56f1c031eb129823de13d5b582287db6547a5cd72b5dc",
+  "org/INSTALL.DAT": "77eadf9e9155306de128e5e273c23c7d6c6c7e5cea251b949f09546dd589ceb3",
+  "org/INSTALL.PAS": "9542f113afbd0a3fa110ca8caadf014dd4f3a8f9815483e735a6ca86bbe8da86",
+  "org/INSTALL.TRM": "777541cb8e967b81589d2272b15917fb04c1428f4af41c05dac9d03271330df8",
+  "org/INSTCRT.PAS": "d75d967c50f46051df248cd1f8563ccc8a66bee521445297ce1810d6ae38b38a",
+  "org/NPFKEY.PAS": "10a40364abb0315277e4b8cb4e9ab90fcf56e2183baddb61e06fc47b52949799",
+  "org/PPAS.COM": "5f5962397d663370e59e5670602a31e3626a0cd061dfdcb61f00bceaba1805f4",
+  "org/PPAS.ERM": "e71471ecdb59feb406ac75fa916b76df5072327bcfade967e9b5f0819140d665",
+  "org/PPAS.HLP": "436f675a7dfab52177b4970b51406337e31b2e44a17ca710d6f1d9c4544e525e",
+  "org/PRIMES.PAS": "ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714",
+  "org/QSORT.PAS": "363fdc757bca6abeceee2a3adaea83dd1118543d420f707d9be88482bb99b769",
+  "requirements.txt": "119bcca3a235919234b3bdc87f01726e080085be79b93126f005acc09586abf8",
+  "samples/generated/AKDEC.COM": "b0d537199c8d9b07bfdfa014030f88757635154a45c4dd1ce2b721ac76c8ec0c",
+  "samples/generated/DELDEC.COM": "351114208050b76c4493c035316ed15ed199d7783d5860b7166efd40d34bec33",
+  "samples/generated/DMDEC.COM": "101370c59edb52e4f1352fcab2d6af50a1acc718853dbd19343e221c61ea5885",
+  "samples/generated/HEXDEC.COM": "48465d2dcff2ccaaf56ef6012c00c358bdd996af208568029e5826655e186ea1",
+  "samples/generated/HEXDUMP.COM": "48465d2dcff2ccaaf56ef6012c00c358bdd996af208568029e5826655e186ea1",
+  "samples/generated/INCDEC.COM": "1255ba37b3f809409644ba40bcb04433623652530ff9527043609ac07fa5352b",
+  "samples/generated/NPFDEC.COM": "1996bb1df55c98e1207a0d1d91e5efa9b7f612ca520d35c35d6bbb6400a6cf65",
+  "samples/generated/README.md": "7adf28abe7e687e7d236c99a614f8f7d87c5c54ab8ccb40bda023fbcdf5af85d",
+  "samples/source/AKDEC.PAS": "e284cde6077b793ad1dec1deb04dad388c51d75ceaa0661237c57b868a46d92d",
+  "samples/source/AKHOST.PAS": "7f22095f1f1d248067c30d0db626b84c25f86986cc8cd6f5c48578e003c79f05",
+  "samples/source/ALLOC.PAS": "592e8e793aa26b5cb7103011c0e89ea053fea68c75df520f331cd69baa14e43c",
+  "samples/source/ARCRM.PAS": "ee4ac122a133766a06786e19d2d1384992d3af25ce1053d6801805dd25e8579f",
+  "samples/source/ARITH.PAS": "a723dca624fb6c185968862ac8edf9f2c607c5e562f4f81c0404ce7c56a8cbf0",
+  "samples/source/ARR.PAS": "93386a577fd13878752497f2a0c82479d0642b3e7f186c7e8353973dcd350173",
+  "samples/source/ARR2.PAS": "a37d313c5dd157388848208d9381a123061ee40991a38e97cc42eb89c995c5cc",
+  "samples/source/ARR2M.PAS": "11720b305daadc1fcdb1c09d6947c31f10942003c8fb72546a8c0bd379359a0d",
+  "samples/source/ARRC.PAS": "d89fe002c792ce14adaba03541717af57bfe7f3aed88a197f31d0d5254c97293",
+  "samples/source/ARRR.PAS": "1f3b3c02d21e9b737b32d9a585a3edc38adbdd779672f40a21f236e4d0043a90",
+  "samples/source/ARRSM.PAS": "d64157779919305f6192c423209575865da18562a0152bcac4546d168deaf928",
+  "samples/source/ATTINC.PAS": "e5773102c78c3423ba84102ef6f0e099ad4a67f238d394da33c39b610cc3a025",
+  "samples/source/ATTINC2.PAS": "73c196cc475b685151d284011fb999098a89bb91ee29a87d9b1cbf41c4772820",
+  "samples/source/ATTLIB.PAS": "0de79ef0ea8911a867bfaa27c227a8fab99bb351a96598d678f071f46c26a98b",
+  "samples/source/ATTMAIN.PAS": "70a1c2c250ec19de0a7cdc27ee840a6590f1aad3da3116ad3c44e28a8f0ee700",
+  "samples/source/ATTST.PAS": "c836faf180e5947677df97fbd27faa226ca20e5d2f513ba79d7957f4c0e43c19",
+  "samples/source/BDOSIO.PAS": "ab66b9f9bae60e30fd826bc3a57dc3dac3f5513b5e5595e2574651b84a2eac36",
+  "samples/source/BIOSIO.PAS": "31363e680d4a4017ac86befe85b535d06cab3f87bef6a987b3f3053b46f67228",
+  "samples/source/BITLOGIC.PAS": "8444eaa42aac308da759ebe1b5ca1b02d1a7b645ef20ee5ee466eff09ff21457",
+  "samples/source/BITS.PAS": "34278629257a5710707736f13e014571ff56ed30c8db4954baa5b0d4ccd459fd",
+  "samples/source/BIUADDR.PAS": "8ea80c6f4c291551d24f343bb218973cc3268732d990c003ce442d1d444a05dd",
+  "samples/source/BIUAUX.PAS": "81e3eda94e933df73991829ea298ca92a536b161e9ebeeef82abb5340cdef4db",
+  "samples/source/BIUBDOS.PAS": "1aa37556c1438bf38db76d49c976374a0b180625f8638a81278a885a635347ec",
+  "samples/source/BIUBIOS.PAS": "ac099d62c69928dee543c4aecca7e58b67b48f08a5e571c360c1b1c2898d0c5e",
+  "samples/source/BIUBLK.PAS": "c2b2156af4af178b1534a1abeaeb30f856de9a017a6c9537593af71390c6e93a",
+  "samples/source/BIUCONC.PAS": "6195ffaa2a5d684f9a1a99879548bfd2a9c824c1f4d03b093487c8731d12694c",
+  "samples/source/BIUEXE.PAS": "27a98c61c6089f253ff80f33d9e2a436ed04e60cbc2bdab208baf1436f0a6ee9",
+  "samples/source/BIUHP.PAS": "a9346fedd9885067cbfb18785d114f60da602eb45a7a644fae5d6b729431b622",
+  "samples/source/BIUOVC.PAS": "dd39d03120f3581f1894be1907c7de905c7eea59ea1c6c2b8c2bbdaab5ddfe7c",
+  "samples/source/BIUPORT.PAS": "aa9766dff4c3f00f9ec357ffadaf7b79f21295191974074c445883d66e1531f2",
+  "samples/source/BIUSEOF.PAS": "c5e5944b89ec635fb113834fe8a5d2bf178d6861550c25dcfa745fe4f6e4bded",
+  "samples/source/BIUTRM.PAS": "f4228b7ca48df46fca9254901604d46d0c8d8bfcc26b23aa454ca4ad71ab1b0a",
+  "samples/source/BIUUSR.PAS": "8ab50ab83b67822922cd5e0cdfb199d2c61731a1253a049acac732e364fe8ac3",
+  "samples/source/BLKWRT.PAS": "e0bbeb58aded629bd81ab19332cbaea970a51a8bd36382f400133970dd18b7cc",
+  "samples/source/BOOLLOG.PAS": "614b3a2f2445a6bf927a2770377b3d6691e4de81d68669d52a2818153ff75de2",
+  "samples/source/BUFLEN.PAS": "de4f11055220e28b36c7ee1143b4e561b99326cd61e7f5ef805b2a2db104836c",
+  "samples/source/BYTECHAR.PAS": "ade73a33ce3c16dc880e68bcad48e457ad336ca2472137c012e754152fdd5c9e",
+  "samples/source/CALC.PAS": "0e2102f11ecadef27cf0f7425e3fc992af4f1aa330e9d0203e92f73f7c5ebc06",
+  "samples/source/CALCDEC.PAS": "3783da76cc024eca4d03de09b36528ed92913a897dbec2b070ce702e83cda9cc",
+  "samples/source/CALCU.PAS": "2ad6f0bbe7ac1f5e7945bf35b7f8fb514db9b898464d61f2afd9a94a9435a643",
+  "samples/source/CASE.PAS": "2c0ef7cdda1f16f3b71cac636bbf88a7a5ecd08f8bbc274f3d05d0a3a045900b",
+  "samples/source/CHARCAT.PAS": "08a70060c2a3ed5d1bf96485abf548f73bfda9ad9d0e3137a9e4a997c097dc25",
+  "samples/source/CHARCMP.PAS": "68ed39c92cf7386bdee61efabd8cd93d3b9b77776499ef4e036c5159e01af07e",
+  "samples/source/CHR2.PAS": "f916fc4d8564c8469fa04e018cd124d25520b6f38a108c37c56be4c8233da63f",
+  "samples/source/COMPARE.PAS": "032c97deb2b9718fb3daf84ae3ff2843215f0ce443d354009ae3840d3c701c3e",
+  "samples/source/CRDEC.PAS": "b7ee90205708a9931d3385b7f17fe2492c52acb87aa69d22559afba1ed4706a2",
+  "samples/source/CROSSREF.PAS": "6ae2c89d2728f16052dfcd565ab027b69700ba0696b76743b4184f7c66a01049",
+  "samples/source/CROSSU.PAS": "004587bbac3ba90173da5df9be64fc486606e8f20ec59a0679002e2fa65a4423",
+  "samples/source/CRT1.PAS": "67f05870d806b283d522db7025379c8b38d3cb330e5a8031841607730820ab50",
+  "samples/source/D2.PAS": "b2f374ba68b3ec3529f616eebf2b7c194598b262f17e7f1f43fa9df200874cb8",
+  "samples/source/D2DEC.PAS": "dec527b555d8d1d79e5000ab63da27dbe61ff36a8595eb1eb58c052043cc3bb6",
+  "samples/source/DATABASE.PAS": "92e34776f3f3a8dd8a3ab8f22a07e378fbf0b1453ea0036f65791ee6bee4fb9a",
+  "samples/source/DATMAN.PAS": "2784192364732646999c75d0ac57a000a79b4646a884953c00844e2844d5cea4",
+  "samples/source/DATMAN_T.PAS": "7a81c78ea8f78ba20600c26cc7bd802eeedb875bb9e75b66c5567fc8777d6281",
+  "samples/source/DBL10.PAS": "7de1950a1c9f6c65f543f306b5e64ff799869412b69555ed98c7544ad487cb47",
+  "samples/source/DBL9.PAS": "c14146278ecd36b8c119228b6408dc6258724a9af8aca3d4d5d327a378f1822a",
+  "samples/source/DBS.PAS": "2aa1387c0ccc1ce3d5a248303bc1f9662e62e493686db57aecfe7d76b8efbb74",
+  "samples/source/DBSBDY.PAS": "b6cfdbe153817146613ceecaa82409958b6a8d8870709db0010d158dccf41e01",
+  "samples/source/DBSBODY.PAS": "5c7f4e3aac579f374e4400f42021fbe9a7368d5f2367f8896b43ba1271ac1d6b",
+  "samples/source/DBSPROBE.PAS": "b0d16835626c5cd41b44a7f117df633452b17818ea3a97a2b4f29740e28f87ce",
+  "samples/source/DBSW.PAS": "0367bd37e867d86e9f7ac432fb1a5e2f677abb956996217677af056541ff4915",
+  "samples/source/DBSWU.PAS": "b3e084c292bf358fece13c2d9e1796fbd65669f726f067d9707027264f3d6db6",
+  "samples/source/DELDEC.PAS": "92c9535030812a8ee7295d0cf7f914acc88c30dad25287e4a43342f0c90d51b8",
+  "samples/source/DELHOST.PAS": "40f9b17d6a10685e3ea2daa5e72b5f52faca5bcf8b4b75c6052d2ffe2e8bddf1",
+  "samples/source/DMDEC.PAS": "96ec0b5c086f9438e76b7d020f8a2fd7585d584e8d39029a705db0c6bb40f121",
+  "samples/source/DMHOST.PAS": "003264c6496691760a4474773f24ebbbe9c7a31faf1a45454e4e9919b600969f",
+  "samples/source/EMPTY.PAS": "7bae96a8d84cece97349e18814a9cb1ed40c4792f192a732f3da9e6da7a465eb",
+  "samples/source/EOFDBG.PAS": "090f5935b51e367a5a1aa86155e5c046ed50006d12dd395bfd0ea58556576d7f",
+  "samples/source/EOFTEST.PAS": "8a9ca3c1b1bc68f5717b635ca4d8a702001b243d612286f19c42ab6721bfc1e4",
+  "samples/source/EOLN1.PAS": "0cd371e37b4852323e37952193d0b3237e9e0ee7ed4b765eee4d27074cb7512b",
+  "samples/source/EXITT.PAS": "1e42db8903925f9669bb5fede53628560e3ba7e6cd5318a7c1266180b5f74ec4",
+  "samples/source/EXT.PAS": "2cd1f7f5f19d701daae9190e6c0198ec587dbf7c60d9e73438ea7a48a4403714",
+  "samples/source/FILEOPS.PAS": "9e85aaa685e45f1f85aad1754701c49f52dbee142d8efc149684e3bd5c65f950",
+  "samples/source/FILLT.PAS": "60f122212a0f8756efd06a0d838de8d21f64ff1ee3a615a734d4d87543d1813a",
+  "samples/source/FIO.PAS": "0563d3dd4b562f6c682208ecd8b45a453e06a158806a982931afced5a3c93452",
+  "samples/source/FIOW.PAS": "e6fafc61756ec6b80365f3acd4a40b5f6866b58f736f27c4f5415cee89290f79",
+  "samples/source/FLAG86.PAS": "ad1cc4a3a835fd39063922ec10198585995079a1edbfbec2e28568cfb912e45b",
+  "samples/source/FLAGC.PAS": "400fc844bbcf7f6fa3e1edd08a4fcfbcfe48e84af7447cf0925bcd650397a2c4",
+  "samples/source/FLAGD.PAS": "234cd076056e7ed921bf9fba0d7acca7c647d674dfb37a7abc7961cdbeb7b371",
+  "samples/source/FLAGF.PAS": "844dd7c30dbb4dcbbedde6a84a08f45fddba5f1730ab550b4bc78fd2082e1981",
+  "samples/source/FLAGG.PAS": "c24d0d6c5780ffb35dd0d9f0327317413a3f11bff6dbfa978cfd72c2fe705e56",
+  "samples/source/FLAGK.PAS": "c1d011545b11b6e70bed57198238ebd1a922fa352d9826c2fa9a488d51d33888",
+  "samples/source/FLAGP.PAS": "68b9eb51da67d794fdb0621a5d962d4d71e0ff5397db1648ac2f01d24a8bb426",
+  "samples/source/FLAGZ.PAS": "8bc504e695468e890a2c8f7e6b1e0dc376ecfc3cba61076fc9857569fb691dde",
+  "samples/source/FLG0.PAS": "978c79ac01d5cef65f24be4b1369da4a401ffd089a5d6a84b9a4cc9491b83132",
+  "samples/source/FLGB.PAS": "c9aa2926fab7cdf1be1bbd773c9b0661a559c802bbef4993d855390748bedc23",
+  "samples/source/FLGBM.PAS": "d34a8e10e3db5fc517cf8904562397f1b70d730e1fc68e64329ab453dde2691b",
+  "samples/source/FLGC.PAS": "e965f2434b1a10437d79f76d3a1fee6cef9bb8235f9517411d2061f4c3da7e5b",
+  "samples/source/FLGC2.PAS": "ae3ac51ac7b7c42474c1a215dcf3564bcbfc7bbe397d6bb96a5ae1c1d935a000",
+  "samples/source/FLGCU.PAS": "2ff4df3643a71261bd9710fbb56721ffb81d15a4c6d861f3495439a6d0498b8a",
+  "samples/source/FLGI.PAS": "c04560e3b4f5fc308ace2589be6127c9cfcdff08c9621a562e4b2b0afd0e98bd",
+  "samples/source/FLGU.PAS": "bca4566af3461221e3015720f6bc45e08c1b4b6aaf01efc8d698717d01ca077b",
+  "samples/source/FLGU2.PAS": "74105fc76af27bd9f5eb4498683b6ba1b22af08b42e484b5051e8a4c9e9249bf",
+  "samples/source/FLGU3.PAS": "f727f38a9e87bc4c8e2ccfa1a5f8419ce3d46f9a85eb41a713dd8045cf9f8af3",
+  "samples/source/FLGU4.PAS": "a2d60cb5294eb5d4969aa9c0ede3e99f4a64de57ab30a7c447be2aaa562d6efa",
+  "samples/source/FLGV.PAS": "154ad668b8e3c6f66e7c651224bb18194ba37cd9a94e7517568b8b4194b31c5d",
+  "samples/source/FLGVP.PAS": "8ff7623b75d6afe7487d479e100a7392b6d28c0d1f3175125acf0f03627bbe87",
+  "samples/source/FLGW.PAS": "1277fc89411575c4ac8a44653c47b4c419e01999a790dadef6fb89375c9721dc",
+  "samples/source/FLUSH1.PAS": "b68a0800ef46793446db4b52a3cb8338f95d994c93efca4e7c3030d2792ea5b5",
+  "samples/source/FOR.PAS": "1511c66b39ad8ada0044d182c5c590bb2cc22406e53b19f7a5194ff771c5de79",
+  "samples/source/FUNC.PAS": "a6b25c13b3f605053bf1755486488c424bc9bd97db6740b23b305cda61f060fe",
+  "samples/source/HALT1.PAS": "21da5f73bf2be4f7e97d84d7468e2e35374e283448cc748f986370981a0ee9d5",
+  "samples/source/HEXDEC.PAS": "ee9ea6dd435e96ddc3742ea4deae4b7ece9be24e330061269832c799a7f971f5",
+  "samples/source/HEXDUMP.PAS": "9da34e78654691addeb50012fde093551e6a03ba56cc622b0e1a6b58052ce73b",
+  "samples/source/HEXDUMPU.PAS": "09d1406f388190caa8eb6274b63fc12acc8f9bf819f3cdf8b9a62966d3b9cc0c",
+  "samples/source/INCDEC.PAS": "165c889a0bd4661b10a9f5c97d861eeda2075dd573c2715d7ef91658caf10c3b",
+  "samples/source/INCHOST.PAS": "474e4207ec1ed8975f19b444295d174ec23ed359fcaaf03ff84e4f694c3d7826",
+  "samples/source/INSTALL.PAS": "9f2d12ebaf9d861e66a5262124d53524d12224842a0cfb4bf526ce80d448079b",
+  "samples/source/INSTALLU.PAS": "fcbc08de00d708aa5b3e49e5c3ce5141e8038ebdc32d79c05cebe9134378d987",
+  "samples/source/INSTCRT.PAS": "41444253a5ccd4d2a82c16baa1079f4ae3439eea9f8d3bafdc2eed7f50778126",
+  "samples/source/IORES.PAS": "54f3fec385bf4704b4e8ba089e46f7ea00de924e652e9aecf4d5114b82902abb",
+  "samples/source/IORES2.PAS": "686b63f505bea684f0d75611376d62afd6ff353e0bf1cfba9fb867521d9810ae",
+  "samples/source/LA.PAS": "1b4fdda2c2d2b17eb90ab2a97ffaa48d15b7998b3b65e82c4e359ef9745c322c",
+  "samples/source/LB.PAS": "538a5769ecf81006da4477c8dbe36903cb52e3d80d848523eac111c8a066be00",
+  "samples/source/LC.PAS": "4d425f8fdc55b93e7d602e7d2ee78e43d2d5161cb9dedc4449971e5649d46210",
+  "samples/source/LD.PAS": "480f30af89b7fc4a016d5b530acbc7af924dbab0d3273fe4777aa011ad52bdc3",
+  "samples/source/LIBA.PAS": "8c450fef48503a67f32452e6c11c4c87f9aef918cab6a25d2163770746349ff9",
+  "samples/source/LIBA2.PAS": "4c6204c29ff1f5681deff7e9d90b0ff002c061ac6f27cc3f8e3435474bae2a4a",
+  "samples/source/LIBB.PAS": "c653fb2c3259c4e2b9d61220dddda24dcaf2bd558f9b1a0db76c7337faaabb4e",
+  "samples/source/LIBC.PAS": "d60c075075c37264ee8706b9ea5cf1397b913fed67f423ff1fd5d63084d81243",
+  "samples/source/LIBE.PAS": "ac9f1901590446d3f224da817100d11427c8e82740800e93f111240d9af821c9",
+  "samples/source/LIBP.PAS": "1808498295526962eb9ea4906cac5977f3c1e2bf9f5eaec35ec02089ce8b7a8c",
+  "samples/source/LIBQ.PAS": "f9980fdb91c2711fd5596819e18e1f4b76785cdea34814deac61a7a0bcfeb313",
+  "samples/source/LIBR.PAS": "f4dca0d908899f727103ff9a603d6ee9f7c51cdce4728a45a290f48b6867f593",
+  "samples/source/LIBZ.PAS": "d218fafec43fd52681e1583cf1be6a0f83c753930052e41ad7b1c9135ac76ecf",
+  "samples/source/LOCAL.PAS": "35507ef1edcceacaee39b7a2954fe113e10707f7c9172fee11a674506f16af02",
+  "samples/source/LOCALA.PAS": "f882e4dd2f5632d6cdcbc266ea68e69f74023bf1e2fa2f557deb0dd40db8c68a",
+  "samples/source/MATHFN.PAS": "0b0b1a3dc0585a92708e81053a911898685b16ce1ca65ef73376e3b700da6a5a",
+  "samples/source/MINIMAL.PAS": "f0ec71adb019411efff78fb806a325413b60378c9adfd9cdb94e7e02c95e3a5c",
+  "samples/source/MISC1.PAS": "619c6e1e7a92ac556a6e1dabf74415a4bd771aa32382fd37506c007996d1d0e6",
+  "samples/source/MIXED.PAS": "edca73533ade091d2b8cce6bfe5c82e563b9b1a57c2f3a994e35034d2f487790",
+  "samples/source/NK1.PAS": "cf2f109281be9959d1351efa9eb9cfb13975e7c749c791ddc1993bc85aa3264e",
+  "samples/source/NK2.PAS": "da947e3906eecfce640f3026c916c4cbb70078cf31c135987260df2fe7ec62ef",
+  "samples/source/NK3.PAS": "ba02c54d4138fcb7a5b78fcc11b2b97bd11f4a39719ba1f3f72ae993bb277768",
+  "samples/source/NK4.PAS": "accfb9fc7df0f5f4965f0a04f3a0cfebd3d2d2e28b47b3fe1ac89a585aacd0ee",
+  "samples/source/NK5.PAS": "78476790235911eb348604f21ac63b317ef65691084fc07d66f49906b3cdf1b2",
+  "samples/source/NK6.PAS": "78476790235911eb348604f21ac63b317ef65691084fc07d66f49906b3cdf1b2",
+  "samples/source/NK7.PAS": "301b82948502ab06ca65ae92c3d415fe6d2a3feaea9fc2d5e6cb4080a52193d9",
+  "samples/source/NPF2.PAS": "89103804ef5a21b3824e3300372cfd1199bf5bd878d1ac944d82c716055ff25a",
+  "samples/source/NPFDEC.PAS": "2de3549abf6529be40ba3d625486416906b86722a82b67c8750485ddf7b76c28",
+  "samples/source/NPFHOST.PAS": "0af71fd12f0e57da0b21ac9d424d701ca1fc70e2bd951fad652646ae2b6efc22",
+  "samples/source/NPF_T.PAS": "ef1cb34ead511e243ed572a0b25115d4170f5a8fcb7610fd79d8505915fa99a0",
+  "samples/source/OPSIDIV.PAS": "2ec89b3e6ea9dd302551f5c371a815fc4a29404e9af2ff0c6cec9b7fb619a2b0",
+  "samples/source/OPSREAL.PAS": "fee39960ba594c2944bf36a51251941a23913c8fa57bb27c0ece9e69bdd67b6b",
+  "samples/source/OVD1.PAS": "479e2e32516aa873606170701dbce01b08cec8da698c1afed084567006057257",
+  "samples/source/OVL.PAS": "e1ccd9c984b8e58df5c2809360da6bfa9f2fb44625d3980463b364e738ec80d8",
+  "samples/source/PRDEC.PAS": "c21ccf04f8eb48a94cda2e7234e396f9290675dfbdb41e329c51f40800b41327",
+  "samples/source/PRIMES.PAS": "b8998a5aefe57ce3e37f12cdab31befc6fbba6de11115593afdbd1441439681a",
+  "samples/source/PRIMES_expected_output.txt": "7b8e6fc23ea351998aa6db0f11933f9265a66b12d68b6fbdbc3c9c59d006d3a2",
+  "samples/source/PROC0.PAS": "19b6a208b282927a644eedfa38a9cbe175b09ec2779f217845ddb24658e275c6",
+  "samples/source/PROCP.PAS": "00957093777ce368b90f19983f94f9f2ef8cdd5c657e7293276154a5116aa8ac",
+  "samples/source/PROGRAM.PAS": "ebae2c8ea2ee85ed38214948323f4820fd0078672fda3843a2bd4f0ef22c2714",
+  "samples/source/PTR.PAS": "5ceaeceddff234edb0366f0f43c7838aec31a0084257596540d46edfb49e8b6c",
+  "samples/source/PTR2.PAS": "bbea452e369a09528f0733a04e3b6049883763faf622dc3d0053c59ece2a893a",
+  "samples/source/QSDEC.PAS": "90c74ef47ed32473464c49c906ba23f73382976a77a2b59ee486efabf5a7198e",
+  "samples/source/QSORT.PAS": "7e55fc03066d97b2dc22e6e0c342d4580a8227edc374425fc58d977a2623e12e",
+  "samples/source/QSORTU.PAS": "3a5097592dd288b7f4d7256c78d8dbb744ea19a31b7206bcff9592423dda1ee3",
+  "samples/source/READBYT.PAS": "3ee430ebf1801d4eeef79b807f23fc4ffc786787d1ba5994957805b7e5aa86fd",
+  "samples/source/README.md": "40d7e574a1cebad7f61e4240e2c1d44f8edc8406e0604480f20a14b980fff6ff",
+  "samples/source/READSTD.PAS": "efb3e50cdbc07503513662912e9b9732ae7ca7d9b9f589a49f6a023897cc6d5f",
+  "samples/source/REAL.PAS": "223c139d050fd3164158eebf22205b8d9e3848cac79dc95aa3f3ff307c864f17",
+  "samples/source/REALCMP.PAS": "fc126691de2fc55de4b3b6b5f11799f6308bbd16448f09b45e253afde7a57e6c",
+  "samples/source/REALINT.PAS": "c300e8c3954981e024d7aa570f2a195a3c8e405461bb77e8c12feb12e2289edf",
+  "samples/source/REALIO.PAS": "5c09d33d60bd01607da21bf3e9ede0bb58c3392cbd9a7af92b76739ac40935e0",
+  "samples/source/REC.PAS": "2bcedd18aca268f36274e2508daf6adea5c0e05b9a270dbd1dfe1ba640193efe",
+  "samples/source/RECV.PAS": "ad77daebac3cd19d6001fe2abd70952e182f360a6a5c6391eed25341debd6942",
+  "samples/source/REN1.PAS": "c2d7fb40431e3b1254384fdb3a9199043ffa203d754bc6c1f7831df4730a744c",
+  "samples/source/S3DM.PAS": "4d5b94eb61f466f00c3a1874b133aa217b245d07c7d23882d65a6431e3e3ec08",
+  "samples/source/S3DP.PAS": "282a8b7a46581c489b4d2a2349e2d41759112393939b40735c28f4378eae2bb5",
+  "samples/source/SCALAR.PAS": "a2f0f08e4ca434c5cc6cce1ad3a7d635863f044a1a93f69beea1aefb1a7e5421",
+  "samples/source/SEQ4.PAS": "12680d8caa2110bb1f17489dc03662ed96e1f83cf30d2c266be1159169c6b1ca",
+  "samples/source/SET.PAS": "b6160b9693a183fc432e4e7c360794992a04c6e454daaf67dd92231ca5b38900",
+  "samples/source/SETOPS.PAS": "a82b08d3b7aeb611fdeba965fda9c150a9069e5dadc809dacbb2b22c87ce42f5",
+  "samples/source/STR.PAS": "6b027dd216d265a43d4cffb7f5b0ba33555d5b53e6ae93d17ab25634c9a0b084",
+  "samples/source/STRBUILT.PAS": "e3973b9c0f58b28e5d0f1104a20f4223c4e7fd83ca30577a44c75e9171fdd7c9",
+  "samples/source/STRCMP.PAS": "e11d9ec50837899db6f2d1bd6668b1130e433cab1cc6f7456ed89e5db98774f1",
+  "samples/source/STRCONV.PAS": "3384cfab4c76f833ce68782f899c096d6052e3a14692dc5d6241b3a0c5b5d8c7",
+  "samples/source/STREQ.PAS": "74decc2f2803f119a2cef5cd40a9bc69b6063aa5ce1dbd6b9c4d221432111877",
+  "samples/source/STRINT.PAS": "b7fa5fd1fd157340e507502f8cc1a0696d80aa4af2d4bbcc4fbd39d6b789b0c3",
+  "samples/source/SUBDIV.PAS": "b7e1d7402257f2c1940e957fde1bc1a581ee01f8d016dfa7bced085c750ccbfb",
+  "samples/source/TW1.PAS": "16edd2950da0891d1cfeabf61e8d7122d4aebe69a7ccf6bec2853719786ce352",
+  "samples/source/TW10.PAS": "fba1328a5d686b50173279661a6a7033f58670ee1fa79e5ddffebd2b998ea236",
+  "samples/source/TW11.PAS": "b8596b245bc50fcd6e802e3ac93eaacb9be5efbdeb6469ace7f95afc848d1611",
+  "samples/source/TW12.PAS": "d73a715db1828420e0c05d5661c0aa6bfc50b319a22a3014d1ad195855fe1d0d",
+  "samples/source/TW13.PAS": "dad7aee6e15694ed01556c2b4c3b325b1a4cd75c16d0bcb4c54679b73cd8c924",
+  "samples/source/TW2.PAS": "651f791eeffd47bc34334ac5851a192d9aa9a0758908e45846ac7a77e1be5968",
+  "samples/source/TW3.PAS": "b84c3f77ac2c23a1821e4e08fe029dd52e4b1592eddc516371400acaa5a0ee51",
+  "samples/source/TW4.PAS": "10c50987ec5483a6e5d7c7dad088737161cca89fec1d43a3415e7e6bcdc466eb",
+  "samples/source/TW5.PAS": "4bc500d6931e60a8b57815ef98ef22250dae2cc929676b301fb818f297690266",
+  "samples/source/TW6.PAS": "6cef10118dfce9b59c2ae2021993eb0b6a66fc5399e80da9ce6850e6f6bf50c1",
+  "samples/source/TW7.PAS": "3740e8d9230ff28bbf8a9aa927a6cfbe50c2aadf8b04b24261f962bb7c714a26",
+  "samples/source/TW8.PAS": "b8e029d10fe73659509c2995b7c51aad91a42dad851f658547879bc5176a8093",
+  "samples/source/TW9.PAS": "9963f8d94762f74d34ad97c6c02eb3567307677719642d5f122ff57b639fea3c",
+  "samples/source/TWOINC.PAS": "8b1161ebbb66bb3e5824a07481fa4a6cd0e831809e546b2705a8e25390695ee6",
+  "samples/source/TXTSEEK.PAS": "0e056e2e4bdebcce5dbe43ed805666ad4a6ade6a855fed0b93c98fdb0d228879",
+  "samples/source/TYPEDF.PAS": "d878cc2eb99e35e8b39c65e9c79fc2dc80e81ddfb659f5903516bd48b0584a78",
+  "samples/source/UARR.PAS": "79059eb14ef5db75eee589c4ea1b4a32b057c15d06ff6139cbdabedbee3b63db",
+  "samples/source/UCSE.PAS": "486138a47807a952a1fc1e7a96f90e63d43f6be328b08b2597b12be3518ac663",
+  "samples/source/UEXIT.PAS": "8fdbc242a3ad1fab5e20701f3767d2d6b33fc96fbbe0bed55a15579097af4962",
+  "samples/source/UEXIT2.PAS": "31317dcca9aa91b0520aa855aed6d66aa2823e03f2f1028f2edef6fb1ca3e3b6",
+  "samples/source/UFN.PAS": "72694c2eb1085102982166797594b014ea27ec681900cc1b57c2b02004299d64",
+  "samples/source/UHEAP.PAS": "209f5a7de5141672b19b4f597870384daa0fa3cc199fc020f6b176f323e0d3e5",
+  "samples/source/UIDIR.PAS": "df9a995d7f345d3fc33490963256c64dbb583942da78d88e95b7ab7df55d511d",
+  "samples/source/UIF.PAS": "1af49a462469d436a1826ce7e92ec5af8d3ddf7ca759e98c82b854a5ad7929ae",
+  "samples/source/UNARY.PAS": "a0a0b79e0f37c5fa994d839828b02032d5c7e46388fc8b9b1e00bd90e91e41c5",
+  "samples/source/UNEST.PAS": "618994bbe22a8893aea0588db036ce870fa3505dab30b7af023ce514de1cd78e",
+  "samples/source/UNTSEEK.PAS": "7f836cf201fffeec4a122bac8651c4ac4fcfb37b8bbd0df45a64ca6749ecc50e",
+  "samples/source/UPCASE.PAS": "00402a4eeefa414cbc99416507906056681ee48852462bbc0eb7cd97f72bd465",
+  "samples/source/UREC.PAS": "750dea85c0dffab10f40783c0e11c57a6589088000e52ee726d4e98529fa2e4b",
+  "samples/source/UTEST.PAS": "3fd9e72e032ee931749c9c48c5ce85bbc8a8c9ad0bf2558bc573c682965695fb",
+  "samples/source/UZ.PAS": "0e3ee796dc8fcd1cc07512b5b03e2c07af1122f046aa9ee408296552c4130097",
+  "samples/source/VALREAL.PAS": "0d3f8badc221f9db76c09457e145548defe44fdb6145bedda6413d8e45403b0c",
+  "samples/source/VARARR.PAS": "47468bdeb1c4126bc61652d90dd54e79822c0980de9e94d3cb083c5592c907e9",
+  "samples/source/WHILE.PAS": "14cdcd2dfe5eacba822e2f19904694032722aee380ff2fd7d9e41967241615bf",
+  "samples/source/WITH.PAS": "499824e8ede2545c5b059f3b0b08d6b6f6e40929d51f15d7a92ceb6ac4a246fa",
+  "samples/source/ZINC.PAS": "0074796e83a61fc636ba25c3ee7683d4dc550e3a92ccaef9d3d0f5dc6e5e4892",
+  "samples/source/ZMID.PAS": "1d9446fd9c6907f684a8327ab9f9f98bf518bc12edf37a1a643b6edb250bb688",
+  "samples/wip/INSTLDEC_wip.PAS": "684d621efa06f3eda6ceddc8eed5a7455733332854a32bf882a0e176c882f837",
+  "symbols/CALC.SYM": "2ffe77759359d1d25b3e22b9eeebb892bc96c1aace834b7a836ec022490c036d",
+  "symbols/PPAS.SYM": "295bf7ce09e9e3deeff984ceac421b8e14b77adf6e38b6ccd5b47185ccf0c0e3",
+  "symbols/PRIMES.SYM": "6345d46470e4e4d58dd7eabd3a1acf956069120420307af922d29827013f8b39",
+  "symbols/QSORT.SYM": "fdfb8462810289a0e91e3a517ab6a2fc3b49490ca6c8215a428436d92de15a39",
+  "symbols/README.md": "bc0bc340b2203dea4132021c2df29c89e3afa0bb59e5ad65186362cfd6b94402",
+  "tools/compare_prefix.py": "9303fbdd51357d0765bb1ed04db490c4d73364dc8f5db8359aedd1de135d35e3",
+  "tools/cpmemu.Dockerfile": "347d217e4c864abc900e93916f1e8df60ebc0062de5837792dcf929f3d7bec46",
+  "tools/db_procedure_map.py": "f8ac9a04df6754763ee6cb55e8badf6326237dfd5e3b1ba407e6e6cc506ebff1",
+  "tools/disasm_prefix.py": "79de1e87877165c1626a745dea13fd398113347d574a43ee32369a26c8582901",
+  "tools/export_catalogue.py": "9ee030b865a22cb94d57d24d81efd4cb491d2fe1d62bb257628f552378088beb",
+  "tools/export_sym.py": "bf1753572fdb5aeaa8153e2b9300e2dc3259069124c1a51002022a7adf9e4bbc",
+  "tools/fingerprint.py": "1162fe02b3a130129306e0b3a22c440671c6f5b128f6094a30904bd13e7bdb14",
+  "tools/ghidra_demo.sh": "6c6919688f298eac04e3202c5140f69b87fff34224eb77ad546d73b45e985a7d",
+  "tools/memdump": "cc261e97387b9cbde66790725f5feafda7770cd659392c54fcf90c26e8c0b2e3",
+  "tools/ocr.Dockerfile": "cfc2ab6998fde13db035564d4fa6f46a4b71b37da1f37f188b4ff4bc94ea9e7c",
+  "tools/ocr_manual.py": "99e49334f78e3d4ef19026a4044bbeda06e4411af342d5988bd26a04f86a66fd",
+  "tools/ocr_zsid.py": "1dd0334f16dee8354a894b0852c8801e85b155152b9e293bd5beb95f81c7406e",
+  "tools/parse_install.py": "42827db251d082b35dafc9d25282832a382b066c60373a357e3a610838403fe8",
+  "tools/ppas": "8e68971e3aff3bd97fb6eb47f118196e5e1de30a6e02e9568973bed746a27021",
+  "tools/ppas_check": "fd8ba555dc9caf022b05cec2e79ac6948a347d3bad953571b76dfc29279fc202",
+  "tools/ppas_decompile.py": "1ca5e8c31c7674b5a9edd0c9baf4aacb073caa35dfd02c4f831067c058d0cfb8",
+  "tools/ppas_dump.py": "7ed0e056988522c8af91db90f150a6dccef8d387c2d6eeb881ad170aa482811f",
+  "tools/ppas_enum.py": "956dcd1c19a7d7e4a0583972c5e48e3e6d506dc26a74fedd9f3a3f209628ac9b",
+  "tools/ppas_mem": "bbceb0f38575b927266b324c12be3dcbaa3c84cc37867323469bece9fe23be7c",
+  "tools/ppas_procdiff.py": "2962dcaa348a6334cfa3259d3cdbe4ac7b7ab5bae613fb70b375ff6ef29ab498",
+  "tools/ppas_trace.py": "cb39ec2e361ef03f01fea6855bbb133e097c1e4bf14d6a21bfcb17d0d0e2edd8",
+  "tools/runcom": "8e007cfc848fb9fc8692fa6cad25680b9ca4267f0ed904d1a3084a0e0637670c",
+  "tools/test_compare_prefix.py": "86874fe1cd90fd80c3f9ea64cbe4e9e0396a1af6668708758f3e7fc761dbe911",
+  "tools/trace_u.py": "c3dacf1adeca825ac18a2cf6e17580dcabe7b7e0fb3d1605aad6de579060393b",
+  "tools/validate_patterns.py": "1828125b3be0a3ade706df9c572127b542f0e5e053c6aaf56df0cbaa4536a3ce",
+  "tools/verify_primes.sh": "e3425dea8057ae28543bc1ef76dae1869cf6216acdb1f622f6306b4e9cb4acd8"
+ },
  "generated": "2026-12-25",
  "note": "sha256 of all tracked files (except MANIFEST.json)."
 }

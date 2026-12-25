@@ -176,8 +176,23 @@ INSTCRT done 2026-12-24 via host `INCHOST.PAS` (INSTALL helpers +
 inlined `org/INSTCRT.PAS`): decompiled to `INCDEC.PAS`, recompiles to
 21248 B (host 20992 B), per-procedure diff 18/19 procs ratio >= 0.82
 (remaining: decoder artefacts, dropped `buflen` prologue stores).
-`INCDEC.COM` sha256 `1255ba37...` pinned. Still open below: INSTALL,
-DATABASE full reconstruction, plus the CALC/CROSSREF tails. Next: INSTALL.
+`INCDEC.COM` sha256 `1255ba37...` pinned.
+
+DONE 2026-12-26: all eight targets pinned in `samples/generated/`.
+INSTALL (`INSTLDEC.COM`, 34,048 B) via wrapper + `{$I INSTLBDY}`
+with the 12 enum FAIL bodies hand-authored from `org/INSTALL.PAS`:
+pinned, NOT 0-diff — 16/40 procs hunks==0 in COM mode (INSTALL is
+too large for the `C` memory compile, Error 70; remaining hunks
+are documented COM-mode segmentation / idiom divergences, see
+`analysis/reconstruction-plan.md` §5). DATABASE (`DBDEC.COM`,
+24,576 B) is byte-identical to `work/dbl10.com` (sha256
+`00d6942d...`, procdiff dbsw 50/50 hunks==0) via a rename of the
+reference `DBS.PAS` to proc_XXXX/slot names — the decompiler draft
+was unusable (merged-record type model, Error 36), see §6.
+Still open: CALC/CROSSREF tails, editor reconnaissance (§J,
+owner-deferred), body-family question (owner-deferred),
+`hunks-7c54` (2 remaining `iocheck` hunks — confirm decoder
+artefacts; record `{$I-}` semantics in `analysis/flags.md`).
 Remaining `org/` programs, in cost order (workflow per program =
 decompile with `tools/ppas_decompile.py`, fix pattern gaps in the
 decompiler, compare vs org byte-normalized, update

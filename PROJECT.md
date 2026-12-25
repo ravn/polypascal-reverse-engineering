@@ -269,6 +269,36 @@ prefix is evidence, not proof of a runtime boundary.
 
 ## Tooling (verified)
 
+### Starting on a fresh machine
+
+Everything needed is in git except `work/` (gitignored build area)
+and `docs/manuals/*.pdf` (hash in `hashes/manuals.json`).
+Bootstrap, in order:
+
+1. `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+   (PyMuPDF only; run all Python as `.venv/bin/python …`).
+2. Docker images: `docker build -f tools/cpmemu.Dockerfile -t
+   polypascal-cpmemu:latest .` and `docker build -t
+   polypascal-ocr:latest -f tools/ocr.Dockerfile .` (OCR only
+   needed to regenerate `docs/manuals/manual_ocr.txt`).
+3. Ghidra 12.2 release zip `ghidra_12.2_PUBLIC_20261016.zip`
+   (upstream Ghidra releases; URL not recorded — verify by zip
+   name/date). Unzip to `work/ghidra/` (container stack used by
+   `tools/ghidra_fidb.sh`; the script unzips the Jython extension
+   itself) and to `work/ghidra-mac/` (native GUI stack,
+   `tools/ghidra_mac_gui.sh`). Native GUI also needs OpenJDK 21+
+   on PATH and Terminal Screen Recording + Accessibility grants
+   (owner-only; see `analysis/ghidra-notes.md`).
+4. Regenerate oracles in `work/`: `tools/ppas_mem <NAME>` writes
+   `work/<name>.memcode.bin` (decompiler input); `tools/ppas
+   <NAME>` writes `work/<name>.com`. Smoke test:
+   `./tools/verify_primes.sh` (compiles PRIMES, byte-checks its
+   output against the independent oracle).
+5. Resume point: `CLAUDE.md` "Next task" + `TODO.md` §H/§J.
+   All 8 reconstruction targets are pinned in
+   `samples/generated/`; decompiler work is frozen (anti-loop
+   rule) — see `analysis/decompiler.md`.
+
 - **Python: use the venv only.** `python3 -m venv .venv` then
   `.venv/bin/pip install -r requirements.txt`; run everything as
   `.venv/bin/python …` (system python 3.9.6 has no project deps

@@ -111,8 +111,11 @@ Analyzer") is `analysis/ghidra-fidb-guide.md`.
 
 ## Next task
 
-Reconstruction plan (`analysis/reconstruction-plan.md`) is the active
-task: DATMAN done 2026-12-25 via `DMHOST` host (`samples/source/DMDEC.PAS`
+Fresh machine: follow `PROJECT.md` "Starting on a fresh machine"
+(venv, Docker images, Ghidra 12.2 zip, oracle regeneration, smoke
+test) — all state needed to resume lives in git; `work/` is
+regenerable. Reconstruction plan (`analysis/reconstruction-plan.md`)
+is the active task: DATMAN done 2026-12-25 via `DMHOST` host (`samples/source/DMDEC.PAS`
 -> `samples/generated/DMDEC.COM`, 22/23 procs clean, 2 hunks are
 decoder artefacts from embedded string literals). ADDKEY done
 2026-12-25 via `AKHOST` host (`samples/source/AKDEC.PAS` ->

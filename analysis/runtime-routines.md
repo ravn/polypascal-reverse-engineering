@@ -229,7 +229,7 @@ PolyPascal-80 output. Cheap and decisive; not yet done.
 | `01B8Dh` | `FILEOPS` `erase(f)` | `erase` — HL = f |
 | `01D22h` | `STRINT` `str(42, s)` | `str` (integer form) |
 
-| `01DE1h` | `CRT1` `gotoxy(10, 5)` | `gotoxy` (x, y in HL on stack) |
+| `01DE1h` | `CRT1` `gotoxy(10, 5)` | `gotoxy` (x, y in HL on stack); codegen `ld hl,y; push hl; ld hl,x; call 01de1h` (y pushed first) |
 | `000B0h` | `CRT1` `keypress` | `keypress` — direct BIOS jump-table call (offset 0xB0, input-available check) |
 | `0180Ch` | `EOLN1` `eoln(f)` | `eoln` — result in bit 0 of L |
 | `01B9Fh` | `REN1` `rename(f, 'fl2.txt')` | `rename` — f address on stack, name embedded |

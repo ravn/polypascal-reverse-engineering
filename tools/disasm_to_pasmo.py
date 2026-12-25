@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Convert analysis/runtime-disasm.asm (z80dasm -a output) into an
+annotated pasmo source that re-assembles to the byte-identical
+runtime prefix.
+
+Ground truth: work/program.com, file offsets 0..0x1E0D (addresses
+0x0100..0x1E0D), verified byte-identical to work/arith.com over the
+same range (first difference at 0x1E0E, the per-program patch
+region). The disasm file must be regenerated from that ground truth
+first:  python3 tools/disasm_prefix.py work/program.com
+
+What the conversion does:
+  - org 0100h; every instruction line becomes a pasmo line.
+  - Addresses 0x0103..0x0263 (the INSTALL config head: edofs/pstwd,
+    f2, termname, geometry, escape sequences) are emitted as db
+    bytes from the ground truth, not as instructions -- z80dasm
+    decoded them as code, but they are data copied verbatim into
+    every generated .COM.
+  - Relative jumps (jr/djnz $+N / $-N / $) become label references
+    L_XXXX; a label is emitted at every jump target. Target =
+    jump address + offset (z80dasm's $ is the jump instruction's
+    own address, verified at 0272h: $+22 -> 0288h `ld l,a`).
+    Asserted to land on an instruction start; a violation means
+    the disassembler walked wrong.
+  - Routine addresses from analysis/runtime-routines.json get a
+    comment + r_XXXX: label (name/evidence in the comment).
+  - Everything else (absolute jp/call immediates, register forms)
+    passes through unchanged; z80dasm and pasmo share the encoding
+    for every mnemonic in this file (verified by byte-compare).
+
+Usage: python3 tools/disasm_to_pasmo.py
+Output: samples/source/RUNTIME.ASM
+Verify: docker run --rm -v "$PWD":/work pasmo pasmo \
+            /work/samples/source/RUNTIME.ASM /work/work/runtime.bin
+        then cmp work/runtime.bin <(head -c $((16#1E0E)) work/program.com)
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DISASM = ROOT / "analysis" / "runtime-disasm.asm"
+TRUTH = ROOT / "work" / "program.com"
+CATALOGUE = ROOT / "analysis" / "runtime-routines.json"
+OUT = ROOT / "samples" / "source" / "RUNTIME.ASM"
+
+# Exclusive address bound for the disasm range (addresses
+# 0100h..1F0Ch, i.e. through the startup stub). In file offsets
+# the same range is 0..0x1E0C -- do not confuse the two:
+# address = file offset + 0x0100. The byte at 1F0Dh is the
+# shared opcode of the per-program patched entry; it is
+# appended as a raw db after the instruction loop.
+PREFIX_END = 0x1F0D
+PREFIX_END_FILE = 0x1E0D
+# Inclusive data spans (emitted as db, not instructions). The first
+# is the INSTALL config head. The second is real_ln's lookup table:
+# z80dasm decoded it as code after the `ret` at 0DCD, producing
+# nonsense (e.g. `jr c,$-112` at 0DDDh). Span end is 0DF3h, not
+# 0DF2h: the last misdecoded instruction starts at 0DF1h and
+# consumes 0DF1h..0DF3h, so the span must cover the whole
+# instruction or 2 bytes go unemitted.
+# Add spans only where a failed relative-jump assertion proved the
+# walk wrong, and only with a catalogue routine at the resume point.
+# Third span: table referenced by `ld ix,00f46h` at 0F6Ah (random
+# seed material, HYPOTHESIS); previous routine ends `ret` at 0F1Bh.
+# Fourth span: pwrten's table, referenced by `ld ix,012b8h` at
+# 1299h; code resumes at 12F4h (`call 012f4h` from 12A8h).
+# Tail spans: see inline comments. The ASCII run at 1E9Bh..1EA2h
+# (" ERROR \0"?) is deliberately left decoded as code: its first
+# byte is the displacement of the `jr nz` at 1E9Bh, so whether it
+# is a string or a jump is not decidable from the bytes alone.
+DATA_SPANS = [(0x0103, 0x0263), (0x0DCE, 0x0DF3), (0x0F1C, 0x0F69),
+              (0x12B8, 0x12F3),
+              # Error-handler tail: NUL-terminated strings printed
+              # by `call 003afh`. Span starts are instruction
+              # boundaries; code resumes right after each NUL.
+              (0x1E6E, 0x1E7C),  # "USER INTERRUPT\0"
+              (0x1E85, 0x1E88),  # "I/O\0"
+              (0x1E8E, 0x1E97),  # "EXECUTION\0"
+              (0x1EAC, 0x1EB1),  # "T PC=\0" (leading "A" via 0048Bh)
+              (0x1EBD, 0x1ED0),  # "INSUFFICIENT MEMORY\0"
+              (0x1ED6, 0x1EEA)]  # "Program terminated\r\n\0"
+
+
+def in_data(addr):
+    return any(lo <= addr <= hi for lo, hi in DATA_SPANS)
+
+LINE_RE = re.compile(r"^\s*(\S+)(?:\s+(.*?))?\s*;([0-9A-Fa-f]+)\s*$")
+REL_RE = re.compile(r"^(?:(.+),\s*)?(\$[+-]\d+|\$)$")
+
+
+def load_instructions():
+    instrs = []  # (addr, mnemonic, operands)
+    for line in DISASM.read_text().splitlines():
+        m = LINE_RE.match(line)
+        if not m:
+            continue  # header comments, blank lines, symbol labels
+        instrs.append((int(m.group(3), 16), m.group(1), (m.group(2) or "").strip()))
+    for (a, mn, _), (nxt, _, _) in zip(instrs, instrs[1:]):
+        if nxt - a < 1 or nxt - a > 4:
+            sys.exit(f"bad instruction length {nxt - a} at {a:04X}h ({mn})")
+    last = instrs[-1][0]
+    if PREFIX_END - last < 1 or PREFIX_END - last > 4:
+        sys.exit(f"bad tail length {PREFIX_END - last} at {last:04X}h")
+    if instrs[0][0] != 0x0100 or instrs[-1][0] >= PREFIX_END:
+        sys.exit("disasm range does not cover 0100h..1E0Dh")
+    return instrs
+
+
+def convert():
+    truth = TRUTH.read_bytes()[:PREFIX_END_FILE]
+    instrs = load_instructions()
+    starts = {a for a, _, _ in instrs}
+
+    routines = {}
+    for r in json.loads(CATALOGUE.read_text())["routines"]:
+        a = int(r["address"].rstrip("hH"), 16)
+        if 0x0100 <= a < PREFIX_END and not in_data(a):
+            routines[a] = r
+
+    out = []
+    out.append("; PolyPascal-80 V3.10 runtime prefix -- annotated assembler source")
+    out.append("; VERIFIED-BINARY: assembles with pasmo to the byte-identical")
+    out.append("; 7,694-byte prefix at addresses 0100h..1F0Dh (file offsets")
+    out.append("; 0..0x1E0D) of every generated .COM with default flags;")
+    out.append("; ground truth work/program.com, confirmed identical to")
+    out.append("; work/arith.com over this range (first diff at 0x1E0E,")
+    out.append("; the per-program patch region). Startup-stub immediates")
+    out.append("; at 1F01h..1F0Dh vary with {$C+}/{$U+} flags (dbl10.com")
+    out.append("; differs at file 0x1E09); this file pins the default.")
+    out.append(";")
+    out.append("; Generated by tools/disasm_to_pasmo.py from")
+    out.append("; analysis/runtime-disasm.asm (regenerate from")
+    out.append("; work/program.com with tools/disasm_prefix.py).")
+    out.append("; Data span 0103h..0263h is the INSTALL config head")
+    out.append("; (edofs/pstwd at 0103h/0105h, termname, geometry,")
+    out.append("; escape sequences) copied verbatim from the compiler;")
+    out.append("; it is emitted as db, not instructions.")
+    out.append("; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h")
+    out.append("; entry_init; 1E04h RST 38h handler ({$U+}).")
+    out.append("; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,")
+    out.append("; decodable but not yet contracted).")
+    out.append("")
+    out.append("\torg\t0100h")
+    out.append("")
+
+    pending_labels = set()  # relative-jump targets, precomputed below
+    rel_fixups = {}  # addr -> (mnemonic, cond, target)
+    raw_jumps = set()
+    for addr, mn, ops in instrs:
+        # Instructions inside the data span are decoded data, not
+        # code; their relative-jump forms target nonsense addresses.
+        if in_data(addr):
+            continue
+        if mn in ("jr", "djnz"):
+            m = REL_RE.match(ops)
+            if not m:
+                sys.exit(f"unhandled relative form at {addr:04X}h: {ops!r}")
+            cond, off = m.group(1), m.group(2)
+            delta = 0 if off == "$" else int(off[1:])
+            target = addr + delta
+            if target not in starts or in_data(target):
+                # Deliberate mid-instruction entry: the jump lands
+                # inside another instruction's immediate bytes (e.g.
+                # 19ADh `jr nz` -> 19C4h, the `3Eh` inside
+                # `ld bc,0D3Eh` at 19C3h, re-decoding as `ld a,0Dh`).
+                # Or the target is inside a data span (1E9Bh's jump
+                # "targets" 1EE2h, inside the "Program terminated"
+                # string -- the jump itself is a misdecoded space).
+                # No label can sit there, so emit the raw bytes.
+                print(f"note: {addr:04X}h {mn} {ops} -> {target:04X}h "
+                      "(mid-instruction entry, raw db)", file=sys.stderr)
+                raw_jumps.add(addr)
+                continue
+            rel_fixups[addr] = (mn, cond, target)
+            pending_labels.add(target)
+
+    span_idx = 0
+    for addr, mn, ops in instrs:
+        # Emit each data span once, as db chunks, and skip the
+        # (misdecoded) instruction lines inside it.
+        if span_idx < len(DATA_SPANS) and addr == DATA_SPANS[span_idx][0]:
+            lo, hi = DATA_SPANS[span_idx]
+            out.append(f"; --- data span {lo:04X}h..{hi:04X}h: data, not code ---")
+            pos = lo
+            while pos <= hi:
+                chunk = truth[pos - 0x0100: min(pos + 16, hi + 1) - 0x0100]
+                # Leading 0: pasmo treats letter-leading `A7h` as a symbol.
+                out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in chunk))
+                pos += len(chunk)
+            out.append("; --- end of data span ---")
+            span_idx += 1
+            continue
+        if in_data(addr):
+            continue
+        if addr in routines:
+            r = routines[addr]
+            note = r["name_or_note"].replace("`", "").replace("\n", " ")
+            out.append(f"; {r['address']}: {note} ({r['evidence']})")
+            out.append(f"r_{addr:04X}:")
+        if addr in pending_labels:
+            out.append(f"L_{addr:04X}:")
+        if addr in raw_jumps:
+            raw = truth[addr - 0x0100: addr - 0x0100 + 2]
+            out.append(f"; mid-instruction entry (raw bytes, see converter note)")
+            out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in raw))
+        elif addr in rel_fixups:
+            mn, cond, target = rel_fixups[addr]
+            out.append(f"\t{mn}" + (f" {cond}," if cond else "") + f" L_{target:04X}")
+        else:
+            out.append(f"\t{mn}" + (f" {ops}" if ops else ""))
+
+    # Byte at 1F0Dh: opcode of the per-program patched entry
+    # (`ld hl,<code end>`; operands differ per program, opcode
+    # 21h is shared). Verified identical in program.com and
+    # arith.com; the next byte (1F0Eh) is the first difference.
+    out.append("; 1F0Dh: shared opcode byte of the patched entry "
+               "(operands patched per program)")
+    out.append("\tdb\t021h")
+
+    OUT.write_text("\n".join(out) + "\n")
+    print(f"wrote {OUT} ({len(out)} lines, {len(instrs)} instructions)")
+
+
+if __name__ == "__main__":
+    convert()

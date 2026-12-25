@@ -334,6 +334,15 @@ Bootstrap, in order:
   Sybase/Open Watcom lineage; `.z80` and `ld` are syntax errors
   even inside a segment block; its 8086 probe gives `f0 8a 46
   07` as stated. Do not use it for Z80.
+- **llvm-objdump (llvm-z80)** uses the backend's own
+  `Z80Disassembler` (`llvm/lib/Target/Z80/Disassembler/
+  Z80Disassembler.cpp`); verified by the owner on a real
+  clang-z80 ELF object (`autoload-in-c/clang/rom.o`): correct
+  `ld a,$8`, `call`, `ret c`. Right choice for ELF/clang-z80
+  objects; not a replacement for z80dasm on raw .COM prefixes
+  (unverified here). The runtime prefix is now a byte-identical
+  annotated pasmo source: `samples/source/RUNTIME.ASM` via
+  `tools/disasm_to_pasmo.py` — see `analysis/runtime-asm.md`.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

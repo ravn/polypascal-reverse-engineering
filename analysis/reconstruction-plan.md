@@ -228,6 +228,33 @@ b2ofs=ED01, b2sec=ED03, i=E670. DEC idiom: `name: TYPE AT
 v_XXXX` aliases; `buflen` is built-in; new globals must
 preserve descending-address declaration order.
 
+### Done 2026-12-25/26 (pinned, not 0-diff)
+
+All 12 FAIL bodies + main body (org 660-724) hand-authored;
+wrapper `samples/source/INSTLDEC.PAS` + include
+`samples/source/INSTLBDY.PAS` (split needed: 37,516 B draft
+exceeds the 30,070 B editor limit; `tools/ppas` and
+`tools/ppas_mem` now copy `{$I}` targets into `work/`).
+Compiles via `tools/ppas` rc=0, 34,048 B (oracle 34,176 B);
+pinned `samples/generated/INSTLDEC.COM` sha256
+`b0dddde7...`. Procdiff (`install2` vs `instldec`, com mode):
+16/40 procs hunks==0, 38/40 matched; 7A14/7A8B NO MATCH
+(COM segmentation swallows the tail procs). Remaining hunks
+are dominated by COM-mode segmentation loss, not codegen:
+e.g. host 59A6 is cut mid-prologue and dec 364D (readfn)
+starts inside the preceding string-pool region, while the
+`buflen:=14` codegen is verifiably present in the dec COM.
+INSTALL is too large for memory compile (`C` = Error 70,
+documented in `analysis/distribution-validation.md`), so
+memcode-vs-memcode is unavailable. PPAS generates `jp`
+stubs automatically for nested-proc calls by name — the
+draft's stub-address calls (2828/450C/54F5/5C30) were
+renamed to definition names (3AD9/5055/59A6/6724).
+Corrected identity: 59A6=editor, 3AD9=crt (handoff above
+had them swapped). fnstr (org 321, FUNCTION, host 5DA5)
+was missing from the draft entirely; added as nested
+proc_5DA5 in proc_6724. Next: DATABASE.
+
 ## 6. DATABASE (589 lines, `org/DATABASE.PAS`)
 
 Why last: procedure map is already done (53 string markers,

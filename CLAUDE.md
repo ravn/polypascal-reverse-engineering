@@ -131,19 +131,18 @@ dropped pointer-alias copies, LDIR source idiom). INSTCRT done
 2026-12-24 via `INCHOST` host (INSTALL helpers + inlined
 `org/INSTCRT.PAS`): `samples/source/INCDEC.PAS` ->
 `samples/generated/INCDEC.COM`, 21248 B, per-proc diff 18/19
->= 0.82. INSTALL in progress
-(2026-12-25 checkpoint committed bdd6c77f5): decompiler frozen
-per anti-loop rule; `tools/ppas_enum.py install2` = 30 OK /
-12 FAIL (50 procs collected). Hybrid strategy: regenerate draft
-with `tools/ppas_decompile.py INSTALL2`, apply the structural
-repairs + hand-author the 12 FAIL bodies verbatim from
-`org/INSTALL.PAS`/`org/INSTCRT.PAS` per the full proc->org
-handoff map in `analysis/reconstruction-plan.md` s5, then
-compile loop -> per-proc byte-diff vs `work/install.com` ->
-pin. Then DATABASE. Editor
-reconnaissance (§J) and the body-family question remain deferred
-by owner. CP/M environment + prefix comparison + fingerprinting +
-vendor install doc are DONE (see PROJECT.md,
+>= 0.82. INSTALL done 2026-12-26 (pinned, not 0-diff):
+`INSTLDEC.PAS` wrapper + `INSTLBDY.PAS` include (all 12 FAIL
+bodies + main body hand-authored verbatim from `org/`), compiles
+34,048 B vs oracle 34,176 B, procdiff 16/40 hunks==0 (rest
+dominated by COM-mode segmentation loss; INSTALL is too large
+for memory compile, `C` = Error 70). See
+`analysis/reconstruction-plan.md` s5 "Done 2026-12-25/26".
+Next: DATABASE (unlocks: main-exit `JP 01EEBh` recognition +
+literal resync in `collect_procs`; reference `DBS.PAS`).
+Editor reconnaissance (§J) and the body-family question remain
+deferred by owner. CP/M environment + prefix comparison +
+fingerprinting + vendor install doc are DONE (see PROJECT.md,
 analysis/installer-doc.md, analysis/fingerprinting.md).
 Use `tools/fingerprint.py` on any new binary before analysing it
 (known builds in `analysis/fingerprints.json`).

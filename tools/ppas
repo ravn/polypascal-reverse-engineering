@@ -17,6 +17,19 @@ src="samples/source/$name.PAS"
 mkdir -p work
 cp -n org/PPAS.COM org/PPAS.ERM work/ 2>/dev/null || true
 cp "$src" "work/$name.PAS"
+# Copy {$I} include targets into work/ too (single-include units only;
+# PPAS reads them from disk at compile time, not via the editor).
+# Scan recursively in case an include itself includes another file.
+for _pass in 1 2 3; do
+  _new=""
+  for _f in work/*.PAS; do
+    for _inc in $(grep -oiE '\{\$I[[:space:]]*[A-Za-z0-9]+\}?' "$_f" 2>/dev/null | sed -E 's/\{\$I[[:space:]]*//I; s/\}?$//' | sort -u); do
+    [ -f "samples/source/$_inc.PAS" ] || continue
+    [ -f "work/$_inc.PAS" ] || _new=1
+    cp "samples/source/$_inc.PAS" "work/$_inc.PAS"
+  done; done
+  [ -z "$_new" ] && break
+done
 printf 'L %s\rP\rQ\r' "$name" > work/input.txt
 docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
     polypascal-cpmemu:latest PPAS.COM < work/input.txt \

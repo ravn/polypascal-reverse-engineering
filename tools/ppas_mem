@@ -14,6 +14,28 @@ name=$(echo "${1:?usage: tools/ppas_mem <NAME>}" | tr 'a-z' 'A-Z')
 low=$(echo "$name" | tr 'A-Z' 'a-z')
 if [ ! -f "samples/source/$name.PAS" ]; then echo "no such source: samples/source/$name.PAS" >&2; exit 1; fi
 cp "samples/source/$name.PAS" "work/$low.pas"
+# Copy {$I} include targets into work/ (same recursive walk as tools/ppas):
+python3 - "$name" <<'PY'
+import os, re, sys
+name = sys.argv[1]
+seen = set()
+def copy_includes(path):
+    try:
+        data = open(path, 'rb').read().decode('ascii', 'ignore')
+    except OSError:
+        return
+    for m in re.finditer(r'\{\$I\s+([A-Za-z0-9_]+)', data, re.I):
+        inc = m.group(1)
+        if inc in seen: continue
+        seen.add(inc)
+        src = f'samples/source/{inc}.PAS'
+        if os.path.isfile(src):
+            dst = f'work/{inc.lower()}.pas'
+            if open(src, 'rb').read() != (open(dst, 'rb').read() if os.path.isfile(dst) else b''):
+                open(dst, 'wb').write(open(src, 'rb').read())
+            copy_includes(src)
+copy_includes(f'samples/source/{name}.PAS')
+PY
 printf 'L %s\rC\rM\rQ\r' "$name" > "work/${low}_input.txt"
 docker run -i --rm --mount type=bind,source="$PWD/work",target=/work -w /work \
     polypascal-cpmemu:latest --save-memory="/work/${low}.mem.bin" \

@@ -119,6 +119,6 @@ startadresse. Alt andet er standard Ghidra.
   ikke aktiv (Tools > Function ID > Choose active FidDbs...).
 - Åbner projektet ikke: Ghidra skal være 12.2 (projekterne er
   skabt af præcis denne version).
-- Kører du `tools/ghidra_fidb.sh` og mapper sletter projektet ikke
-  længere - det genbruges næste kørsel (rm forud i
-  `tools/ghidra_fidb_inner.sh`).
+- Genkører du `tools/ghidra_fidb.sh`, bliver projektet ikke slettet
+  bagefter - det ryddes op FOR den næste kørsel i
+  `tools/ghidra_fidb_inner.sh` (og kan åbnes i GUI'en mellemtiden).

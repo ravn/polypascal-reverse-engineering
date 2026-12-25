@@ -321,18 +321,19 @@ Bootstrap, in order:
   `tools/ppas_decompile.py`.
 - `z80dasm` 1.2.0 is available locally for quick linear disassembly
   of small regions (not a substitute for Ghidra).
-- **uasm (Dereuter) — candidate Z80 assembler, NOT installed
-  (2026-12-25).** Owner has good experience with it from another
-  project. Intended use here: hand-written Z80 probes against
+- **Z80 assembler for probes: `pasmo` in Docker (2026-12-25).**
+  `docker build -t pasmo:latest -f tools/pasmo.Dockerfile .`
+  (compilersoftware/pasmo; configure's config.guess predates
+  aarch64, so the Dockerfile compiles the `.cxx` sources with
+  g++ directly, `-DVERSION`). Smoke-verified: `ld de,0FC72h /
+  call 00515h / ld sp,0100h / jp 1EEBh` -> `11 72 fc cd 15 05
+  31 00 01 c3 eb 1e`. Use for hand-written Z80 probes against
   runtime routines and a round-trip byte check of
-  `analysis/runtime-disasm.asm` (disassemble -> assemble ->
-  byte-identical). Availability checked 2026-12-25: no GitHub
-  repo (`dereuter/uasm` 404), `uasm.sourceforge.net` 404, no
-  Homebrew on this host; likely Windows-first. Do not re-search
-  without new leads. Fallbacks in use: `z80dasm` for disassembly
-  and PPAS itself for code probes. Open-source Z80 assembler
-  `pasmo` is the unevaluated alternative if a probe ever needs
-  raw assembly.
+  `analysis/runtime-disasm.asm`. The `uasm:latest` image
+  (built by another AI) is **x86-only** — UASM v2.60 MASM-style,
+  Sybase/Open Watcom lineage; `.z80` and `ld` are syntax errors
+  even inside a segment block; its 8086 probe gives `f0 8a 46
+  07` as stated. Do not use it for Z80.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

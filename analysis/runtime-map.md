@@ -19,7 +19,10 @@ EOFR (end of runtime) is **not numeric in the manual**. Measured
 programs share 7,694 bytes (`0x0100-0x1E0D`) and both report
 user code starting at `1F01`, so **EOFR = 0x1F01 for V3.10**.
 Bytes `0x1E0E-0x1F00` (246 bytes) differ between outputs and are
-per-program patched data; bytes `0x03-0x04` differ between
+per-program patched data (VERIFIED 2026-12-25: deterministic —
+identical rebuilds match; decodes as patched code, e.g. `ARITH`
+`ld de,0FC72h; call 00515h` at 0x1F0E, not uninitialized memory);
+bytes `0x03-0x04` differ between
 generated files and `PPAS.COM` itself. The manual also states
 (PDF pp. 30-31) that `PROGRAM` writes a copy of the run-time
 library first, so it always occupies the first part of a program

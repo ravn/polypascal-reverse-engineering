@@ -45,6 +45,14 @@ def load_symbols():
 
 def main():
     com = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "work" / "empty.com"
+    # Optional second argument: file-offset end (exclusive) of the
+    # slice to disassemble. Default covers addresses 0100h..1E0Dh;
+    # pass 0x1E0D to include the startup stub (addresses ..1F0Ch).
+    # The byte at 1F0Dh is the shared opcode of the per-program
+    # patched entry and is appended separately by the converter.
+    global PREFIX_END
+    if len(sys.argv) > 2:
+        PREFIX_END = int(sys.argv[2], 0)
     if not com.exists():
         sys.exit(f"no such .COM: {com} (generate one first: tools/ppas EMPTY)")
     data = com.read_bytes()[:PREFIX_END]

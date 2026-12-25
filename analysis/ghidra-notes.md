@@ -193,6 +193,54 @@ any error. Final design: the container runs a REAL FILE
 surface between host and container. (Also: `bash -s`/stdin scripts
 need `docker run -i`; without it stdin is EOF and nothing runs.)
 
+## GUI screenshots: Xvfb/XTest stack dead, native macOS stack ready (2026-12-25)
+
+Goal: screenshots of the FID evidence (ppas_* names, plate comment,
+Bookmarks) from the real Ghidra GUI. The model driving this has no
+image input, so observation is `import`/`screencapture` + OCR
+(tesseract in-container, Vision natively).
+
+Docker/Xvfb stack (container `ppasghidra`, scripts
+`tools/ghidra_gui_setup_inner.sh` + `tools/ghidra_gui_run_inner.sh`)
+is DEAD for input, verified on a pristine Xvfb session with no
+window manager ever running: `xev -id <Content window>` received
+MotionNotify but **0 ButtonPress** for `xdotool click` at a point
+exclusively inside CodeBrowser; `XQueryPointer` reported `window:0`
+over mapped windows. Modal dialogs accepted clicks early on, main
+windows never did. openbox and picom were both ruled out by
+elimination (killed, same behaviour). Do not spend more probes on
+XTest input.
+
+Native macOS stack (verified 2026-12-25):
+- Same `ghidra_12.2_PUBLIC_20261016.zip` in `work/ghidra-mac/`,
+  launched with host OpenJDK 25 via `ghidraRun <project.gpr>:<domain>`.
+  Reached "Opening file from command line: /HEXDUMP.COM".
+- `tools/mac/click.c` (CoreGraphics `CGEventPost(kCGHIDEventTap)`):
+  `move 500 500` -> `pos` reports `500 500`. Accessibility is
+  granted for the host chain.
+- `tools/mac/ocr.m` (Vision `VNRecognizeTextRequest`, Accurate):
+  reads Ghidra dialog text with pixel bounding boxes (top-left
+  origin); divide by display scale (Retina 2) for click points.
+- Driver: `tools/ghidra_mac_gui.sh {build|launch|shot|click|stop}`
+  (launch refuses a second instance).
+- Traps hit: (1) `pkill -f "xev -id"` self-kills the parent shell
+  (pattern appears in its own command line) - kill by PID only.
+  (2) Container-created projects fail on the host with
+  `NotOwnerException: Project is owned by root` - file ownership
+  is NOT the check; the stored `OWNER` in `*.rep/project.prp`
+  is. Fix: `chown -R ravn:staff work/ghidra/projects/` plus
+  `VALUE="root"` -> `VALUE="ravn"` in every `project.prp`
+  (verified: next launch opens the program).
+  (3) Consent state lives in `~/Library/Ghidra/ghidra_12.2_PUBLIC/
+  preferences` (`USER_AGREEMENT=ACCEPT`, written after the dialog).
+  (4) User scripts: `~/Library/Ghidra/ghidra_12.2_PUBLIC/ghidra_scripts/`.
+- Remaining blocker (owner action only): `screencapture` fails with
+  "could not create image from display" until **Terminal** gets
+  Screen Recording (System Settings -> Privacy & Security ->
+  Screen Recording). Clicks and OCR are ready; the moment the grant
+  lands, `shot` -> OCR -> `click` through Script Manager on
+  `ppas80_gui_view.py` completes the three screenshots.
+
 ## Can Ghidra emit Pascal? No (VERIFIED in source 2026-12-26)
 
 The decompiler has exactly one printer class, `PrintC`

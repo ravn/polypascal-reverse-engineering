@@ -53,8 +53,12 @@ fi
 # ID" analyzer matches them against our library. FidAnalyzer.added
 # only relabels EXISTING functions (verified in source), so
 # registration must precede analysis -> preScript.
+# The project is KEPT (no -deleteProject; stale .rep/.gpr rm'd
+# first, pass-1 lesson) so tools/ghidra_fidb.sh users can open it
+# in the Ghidra GUI afterwards - see analysis/ghidra-fidb-guide.md.
+rm -rf /proj/work/ghidra/projects/${TARGET}FID.rep \
+       /proj/work/ghidra/projects/${TARGET}FID.gpr
 $AH /proj/work/ghidra/projects ${TARGET}FID \
-    -deleteProject \
     -import /proj/samples/generated/$TARGET.COM $COMMON \
     -preScript ppas80_fidb_pre.py $FIDB 0x1F01 \
     -postScript ppas80_fidb_post.py \

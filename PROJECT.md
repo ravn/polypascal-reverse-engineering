@@ -300,7 +300,10 @@ prefix is evidence, not proof of a runtime boundary.
   recognition: fresh vanilla HEXDUMP import -> stock Function ID
   analyzer matches 10/86 functions and labels them with vendor names
   (`ppas_close_file` etc.). `--apply` reuses the cached fidb for
-  fast iteration. The container runs `tools/ghidra_fidb_inner.sh`
+  fast iteration; the apply stage KEEPS its Ghidra projects
+  (`work/ghidra/projects/HEXDUMPFID.gpr` etc.) so results can be
+  opened in the GUI - see `analysis/ghidra-fidb-guide.md`. The
+  container runs `tools/ghidra_fidb_inner.sh`
   via bind mount - never inline `bash -c` (silent partial execution,
   root-caused 2026-12-26).
 - Danish manual SW1402 (PolyPascal 3.11, rel. 1.2) downloaded from

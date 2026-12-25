@@ -104,7 +104,10 @@ with vendor names. Verified traps (FID relabels existing functions
 only; preScript registration; -process/-deleteProject semantics;
 never inline multi-line scripts into `docker run bash -c`/heredoc)
 are in `analysis/ghidra-notes.md` — read before touching
-`ghidra_scripts/ppas80_*` or the driver.
+`ghidra_scripts/ppas80_*` or the driver. Apply keeps the analyzed
+projects for GUI inspection; end-user walkthrough (Symbol Tree
+`ppas_*` names, plate comment, Bookmarks category "Function ID
+Analyzer") is `analysis/ghidra-fidb-guide.md`.
 
 ## Next task
 

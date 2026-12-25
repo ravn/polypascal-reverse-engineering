@@ -387,6 +387,19 @@ prefix is evidence, not proof of a runtime boundary.
   → disk compile `P` + `tools/ppas_procdiff.py <host> <dec> com`.
   `tools/ppas_mem` mis-extracts when `mem.log` has duplicate `Code:`
   lines (INCHOST case) — take the LAST match.
+- **DATABASE decompiler draft does not compile** (VERIFIED
+  2026-12-26): the decompiler's merged-record TYPE model (one CASE
+  record shared by datafile/p_nodrec/p_nbfrec layouts) fails PPAS
+  type checking with Error 36 ("Uens typer i tilskrivning eller
+  parameterliste"), and `collect_procs` misses entries that do not
+  match the `pop iy` head pattern (makefile 0x7C6D, initindex
+  0x7F53). DBDEC.PAS is therefore `DBS.PAS` renamed to
+  proc_XXXX/slot names (byte-identical output — names do not affect
+  codegen). Splitting a source via `{$I}` also clears Error 69
+  (editor-buffer overflow) that a single file just over ~28 KB hits
+  (INSTLDEC precedent). PPAS editor-dump line numbers are offset
+  (~2x in single-file dumps) — locate the error site from the
+  editor context text, not the reported line number.
 - **Knowledge lives in git, not in chat** (owner rule 2026-12-24):
   every reusable fact, gotcha, and lesson goes into PROJECT.md /
   CLAUDE.md / analysis/ / tools/ and gets committed, so other sessions

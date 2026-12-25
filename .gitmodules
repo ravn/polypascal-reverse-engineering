@@ -2,3 +2,6 @@
 	path = ghidra
 	url = https://github.com/ravn/ghidra-polypascal.git
 	branch = ghidra-12.2
+[submodule "tp3-decompiler"]
+	path = tp3-decompiler
+	url = https://github.com/ravn/tp3-decompiler.git

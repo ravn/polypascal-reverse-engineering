@@ -14,3 +14,7 @@ docs/manuals/.ocr_zsid_work/
 work/
 work_noerm/
 .idea/
+# Research-agent downloads (UCSD p-code / historical Pascal RE PDFs,
+# 207 MB) - local reference cache only; provenance in
+# analysis/pascal-decompiler-survey.md.
+archive_cache/pcode_research/

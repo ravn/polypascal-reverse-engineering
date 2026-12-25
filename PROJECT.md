@@ -290,8 +290,19 @@ prefix is evidence, not proof of a runtime boundary.
   byte re-read). All read `work/<name>.memcode.bin` through
   `tools/ppas_decompile.py`.
 - `z80dasm` 1.2.0 is available locally for quick linear disassembly
-  of small regions (not a substitute for Ghidra). Ghidra itself not
-  yet installed/verified in this environment.
+  of small regions (not a substitute for Ghidra).
+- **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
+  `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
+  at /proj; Jython extension unzipped in-tree). Scripts in
+  `ghidra_scripts/`; see `analysis/ghidra-notes.md` for the full
+  verified trap list. `tools/ghidra_fidb.sh [TARGET]` builds
+  `work/ghidra/PolyPascal80.fidb` (221 runtime functions) and proves
+  recognition: fresh vanilla HEXDUMP import -> stock Function ID
+  analyzer matches 10/86 functions and labels them with vendor names
+  (`ppas_close_file` etc.). `--apply` reuses the cached fidb for
+  fast iteration. The container runs `tools/ghidra_fidb_inner.sh`
+  via bind mount - never inline `bash -c` (silent partial execution,
+  root-caused 2026-12-26).
 - Danish manual SW1402 (PolyPascal 3.11, rel. 1.2) downloaded from
   https://datamuseum.dk/bits/30003926 to
   `docs/manuals/` (gitignored, 16 MB OCR PDF, hash in
@@ -384,8 +395,11 @@ prefix is evidence, not proof of a runtime boundary.
 org/            original artefacts as received (read-only, do not edit)
 samples/        original-disks/ (to add), extracted/, generated/, source/
 hashes/         org.json inventory + README
-analysis/       runtime-map, abi, patterns, ghidra-notes (all empty TBD)
-tools/          compare_prefix.py + test_compare_prefix.py
+analysis/       runtime-map, abi, patterns, fingerprints, manual-
+                findings, reconstruction-plan, ghidra-notes (filled;
+                see each file's evidence labels)
+tools/          compare_prefix.py + test, ppas/ppas_check,
+                ghidra_fidb.sh + ghidra_fidb_inner.sh, fingerprint.py
 ```
 
 Preserve originals; all work on copies. `MANIFEST.json` is a

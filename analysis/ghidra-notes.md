@@ -84,6 +84,112 @@ DMDEC.COM: same verdict, 140 functions, 136 named.
     tools/ghidra_demo.sh DMDEC
     # outputs: work/ghidra/<name>_identify.json, <name>_decompiled.txt
 
+## Function ID database: "Ghidra recognises PolyPascal-80" (2026-12-26)
+
+`tools/ghidra_fidb.sh [TARGET]` builds `work/ghidra/PolyPascal80.fidb`
+and demonstrates recognition of a FRESH vanilla import against it.
+
+Pipeline (all Ghidra 12.2 headless, same container recipe as above):
+
+1. **Stage** `work/ghidra/fidb_src/` with compiled PPAS programs
+   (HEXDUMP.COM, DMDEC.COM). NOT `PPAS.COM` itself: the compiler
+   binary is overlay-structured and pollutes the library with
+   non-runtime junk functions.
+2. **Seed** (`-import` pass, postScript `ppas80_identify.py`):
+   creates+names the functions (a vanilla BinaryLoader import of a
+   raw .COM has ZERO functions - FidAnalyzer has nothing to hash
+   without them); headless saves the files afterwards.
+   **Ingest** (one `-process <BASENAME>.COM -noanalysis` invocation
+   per source, postScript `ppas80_make_fidb.py`) over the SAVED
+   project, calling
+   `FidService().createNewLibraryFromPrograms(...)` with
+   `FidFilter("z80:LE:16:default", "default", None)` - compiler spec
+   has NO wildcard, "default" is what BinaryLoader assigns. The
+   builder rebuilds the whole library each run (postScript state is
+   not shared), so the last invocation publishes the complete fidb
+   via `Files.copy`.
+3. **Apply** (fresh `-import` of the target): preScript
+   `ppas80_fidb_pre.py` registers the fidb
+   (`FidFileManager.addUserFidFile`) and seeds the program origin
+   (`addExternalEntryPoint` + `DisassembleCommand(entry,None,True)`)
+   - the ONLY two things stock Ghidra cannot know about a headerless
+   .COM. Then STOCK analysis (Call-Fixup, Create Function, Subroutine
+   References) creates the functions and the STOCK "Function ID"
+   analyzer matches them. `ppas80_fidb_post.py` only reports.
+   CRITICAL (VERIFIED in `FidAnalyzer.added`/`ApplyFidEntriesCommand`
+   source): FID only RELABELS EXISTING functions - it never creates
+   any, and a match needs the same function boundaries the library
+   was ingested with. Hence registration/entry seeding must be a
+   PREscript, and a fully vanilla import (no entry hint) can match
+   nothing because no functions exist to hash.
+
+What a match looks like (VERIFIED in `ApplyFidEntriesCommand.java`):
+plate comment `Library: PolyPascal-80 V3.10 PPAS-80`, bookmark, and a
+SourceType.ANALYSIS label - there is NO `getExternalFunction()` or
+`getLibrary()` on Function in 12.2; scan `fn.getComment()`.
+
+Headless/Jython traps hit building this (each cost an iteration):
+
+* `-process` accepts AT MOST one BARE filename (any `/` throws
+  "invalid filename specified"; `setRunScriptsNoImport`), the option
+  may appear only once per invocation, and the name is matched only
+  in the ROOT folder -> pick the folder with the project-name syntax
+  `NAME/fidb_src` (AnalyzeHeadless splits args[1] at the first '/';
+  ':' is an invalid project character). One headless invocation per
+  program.
+* `-deleteProject` deletes the project AFTER the run, so a following
+  invocation in the same script cannot find it; rm the .rep/.gpr
+  up-front instead.
+* `folder.getFiles()` omits the current program until headless saves
+  it; `DomainFile.getFileID()` is null for unsaved imported files
+  (NPE in `Location.hashCode` during ingest) -> `save(monitor)` first.
+* `DomainFile.save(TaskMonitor)` only - no (String, boolean) overload.
+* `BookmarkManager.setBookmark(addr, type, category, comment)`;
+  `ProgramDB` has no `getProgramInformation()` (persist verdict as a
+  bookmark + DomainFile property-table entry instead).
+* `Listing.getNumInstructions()` takes no args.
+* `FidService` has no getInstance(); `MessageLog` has no
+  getLogAsString - use `str(log)`.
+* FidFile registration is per-JVM in-memory; each headless invocation
+  must `addUserFidFile` again. No removal API -> builder uses a unique
+  tmp path per pass, publishes via `Files.copy` at the end.
+
+Results (GREEN 2026-12-26; `work/ghidra/fidb_build.json` +
+`work/ghidra/<target>_fidb_report.json`): library = **221 functions**
+(excluded 352 data/junk) from HEXDUMP+DMDEC. Apply on a FRESH vanilla
+HEXDUMP.COM import: stock analysis created 86 functions, the stock
+Function ID analyzer matched **10/86** and relabelled them with
+vendor runtime names via the plate comment - `ppas_close_file`,
+`ppas_read_string`, `ppas_rewrite_text_file`,
+`ppas__untyped_reset_`, `ppas__untyped_close_`,
+`ppas_set_current_string_from_hl`, `ppas_copy_literal_into_variable`,
+`ppas__real_int____returns_real`, `ppas__real_frac____returns_real`,
+`ppas_assign_with_embedded_name_literal`. Only 10 (HYPOTHESIS, mechanism
+verified in decomp source: hashes cover basic blocks reachable from
+entry, so a function whose stock-analysis extent differs from the
+ingested one cannot match; not confirmed per-function for the other
+76). Ingest ran over identify-created functions, so boundary models
+differ between library and consumer. Higher coverage
+would need the library ingested from the SAME boundary model the
+consumer uses (e.g. ingest directly from identify-named functions,
+which is exactly what we do - the gap is on the stock-analysis side
+of the demo). Proof of concept for "Ghidra recognises PolyPascal-80"
+is met: recognition needs only fidb + entry point, no vendor tables
+at apply time. Second target DMDEC.COM (also a library source):
+**16/44** stock functions matched (same boundary-model caveat).
+
+Driver trap (cost ~8 iterations, root cause VERIFIED by in-container
+`set -x` traces): passing the container script INLINE is untrustworthy
+on this host. With `bash -c "long multiline"` the container silently
+executed only fragments (EXIT 0, zero output, same string worked when
+typed manually); with `bash -s <<EOF` an unquoted heredoc PRESERVES
+`\"` as literal backslash-quote, so the build guard became
+`[ \"0\" = 0 ]` = false and the whole build stage was skipped without
+any error. Final design: the container runs a REAL FILE
+`tools/ghidra_fidb_inner.sh` through the bind mount - zero quoting
+surface between host and container. (Also: `bash -s`/stdin scripts
+need `docker run -i`; without it stdin is EOF and nothing runs.)
+
 ## Can Ghidra emit Pascal? No (VERIFIED in source 2026-12-26)
 
 The decompiler has exactly one printer class, `PrintC`

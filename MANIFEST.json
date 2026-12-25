@@ -1,12 +1,12 @@
 {
  "files": {
   ".gitattributes": "0e1bb8a1fad09eab37f60fd10d8a0ec88c8510e085eec551d6ac935cf29f99e3",
-  ".gitignore": "ed1019ec009f0c5f198d33a0f3d860f54f9e4bbb60b0900253008c3326ed51d1",
-  ".gitmodules": "e1eba8d27e0733ad5d260b2a23cb3a0c2cb782913b0b9298cf40cbc58377dfbd",
+  ".gitignore": "45e6af36efcdf0e84e6072f68945976cc0af742d8d0e8ec2933cf09ce15f91ac",
+  ".gitmodules": "08e2f468956fb64616e36ac0f1ba16c6137c40dddb0b257865d5d48c145b0b09",
   "AGENTS.md": "fc1ac7d50ef613a6254b76077970fe5897e1568bbd465a1c2d9aff24360a712e",
-  "CLAUDE.md": "46bc026658fb0791cd851a0ef120572e2e5125f777f8ae40f89591aea0e13ff9",
+  "CLAUDE.md": "ca4fffe5f290ea42c8f02d643f97eb7a52bfd4d68028b7974993e19023fb58bc",
   "PLAN.md": "9a667541a8a425adfaded815e264cecf40394c3c831d9ba57d3b2d7f48aca3a1",
-  "PROJECT.md": "e0337c33e751a3fa8945a4397849bffe90a01b784f4874a551c1315a4daa0670",
+  "PROJECT.md": "4c701a3c8cbfc66a89aa4a8ee1931f924ad45fe207e20d81d667e9f1004149a2",
   "PROJECT_NOTES.md": "ea1266492fc55c954f8e1f89b8433e64f11252242af4c594c3b6f6f9d22fddfa",
   "README.md": "53191cc2633f56bf79a66eff617475e3a61a9f837ca20f2ea56308e83ff805c3",
   "SOURCES.md": "a184e32ff87a2381ab1b3217fad1467f9c81b60dd33b41718da67fdc18eab976",
@@ -34,7 +34,7 @@
   "analysis/flags.md": "9a53efc189918f0890defa09bdb3b0dc5c2920268bea4c413c251d75f87b6111",
   "analysis/for.md": "06414904ab53a98ffd84e0c240d758224016ff7415c61a124ad578b8901eeccc",
   "analysis/gap-analysis.md": "52502b492829d1130bae4fbe761dd0b9dae1cf02c4d01301f1668a9512b1eda4",
-  "analysis/ghidra-notes.md": "339dbebf08f9221925a7e4c6d1661a966ef81a7bb42b3bd73e942b9dd2a29f87",
+  "analysis/ghidra-notes.md": "87e5023f5ebb713f996cdfc7d2eaef0bcee4db5ec64f041388a68846f1dac5be",
   "analysis/installer-config.json": "65205e63b039e010582aadee770409a4fe315af347b51c9ed3e986b144dc37b2",
   "analysis/installer-doc.md": "23e702b0157c5df1264adf8abe92ef8075211020f48a2f5d68e95ce47576d20d",
   "analysis/installer-trm.md": "c6224fc44174f813ebac90eed29106c913c5d02b3489dfbbf883d3b771d42f57",
@@ -43,6 +43,7 @@
   "analysis/loops.md": "671b18ac3e770cd98115f7ee00b35995be41336cb4ca780f52fa918f010ff37e",
   "analysis/manual-findings.md": "9edfdf0f37a5294490c7630ea1d5bd628a27aa823d2f2b1b2b24495930e36484",
   "analysis/overlays.md": "9890f135bf054c2855bd96690df83f4f674a1a9558b8a6eedeb2079f9ffeef10",
+  "analysis/pascal-decompiler-survey.md": "01004012a6f6f77912a7deb05120a4e9f42ae13f5daf6173c8178c1980d7e5c2",
   "analysis/patterns.md": "33aee573b235d39c4290c28ae2a5be5a4c574bf2a08765220c978afdf94437c6",
   "analysis/pointers.md": "f1a7712e08f8b53b78ddd7d33405dbd38410d88b0fd14b66030b9f8bf2c00979",
   "analysis/procedures.md": "ca0c8e6b1afa4d8a6e56ba75036ee3b13b2be6b68f4ba8158e9c99bb8ad7adc0",
@@ -98,7 +99,10 @@
   "docs/manuals/zsid_text.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "ghidra_scripts/ppas80_apply_patterns.py": "26a37b8b1912b956e7f96cfaf38785e13b2675cc124fd88fb8de02a230ebc9ac",
   "ghidra_scripts/ppas80_export_decompile.py": "5b2411e2f20235b23e0c0517e36e3eaaa791f546b6f8e618a587e4ccdb6e5da5",
-  "ghidra_scripts/ppas80_identify.py": "089aa179509bd6ff46a91d0eb59c48937d4ca2252ce5bea511971f8095abc7c0",
+  "ghidra_scripts/ppas80_fidb_post.py": "7159aa518a7a3758900275c333b00edaf6555e058851bdd10bbb3f7aa8a5b5cb",
+  "ghidra_scripts/ppas80_fidb_pre.py": "ef411ac2a736bac3e1a0307fd4041d448f78fe522c5ccae140e0769f7c79ebe4",
+  "ghidra_scripts/ppas80_identify.py": "8e0d66bfeaf7287633b12f619f541d64d839fb7810b8fdd2559a200607883a3e",
+  "ghidra_scripts/ppas80_make_fidb.py": "c176d3f2c8d04cd4e0aae46ead3a6503e52c06fa8af708442d20c102a117df5c",
   "hashes/README.md": "1275d4024ac4678008fd8c9c55d28df06de52575518be2610cb3e3a0fc5572ad",
   "hashes/manuals.json": "b150950dbcc9baf635193a9bb53b0b3782bcb1e44b44d1e61d3c74d57968fd22",
   "hashes/org.json": "ce23989e69b07becbbe9657c1b87de622c2bd105b1de5731ed683bd93ba87f1d",
@@ -360,6 +364,8 @@
   "tools/export_sym.py": "bf1753572fdb5aeaa8153e2b9300e2dc3259069124c1a51002022a7adf9e4bbc",
   "tools/fingerprint.py": "1162fe02b3a130129306e0b3a22c440671c6f5b128f6094a30904bd13e7bdb14",
   "tools/ghidra_demo.sh": "6c6919688f298eac04e3202c5140f69b87fff34224eb77ad546d73b45e985a7d",
+  "tools/ghidra_fidb.sh": "8b0fe51fd38312d1a114bca7ffe762391ca62ac0fb075a0afa32ade933c24984",
+  "tools/ghidra_fidb_inner.sh": "26815c87085beef78e12b83baa694ec4aaaa58fab41e67bd7a38530496b4f7b4",
   "tools/memdump": "cc261e97387b9cbde66790725f5feafda7770cd659392c54fcf90c26e8c0b2e3",
   "tools/ocr.Dockerfile": "cfc2ab6998fde13db035564d4fa6f46a4b71b37da1f37f188b4ff4bc94ea9e7c",
   "tools/ocr_manual.py": "99e49334f78e3d4ef19026a4044bbeda06e4411af342d5988bd26a04f86a66fd",
@@ -378,7 +384,5 @@
   "tools/trace_u.py": "c3dacf1adeca825ac18a2cf6e17580dcabe7b7e0fb3d1605aad6de579060393b",
   "tools/validate_patterns.py": "1828125b3be0a3ade706df9c572127b542f0e5e053c6aaf56df0cbaa4536a3ce",
   "tools/verify_primes.sh": "e3425dea8057ae28543bc1ef76dae1869cf6216acdb1f622f6306b4e9cb4acd8"
- },
- "generated": "2026-12-25",
- "note": "sha256 of all tracked files (except MANIFEST.json)."
+ }
 }

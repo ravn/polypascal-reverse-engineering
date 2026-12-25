@@ -82,6 +82,29 @@ verdict = ("PPAS-compiled: runtime prefix byte-identical to org/PPAS.COM "
            "differs from org/PPAS.COM at %d offsets %s (different PPAS "
            "build?)" % (len(diffs), map(hex, diffs[:10])))
 
+# ------------------------------------------- persist verdict IN the program
+# So recognition survives the script run: a bookmark at the CP/M entry and
+# the program Information fields carry the identification for anyone who
+# later opens the program in the GUI.
+_ppas_line = "PolyPascal-80 (PPAS V3.10) compiled; " + verdict
+try:
+    # 12.2 API: BookmarkManager.setBookmark(addr, type, category, comment)
+    currentProgram.getBookmarkManager().setBookmark(
+        toAddr(0x100), "PPAS-80", "identification", _ppas_line)
+except Exception as exc:
+    verdict_notes.append("bookmark: %s" % exc)
+try:
+    # ProgramDB has no getProgramInformation(); persist on the project
+    # file's property table instead (survives into the GUI file tree).
+    _df = currentProgram.getDomainFile()
+    if _df is not None:
+        _pt = _df.getPropertyTable()
+        _pt.put("PPAS-80/Identification", _ppas_line)
+        _pt.put("PPAS-80/Evidence", "org/PPAS.COM prefix compare + "
+                "analysis/runtime-routines.json + PolyPascal-80.fidb")
+except Exception as exc:
+    verdict_notes.append("properties: %s" % exc)
+
 # -------------------------------------------------- disassemble everything
 # Per-address disassembly: the bulk DisassembleCommand silently stopped
 # after the first instruction in the body region.

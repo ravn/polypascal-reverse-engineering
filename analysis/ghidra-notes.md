@@ -83,3 +83,14 @@ DMDEC.COM: same verdict, 140 functions, 136 named.
     tools/ghidra_demo.sh            # HEXDUMP (default)
     tools/ghidra_demo.sh DMDEC
     # outputs: work/ghidra/<name>_identify.json, <name>_decompiled.txt
+
+## Can Ghidra emit Pascal? No (VERIFIED in source 2026-12-26)
+
+The decompiler has exactly one printer class, `PrintC`
+(`Ghidra/Features/Decompiler/src/decompile/cpp/printc.hh`); the token
+"pascal" appears nowhere in that cpp tree. Output language is fixed at
+the C++ core. Pascal reconstruction therefore stays on the
+`tools/ppas_decompile.py` track (byte-verified via ppas_procdiff);
+Ghidra's C output is a cross-check/analysis aid for hard procs, and a
+hypothetical `PrintPascal` backend (fork edit mirroring ~10k lines of
+printc) is not worth it since names/types must be re-inserted anyway.

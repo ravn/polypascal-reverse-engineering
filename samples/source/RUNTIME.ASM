@@ -23,13 +23,18 @@
 ; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are
 ; the PPAS.SYM names SHL/SHR with a trailing underscore
 ; because pasmo parses those two as expression operators.
-; r_XXXX marks unnamed catalogue routines; L_XXXX marks
-; relative-jump targets (named by the vendor when the
-; target is itself a named entry).
+; r_XXXX marks unnamed catalogue routines and internal
+; helpers (neutral label + call-site count; no semantics
+; invented); L_XXXX marks relative-jump targets (named
+; by the vendor when the target is itself a named entry).
+; jp/call targets outside the shared prefix keep their
+; numeric address with a comment; BDOS = CP/M entry.
+
+BDOS	equ	00000h	; CP/M BDOS entry point
 
 	org	0100h
 
-	jp 01f01h
+	jp r_1F01
 ; --- data span 0103h..0263h: data, not code ---
 	db	000h,000h,0A7h,09Bh,0A4h,087h,087h,087h,087h,000h,000h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,01Ch,052h,065h
@@ -63,6 +68,8 @@
 	nop
 	nop
 	nop
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_026C:
 	ld a,(000edh)
 	or a
 	ld a,001h
@@ -71,18 +78,19 @@
 	ld a,h
 	or l
 	jr z, L_0280
-	call 00324h
+	call r_0324
 	jr L_0286
 L_0280:
 	ld de,00003h
-	call 00320h
+	call r_0320
 L_0286:
 	and 001h
 L_0288:
 	ld l,a
 	ld h,000h
 	ret
-L_028C:
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_028C:
 	ld hl,000edh
 	ld a,(hl)
 	ld (hl),000h
@@ -92,11 +100,11 @@ L_028C:
 	ld a,h
 	or l
 	jr z, L_02A1
-	call 00324h
+	call r_0324
 	jr L_02A7
 L_02A1:
 	ld de,00006h
-	call 00320h
+	call r_0320
 L_02A7:
 	ld l,a
 	ld h,000h
@@ -106,7 +114,9 @@ L_02A7:
 	ld a,l
 	cp 003h
 	ret nz
-	jp 01e21h
+	jp r_1E21
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_02B6:
 	pop hl
 	pop bc
 	push hl
@@ -114,11 +124,11 @@ L_02A7:
 	ld a,h
 	or l
 	jr z, L_02C5
-	call 00324h
+	call r_0324
 	jr L_02CB
 L_02C5:
 	ld de,00009h
-	call 00320h
+	call r_0320
 L_02CB:
 	ld a,(000efh)
 	or a
@@ -128,50 +138,59 @@ L_02CB:
 	inc (hl)
 	and 003h
 	ret nz
-	call 0026ch
+	call r_026C
 	ld a,h
 	or l
 	ret z
-	call 0028ch
+	call r_028C
 	ld a,l
 	cp 013h
-	jr z, L_028C
+	jr z, r_028C
 	ld (000edh),a
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_02EA:
 	pop hl
 	pop bc
 	push hl
 	ld hl,(001deh)
 	ld a,h
 	or l
-	jp nz,00324h
+	jp nz,r_0324
 	ld de,0000ch
-	jr L_0320
+	jr r_0320
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_02FA:
 	pop hl
 	pop bc
 	push hl
 	ld hl,(001e0h)
 	ld a,h
 	or l
-	jp nz,00324h
+	jp nz,r_0324
 	ld de,0000fh
-	jr L_0320
+	jr r_0320
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_030A:
 	ld hl,(001e2h)
 	ld a,h
 	or l
 	jr z, L_0316
-	call 00324h
+	call r_0324
 	jr L_031C
 L_0316:
 	ld de,00012h
-	call 00320h
+	call r_0320
 L_031C:
 	ld l,a
 	ld h,000h
 	ret
-L_0320:
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_0320:
 	ld hl,(00001h)
 	add hl,de
+; helper: called from 9 call/jp site(s); contract not yet characterised
+r_0324:
 	jp (hl)
 ; 0325h: init; HL=0FC80h, BC=0FF00h (entry stub)
 ENTRY_INIT1:
@@ -189,7 +208,9 @@ L_033B:
 	ld hl,(001e4h)
 	ld a,h
 	or l
-	call nz,00324h
+	call nz,r_0324
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0343:
 	ld hl,0036eh
 	ld de,000b0h
 	ld bc,00018h
@@ -208,24 +229,26 @@ L_033B:
 	ld a,07eh
 	ld (000e1h),a
 	ret
-	jp 0026ch
-	jp 0028ch
-	jp 002b6h
-	jp 002eah
-	jp 002fah
-	jp 0030ah
-	jp 002b6h
-	jp 0028ch
+	jp r_026C
+	jp r_028C
+	jp r_02B6
+	jp r_02EA
+	jp r_02FA
+	jp r_030A
+	jp r_02B6
+	jp r_028C
 	pop bc
 	nop
 	add a,d
 	nop
 	ld b,e
 	nop
-	call nz,0c500h
+	call nz,0c500h	; target C500h outside shared prefix
 	nop
 	pop bc
 	nop
+; helper: called from 6 call/jp site(s); contract not yet characterised
+r_0392:
 	push bc
 	push de
 	push hl
@@ -233,38 +256,46 @@ L_033B:
 	ld l,a
 	ld h,000h
 	push hl
-	call 000b6h
+	call 000b6h	; target 00B6h outside shared prefix
 L_039E:
 	pop ix
 	pop hl
 	pop de
 	pop bc
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_03A4:
 	push bc
 	push de
 	push hl
 	push ix
-	call 000b3h
+	call 000b3h	; target 00B3h outside shared prefix
 	ld a,l
 	jr L_039E
+; helper: called from 9 call/jp site(s); contract not yet characterised
+r_03AF:
 	ex (sp),hl
 L_03B0:
 	ld a,(hl)
 	inc hl
 	or a
 	jr z, L_03BA
-	call 00392h
+	call r_0392
 	jr L_03B0
 L_03BA:
 	ex (sp),hl
 	ret
-	call 003afh
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_03BC:
+	call r_03AF
 	dec c
 	ld a,(bc)
 	nop
 	ret
 	ld c,0ffh
 	jr L_03D3
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_03C7:
 	ld c,000h
 	ld de,(000e2h)
 L_03CD:
@@ -276,10 +307,10 @@ L_03D3:
 	push de
 	ld hl,00065h
 	ld b,003h
-	call 00452h
+	call r_0452
 	pop de
 	ld a,(de)
-	call 0047dh
+	call r_047D
 	cp 041h
 	jr c, L_03F7
 	cp 051h
@@ -305,7 +336,7 @@ L_03F8:
 	dec c
 	jr z, L_041A
 	ld a,(de)
-	call 00459h
+	call r_0459
 	jr nz, L_041A
 	cp 03fh
 	jr z, L_041A
@@ -314,17 +345,17 @@ L_03F8:
 	cp 02eh
 	jr z, L_041A
 	ld b,00bh
-	call 0044eh
+	call r_044E
 	jr L_042A
 L_041A:
 	ld b,008h
-	call 00435h
+	call r_0435
 	ld a,(de)
 	cp 02eh
 	jr nz, L_042A
 	inc de
 	ld b,003h
-	call 00435h
+	call r_0435
 L_042A:
 	ld hl,00068h
 	ld b,018h
@@ -333,7 +364,8 @@ L_042F:
 	inc hl
 	djnz L_042F
 	ret
-L_0435:
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0435:
 	ld a,(de)
 	inc c
 	dec c
@@ -343,26 +375,31 @@ L_0435:
 	cp 02ah
 	jr z, L_044D
 L_0442:
-	call 00459h
-	jr z, L_0452
+	call r_0459
+	jr z, r_0452
 L_0447:
 	ld (hl),a
 	inc hl
 	inc de
-	djnz L_0435
+	djnz r_0435
 	ret
 L_044D:
 	inc de
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_044E:
 	ld a,03fh
 	jr L_0454
-L_0452:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0452:
 	ld a,020h
 L_0454:
 	ld (hl),a
 	inc hl
 	djnz L_0454
 	ret
-	call 0047dh
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0459:
+	call r_047D
 	cp 020h
 	jr c, L_046D
 	push hl
@@ -376,7 +413,7 @@ L_0454:
 L_046D:
 	cp a
 	ret
-	jr nz, L_049F
+	jr nz, r_049F
 	inc l
 	dec sp
 	ld a,(03f3dh)
@@ -384,29 +421,38 @@ L_046D:
 	inc a
 	ld a,07bh
 	ld a,l
+; helper: called from 5 call/jp site(s); contract not yet characterised
+r_047D:
 	cp 061h
 	ret c
 	cp 07bh
 	ret nc
 	sub 020h
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0486:
 	ld a,h
-	call 0048bh
+	call r_048B
 	ld a,l
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_048B:
 	push af
 	rra
 	rra
 	rra
 	rra
-	call 00494h
+	call r_0494
 	pop af
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0494:
 	and 00fh
 	add a,090h
 	daa
 	adc a,040h
 	daa
-	jp 00392h
-L_049F:
+	jp r_0392
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_049F:
 	push bc
 	push de
 	push hl
@@ -414,11 +460,11 @@ L_049F:
 	ld a,h
 	or l
 	jr z, L_04AE
-	call 00324h
+	call r_0324
 	jr L_04D6
 L_04AE:
 	ld hl,00142h
-	call 004feh
+	call r_04FE
 	ld a,(00155h)
 	or a
 	jr z, L_04BD
@@ -429,24 +475,26 @@ L_04BD:
 	ld a,(00156h)
 	push af
 	add a,d
-	call 004dah
+	call r_04DA
 	ld hl,0014bh
-	call 004feh
+	call r_04FE
 	pop af
 	add a,e
-	call 004dah
+	call r_04DA
 	ld hl,00150h
-	call 004feh
+	call r_04FE
 L_04D6:
 	pop hl
 	pop de
 	pop bc
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_04DA:
 	ld hl,00157h
 	ld c,(hl)
 	inc c
 	dec c
-	jp z,00392h
+	jp z,r_0392
 	ld hl,004fbh
 	ld b,000h
 	add hl,bc
@@ -461,11 +509,13 @@ L_04ED:
 	add a,(hl)
 	push af
 	ld a,c
-	call 00392h
+	call r_0392
 	pop af
 	djnz L_04EA
 	ret
 	ld bc,0640ah
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_04FE:
 	ld b,(hl)
 	inc b
 L_0500:
@@ -473,8 +523,10 @@ L_0500:
 	ret z
 	inc hl
 	ld a,(hl)
-	call 00392h
+	call r_0392
 	jr L_0500
+; helper: called from 10 call/jp site(s); contract not yet characterised
+r_0509:
 	xor a
 	scf
 	bit 7,h
@@ -492,7 +544,7 @@ ENTRY_INIT2:
 	ld hl,(00006h)
 	or a
 	sbc hl,bc
-	jp c,01ebah
+	jp c,r_1EBA
 	ex de,hl
 	pop de
 	ld sp,hl
@@ -524,7 +576,7 @@ SAVE_WORK_AREA:
 	add hl,de
 	ex de,hl
 	pop hl
-	jp c,01cf7h
+	jp c,r_1CF7
 	ldir
 	ret
 ; 0561h: restore work area + return; BC=size, DE=data start (procedure exit (`{$A-}`))
@@ -630,7 +682,7 @@ L_05CA:
 SET_ADD_ELEM:
 	pop ix
 	ld b,l
-	call 005f9h
+	call r_05F9
 L_05D6:
 	or (hl)
 	ld (hl),a
@@ -646,7 +698,7 @@ SET_FILL_RANGE:
 	inc a
 	ld c,a
 	ld b,e
-	call 005f9h
+	call r_05F9
 	ld e,a
 	ld b,c
 	xor a
@@ -662,6 +714,8 @@ L_05EA:
 L_05F5:
 	djnz L_05EA
 	jr L_05D6
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_05F9:
 	ld a,b
 	and 0f8h
 	rrca
@@ -795,7 +849,7 @@ ARR_RANGE_CHECK:
 	add hl,de
 	ret c
 	ld a,008h
-	jp 01e36h
+	jp r_1E36
 ; 0695h: range check; value in HL, bound in BC (`BYTECHAR` assignments)
 VAL_RANGE_CHECK:
 	or a
@@ -808,7 +862,7 @@ VAL_RANGE_CHECK:
 	ret
 L_06A0:
 	ld a,009h
-	jp 01e36h
+	jp r_1E36
 ; 06A5h: HL := start, DE := end - start (`FOR` setup (`to`))
 FOR_TO_SETUP:
 	or a
@@ -816,9 +870,11 @@ FOR_TO_SETUP:
 	ex de,hl
 L_06A9:
 	inc de
-	jp pe,006b0h
+	jp pe,r_06B0
 	ret p
 	jr L_06B1
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_06B0:
 	ret m
 L_06B1:
 	ld de,00000h
@@ -843,11 +899,11 @@ L_06C1:
 	ret
 ; 06C7h: real_eq — result in bit 0 of L (`REALIO` `x = y`)
 REAL_EQ:
-	call 00c1bh
+	call r_0C1B
 	jr L_06C1
 ; 06CCh: string_eq — result in bit 0 of L (`STREQ`/`STRCMP` `=`)
 STRING_EQ:
-	call 009ech
+	call r_09EC
 	jr L_06C1
 ; 06D1h: boolean in bit 0 of L (`COMPARE` `<>`)
 INT_NE:
@@ -860,15 +916,15 @@ L_06D4:
 	ret
 ; 06DAh: real_ne — result in bit 0 of L (`REALCMP` `<>`)
 REAL_NE:
-	call 00c1bh
+	call r_0C1B
 	jr L_06D4
 ; 06DFh: string_ne — result in bit 0 of L (`STRCMP`/`STREQ` `<>`)
 STRING_NE:
-	call 009ech
+	call r_09EC
 	jr L_06D4
 ; 06E4h: boolean in bit 0 of L (`COMPARE` `>=`)
 INT_GE:
-	call 007aeh
+	call r_07AE
 L_06E7:
 	ld hl,00001h
 	ret nc
@@ -876,15 +932,15 @@ L_06E7:
 	ret
 ; 06EDh: real_ge — result in bit 0 of L (`REALCMP` `>=`)
 REAL_GE:
-	call 00c1bh
+	call r_0C1B
 	jr L_06E7
 ; 06F2h: string_ge — result in bit 0 of L (`STRCMP` `>=`)
 STRING_GE:
-	call 009ech
+	call r_09EC
 	jr L_06E7
 ; 06F7h: boolean in bit 0 of L (`COMPARE` `<=`)
 INT_LE:
-	call 007aeh
+	call r_07AE
 L_06FA:
 	ld hl,00001h
 	ret z
@@ -893,15 +949,15 @@ L_06FA:
 	ret
 ; 0701h: real_le — result in bit 0 of L (`REALCMP` `<=`)
 REAL_LE:
-	call 00c1bh
+	call r_0C1B
 	jr L_06FA
 ; 0706h: string_le — result in bit 0 of L (`STRCMP` `<=`)
 STRING_LE:
-	call 009ech
+	call r_09EC
 	jr L_06FA
 ; 070Bh: boolean in bit 0 of L (`COMPARE` `>`)
 INT_GT:
-	call 007aeh
+	call r_07AE
 L_070E:
 	ld hl,00000h
 	ret z
@@ -910,15 +966,15 @@ L_070E:
 	ret
 ; 0715h: real_gt — result in bit 0 of L (`REALIO` `x > y`)
 REAL_GT:
-	call 00c1bh
+	call r_0C1B
 	jr L_070E
 ; 071Ah: string_gt — result in bit 0 of L (`STRCMP` `>`)
 STRING_GT:
-	call 009ech
+	call r_09EC
 	jr L_070E
 ; 071Fh: boolean in bit 0 of L (`COMPARE` `<`)
 INT_LT:
-	call 007aeh
+	call r_07AE
 L_0722:
 	ld hl,00001h
 	ret c
@@ -926,11 +982,11 @@ L_0722:
 	ret
 ; 0728h: real_lt — result in bit 0 of L (`REALCMP` `<`)
 REAL_LT:
-	call 00c1bh
+	call r_0C1B
 	jr L_0722
 ; 072Dh: string_lt — result in bit 0 of L (`STRCMP` `<`)
 STRING_LT:
-	call 009ech
+	call r_09EC
 	jr L_0722
 ; 0732h: sqr (integer, arg in HL) (`SCALAR` `sqr(5)`)
 INT_SQR:
@@ -989,11 +1045,11 @@ L_0768:
 	ex de,hl
 	pop af
 	ret p
-	jr L_07BF
+	jr r_07BF
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
 RANDOM_INT:
 	push hl
-	call 007ceh
+	call r_07CE
 	srl h
 	rr l
 	pop de
@@ -1006,10 +1062,10 @@ INT_MOD:
 	pop de
 	bit 7,d
 	ret z
-	jr L_07BF
+	jr r_07BF
 ; 078Ah: left shift (`BITS` `shl`)
 SHL_:
-	call 0079dh
+	call r_079D
 	ret z
 L_078E:
 	add hl,hl
@@ -1017,13 +1073,15 @@ L_078E:
 	ret
 ; 0792h: right shift (`BITS` `shr`)
 SHR_:
-	call 0079dh
+	call r_079D
 	ret z
 L_0796:
 	srl h
 	rr l
 	djnz L_0796
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_079D:
 	ex de,hl
 	ld a,d
 	or a
@@ -1039,23 +1097,28 @@ L_07AA:
 	ld h,a
 	ld l,a
 	ret
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_07AE:
 	ex de,hl
 	ld a,h
 	xor d
 	ld a,h
-	jp m,007bah
+	jp m,r_07BA
 	cp d
 	ret nz
 	ld a,l
 	cp e
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_07BA:
 	rla
 	ret
 ; 07BCh: abs (integer, arg in HL) (`SCALAR` `abs(-5)`)
 INT_ABS:
 	bit 7,h
 	ret z
-L_07BF:
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_07BF:
 	ld a,h
 	cpl
 	ld h,a
@@ -1071,6 +1134,8 @@ ODD:
 	ld l,a
 	ld h,000h
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_07CE:
 	ld bc,(000dah)
 	ld de,(000d8h)
 	push bc
@@ -1102,17 +1167,21 @@ ODD:
 	ld b,h
 	ld c,l
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0802:
 	ld b,000h
 	ld de,02710h
-	call 0081eh
+	call r_081E
 	ld de,003e8h
-	call 0081eh
+	call r_081E
 	ld de,00064h
-	call 0081eh
+	call r_081E
 	ld e,00ah
-	call 0081eh
+	call r_081E
 	ld a,l
 	jr L_082B
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_081E:
 	xor a
 L_081F:
 	inc a
@@ -1129,6 +1198,8 @@ L_082B:
 	ld (ix+000h),a
 	inc ix
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0833:
 	ld a,(ix+000h)
 	sub 024h
 	ld c,a
@@ -1138,7 +1209,7 @@ L_083E:
 	inc ix
 L_0840:
 	ld a,(ix+000h)
-	call 0047dh
+	call r_047D
 	sub 030h
 	jr c, L_0873
 	cp 00ah
@@ -1191,7 +1262,7 @@ STR_CONCAT:
 	add hl,sp
 	ld c,(hl)
 	add a,c
-	jr c, L_08A2
+	jr c, r_08A2
 	ld (hl),a
 	ex de,hl
 	ld hl,00000h
@@ -1214,16 +1285,17 @@ STR_CONCAT:
 	inc hl
 	ld sp,hl
 	jp (ix)
-L_08A2:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_08A2:
 	ld a,001h
-	jp 01e38h
+	jp r_1E38
 ; 08A7h: str_copy (`STRBUILT` `copy`)
 STR_COPY:
 	pop ix
-	call 00509h
+	call r_0509
 	ld d,a
 	pop hl
-	call 00a19h
+	call r_0A19
 	ld e,a
 	pop hl
 	push hl
@@ -1337,10 +1409,10 @@ L_092B:
 ; 092Fh: str_delete (`STRBUILT` `delete`)
 STR_DELETE:
 	pop ix
-	call 00509h
+	call r_0509
 	ld c,a
 	pop hl
-	call 00a19h
+	call r_0A19
 	ld e,a
 	pop hl
 	ld a,(hl)
@@ -1374,7 +1446,7 @@ L_095A:
 ; 095Ch: str_insert (`STRBUILT` `insert`)
 STR_INSERT:
 	pop ix
-	call 00a19h
+	call r_0A19
 	ld c,a
 	pop de
 	ld (000f6h),de
@@ -1469,7 +1541,7 @@ L_09C7:
 	pop ix
 	pop hl
 	dec l
-	jp nz,008a2h
+	jp nz,r_08A2
 	ld l,h
 	ld h,000h
 	jp (ix)
@@ -1486,6 +1558,8 @@ CHAR_TO_STRING:
 	inc hl
 	ld (hl),a
 	ret
+; helper: called from 6 call/jp site(s); contract not yet characterised
+r_09EC:
 	ld hl,00004h
 	ld d,h
 	add hl,sp
@@ -1527,6 +1601,8 @@ L_0A0F:
 	dec b
 	dec c
 	jr L_0A00
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_0A19:
 	ld a,h
 	or a
 	jr nz, L_0A20
@@ -1535,24 +1611,24 @@ L_0A0F:
 	ret nz
 L_0A20:
 	ld a,002h
-	jp 01e38h
+	jp r_1E38
 ; 0A25h: real add (`REAL` `+`)
 REAL_ADD:
-	call 00a49h
+	call r_0A49
 L_0A28:
 	ret nc
 	ld a,003h
-	jp 01e36h
+	jp r_1E36
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
 REAL_ABS:
-	call 00abdh
+	call r_0ABD
 	jr L_0A28
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
-	call 00fe8h
+	call r_0FE8
 ; 0A36h: real multiply (`REAL` `*`)
 REAL_MUL:
-	call 00ad3h
+	call r_0AD3
 	jr L_0A28
 ; 0A3Bh: real divide (`REAL` `/`)
 REAL_DIV:
@@ -1561,13 +1637,17 @@ REAL_DIV:
 	or a
 	exx
 	ld a,004h
-	jp z,01e36h
-	call 00b31h
+	jp z,r_1E36
+	call r_0B31
 	jr L_0A28
+; helper: called from 13 call/jp site(s); contract not yet characterised
+r_0A49:
 	exx
 	bit 7,b
 	exx
-	jp nz,00ac4h
+	jp nz,r_0AC4
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0A50:
 	exx
 	ld a,l
 	or a
@@ -1583,7 +1663,7 @@ REAL_DIV:
 	jr nz, L_0A63
 	exx
 	res 7,b
-	jr L_0AB7
+	jr r_0AB7
 L_0A63:
 	push bc
 	set 7,b
@@ -1602,7 +1682,7 @@ L_0A63:
 	ex af,af'
 	exx
 L_0A78:
-	call 00bb6h
+	call r_0BB6
 	inc l
 	dec a
 	jr nz, L_0A78
@@ -1613,31 +1693,31 @@ L_0A83:
 	pop af
 	and 080h
 	jr nz, L_0A97
-	call 00bceh
+	call r_0BCE
 	jr nc, L_0AB2
-	call 00bb7h
+	call r_0BB7
 	or a
 	inc l
 	jr nz, L_0AB2
 	scf
-	jr L_0AB7
+	jr r_0AB7
 L_0A97:
-	call 00c02h
+	call r_0C02
 	ccf
 	push af
 	jr z, L_0AAE
 	jr c, L_0AA1
 	exx
 L_0AA1:
-	call 00be8h
+	call r_0BE8
 L_0AA4:
 	bit 7,b
 	jr nz, L_0AB1
-	call 00bc2h
+	call r_0BC2
 	dec l
 	jr nz, L_0AA4
 L_0AAE:
-	call 00baeh
+	call r_0BAE
 L_0AB1:
 	pop af
 L_0AB2:
@@ -1645,20 +1725,27 @@ L_0AB2:
 	res 7,b
 L_0AB6:
 	or a
-L_0AB7:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0AB7:
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
 	ret
+; helper: called from 10 call/jp site(s); contract not yet characterised
+r_0ABD:
 	exx
 	bit 7,b
 	exx
-	jp nz,00a50h
-	call 00acbh
-	call 00a50h
+	jp nz,r_0A50
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0AC4:
+	call r_0ACB
+	call r_0A50
 	ret c
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0ACB:
 	inc l
 	dec l
 	ret z
@@ -1666,23 +1753,25 @@ L_0AB7:
 	xor 080h
 	ld b,a
 	ret
+; helper: called from 12 call/jp site(s); contract not yet characterised
+r_0AD3:
 	exx
 	ld a,l
 	or a
 	exx
-	jp z,00baeh
+	jp z,r_0BAE
 	ld a,l
 	or a
 	ret z
 	exx
 	add a,l
 	exx
-	call 00b89h
+	call r_0B89
 	push bc
 	push de
 	push hl
 	add ix,sp
-	call 00baeh
+	call r_0BAE
 	exx
 	ld l,005h
 	exx
@@ -1694,9 +1783,9 @@ L_0AF6:
 	ex af,af'
 	rr l
 	jr nc, L_0AFE
-	call 00bceh
+	call r_0BCE
 L_0AFE:
-	call 00bb7h
+	call r_0BB7
 	ex af,af'
 	dec a
 	jr nz, L_0AF6
@@ -1708,7 +1797,7 @@ L_0AFE:
 	bit 7,b
 	jr nz, L_0B1A
 	ex af,af'
-	call 00bc3h
+	call r_0BC3
 	inc l
 	dec l
 	jr z, L_0B1A
@@ -1732,9 +1821,11 @@ L_0B1E:
 	ld b,a
 	inc l
 	dec l
-	call z,00baeh
+	call z,r_0BAE
 	ex af,af'
 	ret
+; helper: called from 10 call/jp site(s); contract not yet characterised
+r_0B31:
 	ld a,l
 	or a
 	ret z
@@ -1742,7 +1833,7 @@ L_0B1E:
 	sub l
 	exx
 	ccf
-	call 00b89h
+	call r_0B89
 	push hl
 	push hl
 	push hl
@@ -1753,9 +1844,9 @@ L_0B1E:
 	ld a,008h
 L_0B46:
 	ex af,af'
-	call 00c02h
+	call r_0C02
 	jr c, L_0B4F
-	call 00be8h
+	call r_0BE8
 L_0B4F:
 	ccf
 	rl l
@@ -1770,16 +1861,16 @@ L_0B4F:
 	jr z, L_0B6E
 	ld a,008h
 L_0B62:
-	call 00bc2h
+	call r_0BC2
 	jr nc, L_0B46
 	ex af,af'
-	call 00be8h
+	call r_0BE8
 	or a
 	jr L_0B4F
 L_0B6E:
-	call 00bc2h
+	call r_0BC2
 	jr c, L_0B77
-	call 00c02h
+	call r_0C02
 	ccf
 L_0B77:
 	pop hl
@@ -1787,13 +1878,15 @@ L_0B77:
 	pop bc
 	bit 7,b
 	jr nz, L_0B83
-	call 00bc3h
+	call r_0BC3
 	jr L_0B1D
 L_0B83:
 	inc l
 	jr nz, L_0B1D
 	scf
 	jr L_0B1E
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0B89:
 	jr c, L_0B91
 	add a,080h
 	jr c, L_0B95
@@ -1820,6 +1913,8 @@ L_0B95:
 L_0BAC:
 	pop hl
 	ret c
+; helper: called from 9 call/jp site(s); contract not yet characterised
+r_0BAE:
 	xor a
 	ld l,a
 	ld b,a
@@ -1828,20 +1923,30 @@ L_0BAC:
 	ld e,a
 	ld h,a
 	ret
+; helper: called from 6 call/jp site(s); contract not yet characterised
+r_0BB6:
 	or a
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_0BB7:
 	rr b
 	rr c
 	rr d
 	rr e
 	rr h
 	ret
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_0BC2:
 	or a
+; helper: called from 5 call/jp site(s); contract not yet characterised
+r_0BC3:
 	rl h
 	rl e
 	rl d
 	rl c
 	rl b
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0BCE:
 	ld a,h
 	exx
 	add a,h
@@ -1868,6 +1973,8 @@ L_0BAC:
 	exx
 	ld b,a
 	ret
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_0BE8:
 	ld a,h
 	exx
 	sub h
@@ -1894,6 +2001,8 @@ L_0BAC:
 	exx
 	ld b,a
 	ret
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_0C02:
 	ld a,b
 	exx
 	cp b
@@ -1919,21 +2028,26 @@ L_0BAC:
 	cp h
 	exx
 	ret
+; helper: called from 12 call/jp site(s); contract not yet characterised
+r_0C1B:
 	exx
 	ld a,b
 	exx
 	xor b
-	jp p,00c25h
+	jp p,r_0C25
 	ld a,b
 	rla
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0C25:
 	bit 7,b
-	jr z, L_0C2F
-	call 00c2fh
+	jr z, r_0C2F
+	call r_0C2F
 	ret z
 	ccf
 	ret
-L_0C2F:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0C2F:
 	ld a,l
 	exx
 	cp l
@@ -1941,12 +2055,12 @@ L_0C2F:
 	ret nz
 	or a
 	ret z
-	jp 00c02h
+	jp r_0C02
 ; 0C39h: real_int — returns real (`MATHFN` `int`)
 REAL_INT:
 	ld a,l
 	sub 081h
-	jp c,00baeh
+	jp c,r_0BAE
 	inc a
 	cp 028h
 	ret nc
@@ -1955,11 +2069,11 @@ REAL_INT:
 	push de
 	push hl
 	ex af,af'
-	call 00baeh
+	call r_0BAE
 	ex af,af'
 L_0C4C:
 	scf
-	call 00bb7h
+	call r_0BB7
 	dec a
 	jr nz, L_0C4C
 	exx
@@ -1989,7 +2103,7 @@ L_0C4C:
 	exx
 	ld b,a
 L_0C6D:
-	jp 00ab7h
+	jp r_0AB7
 ; 0C70h: real_frac — returns real (`MATHFN` `frac`)
 REAL_FRAC:
 	exx
@@ -1997,11 +2111,11 @@ REAL_FRAC:
 	push de
 	push hl
 	exx
-	call 00fe8h
+	call r_0FE8
 	exx
 	call REAL_INT
 	exx
-	call 00abdh
+	call r_0ABD
 	jr L_0C6D
 ; 0C82h: real_sqrt (`MATHFN` `sqrt`)
 REAL_SQRT:
@@ -2010,8 +2124,8 @@ REAL_SQRT:
 	ret z
 	bit 7,b
 	ld a,005h
-	jp nz,01e36h
-	call 00fe8h
+	jp nz,r_1E36
+	call r_0FE8
 	ld a,l
 	add a,080h
 	sra a
@@ -2024,13 +2138,13 @@ L_0C9B:
 	push bc
 	push de
 	push hl
-	call 00b31h
-	call 00a49h
+	call r_0B31
+	call r_0A49
 	dec l
 	push bc
 	push de
 	push hl
-	call 00abdh
+	call r_0ABD
 	ld a,l
 	pop hl
 	pop de
@@ -2049,13 +2163,13 @@ L_0C9B:
 ; 0CBBh: real_cos (`REALIO` `cos(x)`)
 REAL_COS:
 	exx
-	call 00fcah
+	call r_0FCA
 	dec l
-	call 00abdh
+	call r_0ABD
 ; 0CC3h: real_sin (`REALIO` `sin(x)`)
 REAL_SIN:
 	exx
-	call 00fcah
+	call r_0FCA
 	inc l
 	exx
 	ld a,l
@@ -2063,33 +2177,33 @@ REAL_SIN:
 	ret c
 	push bc
 	res 7,b
-	call 00c1bh
+	call r_0C1B
 	pop bc
 	jr c, L_0CDF
-	call 00b31h
+	call r_0B31
 	call REAL_FRAC
-	call 00ad3h
+	call r_0AD3
 L_0CDF:
 	bit 7,b
 	jr z, L_0CE6
-	call 00a49h
+	call r_0A49
 L_0CE6:
 	exx
 	dec l
 	exx
-	call 00c1bh
+	call r_0C1B
 	push af
 	jr c, L_0CF2
-	call 00abdh
+	call r_0ABD
 L_0CF2:
 	exx
 	dec l
 	exx
-	call 00c1bh
+	call r_0C1B
 	jr c, L_0CFF
 	exx
 	inc l
-	call 00abdh
+	call r_0ABD
 L_0CFF:
 	ld a,l
 	cp 06ch
@@ -2098,31 +2212,31 @@ L_0CFF:
 	ld bc,02aaah
 	ld de,0aaaah
 	ld hl,0aa7fh
-	call 00ad3h
+	call r_0AD3
 	push ix
 	ld ix,00d43h
 	ld a,005h
-	call 00f70h
+	call r_0F70
 	pop ix
-	call 00fe8h
-	call 00ad3h
-	call 00ad3h
+	call r_0FE8
+	call r_0AD3
+	call r_0AD3
 	push bc
 	push de
 	push hl
 	exx
-	call 00fe8h
+	call r_0FE8
 	dec l
 	dec l
 	exx
 	dec l
-	call 00a49h
+	call r_0A49
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
-	call 00abdh
+	call r_0ABD
 	inc l
 	inc l
 L_0D3F:
@@ -2165,43 +2279,43 @@ REAL_LN:
 	inc l
 	dec l
 	ld a,006h
-	jp z,01e36h
+	jp z,r_1E36
 	bit 7,b
-	jp nz,01e36h
+	jp nz,r_1E36
 	exx
-	call 00fd4h
+	call r_0FD4
 	exx
 	ld a,l
 	ld l,081h
 	sub l
 	push af
-	call 00b31h
+	call r_0B31
 	exx
-	call 00fc2h
+	call r_0FC2
 	exx
-	call 00abdh
+	call r_0ABD
 	push bc
 	push de
 	push hl
 	exx
 	inc l
-	call 00a49h
+	call r_0A49
 	exx
 	pop hl
 	pop de
 	pop bc
-	call 00b31h
+	call r_0B31
 	push ix
 	ld ix,00dc8h
 	ld a,006h
-	call 00f70h
+	call r_0F70
 	pop ix
 	inc l
 	exx
-	call 00fdeh
+	call r_0FDE
 	dec l
 	exx
-	call 00a49h
+	call r_0A49
 	pop af
 	push bc
 	push de
@@ -2214,16 +2328,16 @@ L_0DB8:
 	call INT_TO_REAL
 	exx
 	inc l
-	call 00ad3h
+	call r_0AD3
 	exx
 	pop hl
 	pop de
 	pop bc
-	call 00a49h
+	call r_0A49
 	ld a,l
 	cp 067h
 L_0DCA:
-	jp c,00baeh
+	jp c,r_0BAE
 	ret
 ; --- data span 0DCEh..0DF3h: data, not code ---
 	db	07Dh,08Ah,09Dh,0D8h,089h,01Dh,07Dh,0E9h,0A2h,08Bh,02Eh,03Ah,07Dh,08Eh,0E3h,038h
@@ -2236,7 +2350,7 @@ L_0DCA:
 	bit 7,b
 	push af
 	res 7,b
-	call 00b31h
+	call r_0B31
 	ld a,l
 	cp 088h
 	jr nc, L_0E4C
@@ -2263,19 +2377,19 @@ L_0E1C:
 	pop de
 	pop bc
 	push af
-	call 00abdh
+	call r_0ABD
 	push ix
 	ld ix,00e4ch
 	ld a,008h
-	call 00f85h
+	call r_0F85
 	pop ix
 	pop af
 	jr nc, L_0E3F
 	push af
 	exx
-	call 00fd4h
+	call r_0FD4
 	exx
-	call 00ad3h
+	call r_0AD3
 	pop af
 L_0E3F:
 	add a,l
@@ -2284,12 +2398,12 @@ L_0E3F:
 	pop af
 	ret z
 	exx
-	call 00fc2h
-	jp 00b31h
+	call r_0FC2
+	jp r_0B31
 L_0E4C:
 	pop hl
 	ld a,003h
-	jp 01e36h
+	jp r_1E36
 	ld l,l
 	ld l,01dh
 	ld de,03160h
@@ -2305,8 +2419,8 @@ L_0E4C:
 	ld hl,05377h
 	inc a
 	rst 38h
-	jp 07a2eh
-	jp nc,05b7dh
+	jp 07a2eh	; target 7A2Eh outside shared prefix
+	jp nc,05b7dh	; target 5B7Dh outside shared prefix
 	sub l
 	dec e
 	ld a,h
@@ -2319,13 +2433,13 @@ L_0E4C:
 	ld d,0fch
 	rst 28h
 	ld (iy-080h),l
-	jp nc,017f7h
+	jp nc,r_17F7
 	ld (hl),d
 	ld sp,0b77dh
 	ret z
 	push ix
 	exx
-	call 00fc2h
+	call r_0FC2
 	exx
 	xor a
 	bit 7,b
@@ -2334,10 +2448,10 @@ L_0E4C:
 	res 7,b
 L_0E94:
 	push af
-	call 00c1bh
+	call r_0C1B
 	jr c, L_0EA2
 	exx
-	call 00b31h
+	call r_0B31
 	pop af
 	set 7,a
 	push af
@@ -2347,9 +2461,9 @@ L_0EA2:
 	ld de,0e98eh
 	ld hl,04a7eh
 	exx
-	call 00c1bh
+	call r_0C1B
 	jr nc, L_0EB7
-	call 00f6ah
+	call r_0F6A
 	jr L_0F06
 L_0EB7:
 	ld ix,00f0ah
@@ -2359,9 +2473,9 @@ L_0EBD:
 	exx
 	ld de,00012h
 	add ix,de
-	call 00fafh
+	call r_0FAF
 	exx
-	call 00c1bh
+	call r_0C1B
 	jr c, L_0ED8
 	ex af,af'
 	dec a
@@ -2372,37 +2486,37 @@ L_0EBD:
 	exx
 L_0ED8:
 	exx
-	call 00faah
+	call r_0FAA
 	set 7,b
-	call 00a49h
+	call r_0A49
 	push bc
 	push de
 	push hl
-	call 00fafh
-	call 00ad3h
+	call r_0FAF
+	call r_0AD3
 	exx
-	call 00fc2h
-	call 00a49h
+	call r_0FC2
+	call r_0A49
 	exx
 	pop hl
 	pop de
 	pop bc
-	call 00b31h
+	call r_0B31
 	push ix
-	call 00f6ah
+	call r_0F6A
 	pop ix
 	exx
-	call 00faah
-	call 00a49h
+	call r_0FAA
+	call r_0A49
 L_0F06:
 	pop af
 	rla
 	jr nc, L_0F14
 	push af
 	exx
-	call 00fcah
+	call r_0FCA
 	dec l
-	call 00abdh
+	call r_0ABD
 	pop af
 L_0F14:
 	pop ix
@@ -2417,24 +2531,30 @@ L_0F14:
 	db	07Dh,0E8h,0A2h,08Bh,02Eh,0BAh,07Dh,08Eh,0E3h,038h,08Eh,063h,07Eh,049h,092h,024h
 	db	049h,092h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh,0AAh,0AAh,0AAh,0AAh
 ; --- end of data span ---
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0F6A:
 	ld ix,00f46h
 	ld a,005h
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0F70:
 	push bc
 	push de
 	push hl
 	push af
-	call 00fe8h
-	call 00ad3h
+	call r_0FE8
+	call r_0AD3
 	pop af
-	call 00f85h
+	call r_0F85
 	exx
 	pop hl
 	pop de
 	pop bc
-	jp 00ad3h
+	jp r_0AD3
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0F85:
 	push af
 	exx
-	call 00faah
+	call r_0FAA
 	jr L_0F9C
 L_0F8C:
 	push af
@@ -2442,23 +2562,27 @@ L_0F8C:
 	push bc
 	push de
 	push hl
-	call 00faah
-	call 00a49h
+	call r_0FAA
+	call r_0A49
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
 L_0F9C:
-	call 00ad3h
+	call r_0AD3
 	pop af
 	dec a
 	jr nz, L_0F8C
 	exx
-	call 00fc2h
-	jp 00a49h
+	call r_0FC2
+	jp r_0A49
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_0FAA:
 	ld de,00006h
 	add ix,de
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_0FAF:
 	ld l,(ix+000h)
 	ld h,(ix+001h)
 	ld e,(ix+002h)
@@ -2466,24 +2590,34 @@ L_0F9C:
 	ld c,(ix+004h)
 	ld b,(ix+005h)
 	ret
+; helper: called from 7 call/jp site(s); contract not yet characterised
+r_0FC2:
 	ld hl,00081h
 	ld b,h
 	ld c,h
 	ld d,h
 	ld e,h
 	ret
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_0FCA:
 	ld bc,0490fh
 	ld de,0daa2h
 	ld hl,02182h
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_0FD4:
 	ld bc,03504h
 	ld de,0f333h
 	ld hl,0fa81h
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_0FDE:
 	ld bc,03172h
 	ld de,017f7h
 	ld hl,0d280h
 	ret
+; helper: called from 6 call/jp site(s); contract not yet characterised
+r_0FE8:
 	push bc
 	push de
 	push hl
@@ -2494,7 +2628,7 @@ L_0F9C:
 	ret
 ; 0FF0h: random (real, result in alternate bank) (`MISC1` `random`)
 RANDOM_REAL:
-	call 007ceh
+	call r_07CE
 	ld hl,00080h
 	ld a,020h
 L_0FF8:
@@ -2515,12 +2649,12 @@ L_1009:
 REAL_ROUND:
 	bit 7,b
 	exx
-	call 00fc2h
+	call r_0FC2
 	jr z, L_1016
 	set 7,b
 L_1016:
 	dec l
-	call 00a49h
+	call r_0A49
 ; 101Ah: real_trunc — returns integer (`MATHFN` `trunc`)
 REAL_TRUNC:
 	or a
@@ -2534,27 +2668,27 @@ L_1024:
 	cp l
 	jr c, L_103F
 	jr z, L_1031
-	call 00bb6h
+	call r_0BB6
 	inc l
 	jr L_1024
 L_1031:
-	call 00bb6h
+	call r_0BB6
 	ex af,af'
 	ld h,b
 	ld l,c
 	ret z
-	jp 007bfh
+	jp r_07BF
 L_103B:
 	ld hl,00000h
 	ret
 L_103F:
 	ld a,007h
-	jp 01e36h
+	jp r_1E36
 ; 1044h: int_to_real — integer in HL -> real in alternate bank (`REALINT` int constant in real expr)
 INT_TO_REAL:
 	ld a,h
 	or l
-	jp z,00baeh
+	jp z,r_0BAE
 	bit 7,h
 	ex af,af'
 	call INT_ABS
@@ -2573,7 +2707,9 @@ L_1051:
 	ret nz
 	res 7,b
 	ret
-	call 00509h
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1063:
+	call r_0509
 	ex de,hl
 	ld e,000h
 	jr c, L_106F
@@ -2581,7 +2717,7 @@ L_1051:
 	jr c, L_1087
 L_106F:
 	dec e
-	call 00509h
+	call r_0509
 	exx
 	bit 7,b
 	exx
@@ -2604,7 +2740,7 @@ L_1087:
 	exx
 	ld iy,0005dh
 	push ix
-	call 01127h
+	call r_1127
 	pop ix
 	pop de
 	ld c,a
@@ -2613,21 +2749,23 @@ L_1087:
 	bit 7,e
 	jr nz, L_10AD
 	add a,c
-	jp p,010a7h
+	jp p,r_10A7
 	ld (iy+000h),000h
 	jr L_10B2
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_10A7:
 	cp 00ch
 	jr c, L_10AD
 	ld a,00bh
 L_10AD:
 	push de
-	call 011bch
+	call r_11BC
 	pop de
 L_10B2:
 	bit 7,b
 	jr z, L_10BB
 	ld a,02dh
-	call 01121h
+	call r_1121
 L_10BB:
 	bit 7,e
 	jr z, L_10C2
@@ -2635,35 +2773,37 @@ L_10BB:
 	ld c,000h
 L_10C2:
 	bit 7,c
-	jr z, L_10CB
-	call 0111fh
+	jr z, r_10CB
+	call r_111F
 	jr L_10D2
-L_10CB:
-	call 01115h
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_10CB:
+	call r_1115
 	dec c
-	jp p,010cbh
+	jp p,r_10CB
 L_10D2:
 	ld a,d
 	or a
-	jr z, L_10ED
+	jr z, r_10ED
 	ld a,02eh
-	call 01121h
+	call r_1121
 L_10DB:
 	inc c
 	jr z, L_10E4
-	call 0111fh
+	call r_111F
 	dec d
 	jr nz, L_10DB
 L_10E4:
 	dec d
-	jp m,010edh
-	call 01115h
+	jp m,r_10ED
+	call r_1115
 	jr L_10E4
-L_10ED:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_10ED:
 	bit 7,e
 	ret z
 	ld a,045h
-	call 01121h
+	call r_1121
 	ld a,02bh
 	bit 7,h
 	jr z, L_1101
@@ -2672,7 +2812,7 @@ L_10ED:
 	ld h,a
 	ld a,02dh
 L_1101:
-	call 01121h
+	call r_1121
 	ld a,h
 	ld b,02fh
 L_1107:
@@ -2682,17 +2822,24 @@ L_1107:
 	add a,03ah
 	ld (ix+000h),b
 	inc ix
-	jr L_1121
+	jr r_1121
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1115:
 	ld a,(iy+000h)
 	inc iy
 	or a
-	jr nz, L_1121
+	jr nz, r_1121
 	dec iy
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_111F:
 	ld a,030h
-L_1121:
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_1121:
 	ld (ix+000h),a
 	inc ix
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1127:
 	push iy
 	inc l
 	dec l
@@ -2703,7 +2850,7 @@ L_112F:
 	inc iy
 	djnz L_112F
 	xor a
-	jp 011b9h
+	jp r_11B9
 L_113B:
 	push bc
 	res 7,b
@@ -2724,11 +2871,11 @@ L_113B:
 L_1155:
 	ld (iy+000h),a
 	neg
-	call 01281h
+	call r_1281
 	ld a,l
 	cp 081h
 	jr nc, L_1168
-	call 012f4h
+	call r_12F4
 	dec (iy+000h)
 L_1168:
 	set 7,b
@@ -2737,7 +2884,7 @@ L_1168:
 	ld l,000h
 	jr z, L_1179
 L_1171:
-	call 00bb6h
+	call r_0BB6
 	rr l
 	dec a
 	jr nz, L_1171
@@ -2763,9 +2910,9 @@ L_117F:
 	push de
 	push hl
 	sla l
-	call 00bc3h
+	call r_0BC3
 	sla l
-	call 00bc3h
+	call r_0BC3
 	ex de,hl
 	ex (sp),hl
 	add hl,de
@@ -2780,14 +2927,18 @@ L_117F:
 	ld c,l
 	pop hl
 	sla l
-	call 00bc3h
+	call r_0BC3
 	ex af,af'
 	dec a
 	jr nz, L_117F
 	pop af
 	pop bc
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_11B9:
 	pop iy
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_11BC:
 	push iy
 	pop hl
 	ld e,a
@@ -2799,7 +2950,7 @@ L_117F:
 	ret c
 L_11C9:
 	dec e
-	jp m,011d8h
+	jp m,r_11D8
 	dec hl
 	ld a,(hl)
 	inc a
@@ -2808,18 +2959,22 @@ L_11C9:
 	ret c
 	ld (hl),000h
 	jr L_11C9
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_11D8:
 	ld (hl),031h
 	inc hl
 	ld (hl),000h
 	inc c
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_11DF:
 	exx
 	ld bc,00000h
 	exx
-	call 00baeh
+	call r_0BAE
 L_11E7:
 	ld a,(ix+000h)
-	call 0047dh
+	call r_047D
 	cp 02eh
 	jr nz, L_11FD
 	exx
@@ -2834,10 +2989,10 @@ L_11F9:
 L_11FD:
 	cp 045h
 	jr z, L_1222
-	call 01275h
-	jr nc, L_125A
+	call r_1275
+	jr nc, r_125A
 	ex af,af'
-	call 012f4h
+	call r_12F4
 	ret c
 	ex af,af'
 	exx
@@ -2856,7 +3011,7 @@ L_121F:
 	exx
 	jr L_11F9
 L_1222:
-	call 0125ah
+	call r_125A
 	ret c
 	exx
 	set 4,b
@@ -2870,12 +3025,12 @@ L_1222:
 L_1238:
 	inc ix
 L_123A:
-	call 01272h
+	call r_1272
 	ccf
 	ret c
 	ld c,a
 	inc ix
-	call 01272h
+	call r_1272
 	jr nc, L_1251
 	inc ix
 	ld d,a
@@ -2894,7 +3049,8 @@ L_1251:
 	ld c,a
 L_1259:
 	exx
-L_125A:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_125A:
 	exx
 	ld a,c
 	add a,080h
@@ -2906,13 +3062,17 @@ L_125A:
 	push bc
 	push ix
 	ld a,c
-	call 01281h
+	call r_1281
 	pop ix
 	exx
 	pop bc
 	exx
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1272:
 	ld a,(ix+000h)
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1275:
 	sub 030h
 	ccf
 	ret nc
@@ -2921,12 +3081,16 @@ L_125A:
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
 PWRTEN:
 	ld a,l
-	call 00fc2h
+	call r_0FC2
 	exx
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1281:
 	push af
 	or a
-	jp p,01288h
+	jp p,r_1288
 	neg
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1288:
 	push af
 	srl a
 	srl a
@@ -2940,28 +3104,30 @@ L_1294:
 	ex de,hl
 	ld ix,012b8h
 	add ix,de
-	call 00fafh
+	call r_0FAF
 	pop af
 	and 003h
 	jr z, L_12AF
 L_12A7:
 	push af
-	call 012f4h
+	call r_12F4
 	pop af
 	dec a
 	jr nz, L_12A7
 L_12AF:
 	pop af
 	or a
-	jp p,00ad3h
+	jp p,r_0AD3
 	exx
-	jp 00b31h
+	jp r_0B31
 ; --- data span 12B8h..12F3h: data, not code ---
 	db	081h,000h,000h,000h,000h,000h,08Eh,000h,000h,000h,040h,01Ch,09Bh,000h,000h,020h
 	db	0BCh,03Eh,0A8h,000h,010h,0A5h,0D4h,068h,0B6h,004h,0BFh,0C9h,01Bh,00Eh,0C3h,0ACh
 	db	0C5h,0EBh,078h,02Dh,0D0h,0CDh,0CEh,01Bh,0C2h,053h,0DEh,0F9h,078h,039h,03Fh,001h
 	db	0EBh,02Bh,0A8h,0ADh,0C5h,01Dh,0F8h,0C9h,07Bh,0CEh,097h,040h
 ; --- end of data span ---
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_12F4:
 	ld a,l
 	or a
 	ret z
@@ -2969,8 +3135,8 @@ L_12AF:
 	push bc
 	push de
 	ld a,h
-	call 00bb6h
-	call 00bb6h
+	call r_0BB6
+	call r_0BB6
 	add a,h
 	ld h,a
 	ex (sp),hl
@@ -2983,7 +3149,7 @@ L_12AF:
 	ld c,l
 	pop hl
 	jr nc, L_1317
-	call 00bb7h
+	call r_0BB7
 	inc l
 	scf
 	ret z
@@ -2997,7 +3163,7 @@ L_1317:
 	jr L_1324
 	ld c,000h
 L_1324:
-	call 01380h
+	call r_1380
 L_1327:
 	ld a,(de)
 	cp (hl)
@@ -3019,7 +3185,7 @@ L_1333:
 	jr L_1343
 	ld c,000h
 L_1343:
-	call 01380h
+	call r_1380
 	dec c
 	jr nz, L_134A
 	ex de,hl
@@ -3037,7 +3203,7 @@ L_134C:
 	jr L_1333
 ; 1359h: set_union (`SETOPS` `a + b`)
 SET_UNION:
-	call 01380h
+	call r_1380
 L_135C:
 	ld a,(de)
 	or (hl)
@@ -3051,7 +3217,7 @@ L_1363:
 	jp (ix)
 ; 1367h: set_difference (`SETOPS` `a - b`)
 SET_DIFFERENCE:
-	call 01380h
+	call r_1380
 L_136A:
 	ld a,(de)
 	cpl
@@ -3063,7 +3229,7 @@ L_136A:
 	jr L_1363
 ; 1374h: set_intersection (`SETOPS` `a * b`)
 SET_INTERSECTION:
-	call 01380h
+	call r_1380
 L_1377:
 	ld a,(de)
 	and (hl)
@@ -3072,6 +3238,8 @@ L_1377:
 	inc de
 	djnz L_1377
 	jr L_1363
+; helper: called from 5 call/jp site(s); contract not yet characterised
+r_1380:
 	pop iy
 	pop ix
 	ld hl,00000h
@@ -3094,7 +3262,7 @@ SET_TEST_RESULT:
 L_139D:
 	dec hl
 	ld b,(hl)
-	call 005f9h
+	call r_05F9
 	and (hl)
 L_13A3:
 	ld hl,00022h
@@ -3128,13 +3296,13 @@ L_13D1:
 	ld a,(000f6h)
 	or a
 	jr z, L_13E1
-	call 013f7h
+	call r_13F7
 	jr nz, L_13E1
 	ld hl,(000f0h)
 	ld (hl),a
 	ret
 L_13E1:
-	call 003c7h
+	call r_03C7
 	ld hl,(000f0h)
 	ld (hl),000h
 	ld de,0000ch
@@ -3144,6 +3312,8 @@ L_13E1:
 	ld bc,00024h
 	ldir
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_13F7:
 	ld b,006h
 	ld hl,01427h
 L_13FC:
@@ -3158,7 +3328,7 @@ L_1404:
 	jr z, L_1404
 L_140A:
 	ld a,(de)
-	call 0047dh
+	call r_047D
 	sub (hl)
 	jr z, L_141B
 	pop hl
@@ -3198,7 +3368,7 @@ L_141B:
 	ld b,c
 	ld d,l
 	ld e,b
-	call nz,05355h
+	call nz,05355h	; target 5355h outside shared prefix
 	ld d,d
 	push bc
 ; 143Fh: rewrite text file (`FIOW` `rewrite(f)`)
@@ -3214,7 +3384,7 @@ REWRITE_TEXT:
 	ld a,(hl)
 	and 00fh
 	ret nz
-	call 01471h
+	call r_1471
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3230,7 +3400,9 @@ L_146C:
 	inc hl
 	ld (hl),b
 	ret
-	call 0149bh
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_1471:
+	call r_149B
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
@@ -3241,18 +3413,20 @@ L_146C:
 	jr z, L_148F
 	push de
 	ld c,013h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	ld bc,00316h
 L_148F:
 	push bc
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop bc
 	inc a
 	ret nz
 	ld a,b
 	ld (000e0h),a
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_149B:
 	ld hl,(000f0h)
 	ld de,00018h
 	add hl,de
@@ -3271,20 +3445,21 @@ CLOSE_FILE:
 	bit 6,(hl)
 	jr z, L_14BF
 	ld a,01ah
-	call 016f6h
-	call 0173ch
-	jr L_14C2
+	call r_16F6
+	call r_173C
+	jr r_14C2
 L_14BF:
 	bit 7,(hl)
 	ret z
-L_14C2:
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_14C2:
 	ld hl,(000f0h)
 	push hl
 	ld de,0000ch
 	add hl,de
 	ex de,hl
 	ld c,010h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop hl
 	inc a
 	jr nz, L_14D9
@@ -3336,15 +3511,19 @@ INPUT_SELECT:
 	ld (000f0h),hl
 	res 5,(hl)
 	push af
-	call 01529h
+	call r_1529
 	pop af
 	or a
 	jr z, L_1527
-	call 003bch
+	call r_03BC
 L_1527:
 	pop hl
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1529:
 	ld b,000h
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_152B:
 	ld hl,000e1h
 	ld a,(hl)
 	cp 07fh
@@ -3355,9 +3534,11 @@ L_1535:
 	ld (hl),07eh
 	ld hl,(000e2h)
 	ld (000e4h),hl
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_153E:
 	ld d,000h
 L_1540:
-	call 003a4h
+	call r_03A4
 	ld (hl),a
 	ld e,001h
 	cp 008h
@@ -3381,13 +3562,13 @@ L_1540:
 	ld a,(hl)
 	inc d
 	inc hl
-	call 00392h
+	call r_0392
 	jr L_1540
 L_156F:
 	dec d
-	jp m,0153eh
+	jp m,r_153E
 	dec hl
-	call 003afh
+	call r_03AF
 	ex af,af'
 	jr nz, L_1582
 	nop
@@ -3408,7 +3589,7 @@ L_158A:
 	ld (hl),01ah
 	jr L_1596
 L_158E:
-	call 003bch
+	call r_03BC
 	ld (hl),00dh
 	inc hl
 	ld (hl),00ah
@@ -3416,6 +3597,8 @@ L_1596:
 	inc hl
 	ld (000e6h),hl
 	ret
+; helper: called from 7 call/jp site(s); contract not yet characterised
+r_159B:
 	ld hl,(000f0h)
 	ld a,(000e0h)
 	or a
@@ -3429,10 +3612,10 @@ L_1596:
 	inc hl
 	ld a,(hl)
 	or a
-	jp p,015c7h
+	jp p,r_15C7
 	ld c,014h
 	push hl
-	call 019eah
+	call r_19EA
 	pop hl
 	jr z, L_15C5
 	push hl
@@ -3443,6 +3626,8 @@ L_1596:
 L_15C5:
 	xor a
 	ld (hl),a
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_15C7:
 	inc (hl)
 	add a,02eh
 	ld e,a
@@ -3465,7 +3650,7 @@ L_15DB:
 	sbc hl,de
 	jr c, L_15EF
 	ld b,0ffh
-	call 0152bh
+	call r_152B
 L_15EF:
 	ld hl,(000e4h)
 	ld a,(hl)
@@ -3475,18 +3660,18 @@ L_15EF:
 L_15F9:
 	dec a
 	jr nz, L_1602
-	call 000b3h
+	call 000b3h	; target 00B3h outside shared prefix
 	ld a,l
 	jr L_1610
 L_1602:
 	dec a
 	dec a
 	jr nz, L_160C
-	call 000bfh
+	call 000bfh	; target 00BFh outside shared prefix
 	ld a,l
 	jr L_1610
 L_160C:
-	call 000c5h
+	call 000c5h	; target 00C5h outside shared prefix
 	ld a,l
 L_1610:
 	ld hl,(000f0h)
@@ -3503,6 +3688,8 @@ L_1619:
 L_161D:
 	ld a,01ah
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1620:
 	push hl
 	ld hl,(000f0h)
 	ld a,(hl)
@@ -3510,7 +3697,7 @@ L_161D:
 	cp 006h
 	jr z, L_1652
 L_162B:
-	call 0159bh
+	call r_159B
 	cp 021h
 	jr nc, L_163A
 	cp 01ah
@@ -3523,7 +3710,7 @@ L_163A:
 L_163F:
 	push bc
 	push de
-	call 0159bh
+	call r_159B
 	pop de
 	pop bc
 	cp 021h
@@ -3538,6 +3725,8 @@ L_1650:
 L_1652:
 	pop hl
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1654:
 	ld ix,0005dh
 	ld a,(ix+000h)
 	or a
@@ -3548,6 +3737,8 @@ L_1652:
 	inc b
 	inc ix
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_1666:
 	jr c, L_166D
 	ld a,(ix+000h)
 	or a
@@ -3560,7 +3751,7 @@ L_166D:
 ; 1674h: read (char) — HL = address of destination (`READBYT` `read(c)`)
 READ_CHAR:
 	push hl
-	call 0159bh
+	call r_159B
 	res 5,(hl)
 	pop hl
 	ld (hl),a
@@ -3568,19 +3759,19 @@ READ_CHAR:
 	ld a,0afh
 	ld c,a
 	push bc
-	call 01620h
+	call r_1620
 	pop bc
-	call 01654h
+	call r_1654
 	ret z
 	push bc
 	push hl
-	call 00833h
+	call r_0833
 	pop de
 	pop bc
-	call 01666h
+	call r_1666
 	ret c
 	dec b
-	call z,007bfh
+	call z,r_07BF
 	ex de,hl
 	ld (hl),e
 	inc c
@@ -3593,20 +3784,20 @@ L_16A0:
 	ret
 ; 16A2h: read_real (`REALIO` `readln(real)`)
 READ_REAL:
-	call 01620h
-	call 01654h
+	call r_1620
+	call r_1654
 	ret z
 	push bc
 	push hl
-	call 011dfh
+	call r_11DF
 	exx
 	pop hl
 	pop bc
-	call 01666h
+	call r_1666
 	ret c
 	dec b
 	exx
-	call z,00acbh
+	call z,r_0ACB
 	exx
 	jp REAL_STORE
 ; 16BEh: read string; B=max length (`FIO` `readln(f, s)`)
@@ -3617,7 +3808,7 @@ READ_STRING:
 L_16C2:
 	push bc
 	push de
-	call 0159bh
+	call r_159B
 	pop de
 	pop bc
 	cp 00dh
@@ -3635,7 +3826,7 @@ L_16D8:
 	ret
 ; 16DBh: skip to end of line (`FIO` `readln`)
 READLN_SKIP:
-	call 0159bh
+	call r_159B
 	cp 01ah
 	jr z, L_16F5
 	res 5,(hl)
@@ -3643,12 +3834,14 @@ READLN_SKIP:
 	jr z, L_16F5
 	cp 00dh
 	jr nz, READLN_SKIP
-	call 0159bh
+	call r_159B
 	cp 00ah
 	jr nz, L_16F5
 	res 5,(hl)
 L_16F5:
 	ret
+; helper: called from 7 call/jp site(s); contract not yet characterised
+r_16F6:
 	ld hl,(000f0h)
 	ld c,a
 	ld a,(000e0h)
@@ -3669,7 +3862,7 @@ L_16F5:
 	pop hl
 	inc (hl)
 	ret p
-	jr L_173C
+	jr r_173C
 L_1714:
 	cp 006h
 	jr z, L_172D
@@ -3678,13 +3871,13 @@ L_1714:
 	push bc
 	push hl
 	dec a
-	jp z,000b6h
+	jp z,000b6h	; target 00B6h outside shared prefix
 	dec a
 	dec a
-	jp z,000b9h
+	jp z,000b9h	; target 00B9h outside shared prefix
 	dec a
-	jp z,000bch
-	jp 000c2h
+	jp z,000bch	; target 00BCh outside shared prefix
+	jp 000c2h	; target 00C2h outside shared prefix
 L_172D:
 	ld hl,(000f6h)
 	ld a,(000f8h)
@@ -3696,7 +3889,8 @@ L_172D:
 	add hl,de
 	ld (hl),c
 	ret
-L_173C:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_173C:
 	ld hl,(000f0h)
 	inc hl
 	inc hl
@@ -3705,7 +3899,7 @@ L_173C:
 	ret z
 	ld (hl),000h
 	ld c,015h
-	call 019eah
+	call r_19EA
 	ret z
 	ld a,008h
 	ld (000e0h),a
@@ -3713,7 +3907,7 @@ L_173C:
 ; 1752h: write char (`BYTECHAR` `writeln(c)`)
 WRITE_CHAR:
 	ld a,l
-	jp 016f6h
+	jp r_16F6
 ; 1756h: write integer (`ARITH` after `PUSH HL; LD HL,0`)
 WRITE_INTEGER:
 	pop bc
@@ -3722,22 +3916,22 @@ WRITE_INTEGER:
 	ld ix,(000e2h)
 	bit 7,h
 	jr z, L_1767
-	call 007bfh
+	call r_07BF
 	ex de,hl
 	jr L_1775
 L_1767:
 	ex de,hl
 	bit 7,h
 	jr z, L_1775
-	call 007bfh
+	call r_07BF
 	ld (ix+000h),02dh
 	inc ix
 L_1775:
 	push de
-	call 00802h
+	call r_0802
 L_1779:
 	pop hl
-	call 00509h
+	call r_0509
 	ld de,(000e2h)
 	push ix
 	pop hl
@@ -3745,7 +3939,8 @@ L_1779:
 	sbc hl,de
 	ld c,l
 	ex de,hl
-L_1789:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1789:
 	sub c
 	jr c, L_179A
 	jr z, L_179A
@@ -3754,7 +3949,7 @@ L_1789:
 L_1790:
 	ld a,020h
 	push bc
-	call 016f6h
+	call r_16F6
 	pop bc
 	djnz L_1790
 	pop hl
@@ -3767,7 +3962,7 @@ L_179C:
 	ld a,(hl)
 	push bc
 	push hl
-	call 016f6h
+	call r_16F6
 	pop hl
 	pop bc
 	inc hl
@@ -3784,21 +3979,21 @@ WRITE_REAL:
 	push bc
 	ld ix,(000e2h)
 	push de
-	call 01063h
+	call r_1063
 	jr L_1779
 ; 17BBh: write boolean (`BYTECHAR` `writeln(f)`)
 WRITE_BOOLEAN:
 	pop bc
 	pop de
 	push bc
-	call 00509h
+	call r_0509
 	bit 0,e
 	ld hl,017d1h
 	ld c,004h
-	jr nz, L_1789
+	jr nz, r_1789
 	ld hl,017d5h
 	ld c,005h
-	jr L_1789
+	jr r_1789
 	ld d,h
 	ld d,d
 	ld d,l
@@ -3810,12 +4005,12 @@ WRITE_BOOLEAN:
 	ld b,l
 ; 17DAh: write string variable (`writeln(s)`)
 WRITE_STRING:
-	call 00509h
+	call r_0509
 	ld hl,00002h
 	add hl,sp
 	ld c,(hl)
 	inc hl
-	call 01789h
+	call r_1789
 	pop de
 	ld sp,hl
 	push de
@@ -3832,7 +4027,9 @@ L_17F1:
 	ld a,(hl)
 	push bc
 	push hl
-	call 016f6h
+	call r_16F6
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_17F7:
 	pop hl
 	pop bc
 	inc hl
@@ -3842,9 +4039,9 @@ L_17FC:
 ; 17FDh: shared suffix, before 01E2Ah (all scalar `writeln`)
 WRITE_SUFFIX:
 	ld a,00dh
-	call 016f6h
+	call r_16F6
 	ld a,00ah
-	jp 016f6h
+	jp r_16F6
 	ld de,0010dh
 	jr L_1819
 ; 180Ch: eoln — result in bit 0 of L (`EOLN1` `eoln(f)`)
@@ -3862,7 +4059,7 @@ L_1819:
 	jr z, L_183C
 L_1820:
 	push de
-	call 0159bh
+	call r_159B
 	pop de
 	cp e
 	jr z, L_1838
@@ -3890,7 +4087,7 @@ TYPED_REWRITE:
 	ld a,(000e0h)
 	or a
 	ret nz
-	call 01471h
+	call r_1471
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3917,7 +4114,7 @@ TYPED_REWRITE:
 	push hl
 	ld bc,00004h
 	xor a
-	call 01939h
+	call r_1939
 	pop hl
 	inc hl
 	inc hl
@@ -3945,14 +4142,14 @@ L_1894:
 	pop hl
 	ld bc,00004h
 	ld a,003h
-	jp 01939h
+	jp r_1939
 ; 18AAh: typed_close — HL=f (`TYPEDF` `close(f)`)
 TYPED_CLOSE:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 0c0h
 	ret z
-	call 019deh
+	call r_19DE
 	ld hl,(000f0h)
 	ld de,0002dh
 	add hl,de
@@ -3967,9 +4164,9 @@ TYPED_CLOSE:
 	inc hl
 	ld bc,00004h
 	ld a,001h
-	call 01939h
-	call 019deh
-	jp 014c2h
+	call r_1939
+	call r_19DE
+	jp r_14C2
 ; 18D4h: typed_select — HL=f, before element read/write (`TYPEDF` `read`/`write`)
 TYPED_SELECT:
 	ex (sp),hl
@@ -3979,6 +4176,8 @@ TYPED_SELECT:
 	ld a,(hl)
 	and 0c0h
 	ret nz
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_18E0:
 	ld a,00fh
 	ld (000e0h),a
 	ret
@@ -3988,14 +4187,14 @@ TYPED_READ_INT:
 	or a
 	ret nz
 	push hl
-	call 01a8ah
+	call r_1A8A
 	ex de,hl
 	or a
 	sbc hl,de
 	pop hl
 	jr nc, L_1906
 	xor a
-	call 01939h
+	call r_1939
 L_18FA:
 	ld hl,(000f0h)
 	ld de,00008h
@@ -4015,7 +4214,7 @@ TYPED_WRITE_INT:
 	or a
 	ret nz
 	push hl
-	call 01a8ah
+	call r_1A8A
 	or a
 	sbc hl,de
 	ld a,001h
@@ -4032,18 +4231,22 @@ L_192A:
 	ld a,003h
 L_192C:
 	pop hl
-	call 01939h
+	call r_1939
 	jr L_18FA
 L_1932:
 	pop hl
 	ld a,00bh
 	ld (000e0h),a
 	ret
+; helper: called from 5 call/jp site(s); contract not yet characterised
+r_1939:
 	ld (000f7h),a
 	ex de,hl
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_193D:
 	ld hl,(000f0h)
 	bit 4,(hl)
-	jr z, L_1973
+	jr z, r_1973
 	res 4,(hl)
 	ld a,(000f7h)
 	bit 0,a
@@ -4057,23 +4260,24 @@ L_1932:
 	jr nz, L_1965
 	ld a,(000f7h)
 	bit 1,a
-	jr nz, L_1973
+	jr nz, r_1973
 	ld a,b
 	or a
-	jr nz, L_1973
+	jr nz, r_1973
 	ld a,c
 	or a
-	jp m,01973h
+	jp m,r_1973
 L_1965:
 	push bc
 	push de
 	ld c,021h
-	call 019eah
+	call r_19EA
 	pop de
 	pop bc
 	jr nz, L_19C1
 	ld hl,(000f0h)
-L_1973:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1973:
 	ld a,(000f7h)
 	bit 0,a
 	jr z, L_197C
@@ -4089,14 +4293,18 @@ L_197C:
 	add hl,de
 	pop de
 	sub 02eh
-	call 019cah
+	call r_19CA
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_198C:
 	ldi
-	jp po,01996h
+	jp po,r_1996
 	inc a
-	jp p,0198ch
+	jp p,r_198C
 	dec a
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1996:
 	inc a
-	call 019cah
+	call r_19CA
 	ld hl,(000f0h)
 	inc hl
 	inc hl
@@ -4106,7 +4314,7 @@ L_197C:
 	push bc
 	push de
 	push hl
-	call 019deh
+	call r_19DE
 	pop hl
 	pop de
 	pop bc
@@ -4123,7 +4331,7 @@ L_197C:
 L_19BA:
 	ld a,b
 	or c
-	jp nz,0193dh
+	jp nz,r_193D
 	ex de,hl
 	ret
 L_19C1:
@@ -4131,6 +4339,8 @@ L_19C1:
 	ld bc,00d3eh
 	ld (000e0h),a
 	ret
+; helper: called from 2 call/jp site(s); contract not yet characterised
+r_19CA:
 	push af
 	ld a,(000f7h)
 	bit 0,a
@@ -4142,16 +4352,20 @@ L_19D3:
 ; 19D5h: flush (typed file) (`FLUSH1` `flush(f)`)
 FLUSH:
 	ld (000f0h),hl
-	call 019deh
+	call r_19DE
 	ret z
 ; mid-instruction entry (raw bytes, see converter note)
 	db	018h,0E6h
+; helper: called from 5 call/jp site(s); contract not yet characterised
+r_19DE:
 	ld c,022h
 	ld hl,(000f0h)
 	set 4,(hl)
 	bit 5,(hl)
 	ret z
 	res 5,(hl)
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_19EA:
 	ld hl,(000f0h)
 	push hl
 	push bc
@@ -4159,13 +4373,13 @@ FLUSH:
 	add hl,de
 	ex de,hl
 	ld c,01ah
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop bc
 	pop hl
 	ld de,0000ch
 	add hl,de
 	ex de,hl
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	or a
 	ret
 ; 1A05h: seek — f address on stack, element index in HL (`FILEOPS` `seek(f, 1)`)
@@ -4175,11 +4389,11 @@ SEEK_TYPED:
 	ld (000f0h),de
 	push bc
 	push hl
-	call 01a8ah
+	call r_1A8A
 	pop de
 	or a
 	sbc hl,de
-	jr c, L_1A56
+	jr c, r_1A56
 	ld hl,(000f0h)
 	ld bc,00006h
 	add hl,bc
@@ -4190,7 +4404,7 @@ SEEK_TYPED:
 	ld (hl),e
 	inc hl
 	ld (hl),d
-	call 01a5ch
+	call r_1A5C
 	ld bc,00004h
 	add hl,bc
 	jr nc, L_1A2E
@@ -4220,17 +4434,20 @@ L_1A2E:
 	ret z
 	push de
 	push hl
-	call 019deh
+	call r_19DE
 	pop de
 	pop hl
 	ld (hl),d
 	dec hl
 	ld (hl),e
 	ret
-L_1A56:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1A56:
 	ld a,00eh
 	ld (000e0h),a
 	ret
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1A5C:
 	push de
 	exx
 	pop hl
@@ -4267,6 +4484,8 @@ EOF_TYPED:
 	call FILE_LENGTH
 	ex de,hl
 	ret
+; helper: called from 4 call/jp site(s); contract not yet characterised
+r_1A8A:
 	ld hl,(000f0h)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
 FILE_LENGTH:
@@ -4294,7 +4513,7 @@ REWRITE_UNTYPED:
 	ld a,(000e0h)
 	or a
 	ret nz
-	call 01471h
+	call r_1471
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -4305,7 +4524,7 @@ REWRITE_UNTYPED:
 	add hl,de
 	ex de,hl
 	ld c,023h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop hl
 	ld de,0002dh
 	add hl,de
@@ -4335,7 +4554,7 @@ UNTYPED_CLOSE:
 	ld a,(hl)
 	and 0c0h
 	ret z
-	jp 014c2h
+	jp r_14C2
 ; 1AEAh: blockwrite (untyped file) (`BLKWRT` `blockwrite(f, buf, 4, n)`)
 BLOCKWRITE:
 	ld a,022h
@@ -4358,7 +4577,7 @@ L_1AF0:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 0c0h
-	jp z,018e0h
+	jp z,r_18E0
 L_1B0A:
 	ld a,b
 	or c
@@ -4366,14 +4585,14 @@ L_1B0A:
 	push bc
 	push de
 	ld c,01ah
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
 	ex de,hl
 	ld a,(000f7h)
 	ld c,a
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	pop bc
 	or a
@@ -4432,11 +4651,11 @@ SEEK_UNTYPED:
 	ld (000f0h),de
 	push bc
 	push hl
-	call 01a8ah
+	call r_1A8A
 	pop de
 	or a
 	sbc hl,de
-	jp c,01a56h
+	jp c,r_1A56
 	ld hl,(000f0h)
 	ld bc,00008h
 	add hl,bc
@@ -4451,13 +4670,13 @@ SEEK_UNTYPED:
 	ret
 ; 1B8Dh: erase — HL = f (`FILEOPS` `erase(f)`)
 ERASE:
-	call 01c46h
+	call r_1C46
 	ret nz
 	ld de,0000ch
 	add hl,de
 	ex de,hl
 	ld c,013h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	inc a
 	ret nz
 	jr L_1BDE
@@ -4471,10 +4690,10 @@ RENAME:
 	ld (de),a
 	pop hl
 	push iy
-	call 01c46h
+	call r_1C46
 	ret nz
 	push hl
-	call 003c7h
+	call r_03C7
 	pop hl
 	push hl
 	ld de,0001ch
@@ -4489,7 +4708,7 @@ RENAME:
 	push hl
 	ex de,hl
 	ld c,017h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	inc a
 	jr z, L_1BDE
@@ -4504,7 +4723,7 @@ L_1BE0:
 	ret
 	ld a,0afh
 	ld (000f6h),a
-	call 01c46h
+	call r_1C46
 	ret nz
 	ld a,(000e8h)
 	or a
@@ -4518,7 +4737,7 @@ L_1BE0:
 	ldir
 	ld de,0005ch
 	ld c,00fh
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	inc a
 	jr z, L_1BDE
 	ld hl,01c2dh
@@ -4532,14 +4751,14 @@ L_1BE0:
 	ld de,(00101h)
 L_1C27:
 	ld sp,00100h
-	jp 000b0h
+	jp 000b0h	; SYM: KEYPRESS (not on a walk boundary)
 L_1C2D:
 	push de
 	ld c,01ah
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	ld de,0005ch
 	ld c,014h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	ld hl,00080h
 	add hl,de
@@ -4547,6 +4766,8 @@ L_1C2D:
 	or a
 	jr z, L_1C2D
 	jr L_1C7D
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_1C46:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 00fh
@@ -4588,7 +4809,7 @@ L_1C7D:
 	push hl
 	ld de,0005ch
 	ld c,00fh
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	inc a
 	jr z, L_1CCC
@@ -4599,10 +4820,10 @@ L_1C97:
 	push bc
 	push de
 	ld c,01ah
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	ld de,0005ch
 	ld c,021h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 	pop de
 	pop bc
 	or a
@@ -4619,7 +4840,7 @@ L_1C97:
 	jr nz, L_1C97
 	ld de,0005ch
 	ld c,010h
-	call 00005h
+	call 00005h	; target 0005h outside shared prefix
 L_1CC4:
 	ld hl,(000f0h)
 	ld de,0000dh
@@ -4628,10 +4849,10 @@ L_1CC4:
 L_1CCC:
 	ld ix,(000f0h)
 	ld a,00bh
-	jp 01e38h
+	jp r_1E38
 ; 1CD5h: ovdrive (drive in HL) (`OVD1` `ovdrive(1)`)
 OVDRIVE:
-	call 00509h
+	call r_0509
 	cp 011h
 	ret nc
 	ld (000ech),a
@@ -4648,15 +4869,16 @@ HEAP_ALLOC:
 	sbc hl,de
 	pop de
 	pop hl
-	jr nc, L_1CF7
+	jr nc, r_1CF7
 L_1CF3:
 	ld (hl),e
 	inc hl
 	ld (hl),d
 	ret
-L_1CF7:
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1CF7:
 	ld a,00ah
-	jp 01e36h
+	jp r_1E36
 ; 1CFCh: save heap pointer (`PTR` `mark(m)`)
 SAVE_HEAP:
 	ld de,(000d4h)
@@ -4734,7 +4956,7 @@ VAL_REAL:
 	ld a,(000fah)
 	or a
 	jr nz, L_1D8B
-	call 0167eh
+	call 0167eh	; SYM: READ_INTEGER (not on a walk boundary)
 	jr L_1D8E
 L_1D8B:
 	call READ_REAL
@@ -4810,15 +5032,15 @@ GOTOXY:
 	pop bc
 	pop de
 	push bc
-	call 00509h
+	call r_0509
 	ret c
 	ld b,a
 	ex de,hl
-	call 00509h
+	call r_0509
 	ret c
 	ld e,a
 	ld d,b
-	jp 0049fh
+	jp r_049F
 ; 1DF3h: bios_call — jump-table dispatch from (0001h), function number in DE (`BIOSIO` `bios`/`biosb`)
 BIOS_CALL:
 	ld hl,(00001h)
@@ -4834,7 +5056,7 @@ IORES:
 	ld l,a
 	ld h,000h
 	ret
-	call 0026ch
+	call r_026C
 	ld a,h
 	or l
 	ret z
@@ -4842,7 +5064,7 @@ IORES:
 	push af
 	xor a
 	ld (000efh),a
-	call 0028ch
+	call r_028C
 	pop af
 	ld (000efh),a
 	ld a,l
@@ -4850,6 +5072,8 @@ IORES:
 	ret nz
 	pop ix
 	jr L_1E25
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1E21:
 	ld ix,(000f2h)
 L_1E25:
 	ld de,00001h
@@ -4863,12 +5087,16 @@ IORES_CHECK:
 	ld e,a
 	ld d,001h
 	jr L_1E3B
+; helper: called from 10 call/jp site(s); contract not yet characterised
+r_1E36:
 	pop ix
+; helper: called from 3 call/jp site(s); contract not yet characterised
+r_1E38:
 	ld e,a
 	ld d,002h
 L_1E3B:
 	push de
-	call 00343h
+	call r_0343
 	pop de
 	xor a
 	ld (000efh),a
@@ -4887,13 +5115,13 @@ L_1E3B:
 	push de
 	push de
 	push hl
-	call 000e9h
+	call 000e9h	; target 00E9h outside shared prefix
 	pop de
 L_1E63:
 	ld a,d
 	or a
 	jr nz, L_1E7F
-	call 003afh
+	call r_03AF
 	ld e,(hl)
 	ld b,e
 	dec c
@@ -4905,18 +5133,18 @@ L_1E63:
 L_1E7F:
 	dec a
 	jr nz, L_1E8B
-	call 003afh
+	call r_03AF
 ; --- data span 1E85h..1E88h: data, not code ---
 	db	049h,02Fh,04Fh,000h
 ; --- end of data span ---
 	jr L_1E98
 L_1E8B:
-	call 003afh
+	call r_03AF
 ; --- data span 1E8Eh..1E97h: data, not code ---
 	db	045h,058h,045h,043h,055h,054h,049h,04Fh,04Eh,000h
 ; --- end of data span ---
 L_1E98:
-	call 003afh
+	call r_03AF
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,045h
 	ld d,d
@@ -4926,24 +5154,26 @@ L_1E98:
 	jr nz, L_1EA3
 L_1EA3:
 	ld a,e
-	call 0048bh
+	call r_048B
 L_1EA7:
-	call 003afh
+	call r_03AF
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,041h
 ; --- data span 1EACh..1EB1h: data, not code ---
 	db	054h,020h,050h,043h,03Dh,000h
 ; --- end of data span ---
 	ld hl,(000deh)
-	call 00486h
+	call r_0486
 	jr L_1ED1
-	call 003afh
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1EBA:
+	call r_03AF
 ; --- data span 1EBDh..1ED0h: data, not code ---
 	db	049h,04Eh,053h,055h,046h,046h,049h,043h,049h,045h,04Eh,054h,020h,04Dh,045h,04Dh
 	db	04Fh,052h,059h,000h
 ; --- end of data span ---
 L_1ED1:
-	call 003afh
+	call r_03AF
 	dec c
 	ld a,(bc)
 ; --- data span 1ED6h..1EEAh: data, not code ---
@@ -4955,15 +5185,17 @@ EXIT_STUB:
 	ld hl,(001e6h)
 	ld a,h
 	or l
-	call nz,00324h
+	call nz,r_0324
 	ld a,(000e8h)
 	or a
-	jp z,0288fh
-	jp 00000h
+	jp z,0288fh	; target 288Fh outside shared prefix
+	jp BDOS
 	pop hl
 	pop de
 	pop de
 	jp (hl)
+; helper: called from 1 call/jp site(s); contract not yet characterised
+r_1F01:
 	ld sp,00100h
 	ld hl,0fc80h
 	ld bc,0ff00h

@@ -26,10 +26,13 @@ What the conversion does:
     comment + label: the vendor name from symbols/PPAS.SYM where
     one exists (e.g. WRITE_INTEGER), else r_XXXX. Vendor-named
     addresses outside the catalogue keep their name too.
-  - Absolute call/jp targets that name a known entry are rewritten
-    to the label (byte-identical: pasmo resolves it to the same
-    16-bit address; a symbol never defined as a label is left
-    numeric).
+  - Absolute call/jp targets are rewritten to labels (byte-identical:
+    pasmo resolves a label to the same 16-bit address): vendor
+    names, neutral r_XXXX labels for unnamed internal helpers
+    (call-site count in the comment, no semantics invented), and
+    BDOS (equ 0, CP/M entry). Targets outside the prefix keep the
+    number plus a comment; so do SYM symbols that are not at a
+    z80dasm walk boundary (e.g. 167Eh READ_INTEGER).
   - Relative jump targets become labels: vendor name when the
     target is a named entry, else L_XXXX.
   - Everything else (immediates, register forms) passes through
@@ -169,9 +172,14 @@ def convert():
     out.append("; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are")
     out.append("; the PPAS.SYM names SHL/SHR with a trailing underscore")
     out.append("; because pasmo parses those two as expression operators.")
-    out.append("; r_XXXX marks unnamed catalogue routines; L_XXXX marks")
-    out.append("; relative-jump targets (named by the vendor when the")
-    out.append("; target is itself a named entry).")
+    out.append("; r_XXXX marks unnamed catalogue routines and internal")
+    out.append("; helpers (neutral label + call-site count; no semantics")
+    out.append("; invented); L_XXXX marks relative-jump targets (named")
+    out.append("; by the vendor when the target is itself a named entry).")
+    out.append("; jp/call targets outside the shared prefix keep their")
+    out.append("; numeric address with a comment; BDOS = CP/M entry.")
+    out.append("")
+    out.append("BDOS\tequ\t00000h\t; CP/M BDOS entry point")
     out.append("")
     out.append("\torg\t0100h")
     out.append("")
@@ -207,6 +215,34 @@ def convert():
             rel_fixups[addr] = (mn, cond, target)
             pending_labels.add(target)
 
+    # Internal helpers: unnamed call/jp targets inside the prefix.
+    # These are real subroutines the vendor did not put in PPAS.SYM
+    # (e.g. 0A49h x13 inside the REAL package). Every such target
+    # gets a neutral r_XXXX label + call-site count; NO semantic
+    # name is invented (their contracts are not yet characterised).
+    # Labelability requires an emitted instruction start: targets
+    # that are mid-instruction entries or inside data spans stay
+    # numeric.
+    sites = {}
+    for addr, mn, ops in instrs:
+        if in_data(addr) or mn not in ("call", "jp"):
+            continue
+        _, _, tgt = ops.rpartition(",")
+        mt = re.fullmatch(r"0?([0-9A-Fa-f]{4})h", tgt)
+        if not mt:
+            continue
+        t = int(mt.group(1), 16)
+        if 0x0100 <= t < PREFIX_END:
+            sites[t] = sites.get(t, 0) + 1
+    helpers = {
+        t: n for t, n in sites.items()
+        if t not in syms and t not in routines
+        and t in starts and t not in raw_jumps and not in_data(t)}
+
+    def target_label(t):
+        return syms.get(t) or (f"r_{t:04X}" if t in helpers
+                               else f"L_{t:04X}")
+
     span_idx = 0
     for addr, mn, ops in instrs:
         # Emit each data span once, as db chunks, and skip the
@@ -239,11 +275,16 @@ def convert():
             # 0264h..0324h BDOS helpers); keep the name as a label.
             out.append(f"{syms[addr]}:  ; name from PPAS.SYM")
             emitted_labels.add(syms[addr])
+        elif addr in helpers:
+            out.append(f"; helper: called from {helpers[addr]} call/jp "
+                       "site(s); contract not yet characterised")
+            out.append(f"r_{addr:04X}:")
+            emitted_labels.add(f"r_{addr:04X}")
         if addr in pending_labels:
-            # Relative-jump target: named by the vendor if it is a
-            # named entry, else L_XXXX. Skip if the same name was
-            # just emitted by the routine/vendor branch.
-            label = syms.get(addr, f"L_{addr:04X}")
+            # Relative-jump target: vendor name, helper label, or
+            # L_XXXX. Skip if the same name was just emitted by an
+            # earlier branch.
+            label = target_label(addr)
             if label not in emitted_labels:
                 out.append(f"{label}:")
         if addr in raw_jumps:
@@ -253,7 +294,7 @@ def convert():
         elif addr in rel_fixups:
             mn, cond, target = rel_fixups[addr]
             out.append(f"\t{mn}" + (f" {cond}," if cond else "") +
-                       f" {syms.get(target, f'L_{target:04X}')}")
+                       f" {target_label(target)}")
         else:
             # Rewrite absolute call/jp targets to vendor labels where
             # the target carries a label in this file (pasmo resolves
@@ -262,6 +303,7 @@ def convert():
             # instruction entries like 13B1h ASSIGN_CURSTR) or that
             # are emitted as raw db keep their numeric operand.
             ops_out = ops
+            comment = ""
             if mn in ("call", "jp"):
                 cond, sep, tgt = ops.rpartition(",")
                 # z80dasm pads 16-bit immediates with a leading 0
@@ -269,10 +311,25 @@ def convert():
                 m = re.fullmatch(r"0?([0-9A-Fa-f]{4})h", tgt)
                 if m:
                     t = int(m.group(1), 16)
-                    if t in syms and t in starts and t not in raw_jumps \
+                    pre = cond + sep if sep else ""
+                    if t == 0x0000:
+                        ops_out = pre + "BDOS"  # CP/M BDOS entry
+                    elif t in helpers:
+                        ops_out = pre + f"r_{t:04X}"
+                    elif t in syms and t in starts and t not in raw_jumps \
                             and not in_data(t):
-                        ops_out = (cond + sep if sep else "") + syms[t]
-            out.append(f"\t{mn}" + (f" {ops_out}" if ops_out else ""))
+                        ops_out = pre + syms[t]
+                    elif t in syms:
+                        # SYM symbol the z80dasm walk does not break
+                        # at (e.g. 167Eh READ_INTEGER sits inside a
+                        # preceding instruction); keep the number
+                        # and name it in a comment.
+                        comment = f"\t; SYM: {syms[t]} (not on a walk boundary)"
+                    elif not 0x0100 <= t < PREFIX_END:
+                        # e.g. jp z,0288fh: lands in the per-program
+                        # part of the .COM, not the shared prefix.
+                        comment = f"\t; target {t:04X}h outside shared prefix"
+            out.append(f"\t{mn}" + (f" {ops_out}" if ops_out else "") + comment)
 
     # Byte at 1F0Dh: opcode of the per-program patched entry
     # (`ld hl,<code end>`; operands differ per program, opcode

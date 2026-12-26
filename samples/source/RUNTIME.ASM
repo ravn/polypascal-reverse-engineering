@@ -498,18 +498,18 @@ UPPERCASE:
 
 ; helper: contract not yet characterised [1 caller site(s): IORES_CHECK x1]
 r_0486:
-	ld a,h
+	ld a,h			; (* WRITE_HEX_HL: write H then L as 4 hex chars *)
 	call r_048B
 	ld a,l
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x1, IORES_CHECK x1]
 r_048B:
-	push af
+	push af			; (* WRITE_HEX_BYTE: high nibble (rra x4) then low
 	rra
 	rra
 	rra
 	rra
 	call WRITE_HEX_DIGIT
-	pop af
+	pop af			;    nibble, each via WRITE_HEX_DIGIT *)
 ; write low nibble of A as hex digit: classic DAA converter (and 0Fh; add 90h; daa; adc 40h; daa => 0-9 -> '0'-'9', A-F -> 'A'-'F') then tail-jump to CONOUT (idiom VERIFIED-BINARY; owner identified) [1 caller site(s): ENTRY_INIT1 x1]
 WRITE_HEX_DIGIT:
 	and 00fh		; (* CONOUT(nibble as hex digit): 0..9 -> '0'..'9',
@@ -1784,19 +1784,19 @@ REAL_DIV:
 	jr L_0A28
 ; REAL add/align core (VERIFIED-BINARY): sign handling via set/res 7 on B', mantissa alignment loop calling r_0BB6 (dec A / jr nz repeat); C=carry on exit (REAL_ADD raises App.G error 03 on it). Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. [13 caller site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1]
 r_0A49:
-	exx
+	exx			; (* if SHADOW sign (B.7) set then negate via
 	bit 7,b
 	exx
-	jp nz,r_0AC4
+	jp nz,r_0AC4		;    normalise path (0AC4h); else test shadow exponent *)
 ; helper: contract not yet characterised [2 caller site(s): REAL_DIV x2]
 r_0A50:
-	exx
+	exx			; (* SHADOW exponent zero-test: ret z when the second
 	ld a,l
 	or a
 	exx
 	ret z
 	exx
-	push bc
+	push bc			;    operand is zero; else push-compare block *)
 	push de
 	push hl
 	exx
@@ -1878,37 +1878,37 @@ POP_REAL_SHADOW:
 
 ; REAL abs/normalise helper (VERIFIED-BINARY): tests bit 7 of B' (sign), clears sign via ld a,b / xor 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/ARCTAN. [10 caller site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1]
 r_0ABD:
-	exx
+	exx			; (* SHADOW sign test: bit 7 of shadow B; negative ->
 	bit 7,b
 	exx
-	jp nz,r_0A50
+	jp nz,r_0A50		;    0A50h path; else normalise + compare *)
 ; helper: contract not yet characterised [1 caller site(s): REAL_DIV x1]
 r_0AC4:
-	call REAL_SET_SIGN_IF_EXP0
+	call REAL_SET_SIGN_IF_EXP0	; (* normalise (0ACBh) then compare exponents (0A50h);
 	call r_0A50
-	ret c
+	ret c			;    ret c when less *)
 ; mark zero-exponent value: set B.7 (xor 080h) when L == 0 (VERIFIED-BINARY) [2 caller site(s): REAL_DIV x1, READ_REAL x1]
 REAL_SET_SIGN_IF_EXP0:
-	inc l
+	inc l			; (* if exponent L = 0 then set sign bit B.7 (mark
 	dec l
 	ret z
-	ld a,b
+	ld a,b			;    zero as negative); inc/dec L only sets flags *)
 	xor 080h
 	ld b,a
 	ret
 
 ; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter inner loop driving shift helper r_0B89, IX work pointer via add ix,sp; guard-byte load ld l,(ix+0), res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/PWRTEN. [12 caller site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1]
 r_0AD3:
-	exx
+	exx			; (* series alignment: if SHADOW exp = 0 -> CLEAR_REAL;
 	ld a,l
 	or a
 	exx
 	jp z,CLEAR_REAL
-	ld a,l
+	ld a,l			;    if own exp = 0 then ret; own := own + shadow
 	or a
 	ret z
 	exx
-	add a,l
+	add a,l			;    exponent (bias-adjust via 0B89h) *)
 	exx
 	call REAL_ADJ_EXP
 	push bc
@@ -1971,15 +1971,15 @@ L_0B1E:
 
 ; REAL restoring division loop (VERIFIED-BINARY): 8-iter rl l shift + subtract via r_0BE8 / compare r_0C02 with ccf restore; IX operand window via 3x push hl + add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/PWRTEN. [10 caller site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1]
 r_0B31:
-	ld a,l
+	ld a,l			; (* exponent difference: if own exp = 0 then ret;
 	or a
 	ret z
 	exx
-	sub l
+	sub l			;    A := shadow L - own L; ccf; bias-adjust (0B89h);
 	exx
 	ccf
 	call REAL_ADJ_EXP
-	push hl
+	push hl			;    push HL three times (result frame) *)
 	push hl
 	push hl
 	add ix,sp
@@ -2032,8 +2032,8 @@ _skip4:			; 0B83h
 	jr L_0B1E
 ; exponent bias adjust: add/sub 080h selected by carry (VERIFIED-BINARY) [2 caller site(s): REAL_DIV x2]
 REAL_ADJ_EXP:
-	jr c, _skip1
-	add a,080h
+	jr c, _skip1		; (* exponent bias adjust: add/sub 080h selected by
+	add a,080h		;    carry (overflow-guarded); fallthrough stores L *)
 	jr c, _skip2
 	jr _skip3
 _skip1:			; 0B91h
@@ -2697,15 +2697,15 @@ REAL_POLY5_0F46:
 	ld a,005h
 ; helper: contract not yet characterised [2 caller site(s): REAL_SIN x1, REAL_LN x1]
 r_0F70:
-	push bc
+	push bc			; (* series frame: save BC/DE/HL/AF; REAL_SWAP_SHADOW;
 	push de
 	push hl
 	push af
-	call REAL_SWAP_SHADOW
+	call REAL_SWAP_SHADOW	;    align (0AD3h); REAL_SERIES_LOOP (0F85h); restore
 	call r_0AD3
 	pop af
 	call REAL_SERIES_LOOP
-	exx
+	exx			;    shadow bank + registers *)
 	pop hl
 	pop de
 	pop bc
@@ -3304,16 +3304,16 @@ _skip:			; 12AFh
 
 ; helper: contract not yet characterised [3 caller site(s): INT_TO_REAL x2, PWRTEN x1]
 r_12F4:
-	ld a,l
+	ld a,l			; (* scale down: if exp = 0 then ret; set B.7; mantissa
 	or a
 	ret z
 	set 7,b
 	push bc
 	push de
 	ld a,h
+	call SHR_REAL_0		;    := mantissa shr 2 via two SHR_REAL_0 calls +
 	call SHR_REAL_0
-	call SHR_REAL_0
-	add a,h
+	add a,h			;    carry fold (add a,h) *)
 	ld h,a
 	ex (sp),hl
 	adc hl,de

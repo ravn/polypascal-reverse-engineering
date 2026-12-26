@@ -404,3 +404,13 @@ trampoline + shared epilogue), WRITESTRZ_WRAPPER, FCB_DEFAULT_SETUP
 (cpir 14-byte table @046Fh), CONFIG_TABLE_OUT menu print, KEYPRESS_IX
 (IX := (00F2h)), REINIT_PROGRAM (SP := 0100h relaunch),
 FRAME_TRAMPOLINE (stack rebase tail), RETRY_MSG. Gate green.
+
+## Batch 25 (2026-12-27): owner cosmetic rewrites (bytes unchanged)
+- rnd_seed_lo/rnd_seed_hi equates (00D8h/00DAh comm-area LCG seed
+  words; owner naming); seed operands rewritten via post-pass.
+- INT_TO_DECIMALS divisor chain as decimal constants 10000/1000/100/10.
+- IX buffer note in INT_TO_DECIMALS comment (digits stored as chars
+  +'0'; owner observation).
+- Owner confirmed READ_INT (r_0833) radix dispatch: '$' -> hex else
+  decimal; existing comment already matched.
+Gate green: rc=0, byte-identical.

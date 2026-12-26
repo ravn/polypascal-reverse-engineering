@@ -229,6 +229,12 @@ def convert():
     out.append("")
     out.append("\torg\t0100h")
     out.append("")
+    # Owner naming 2026-12-27: the LCG seed is a 32-bit cell at
+    # 00D8h..00DBh in the CP/M comm area (below org); pasmo has no
+    # 32-bit operand, so name the two words (operands rewritten below).
+    out.append("\trnd_seed_lo\tequ\t000d8h\t; LCG seed LoWord")
+    out.append("\trnd_seed_hi\tequ\t000dah\t; LCG seed HiWord")
+    out.append("")
 
     pending_labels = set()  # relative-jump targets, precomputed below
     rel_fixups = {}  # addr -> (mnemonic, cond, target)
@@ -953,9 +959,9 @@ def convert():
         0x048B: "(* WRITE_HEX_BYTE: high nibble (rra x4) then low",
         0x0493: "   nibble, each via WRITE_HEX_DIGIT *)",
         # --- Integer <-> text cluster (bodies re-read 2026-12-27). ---
-        0x0802: "(* INT_TO_DECIMALS (WRITE_INTEGER core): digit := 0;",
-        0x0804: "   extract thousands..ones via the DIVMOD_BYTE chain",
-        0x0807: "   (081Eh) with de = 10000/1000/100/10, emit digits *)",
+        0x0802: "(* INT_TO_DECIMALS (WRITE_INTEGER core): IX points at",
+        0x0804: "   the output buffer; each digit is stored there as a",
+        0x0807: "   char (digit + '0'), extracted via DIVMOD_BYTE (081Eh) *)",
         0x0833: "(* READ_INT radix dispatch: if (IX)^ = '$' (24h) then",
         0x083C: "   skip the sign; digits via UPPERCASE + sub '0' *)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
@@ -1333,6 +1339,24 @@ def convert():
             out[i] += (align_tabs(out[i])
                        + f"; EXECUTION ERROR {nn}: {name}"
                          " (manual appendix G)")
+
+    # Owner request 2026-12-27 (two cosmetic rewrites, bytes unchanged):
+    # (a) the INT_TO_DECIMALS divisor chain reads as decimal constants;
+    # (b) seed-cell operands use the rnd_seed_lo/rnd_seed_hi equates.
+    dec_fix = {",02710h": ",10000", ",003e8h": ",1000",
+               ",00064h": ",100", ",00ah": ",10"}
+    try:
+        i0 = next(i for i, l in enumerate(out)
+                  if l.startswith("INT_TO_DECIMALS:"))
+        for j in range(i0 + 1, i0 + 10):
+            if not out[j].startswith("\tld "):
+                continue
+            for k, v in dec_fix.items():
+                out[j] = re.sub(re.escape(k) + r"(?=\t|;|$)", v, out[j])
+    except StopIteration:
+        pass
+    out = [l.replace("(000d8h)", "(rnd_seed_lo)")
+            .replace("(000dah)", "(rnd_seed_hi)") for l in out]
 
     # Routine-block separation (owner request 2026-12-26): blank line
     # after every unconditional `ret` so subroutines read as blocks.

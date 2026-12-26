@@ -1049,90 +1049,98 @@ INT_SQR:
 	ld e,l
 ; 0734h: integer multiply (DE = left, HL = right) (`ARITH`)
 INT_MUL:
-; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80
-; emulator 2026-12-26, incl. wrap cases 32767*2=-2,
-; 255*255=-511):
-; unsigned mul(unsigned de /*left*/, unsigned hl /*right*/) {
-;   unsigned BC = de, acc = 0, mult = hl;
-;   int bits = (mult >> 8) ? 16 : 8;
-;   if (bits == 8) mult &= 0xFF;  /* ld d,e: lo-byte path */
-;   while (bits--) {
-;     acc = (acc << 1) & 0xFFFF;
-;     if (mult & 0x8000) acc = (acc + BC) & 0xFFFF;
-;     mult = (mult << 1) & 0xFFFF;
-;   }
-;   return acc;   /* HL; 16-bit wrap, no overflow check */
-; }
+; pseudo-Pascal (VERIFIED-BINARY; value-confirmed on real
+; bytes in the py3 z80 emulator 2026-12-26, incl. wrap
+; cases 32767*2=-2, 255*255=-511). DE = Left, HL = Right,
+; result HL; per-instruction comments map the statements:
+; function Mul16(Left {DE}, Right {HL}: Integer): Integer;
+; var Acc, Mult, Mcand: Integer; Bits: Byte;
+; begin
+;   Mcand := Left; Mult := Right; Acc := 0;
+;   if Mult div 256 <> 0 then Bits := 16
+;   else begin Mult := Mult mod 256; Bits := 8 end;
+;   repeat  { shift-and-add }
+;     Acc := Acc * 2;
+;     if Mult >= 32768 then Acc := Acc + Mcand;
+;     Mult := Mult * 2; Bits := Bits - 1
+;   until Bits = 0;
+;   Mul16 := Acc  { 16-bit wrap, no overflow check }
+; end;
 ; INT_SQR falls through with DE := HL (square = x * x).
-	ld c,e
+	ld c,e	; Mcand := Left;
 	ld b,d
-	ex de,hl
-	ld hl,00000h
-	ld a,d
+	ex de,hl	; Mult := Right;
+	ld hl,00000h	; Acc := 0;
+	ld a,d	; if Mult div 256 <> 0 then Bits := 16
 	or a
 	ld a,010h
-	jr nz, L_0743
-	ld d,e
+	jr nz, L_0743	; else begin
+	ld d,e	; Mult := Mult mod 256; Bits := 8; end;
 	ld a,008h
 L_0743:
+	add hl,hl	; repeat Acc := Acc * 2;
+	ex de,hl	; Mult := Mult * 2; (carry := old bit 15)
 	add hl,hl
 	ex de,hl
-	add hl,hl
-	ex de,hl
-	jr nc, L_074A
-	add hl,bc
+	jr nc, L_074A	; if carry then
+	add hl,bc	; Acc := Acc + Mcand;
 L_074A:
-	dec a
-	jr nz, L_0743
-	ret
-
+	dec a	; Bits := Bits - 1
+	jr nz, L_0743	; until Bits = 0;
+	ret	; Mul16 := Acc;
 ; 074Eh: integer divide (`ARITH`)
 INT_DIV:
-; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80
-; emulator 2026-12-26: trunc toward zero, incl. negative
-; cases -- owner reading confirmed): DE = dividend (left),
-; HL = divisor (right):
-; int div(int de, int hl) {
-;   int s = (de ^ hl) & 0x8000;  /* sign; pushed via af */
-;   unsigned n = abs16(de), d = abs16(hl); /* 2x INT_ABS */
-;   BC = d; q = 0; r = 0;        /* n in DE, shifted out */
-;   for (i = 0; i < 17; i++) {   /* restoring division */
-;     r = (r << 1) | (n >> 15);  n <<= 1; /* adc/rl chain */
-;     if (r < BC) { r += BC; q <<= 1; }
-;     else { r -= BC; q = (q << 1) | 1; }
-;   }
-;   HL = q; if (s) HL = -HL;     /* sign tail via NEGATE_HL */
-;   return HL;                   /* remainder discarded */
-; }
-	ld a,h
+; pseudo-Pascal (VERIFIED-BINARY; value-confirmed on real
+; bytes in the py3 z80 emulator 2026-12-26: trunc toward
+; zero, all four sign combos -- owner's model confirmed).
+; DE = Dividend (left), HL = Divisor (right); quotient in
+; HL, signless remainder survives in DE (INT_MOD gives it
+; the dividend's sign). Restoring division:
+; procedure Div16(Dividend, Divisor: Integer;
+;   var Quot {HL}, Rem {DE}: Integer);
+; var Neg: Boolean; N, D, R, Q: Word; I: Byte;
+; begin
+;   Neg := (Dividend < 0) <> (Divisor < 0); { in A, pushed }
+;   N := Abs(Dividend); D := Abs(Divisor);  { 2x INT_ABS }
+;   R := 0; Q := 0;   { Q shifts in via DE, N shifted out }
+;   for I := 1 to 17 do { 1 warm-up + 16 real rounds }
+;     begin
+;       R := 2*R + (N div 32768);  { N MSB via carry }
+;       if R >= D then begin R := R - D; Q := 2*Q + 1
+;       end else begin R := R + D; Q := 2*Q end; {restore}
+;     end;
+;   if Neg then Q := -Q;  { tail via NEGATE_HL }
+;   Quot := Q; Rem := R
+; end;
+	ld a,h	; Neg := (Dividend < 0) <> (Divisor < 0);
 	xor d
-	push af
-	call INT_ABS
+	push af	; { sign saved over the calls }
+	call INT_ABS	; D := Abs(Divisor);
 	ex de,hl
-	call INT_ABS
+	call INT_ABS	; N := Abs(Dividend);
 	ex de,hl
-	ld b,h
+	ld b,h	; BC := D; (subtrahend)
 	ld c,l
-	xor a
+	xor a	; R := 0; Q := 0;
 	ld h,a
 	ld l,a
-	ld a,011h
+	ld a,011h	; for I := 1 to 17 do
 L_0760:
-	adc hl,hl
-	sbc hl,bc
-	jr nc, L_0768
-	add hl,bc
+	adc hl,hl	; R := 2*R + (N div 32768);
+	sbc hl,bc	; if R >= D then (try R := R - D)
+	jr nc, L_0768	; else (restore):
+	add hl,bc	; R := R + D;
 	scf
 L_0768:
-	ccf
-	rl e
+	ccf	; Q := 2*Q + (R >= D);
+	rl e	; (shift: N MSB out, Q bit in)
 	rl d
-	dec a
-	jr nz, L_0760
-	ex de,hl
+	dec a	; I := I - 1
+	jr nz, L_0760	; until I = 0;
+	ex de,hl	; Quot := Q; Rem := R;
 	pop af
-	ret p
-	jr NEGATE_HL
+	ret p	; if not Neg then exit;
+	jr NEGATE_HL	; else Quot := -Quot
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
 RANDOM_INT:
 	push hl

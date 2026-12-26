@@ -223,6 +223,17 @@ true byte boundary, check reg contract, then name):
   = two's-complement negation, NOT bitwise-not: the `inc hl`
   matters -- owner hypothesis !HL refined from bytes).
 
+- Byte-level follow-up (batch 10, 2026-12-26): pseudo-C rewritten
+  as **pseudo-Pascal** headers (owner: "rigtig pascal endnu
+  bedre"), and each machine instruction now carries a trailing
+  comment with the Pascal statement it realises (new `INLINE_COM`
+  map in the converter, keyed by address; applied in both the
+  plain-instruction and rel_fixups emission paths). Scrutiny
+  during alignment falsified the earlier "remainder discarded"
+  claim for INT_DIV: after the loop DE holds the signless
+  remainder (that is exactly what INT_MOD's `ex de,hl` picks up
+  before sign-adjusting by the dividend). VERIFIED-BINARY.
+
 ## Tier 3 — do NOT name yet
 
 - ENTRY_INIT startup cluster (`026C..0509`, ~20 helpers): caller

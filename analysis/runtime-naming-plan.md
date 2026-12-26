@@ -175,6 +175,23 @@ true byte boundary, check reg contract, then name):
   write flush (descriptor bit 5 = dirty gate).
 - Metric after batch 7: r_XXXX labels 105.
 
+### FALSIFIED Tier 2.1/2.2 "INT_TO_REAL private block" (2026-12-26)
+
+- The address list (1115, 111F, 1124, 1141, 118D, ..., 12F4) does NOT
+  form a call-graph cluster: grepping both the raw walk and the
+  generated RUNTIME.ASM shows NO call sites for 14 of the 16 listed
+  addresses (only 1115/111F x2 from 10C6..10E8, 125A x1, 12F4 x3).
+  The earlier note (from the batch-1 comment) pattern-matched data
+  operands or was misremembered -- same failure class as the 09ED
+  fake routine. No names assigned; the conversion-cluster question
+  stays open and needs a fresh call-graph extraction (if pursued at
+  all) starting from the actual `call` targets inside 10FC..127B.
+- TPA-cell two-program experiment (§2.7): SKIPPED as low-yield --
+  (00E0h)=iores, (00EFh)=breakflag, (00F0h)=file ptr, (00F6h)=mode
+  and the descriptor cells are already pinned by VERIFIED-BINARY
+  code evidence, and no cpmemu memory-dump hook exists to make the
+  experiment cheap.
+
 ## Tier 3 — do NOT name yet
 
 - ENTRY_INIT startup cluster (`026C..0509`, ~20 helpers): caller

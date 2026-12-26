@@ -414,3 +414,9 @@ FRAME_TRAMPOLINE (stack rebase tail), RETRY_MSG. Gate green.
 - Owner confirmed READ_INT (r_0833) radix dispatch: '$' -> hex else
   decimal; existing comment already matched.
 Gate green: rc=0, byte-identical.
+
+## Batch 26 (2026-12-27): READ_INT promotion (owner reading)
+r_0833 -> READ_INT: text->integer parser at (IX); '$' prefix -> C=0
+hex mode (A-F via sub 7), else decimal digits only (owner: "C holder
+radix, max '9' eller 'A'..'F'"); byte-verified at 0833..085A. Inline
+comment corrected ('$' skip, not sign). Gate green.

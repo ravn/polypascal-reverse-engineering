@@ -437,6 +437,34 @@ def convert():
                  " INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/"
                  "TEXT_EOF; exact role (refill vs eof test) not yet"
                  " pinned."),
+        # Batch 6 (2026-12-26): typed-file helpers against the
+        # DOCUMENTED descriptor layout (+12..47 FCB, +48..175 buffer;
+        # analysis/manual-findings.md, patterns.md).
+        0x1471: (None,
+                 "; reset prelude (VERIFIED-BINARY): r_149B, then DE ="
+                 " (00F0h)+0Ch (descriptor FCB, DOCUMENTED offset),"
+                 " BDOS 13h / 16h selected by (00F6h); on BDOS error"
+                 " sets (00E0h)=B error class. Callers: all three"
+                 " RESET entry points."),
+        0x149B: ("FILE_FCB_ZERO",
+                 "; zero-fill 24 bytes at (00F0h)+18h (inside the"
+                 " DOCUMENTED FCB span +12..47: extent/reserved fields)"
+                 " via djnz loop (VERIFIED-BINARY); tail at +0Ah does"
+                 " the drive gate (and 0Fh / ret nz -- same idiom as"
+                 " the RENAME/ERASE gate) + console bit 6 handling."),
+        0x14C2: ("FILE_CLOSE",
+                 "; close file (VERIFIED-BINARY): BDOS 16h with DE ="
+                 " (00F0h)+0Ch (FCB, DOCUMENTED offset); success"
+                 " clears descriptor flag byte and (00E0h)=4; failure"
+                 " installs default descriptor (00F0h)=00D2h and"
+                 " (00F2h)=old ptr. Callers TYPED_CLOSE, UNTYPED_CLOSE."),
+        0x1A8A: (None,
+                 "; unpack descriptor words: HL=(desc+4), BC=(desc+6),"
+                 " DE=(desc+8) (incl. DOCUMENTED record-no field"
+                 " +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)="
+                 "0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h"
+                 " (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/"
+                 "UNTYPED."),
     }
 
     def target_label(t):

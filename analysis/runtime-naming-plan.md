@@ -110,7 +110,15 @@ true byte boundary, check reg contract, then name):
    comments but keep r_ labels until the register contract
    (IX work window, A-count loops) is pinned. REAL layout
    discovered: mantissa B'..E' (+ guard byte H, sign = bit 7 of
-   B), exponent byte L, operands via shadow set.
+   B), exponent byte L, operands via shadow set. Batch 4 (2026-12-26):
+   series cluster named — `REAL_FETCH_NEXT` (0FAA: IX window += 6,
+   loads 6-byte REAL record (ix+0)=L (ix+1)=H (ix+2)=DE (ix+4)=BC),
+   `REAL_SERIES_LOOP` (0F85: A-term fetch/add/mul loop; EXP+ARCTAN),
+   `REAL_POLY5_0F46` (0F6A: 5-term evaluation over the 0F46h
+   coefficient table; ARCTAN x2; coefficient identities like
+   2EBA2EBAh ~ 0.1825 stay HYPOTHESIS). 0FF0 decoded as a RND_STEP +
+   32-shift left-justify normalise (fits RANDOM_REAL) but has NO
+   call sites in the walk — left unlabelled per Tier 3 rule.
 4. **Small verified-idiom helpers** (each a 1-screen decode):
    `079D` (SHL/SHR common step), `07AE` (predicate feeding
    INT_GE/LE/GT + TRUE_IF_NC tail), `081E` (ODD core), `09EC`

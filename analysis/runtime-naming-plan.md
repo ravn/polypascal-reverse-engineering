@@ -192,6 +192,21 @@ true byte boundary, check reg contract, then name):
   code evidence, and no cpmemu memory-dump hook exists to make the
   experiment cheap.
 
+### EXECUTED batch 8 (2026-12-26, predicate-tail pattern sweep)
+
+- Owner spotted `L_0722` = `ld hl,1 / ret c / dec hl / ret`
+  (TRUE_IF_C). Systematic sweep of the whole walk for the
+  `ld hl,1 + cond ret` family found exactly 5 members: 06C1
+  (ret z), 06D4 (ret nz), 06E7 (ret nc), 06FA (z or c), 0722 (c);
+  mirror family `ld hl,0 + cond ret + inc hl` gave 070E (nz and nc)
+  + 1A7F (ret nz/inc = HL=1 if Z, no absolute callers). All named
+  except 0722 -> **TRUE_IF_C**; callers INT_LT (fall-through),
+  REAL_LT, STRING_LT (jr) -- the six relational operator tails are
+  now a complete named family.
+- Negative results (no absolute call/jp/jr targets; block-internal
+  tails or data; Tier 3, left unnamed): 1A7F, 1838 (`ld hl,1/ret`),
+  183C and 103B (`ld hl,0/ret`).
+
 ## Tier 3 — do NOT name yet
 
 - ENTRY_INIT startup cluster (`026C..0509`, ~20 helpers): caller

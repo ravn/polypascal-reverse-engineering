@@ -243,8 +243,8 @@ _exit:			; 031Ch
 
 ; jump into the BDOS function-jump table: hl = base from (0001h) + DE byte offset (entries 3 B apart, fn = DE/3 HYPOTHESIS); VERIFIED-BINARY [4 caller site(s): KEYPRESS x4]
 BDOS_ENTRY:
-	ld hl,(00001h)
-	add hl,de
+	ld hl,(00001h)		; (* BDOS jumptable base from (0001h); entry = base+DE
+	add hl,de		;    (3-byte entries => fn = DE div 3, HYPOTHESIS) *)
 ; tail-call trampoline for VEC_* driver addresses (VERIFIED-BINARY) [9 caller site(s): KEYPRESS x6, ENTRY_INIT1 x2, EXIT_STUB x1]
 JP_HL:
 	jp (hl)
@@ -306,16 +306,16 @@ INSTALL_LOW_STUBS:
 	nop
 ; call device table entry 00B6h (DRIVER_CONOUT) preserving BC/DE/HL/IX (owner-confirmed shape: call to 00B6h with saved registers) [6 caller site(s): ENTRY_INIT1 x5, INPUT_SELECT x1]
 CONOUT:
-	push bc
+	push bc			; (* procedure CONOUT(ch: byte); -- pushes all:
 	push de
 	push hl
 	push ix
-	ld l,a
+	ld l,a			;   push(word(ch)); call(000B6h);  { trampoline }
 	ld h,000h
-	push hl
+	push hl			;   { arg pushed as word, popped back to IX }
 	call 000b6h		; target 00B6h outside shared prefix
 L_039E:
-	pop ix
+	pop ix			; (* pops restore every caller register *)
 	pop hl
 	pop de
 	pop bc
@@ -489,7 +489,7 @@ _skip:			; 046Dh
 	ld a,l
 ; UPPERCASE(A): A := A - 20h if 61h <= A <= 7Ah (a-z -> A-Z, ASCII bounds VERIFIED-BINARY; owner identified) [5 caller site(s): ENTRY_INIT1 x2, ODD x1, INT_TO_REAL x1, ASSIGN_CURSTR x1]
 UPPERCASE:
-	cp 061h
+	cp 061h			; (* if ch in ['a'..'z'] then ch := ch - 20h; *)
 	ret c
 	cp 07bh
 	ret nc
@@ -512,8 +512,8 @@ r_048B:
 	pop af
 ; write low nibble of A as hex digit: classic DAA converter (and 0Fh; add 90h; daa; adc 40h; daa => 0-9 -> '0'-'9', A-F -> 'A'-'F') then tail-jump to CONOUT (idiom VERIFIED-BINARY; owner identified) [1 caller site(s): ENTRY_INIT1 x1]
 WRITE_HEX_DIGIT:
-	and 00fh
-	add a,090h
+	and 00fh		; (* CONOUT(nibble as hex digit): 0..9 -> '0'..'9',
+	add a,090h		;    A..F -> 'A'..'F' via the DAA ASCII adjust trick *)
 	daa
 	adc a,040h
 	daa
@@ -596,14 +596,14 @@ _loop:			; 0500h
 	jr _loop
 ; A := 0 if HL < 0, L if 0 <= HL <= 0FFh, FFh if HL > 0FFh (byte clamp; carry set in the negative case; owner-identified, VERIFIED-BINARY) [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
 CLAMP_BYTE:
-	xor a
-	scf
+	xor a			; (* CLAMP_BYTE: if HL < 0 then A := 0 (CF set)
+	scf			;    else if Hi(HL) = 0 then A := Lo(HL) (CF clear)
 	bit 7,h
 	ret nz
 	ld a,h
 	or a
 	ld a,l
-	ret z
+	ret z			;    else A := 0FFh (CF clear); *)
 	ld a,0ffh
 	ret
 
@@ -661,21 +661,20 @@ RESTORE_WORK:
 ; 056Bh: load real into alternate bank (`REAL` load)
 REAL_LOAD:
 ; load 6-byte real: (HL) -> (HL,DE,BC) as three little-endian words (owner-confirmed; catalogue 'alternate bank' note superseded)
-	ld e,(hl)
+	ld e,(hl)		; (* REAL_LOAD: (L,H) := (P^, P[1]); P := P+2 { b0,b1 }
 	inc hl
 	ld d,(hl)
 	inc hl
-	push de
-	ld e,(hl)
+	push de			;    push(word of (E,D));  { keep b0,b1 for HL }
+	ld e,(hl)		;    (E,D) := (P^, P[1]); P := P+2;  { b2,b3 }
 	inc hl
 	ld d,(hl)
 	inc hl
-	ld c,(hl)
+	ld c,(hl)		;    (C,B) := (P^, P[1]);  { b4,b5 }
 	inc hl
 	ld b,(hl)
-	pop hl
-	ret
-
+	pop hl			;    (L,H) := popped;  { => HL=b0b1, mantissa = (B|80h)
+	ret			;       CDE.H fixed-point, B.7 = sign } *)
 ; 0579h: set current string from HL (string assignment / `FIO` readln)
 SET_CUR_STRING:
 	pop ix
@@ -790,7 +789,7 @@ _skip:			; 05F5h
 	jr L_05D6
 ; stack-frame set bitmap: byte addr = ((B and 0F8h) >> 3) + 2 + SP, bit index = (B and 7) + 1 (VERIFIED-BINARY; set op helpers) [3 caller site(s): SET_ADD_ELEM x1, SET_FILL_RANGE x1, SET_TEST_RESULT x1]
 SET_BYTE_ADDR:
-	ld a,b
+	ld a,b			; (* set-op helper: addr := SP + ((B and 0F8h) shr 3) + 2;
 	and 0f8h
 	rrca
 	rrca
@@ -799,11 +798,11 @@ SET_BYTE_ADDR:
 	ld l,a
 	ld h,000h
 	add hl,sp
-	ld a,b
+	ld a,b			;    bit := (B and 7) + 1;  { consumed by caller }
 	and 007h
 	inc a
 	ld b,a
-	xor a
+	xor a			;    A := 1 shl ((B and 7) - 1) via rla; { bit mask } *)
 	scf
 _loop:			; 060Ch
 	rla
@@ -1870,10 +1869,10 @@ _skip8:			; 0AB6h
 	or a
 ; pop 6-byte real off the stack into the shadow bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY) [1 caller site(s): REAL_INT x1]
 POP_REAL_SHADOW:
-	exx
+	exx			; (* pop HL, DE, BC into the SHADOW bank (2nd operand)
 	pop hl
 	pop de
-	pop bc
+	pop bc			;    of a real value; exx brackets the bank switch *)
 	exx
 	ret
 
@@ -2073,11 +2072,11 @@ CLEAR_REAL:
 
 ; mantissa >> 1 shifting in 0: or a (clears carry) then fall through into SHR_REAL (VERIFIED-BINARY; callers REAL_DIV, REAL_INT, PWRTEN) [6 caller site(s): REAL_TRUNC x2, PWRTEN x2, REAL_DIV x1, INT_TO_REAL x1]
 SHR_REAL_0:
-	or a
+	or a			; (* SHR_REAL: (B,C,D,E,H) := (B,C,D,E,H) shr 1, carry
 ; mantissa >> 1 (rr b,c,d,e,h) with carry-in from caller flags -- top bit of B gets the incoming carry (VERIFIED-BINARY; REAL_DIV uses this to shift in quotient bits) [4 caller site(s): REAL_DIV x2, REAL_INT x1, PWRTEN x1]
 SHR_REAL:
-	rr b
-	rr c
+	rr b			;    in = 0 (or a clears it); rr-chain = mantissa div 2
+	rr c			;    (quotient bit lands in B.7) *)
 	rr d
 	rr e
 	rr h
@@ -2085,10 +2084,10 @@ SHR_REAL:
 
 ; mantissa << 1 shifting in 0: or a then fall through into SHL_REAL (VERIFIED-BINARY; callers INT_TO_REAL, REAL_DIV) [3 caller site(s): REAL_DIV x3]
 SHL_REAL_0:
-	or a
+	or a			; (* SHL_REAL: (B,C,D,E,H) := (B,C,D,E,H) shl 1,
 ; mantissa << 1 (rl h,e,d,c,b) with carry-in from caller flags; final carry = bit lost above B (the B.7 sticky/rounding bit, HYPOTHESIS) [5 caller site(s): INT_TO_REAL x3, REAL_DIV x2]
 SHL_REAL:
-	rl h
+	rl h			;    carry in = 0; rl-chain = times 2 *)
 	rl e
 	rl d
 	rl c
@@ -2097,11 +2096,11 @@ SHL_REAL:
 
 ; add shadow real (H,E,D,...) into current byte-wise adc chain, exx-interleaved (VERIFIED-BINARY) [2 caller site(s): REAL_DIV x2]
 REAL_ADD_SHADOW:
-	ld a,h
-	exx
+	ld a,h			; (* REAL += SHADOW (mantissa bytes, LSB first):
+	exx			;    exx selects shadow bank for the addend *)
 	add a,h
 	exx
-	ld h,a
+	ld h,a			;    H := H + Sh(H); ... same E,D,C,B with adc ... *)
 	ld a,e
 	exx
 	adc a,e
@@ -2126,7 +2125,7 @@ REAL_ADD_SHADOW:
 
 ; subtract shadow real byte-wise sbc chain (VERIFIED-BINARY; REAL_DIV) [3 caller site(s): REAL_DIV x3]
 REAL_SUB_SHADOW:
-	ld a,h
+	ld a,h			; (* REAL -= SHADOW: H := H - Sh(H), then sbc chain *)
 	exx
 	sub h
 	exx
@@ -2155,16 +2154,16 @@ REAL_SUB_SHADOW:
 
 ; byte-wise cp chain shadow vs current mantissa (VERIFIED-BINARY; REAL_DIV x4) [4 caller site(s): REAL_DIV x4]
 REAL_CMP_MANT:
-	ld a,b
+	ld a,b			; (* compare mantissas byte-wise MSB..LSB (B first):
 	exx
 	cp b
 	exx
-	ret nz
+	ret nz			;    first differing byte sets flags (ret nz); Z
 	ld a,c
 	exx
 	cp c
 	exx
-	ret nz
+	ret nz			;    on entry to the H test => all 5 bytes equal *)
 	ld a,d
 	exx
 	cp d
@@ -2744,8 +2743,8 @@ REAL_FETCH_NEXT:
 	add ix,de
 ; load 6 real bytes from (IX+0..5) (VERIFIED-BINARY) [3 caller site(s): REAL_ARCTAN x2, PWRTEN x1]
 LOAD_REAL_IX:
-	ld l,(ix+000h)
-	ld h,(ix+001h)
+	ld l,(ix+000h)		; (* L,H,E,D,C,B := (IX+0..5): unpack 6-byte real
+	ld h,(ix+001h)		;    record (exponent at IX+0) *)
 	ld e,(ix+002h)
 	ld d,(ix+003h)
 	ld c,(ix+004h)
@@ -2996,17 +2995,17 @@ _loop:			; 1107h
 	jr EMIT_CHAR
 ; fetch byte from (iy) work buffer, inc iy; stop on 0 (VERIFIED-BINARY) [2 caller site(s): INT_TO_REAL x2]
 FETCH_WORK_CHAR:
-	ld a,(iy+000h)
+	ld a,(iy+000h)		; (* ch := Work[IY]; IY := IY+1; if ch = 0 then
 	inc iy
 	or a
-	jr nz, EMIT_CHAR
+	jr nz, EMIT_CHAR	;    IY := IY-1;  { back up at end of work buffer }
 	dec iy
 ; emit '0' via EMIT_CHAR (VERIFIED-BINARY) [2 caller site(s): INT_TO_REAL x2]
 EMIT_ZERO:
-	ld a,030h
+	ld a,030h		;    ch := '0';  { default digit }
 ; string-builder put: (ix) := A, inc ix (VERIFIED-BINARY) [4 caller site(s): INT_TO_REAL x4]
 EMIT_CHAR:
-	ld (ix+000h),a
+	ld (ix+000h),a		;    Out^ := ch; Out := Out+1;  { append to result } *)
 	inc ix
 	ret
 

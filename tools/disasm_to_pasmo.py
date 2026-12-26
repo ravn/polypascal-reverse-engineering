@@ -820,6 +820,63 @@ def convert():
         0x07FA: "HL := high half + 3619h + carry",
         0x07FC: "HiWord(seed) := HL",
         0x07FF: "(* BC := HiWord(new seed) for callers *)",
+        # --- Pseudo-code blocks for understood helpers (owner request
+        # 2026-12-26); bodies read off analysis/runtime-disasm.asm. ---
+        # CONOUT: saved-register console out (owner: "kald til b6 med
+        # gemte registre").
+        0x0392: "(* procedure CONOUT(ch: byte); -- pushes all:",
+        0x0397: "  push(word(ch)); call(000B6h);  { trampoline }",
+        0x039A: "  { arg pushed as word, popped back to IX }",
+        0x039E: "(* pops restore every caller register *)",
+        # WRITE_HEX_DIGIT: DAA nibble -> ASCII, tail-jump to CONOUT.
+        0x0494: "(* CONOUT(nibble as hex digit): 0..9 -> '0'..'9',",
+        0x0496: "   A..F -> 'A'..'F' via the DAA ASCII adjust trick *)",
+        # UPPERCASE (owner hint): ASCII lower range folded.
+        0x047D: "(* if ch in ['a'..'z'] then ch := ch - 20h; *)",
+        # CLAMP_BYTE (owner observation, verified against bytes).
+        0x0509: "(* CLAMP_BYTE: if HL < 0 then A := 0 (CF set)",
+        0x050A: "   else if Hi(HL) = 0 then A := Lo(HL) (CF clear)",
+        0x0511: "   else A := 0FFh (CF clear); *)",
+        # REAL_LOAD (vendor name; owner: "laeser 6 bytes ind i HL,DE,BC").
+        0x056B: "(* REAL_LOAD: (L,H) := (P^, P[1]); P := P+2 { b0,b1 }",
+        0x056F: "   push(word of (E,D));  { keep b0,b1 for HL }",
+        0x0570: "   (E,D) := (P^, P[1]); P := P+2;  { b2,b3 }",
+        0x0574: "   (C,B) := (P^, P[1]);  { b4,b5 }",
+        0x0577: "   (L,H) := popped;  { => HL=b0b1, mantissa = (B|80h)",
+        0x0578: "      CDE.H fixed-point, B.7 = sign } *)",
+        # SET_BYTE_ADDR: stack-frame set bitmap cell + bit mask.
+        0x05F9: "(* set-op helper: addr := SP + ((B and 0F8h) shr 3) + 2;",
+        0x0605: "   bit := (B and 7) + 1;  { consumed by caller }",
+        0x060A: "   A := 1 shl ((B and 7) - 1) via rla; { bit mask } *)",
+        # POP_REAL_SHADOW: load shadow bank from stack.
+        0x0AB7: "(* pop HL, DE, BC into the SHADOW bank (2nd operand)",
+        0x0ABA: "   of a real value; exx brackets the bank switch *)",
+        # SHR/SHL_REAL: 40-bit mantissa shifts through cleared carry.
+        0x0BB6: "(* SHR_REAL: (B,C,D,E,H) := (B,C,D,E,H) shr 1, carry",
+        0x0BB7: "   in = 0 (or a clears it); rr-chain = mantissa div 2",
+        0x0BB9: "   (quotient bit lands in B.7) *)",
+        0x0BC2: "(* SHL_REAL: (B,C,D,E,H) := (B,C,D,E,H) shl 1,",
+        0x0BC3: "   carry in = 0; rl-chain = times 2 *)",
+        # REAL_ADD_SHADOW / REAL_SUB_SHADOW / REAL_CMP_MANT: byte-wise
+        # chains against the exx shadow bank, LSB (H) first.
+        0x0BCE: "(* REAL += SHADOW (mantissa bytes, LSB first):",
+        0x0BCF: "   exx selects shadow bank for the addend *)",
+        0x0BD2: "   H := H + Sh(H); ... same E,D,C,B with adc ... *)",
+        0x0BE8: "(* REAL -= SHADOW: H := H - Sh(H), then sbc chain *)",
+        0x0C02: "(* compare mantissas byte-wise MSB..LSB (B first):",
+        0x0C06: "   first differing byte sets flags (ret nz); Z",
+        0x0C0B: "   on entry to the H test => all 5 bytes equal *)",
+        # LOAD_REAL_IX: unpack 6-byte real record.
+        0x0FAF: "(* L,H,E,D,C,B := (IX+0..5): unpack 6-byte real",
+        0x0FB2: "   record (exponent at IX+0) *)",
+        # BDOS_ENTRY: BDOS jump-table entry.
+        0x0320: "(* BDOS jumptable base from (0001h); entry = base+DE",
+        0x0323: "   (3-byte entries => fn = DE div 3, HYPOTHESIS) *)",
+        # FETCH_WORK_CHAR / EMIT_ZERO / EMIT_CHAR: STR_REAL builder.
+        0x1115: "(* ch := Work[IY]; IY := IY+1; if ch = 0 then",
+        0x111B: "   IY := IY-1;  { back up at end of work buffer }",
+        0x111F: "   ch := '0';  { default digit }",
+        0x1121: "   Out^ := ch; Out := Out+1;  { append to result } *)",
         # INT_MUL shift-and-add body.
         0x0734: "Mcand := Left;",
         0x0736: "Mult := Right;",

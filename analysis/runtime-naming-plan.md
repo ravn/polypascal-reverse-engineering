@@ -323,3 +323,22 @@ Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
 - r_0BAE -> CLEAR_REAL: six xor-a stores zero the real bytes
   (L,B,C,D,E,H).
 - Gate: pasmo --alocal rc=0, cmp IDENTICAL.
+
+## Batch 16/17 (2026-12-26): real-shift helpers, helper survey, LISTOUT fix
+
+- Named (gate green before survey): POP_REAL_SHADOW (0AB7h),
+  SHR_REAL_0/SHR_REAL (0BB6/0BB7 rr-chain, carry-in used by
+  REAL_DIV for quotient bits), SHL_REAL_0/SHL_REAL (0BC2/0BC3).
+- analysis/runtime-helpers.md: role analysis of ALL 82 remaining
+  r_ helpers (owner request), grouped console/set/int/real/text/
+  file/trivial, confidence-tagged. Highlights: BDOS_ENTRY 0320h
+  (jp table at BDOS+DE), EMIT_CHAR 1121h string builder, decimal
+  chain 0802h (10000/1000/100/10), set-bitmap addressing 05F9h,
+  descriptor/mode-cell (00F0h/00E0h/00F7h) file cluster.
+- Real constants value-decoded (VERIFIED-VALUE): 0FDEh mantissa
+  0B17217F7h/2^32 = ln 2 to 2^-32; 0FCAh = pi/4 (scale HYPOTHESIS);
+  0FD4h = sqrt(2)/2 -- confirms (B|80h)CDE/2^32 mantissa format.
+- 02EAh plate was WRONG ("FCB copy + OPEN"): real bytes are the
+  LIST device (VEC_LISTOUT 01DEh / BDOS DE=0Ch). Now
+  DRIVER_LISTOUT; 02FA plate cleaned (aux out, printer=02EA).
+- Gate: pasmo --alocal rc=0, cmp IDENTICAL.

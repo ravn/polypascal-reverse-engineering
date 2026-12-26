@@ -346,14 +346,20 @@ def convert():
                  " console write); then 00EEh column counter / 00EFh"
                  " flag re-sync every 4 via DRIVER_CONSTAT (VERIFIED-"
                  "BINARY); CALL-shaped (stack shuffles at entry)"),
-        0x02EA: (None,
-                 "; device table entry 00B9h: copy 36 B FCB (HL)->005Ch"
-                 " (CP/M FCB), BDOS fn 0Fh OPEN via RST 8 (VERIFIED-"
-                 "BINARY bytes); role beyond FCB setup unverified"),
+        0x02EA: ("DRIVER_LISTOUT",
+                 "; device table entry 00B9h: LIST (printer) device:"
+                 " VEC_LISTOUT (01DEh) tail-jump via r_0324 when"
+                 " installed, else BDOS direct entry DE=0Ch via"
+                 " BDOS_ENTRY r_0320 (VERIFIED-BINARY bytes 2026-12-26;"
+                 " supersedes a stale 'FCB copy + fn 0Fh OPEN' note --"
+                 " bytes at 02EAh are e1 c1 e5 2a de01 7c b5 c2 2403"
+                 " 11 0c00, no FCB code)"),
         0x02FA: ("DRIVER_AUXOUT",
-                 "; device table entry 00BCh: aux/list out -- VEC_AUXOUT"
-                 " (01E0h) or BDOS path DE=0Fh (HYPOTHESIS: printer"
-                 " write); char in A (VERIFIED-BINARY bytes)"),
+                 "; device table entry 00BCh: auxiliary output --"
+                 " VEC_AUXOUT (01E0h) or BDOS direct entry DE=0Fh;"
+                 " char in A (VERIFIED-BINARY bytes; the printer path"
+                 " is DRIVER_LISTOUT @02EA; fn = DE/3 mapping"
+                 " HYPOTHESIS)"),
         0x030A: ("DRIVER_AUXIN",
                  "; device table entry 00BFh: aux in -- VEC_AUXIN"
                  " (01E2h) or BDOS path DE=12h (VERIFIED-BINARY bytes;"
@@ -449,6 +455,26 @@ def convert():
         0x0BAE: ("CLEAR_REAL",
                  "; real := 0: zero the 6 real bytes (L,B,C,D,E,H)"
                  " via xor a (VERIFIED-BINARY)"),
+        0x0AB7: ("POP_REAL_SHADOW",
+                 "; pop 6-byte real off the stack into the shadow"
+                 " bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY)"),
+        0x0BB6: ("SHR_REAL_0",
+                 "; mantissa >> 1 shifting in 0: or a (clears carry)"
+                 " then fall through into SHR_REAL (VERIFIED-BINARY;"
+                 " callers REAL_DIV, REAL_INT, PWRTEN)"),
+        0x0BB7: ("SHR_REAL",
+                 "; mantissa >> 1 (rr b,c,d,e,h) with carry-in from"
+                 " caller flags -- top bit of B gets the incoming"
+                 " carry (VERIFIED-BINARY; REAL_DIV uses this to"
+                 " shift in quotient bits)"),
+        0x0BC2: ("SHL_REAL_0",
+                 "; mantissa << 1 shifting in 0: or a then fall"
+                 " through into SHL_REAL (VERIFIED-BINARY; callers"
+                 " INT_TO_REAL, REAL_DIV)"),
+        0x0BC3: ("SHL_REAL",
+                 "; mantissa << 1 (rl h,e,d,c,b) with carry-in from"
+                 " caller flags; final carry = bit lost above B (the"
+                 " B.7 sticky/rounding bit, HYPOTHESIS)"),
         0x04FE: ("WRITE_STRING_LEN",
                  "; write a Pascal string (length byte at (HL), then"
                  " that many bytes) to console via CONOUT (owner:"

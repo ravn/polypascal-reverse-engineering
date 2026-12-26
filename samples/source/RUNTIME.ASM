@@ -17,10 +17,12 @@
 ; the compiler; emitted as db, not instructions. Field
 ; names label their db lines: INSTALL.DOC layout, see
 ; analysis/installer-doc.md.
-; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h
+; Known facts: 000EFh flag byte (0FFh = {$C+}); 00EDh
+; pending-key flag (comm area $80-$FF, owner); 0325h
 ; entry_init; 1E04h RST 38h handler ({$U+}).
-; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,
-; decodable but not yet contracted).
+; Partially characterised: 0264h..0324h = comm-area
+; device driver table targets (DRIVER_* above; BDOS fn
+; numbers for fallbacks still HYPOTHESIS).
 ; Labels: vendor names from symbols/PPAS.SYM (e.g.
 ; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are
 ; the PPAS.SYM names SHL/SHR with a trailing underscore
@@ -119,8 +121,8 @@ CFG_PATCH:
 	nop
 	nop
 	nop
-; helper: contract not yet characterised [3 caller site(s): KEYPRESS x1, ENTRY_INIT1 x1, IORES x1]
-r_026C:
+; device table entry 00B0h: poll keyboard -- if 00EDh pending-key flag set return HL=1; else VEC_CONSTAT driver (01D8h) or BDOS path DE=3; HL<>0 = key ready (VERIFIED-BINARY bytes) [3 caller site(s): KEYPRESS x1, ENTRY_INIT1 x1, IORES x1]
+DRIVER_CONSTAT:
 	ld a,(000edh)
 	or a
 	ld a,001h
@@ -141,8 +143,8 @@ _skip2:			; 0288h
 	ld h,000h
 	ret
 
-; helper: contract not yet characterised [4 caller site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1]
-r_028C:
+; device table entry 00B3h/00C5h: read key -- fetch+ clear 00EDh flag; else VEC_CONIN (01DAh) or BDOS path DE=6; HL=char (VERIFIED-BINARY bytes; body decode partial) [4 caller site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1]
+DRIVER_CONIN:
 	ld hl,000edh
 	ld a,(hl)
 	ld (hl),000h
@@ -167,8 +169,8 @@ _skip2:			; 02A7h
 	cp 003h
 	ret nz
 	jp r_1E21
-; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
-r_02B6:
+; device table entry 00B6h/00C2h: write char A -- VEC_CONOUT (01DCh) or BDOS path DE=9 (HYPOTHESIS: console write); then 00EEh column counter / 00EFh flag re-sync every 4 via DRIVER_CONSTAT (VERIFIED-BINARY); CALL-shaped (stack shuffles at entry) [2 caller site(s): ENTRY_INIT1 x2]
+DRIVER_CONOUT:
 	pop hl
 	pop bc
 	push hl
@@ -190,18 +192,18 @@ _exit:			; 02CBh
 	inc (hl)
 	and 003h
 	ret nz
-	call r_026C
+	call DRIVER_CONSTAT
 	ld a,h
 	or l
 	ret z
-	call r_028C
+	call DRIVER_CONIN
 	ld a,l
 	cp 013h
-	jr z, r_028C
+	jr z, DRIVER_CONIN
 	ld (000edh),a
 	ret
 
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
+; device table entry 00B9h: copy 36 B FCB (HL)->005Ch (CP/M FCB), BDOS fn 0Fh OPEN via RST 8 (VERIFIED-BINARY bytes); role beyond FCB setup unverified [1 caller site(s): ENTRY_INIT1 x1]
 r_02EA:
 	pop hl
 	pop bc
@@ -212,8 +214,8 @@ r_02EA:
 	jp nz,r_0324
 	ld de,0000ch
 	jr r_0320
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_02FA:
+; device table entry 00BCh: aux/list out -- VEC_AUXOUT (01E0h) or BDOS path DE=0Fh (HYPOTHESIS: printer write); char in A (VERIFIED-BINARY bytes) [1 caller site(s): ENTRY_INIT1 x1]
+DRIVER_AUXOUT:
 	pop hl
 	pop bc
 	push hl
@@ -223,8 +225,8 @@ r_02FA:
 	jp nz,r_0324
 	ld de,0000fh
 	jr r_0320
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_030A:
+; device table entry 00BFh: aux in -- VEC_AUXIN (01E2h) or BDOS path DE=12h (VERIFIED-BINARY bytes; BDOS fn number unverified); HL=char [1 caller site(s): ENTRY_INIT1 x1]
+DRIVER_AUXIN:
 	ld hl,(001e2h)
 	ld a,h
 	or l
@@ -263,8 +265,8 @@ _skip:			; 033Bh
 	ld a,h
 	or l
 	call nz,r_0324
-; installs low-memory stubs (VERIFIED-BINARY): 24B 036Eh->00B0h + 12B 0386h->00C8h (jp 026Ch/jp 028Ch trampolines); clears 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by both EXEC_ERROR tails. [1 caller site(s): IORES_CHECK x1]
-r_0343:
+; installs low-memory stubs (VERIFIED-BINARY): 24 B template 036Eh -> 00B0h..00BFh = 8 jp trampolines (6C/8C/B6/EA/FA/0A/B6/8C = the device table above); 12 B template 0386h -> 00C8h = words C1/82/43/C4/C5/C1h (VERIFIED-BINARY bytes; role unverified); clears 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by both EXEC_ERROR tails. [1 caller site: IORES_CHECK x1] [1 caller site(s): IORES_CHECK x1]
+INSTALL_LOW_STUBS:
 	ld hl,0036eh
 	ld de,000b0h
 	ld bc,00018h
@@ -284,14 +286,14 @@ r_0343:
 	ld (000e1h),a
 	ret
 
-	jp r_026C
-	jp r_028C
-	jp r_02B6
+	jp DRIVER_CONSTAT
+	jp DRIVER_CONIN
+	jp DRIVER_CONOUT
 	jp r_02EA
-	jp r_02FA
-	jp r_030A
-	jp r_02B6
-	jp r_028C
+	jp DRIVER_AUXOUT
+	jp DRIVER_AUXIN
+	jp DRIVER_CONOUT
+	jp DRIVER_CONIN
 	pop bc
 	nop
 	add a,d
@@ -302,8 +304,8 @@ r_0343:
 	nop
 	pop bc
 	nop
-; helper: contract not yet characterised [6 caller site(s): ENTRY_INIT1 x5, INPUT_SELECT x1]
-r_0392:
+; call device table entry 00B6h (DRIVER_CONOUT) preserving BC/DE/HL/IX (owner-confirmed shape: call to 00B6h with saved registers) [6 caller site(s): ENTRY_INIT1 x5, INPUT_SELECT x1]
+CONOUT:
 	push bc
 	push de
 	push hl
@@ -328,15 +330,15 @@ r_03A4:
 	call 000b3h		; target 00B3h outside shared prefix
 	ld a,l
 	jr L_039E
-; helper: contract not yet characterised [9 caller site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1]
-r_03AF:
+; write STRINGZ (NUL-terminated string) to console. ex (sp),hl trick (owner): the caller's return slot points at the STRINGZ literal INLINE right after the call (code = data); loop bytes through CONOUT until NUL -- HL then lands on the first byte after the NUL and ex (sp),hl makes it the return address. Distinct from vendor WRITE_STRING (Pascal string descriptors). [9 caller site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1]
+WRITE_STRINGZ:
 	ex (sp),hl
 _loop:			; 03B0h
 	ld a,(hl)
 	inc hl
 	or a
 	jr z, _skip
-	call r_0392
+	call CONOUT
 	jr _loop
 _skip:			; 03BAh
 	ex (sp),hl
@@ -344,7 +346,7 @@ _skip:			; 03BAh
 
 ; helper: contract not yet characterised [2 caller site(s): INPUT_SELECT x2]
 r_03BC:
-	call r_03AF
+	call WRITE_STRINGZ
 	dec c
 	ld a,(bc)
 	nop
@@ -365,10 +367,10 @@ L_03D3:
 	push de
 	ld hl,00065h
 	ld b,003h
-	call r_0452
+	call FILL_SPACE
 	pop de
 	ld a,(de)
-	call r_047D
+	call UPPERCASE
 	cp 041h
 	jr c, _skip2
 	cp 051h
@@ -403,7 +405,7 @@ _exit:			; 03F8h
 	cp 02eh
 	jr z, _skip3
 	ld b,00bh
-	call r_044E
+	call FILL_QUEST
 	jr _skip4
 _skip3:			; 041Ah
 	ld b,008h
@@ -435,7 +437,7 @@ r_0435:
 	jr z, _skip3
 _skip1:			; 0442h
 	call r_0459
-	jr z, r_0452
+	jr z, FILL_SPACE
 _skip2:			; 0447h
 	ld (hl),a
 	inc hl
@@ -445,22 +447,23 @@ _skip2:			; 0447h
 
 _skip3:			; 044Dh
 	inc de
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_044E:
+; A := '?' (3Fh) then jump to FILL (fill B bytes at HL with '?'; owner hypothesis, byte-verified: 3Fh = '?') [1 caller site(s): ENTRY_INIT1 x1]
+FILL_QUEST:
 	ld a,03fh
-	jr L_0454
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_0452:
+	jr FILL
+; A := ' ' then fall through into FILL (fill B bytes at HL with spaces; owner-identified) [1 caller site(s): ENTRY_INIT1 x1]
+FILL_SPACE:
 	ld a,020h
-L_0454:
+; FillChar-style: fill B bytes at (HL) with char A (djnz loop: B=0 fills 256; owner-identified)
+FILL:
 	ld (hl),a
 	inc hl
-	djnz L_0454
+	djnz FILL
 	ret
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_0459:
-	call r_047D
+	call UPPERCASE
 	cp 020h
 	jr c, _skip
 	push hl
@@ -484,8 +487,8 @@ _skip:			; 046Dh
 	inc a
 	ld a,07bh
 	ld a,l
-; helper: contract not yet characterised [5 caller site(s): ENTRY_INIT1 x2, ODD x1, INT_TO_REAL x1, ASSIGN_CURSTR x1]
-r_047D:
+; UPPERCASE(A): A := A - 20h if 61h <= A <= 7Ah (a-z -> A-Z, ASCII bounds VERIFIED-BINARY; owner identified) [5 caller site(s): ENTRY_INIT1 x2, ODD x1, INT_TO_REAL x1, ASSIGN_CURSTR x1]
+UPPERCASE:
 	cp 061h
 	ret c
 	cp 07bh
@@ -505,16 +508,16 @@ r_048B:
 	rra
 	rra
 	rra
-	call r_0494
+	call WRITE_HEX_DIGIT
 	pop af
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_0494:
+; write low nibble of A as hex digit: classic DAA converter (and 0Fh; add 90h; daa; adc 40h; daa => 0-9 -> '0'-'9', A-F -> 'A'-'F') then tail-jump to CONOUT (idiom VERIFIED-BINARY; owner identified) [1 caller site(s): ENTRY_INIT1 x1]
+WRITE_HEX_DIGIT:
 	and 00fh
 	add a,090h
 	daa
 	adc a,040h
 	daa
-	jp r_0392
+	jp CONOUT
 ; helper: contract not yet characterised [1 caller site(s): GOTOXY x1]
 r_049F:
 	push bc
@@ -559,7 +562,7 @@ r_04DA:
 	ld c,(hl)
 	inc c
 	dec c
-	jp z,r_0392
+	jp z,CONOUT
 	ld hl,004fbh
 	ld b,000h
 	add hl,bc
@@ -574,7 +577,7 @@ _loop2:			; 04EDh
 	add a,(hl)
 	push af
 	ld a,c
-	call r_0392
+	call CONOUT
 	pop af
 	djnz _loop1
 	ret
@@ -589,7 +592,7 @@ _loop:			; 0500h
 	ret z
 	inc hl
 	ld a,(hl)
-	call r_0392
+	call CONOUT
 	jr _loop
 ; helper: contract not yet characterised [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
 r_0509:
@@ -1174,6 +1177,7 @@ _skip:			; 0768h
 	jr NEGATE_HL		; else Quot := -Quot
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
 RANDOM_INT:
+; Random(range in HL): RND_STEP; HL := HiWord(seed) div 2 (15-bit); ex de,hl leaves the value in DE and the range in HL (pairing with INT_MOD@077Fh suggested, HYPOTHESIS); srl h carry-in is the caller's flag = result bit 14 (HYPOTHESIS).
 	push hl
 	call RND_STEP
 	srl h
@@ -1268,14 +1272,14 @@ ODD:
 	ld h,000h
 	ret
 
-; PRNG step (VERIFIED-BINARY): rotates the 4 bytes at 00D8h left through carry, adds const 62E9h, stores back. Callers RANDOM_INT/RANDOM_REAL. [2 caller site(s): RANDOM_INT x1, RANDOM_REAL x1]
+; PRNG step (VERIFIED-VALUE-ORACLE 2026-12-26, 5 seeds): seed(4 B @00D8h) := seed*129 + 361962E9h (mod 2^32); BC = HiWord(new seed). The 5-register rr chain computes seed*128, the two adds fold in +seed (=> *129 = 2^7+1, classic LCG) and the constant. Callers RANDOM_INT/RANDOM_REAL. [2 caller site(s): RANDOM_INT x1, RANDOM_REAL x1]
 RND_STEP:
-	ld bc,(000dah)
-	ld de,(000d8h)
-	push bc
+	ld bc,(000dah)		; BC := HiWord(seed); (4 B at 00D8h)
+	ld de,(000d8h)		; DE := LoWord(seed);
+	push bc			; (* push BC, DE: save seed for the +seed fold *)
 	push de
-	ld a,b
-	ld b,c
+	ld a,b			; (* (A,B,C,D,E) := (B,C,D,E,0): 40-bit >>1 via the
+	ld b,c			; rra/rr-chain below = (BC,DE) := seed * 128 mod 2^32 *)
 	ld c,d
 	ld d,e
 	ld e,000h
@@ -1284,21 +1288,21 @@ RND_STEP:
 	rr c
 	rr d
 	rr e
-	pop hl
-	add hl,de
+	pop hl			; HL := LoWord(seed); (from stack)
+	add hl,de		; DE := (seed*128)Lo + LoWord(seed)  { => *129 }
 	ex de,hl
-	pop hl
-	adc hl,bc
+	pop hl			; HL := HiWord(seed); (from stack)
+	adc hl,bc		; HL := (seed*128)Hi + HiWord(seed) + carry
 	ld b,h
 	ld c,l
-	ld hl,062e9h
-	add hl,de
-	ld (000d8h),hl
+	ld hl,062e9h		; HL := 62E9h
+	add hl,de		; HL := low half + 62E9h
+	ld (000d8h),hl		; LoWord(seed) := HL; (carry feeds the high add)
 	ex de,hl
-	ld hl,03619h
-	adc hl,bc
-	ld (000dah),hl
-	ld b,h
+	ld hl,03619h		; HL := 3619h
+	adc hl,bc		; HL := high half + 3619h + carry
+	ld (000dah),hl		; HiWord(seed) := HL
+	ld b,h			; (* BC := HiWord(new seed) for callers *)
 	ld c,l
 	ret
 
@@ -1345,7 +1349,7 @@ _loop:			; 083Eh
 	inc ix
 _skip1:			; 0840h
 	ld a,(ix+000h)
-	call r_047D
+	call UPPERCASE
 	sub 030h
 	jr c, _skip4
 	cp 00ah
@@ -2790,6 +2794,7 @@ REAL_SWAP_SHADOW:
 
 ; 0FF0h: random (real, result in alternate bank) (`MISC1` `random`)
 RANDOM_REAL:
+; Random real: RND_STEP; normalise 4-byte mantissa (B,C,D,E) left until B.7 set (<=32 shifts, loop 0FF8h), exponent L := shift count, clear sign (res 7,b) (VERIFIED-BINARY shape; [0,1) interval HYPOTHESIS).
 	call RND_STEP
 	ld hl,00080h
 	ld a,020h
@@ -3142,7 +3147,7 @@ r_11DF:
 	call r_0BAE
 _loop1:			; 11E7h
 	ld a,(ix+000h)
-	call r_047D
+	call UPPERCASE
 	cp 02eh
 	jr nz, _skip1
 	exx
@@ -3503,7 +3508,7 @@ _loop2:			; 1404h
 	jr z, _loop2
 _loop3:			; 140Ah
 	ld a,(de)
-	call r_047D
+	call UPPERCASE
 	sub (hl)
 	jr z, _skip
 	pop hl
@@ -3747,13 +3752,13 @@ _loop1:			; 1540h
 	ld a,(hl)
 	inc d
 	inc hl
-	call r_0392
+	call CONOUT
 	jr _loop1
 _loop2:			; 156Fh
 	dec d
 	jp m,r_153E
 	dec hl
-	call r_03AF
+	call WRITE_STRINGZ
 	ex af,af'
 	jr nz, _skip2
 	nop
@@ -5284,7 +5289,7 @@ IORES:
 	ld h,000h
 	ret
 
-	call r_026C
+	call DRIVER_CONSTAT
 	ld a,h
 	or l
 	ret z
@@ -5292,7 +5297,7 @@ IORES:
 	push af
 	xor a
 	ld (000efh),a
-	call r_028C
+	call DRIVER_CONIN
 	pop af
 	ld (000efh),a
 	ld a,l
@@ -5324,7 +5329,7 @@ EXEC_ERROR:
 	ld d,002h
 L_1E3B:
 	push de
-	call r_0343
+	call INSTALL_LOW_STUBS
 	pop de
 	xor a
 	ld (000efh),a
@@ -5349,7 +5354,7 @@ _skip1:			; 1E63h
 	ld a,d
 	or a
 	jr nz, _skip2
-	call r_03AF
+	call WRITE_STRINGZ
 	ld e,(hl)
 	ld b,e
 	dec c
@@ -5362,20 +5367,20 @@ _skip1:			; 1E63h
 _skip2:			; 1E7Fh
 	dec a
 	jr nz, _skip3
-	call r_03AF
+	call WRITE_STRINGZ
 ; --- data span 1E85h..1E88h: data, not code ---
 	db	049h,02Fh,04Fh,000h
 ; --- end of data span ---
 
 	jr _exit1
 _skip3:			; 1E8Bh
-	call r_03AF
+	call WRITE_STRINGZ
 ; --- data span 1E8Eh..1E97h: data, not code ---
 	db	045h,058h,045h,043h,055h,054h,049h,04Fh,04Eh,000h
 ; --- end of data span ---
 
 _exit1:			; 1E98h
-	call r_03AF
+	call WRITE_STRINGZ
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,045h
 	ld d,d
@@ -5387,7 +5392,7 @@ _skip4:			; 1EA3h
 	ld a,e
 	call r_048B
 _exit2:			; 1EA7h
-	call r_03AF
+	call WRITE_STRINGZ
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,041h
 ; --- data span 1EACh..1EB1h: data, not code ---
@@ -5399,14 +5404,14 @@ _exit2:			; 1EA7h
 	jr L_1ED1
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT2 x1]
 r_1EBA:
-	call r_03AF
+	call WRITE_STRINGZ
 ; --- data span 1EBDh..1ED0h: data, not code ---
 	db	049h,04Eh,053h,055h,046h,046h,049h,043h,049h,045h,04Eh,054h,020h,04Dh,045h,04Dh
 	db	04Fh,052h,059h,000h
 ; --- end of data span ---
 
 L_1ED1:
-	call r_03AF
+	call WRITE_STRINGZ
 	dec c
 	ld a,(bc)
 ; --- data span 1ED6h..1EEAh: data, not code ---

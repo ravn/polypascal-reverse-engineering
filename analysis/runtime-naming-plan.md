@@ -269,3 +269,24 @@ true byte boundary, check reg contract, then name):
 Suggested order: 1a+1b+1c (documentation-only, one batch) →
 Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
 2.5–2.7 → Tier 3 only with owner go.
+
+## Batch 13 (2026-12-26): RNG LCG + fill/hex/uppercase family
+
+- RND_STEP plate REWRITTEN from the value oracle (work/rnd_probe.py,
+  patched py3.9 z80 emulator): seed(4 B @00D8h) := seed*129 +
+  361962E9h mod 2^32 (LCG; rr-chain = *128, fold-in +seed => *129);
+  BC = HiWord(new seed). Old "rotates, adds 62E9h" text was wrong.
+  Per-instruction pseudo-Pascal INLINE_COM 07CEh..0801h.
+- RANDOM_INT (vendor 0775h) + RANDOM_REAL (vendor 0FF0h) plates via
+  new DESCRIPTIVE support in the syms-only emit branch; interval
+  claims kept as HYPOTHESIS.
+- Owner-identified, byte-verified: FILL_QUEST (044Eh, '?'=3Fh),
+  FILL_SPACE (0452h), FILL (0454h FillChar-style djnz), UPPERCASE
+  (047Dh 61h..7Ah -> -20h), WRITE_HEX_DIGIT (0494h DAA nibble->hex +
+  tail CONOUT).
+- WRITE_STRINGZ plate: owner's inline-literal-after-call ex (sp),hl
+  trick documented (code = data; return lands past the NUL).
+- CALL_CONOUT_SAVED renamed CONOUT (owner); unique — no vendor CONOUT
+  exists (the earlier "vendor CONOUT@1C34" note was wrong, PPAS.SYM
+  has no 1C34 entry).
+- Gate: pasmo --alocal rc=0, cmp IDENTICAL.

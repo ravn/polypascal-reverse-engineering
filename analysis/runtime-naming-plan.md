@@ -380,3 +380,10 @@ normalise+compare (0AC4), zero-exponent sign mark (0ACB), series
 alignment (0AD3), exponent difference (0B31), bias adjust (0B89),
 series frame (0F70), scale-down shr2 (12F4), WRITE_HEX_HL/BYTE
 (0486/048B). Bodies re-read from disasm; gate green.
+
+## Batch 22 (2026-12-27): pseudo-code, integer/text cluster
+INLINE_COM: INT_TO_DECIMALS (10000/1000/100/10 chain), READ_INT radix
+'$' dispatch, numeric-read EOF gate (iores 09h), EXP_DIGIT_CAP,
+DIGIT_LOOP/'.' emit, EXP_SIGN_EMIT, FORMAT_SETUP zero-fill,
+DIGIT_BUMP rounding carry, REAL_ZERO_INIT, EXP_RANGE_CHECK window,
+FETCH_DIGIT validate, DEC_EXPAND (PWRTEN). Gate green.

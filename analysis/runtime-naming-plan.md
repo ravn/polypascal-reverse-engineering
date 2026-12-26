@@ -290,3 +290,25 @@ Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
   exists (the earlier "vendor CONOUT@1C34" note was wrong, PPAS.SYM
   has no 1C34 entry).
 - Gate: pasmo --alocal rc=0, cmp IDENTICAL.
+
+## Batch 14 (2026-12-26): EXECUTION ERROR map (appendix G) + helpers
+
+- Owner hint confirmed: A value loaded before every `jp EXEC_ERROR` /
+  `EXEC_ERROR_PC` = manual appendix G "Kørselsfejl" number (hex);
+  report format "EXECUTION ERROR nn AT PC=aaaa" (manual_ocr.txt
+  ~11381). Generator post-pass now annotates all 12 `ld a,NNh` sites
+  (13 jp sites; REAL_LN shares one load between two jumps).
+  01 string overflow, 02 string position, 03 FP overflow, 04 div by
+  zero, 05 sqrt arg, 06 ln arg, 07 trunc/round arg, 08 index range,
+  09 scalar/subrange range, 0A heap/stack collision ({$K+}), 0B
+  overlay not found. Call-site contexts corroborate every mapping
+  (e.g. 04 follows a zero-divisor test, 08 follows the
+  sbc/add range-check idiom, 0B sits in the overlay region).
+  Ground truth: manual (independent of the runtime) -- oracle OK.
+- r_04FE -> WRITE_STRING_LEN (Pascal length+bytes to CONOUT; owner).
+- r_0509 -> CLAMP_BYTE (A := 0 / L / FFh clamp of HL; owner model
+  byte-verified incl. carry set on the negative path).
+- REAL_LOAD (vendor 056Bh): DESCRIPTIVE corrects the catalogue "alt
+  bank" note -- loads 6-byte real from (HL) into (HL,DE,BC) as three
+  LE words (owner-confirmed).
+- Gate: pasmo --alocal rc=0, cmp IDENTICAL.

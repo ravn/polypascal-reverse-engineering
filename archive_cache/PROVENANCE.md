@@ -50,3 +50,4 @@ Source URLs (fetched 2026-12-24):
 - `archive_cache/ppas_variants/PPAS_30004325_662d86116.COM` — 28416 B — sha256 `662d861168891e3df5d5b256ac3e7d38a88e057020514246b2a3e8dc3d9ceaeb`
 - `archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM` — 28416 B — sha256 `7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56`
 - `archive_cache/ppas_variants/PROVENANCE_ppas_variants.json` — 1054 B — sha256 `efc4f82a24026879d85896c7314213fb73d800506c418edd3bbee6788a7bccb9`
+- `archive_cache/pasmo_0.6.0_pasmodoc.html` — 40214 B — sha256 `9939906e6b88bddd9345db8ba20daa06c85dc5899a7f56bda31aa0857b07e3e4` — https://raw.githubusercontent.com/compilersoftware/pasmo/HEAD/pasmodoc.html (official pasmo 0.6.0 manual, "Last revision date: 05-mar-2022", (C) 2004-2022 Julián Albo, GPL; fetched 2026-12-26 to verify LOCAL/macro/proc/--alocal semantics used by RUNTIME.ASM tooling)

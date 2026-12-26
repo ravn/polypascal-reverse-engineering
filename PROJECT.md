@@ -392,8 +392,13 @@ Bootstrap, in order:
   (or `macro name`). `LOCAL lbl` inside a macro uniquely-ifies
   `lbl` per expansion (verified: same macro expanded twice with
   LOCAL assembles clean; without LOCAL it is a duplicate-label
-  error). `LOCAL` outside a macro errors ("non existent local
-  level"); `.PROC`/`.ENDP` blocks are NOT supported. Macros are
+  error). `LOCAL` is valid inside a `macro`, `rept`, `irp` or
+  dotless `proc`...`endp` block (manual §LOCAL: "The block may be a
+  MACRO, REPT, IRP or PROC directive"); outside any such block it
+  errors ("non existent local level"). Dotless `proc`/`endp` DO
+  work with `LOCAL` (probe 2026-12-26); the DOTTED form `.proc`
+  crashes pasmo ("unexpected exception" — upstream bug, do not use
+  dotted block directives). Macros are
   deliberately NOT used in `RUNTIME.ASM`: the file's value is
   byte-for-byte literal transparency (each address byte <-> one
   visible instruction) and its `L_XXXX`/`r_XXXX` labels double as
@@ -417,7 +422,22 @@ Bootstrap, in order:
   Reusing the same `.loop` name under two parents is a duplicate
   definition error, and a `.loop` under one parent leaks to
   references under the next (no scope reset). So dotted labels
-  cannot delimit blocks either.
+  cannot delimit blocks either. Truly-local labels exist via
+  `LOCAL` in a block (verified: two macros each with `LOCAL loc`
+  both assemble; `jr loc` outside them -> "Symbol 'loc' is
+  undefined", while a non-LOCAL macro label stays global and
+  reachable) OR via **`--alocal` mode**: with that CLI flag every
+  `_`-prefixed label is local up to the next non-local label
+  (manual; verified 2026-12-26: same `_loop` reused under two
+  parent labels assembles with correct per-block branch targets;
+  without the flag it is a duplicate error). A cross-scope
+  reference to an alocal name is a HARD error ("Symbol '_x' is
+  undefined"), never a silent mis-bind — so byte identity cannot
+  be broken silently by alocal renames. This is the real analogue
+  of the MASM dotted-local idiom (underscore, not dot). Official
+  manual cached at `archive_cache/pasmo_0.6.0_pasmodoc.html`
+  (pasmodoc.html from github.com/compilersoftware/pasmo, revision
+  2022-03-05; sha256 in `archive_cache/PROVENANCE.md`).
 - No build system, no CI yet — tests are run by hand.
 
 ## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)

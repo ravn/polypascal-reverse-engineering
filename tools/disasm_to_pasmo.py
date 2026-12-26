@@ -429,6 +429,20 @@ def convert():
         0x0454: ("FILL",
                  "; FillChar-style: fill B bytes at (HL) with char A"
                  " (djnz loop: B=0 fills 256; owner-identified)"),
+        0x04FE: ("WRITE_STRING_LEN",
+                 "; write a Pascal string (length byte at (HL), then"
+                 " that many bytes) to console via CONOUT (owner:"
+                 " laengde+bytes; distinct from WRITE_STRINGZ which"
+                 " is NUL-terminated and from vendor WRITE_STRING"
+                 " descriptors)"),
+        0x0509: ("CLAMP_BYTE",
+                 "; A := 0 if HL < 0, L if 0 <= HL <= 0FFh, FFh if"
+                 " HL > 0FFh (byte clamp; carry set in the negative"
+                 " case; owner-identified, VERIFIED-BINARY)"),
+        0x056B: (None,
+                 "; load 6-byte real: (HL) -> (HL,DE,BC) as three"
+                 " little-endian words (owner-confirmed; catalogue"
+                 " 'alternate bank' note superseded)"),
         0x047D: ("UPPERCASE",
                  "; UPPERCASE(A): A := A - 20h if 61h <= A <= 7Ah"
                  " (a-z -> A-Z, ASCII bounds VERIFIED-BINARY; owner"
@@ -960,6 +974,36 @@ def convert():
     out.append("; 1F0Dh: shared opcode byte of the patched entry "
                "(operands patched per program)")
     out.append("\tdb\t021h")
+
+    # EXECUTION ERROR annotations (owner hint 2026-12-26): the A value
+    # loaded right before a jump to EXEC_ERROR(_PC) is the error number
+    # of manual appendix G "Kørselsfejl" (EXECUTION ERROR nn AT PC=aaaa;
+    # docs/manuals/manual_ocr.txt ~11381). Pattern-matched post-pass so
+    # call sites stay correct if code moves. Comments inert to pasmo.
+    exec_err_names = {
+        "01": "string overflow (Streng-overloeb)",
+        "02": "illegal string position (copy/delete/insert)",
+        "03": "floating-point overflow",
+        "04": "division by zero",
+        "05": "bad sqrt argument (negative)",
+        "06": "bad ln argument (<= 0)",
+        "07": "bad trunc/round argument (out of int range)",
+        "08": "index over/underflow (range check)",
+        "09": "scalar/subrange over/underflow",
+        "0A": "heap/stack collision (new/recursion, {$K+})",
+        "0B": "overlay file not found",
+    }
+    for i in range(len(out) - 1):
+        m_a = re.match(r"^\tld a,0([0-9A-Fa-f]{2})h$", out[i])
+        if not (m_a and "EXEC_ERROR" in out[i + 1]
+                and out[i + 1].startswith("\tjp")):
+            continue
+        nn = m_a.group(1).upper()
+        name = exec_err_names.get(nn)
+        if name and "EXECUTION ERROR" not in out[i]:
+            out[i] += (align_tabs(out[i])
+                       + f"; EXECUTION ERROR {nn}: {name}"
+                         " (manual appendix G)")
 
     # Routine-block separation (owner request 2026-12-26): blank line
     # after every unconditional `ret` so subroutines read as blocks.

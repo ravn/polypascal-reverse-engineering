@@ -531,7 +531,7 @@ r_049F:
 	jr _exit
 _skip1:			; 04AEh
 	ld hl,00142h
-	call r_04FE
+	call WRITE_STRING_LEN
 	ld a,(00155h)
 	or a
 	jr z, _skip2
@@ -544,12 +544,12 @@ _skip2:			; 04BDh
 	add a,d
 	call r_04DA
 	ld hl,0014bh
-	call r_04FE
+	call WRITE_STRING_LEN
 	pop af
 	add a,e
 	call r_04DA
 	ld hl,00150h
-	call r_04FE
+	call WRITE_STRING_LEN
 _exit:			; 04D6h
 	pop hl
 	pop de
@@ -583,8 +583,8 @@ _loop2:			; 04EDh
 	ret
 
 	ld bc,0640ah
-; helper: contract not yet characterised [3 caller site(s): ENTRY_INIT1 x3]
-r_04FE:
+; write a Pascal string (length byte at (HL), then that many bytes) to console via CONOUT (owner: laengde+bytes; distinct from WRITE_STRINGZ which is NUL-terminated and from vendor WRITE_STRING descriptors) [3 caller site(s): ENTRY_INIT1 x3]
+WRITE_STRING_LEN:
 	ld b,(hl)
 	inc b
 _loop:			; 0500h
@@ -594,8 +594,8 @@ _loop:			; 0500h
 	ld a,(hl)
 	call CONOUT
 	jr _loop
-; helper: contract not yet characterised [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
-r_0509:
+; A := 0 if HL < 0, L if 0 <= HL <= 0FFh, FFh if HL > 0FFh (byte clamp; carry set in the negative case; owner-identified, VERIFIED-BINARY) [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
+CLAMP_BYTE:
 	xor a
 	scf
 	bit 7,h
@@ -660,6 +660,7 @@ RESTORE_WORK:
 
 ; 056Bh: load real into alternate bank (`REAL` load)
 REAL_LOAD:
+; load 6-byte real: (HL) -> (HL,DE,BC) as three little-endian words (owner-confirmed; catalogue 'alternate bank' note superseded)
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -923,7 +924,7 @@ ARR_RANGE_CHECK:
 	sbc hl,de
 	add hl,de
 	ret c
-	ld a,008h
+	ld a,008h		; EXECUTION ERROR 08: index over/underflow (range check) (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 0695h: range check; value in HL, bound in BC (`BYTECHAR` assignments)
 VAL_RANGE_CHECK:
@@ -937,7 +938,7 @@ VAL_RANGE_CHECK:
 	ret
 
 _skip:			; 06A0h
-	ld a,009h
+	ld a,009h		; EXECUTION ERROR 09: scalar/subrange over/underflow (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 06A5h: HL := start, DE := end - start (`FOR` setup (`to`))
 FOR_TO_SETUP:
@@ -1428,12 +1429,12 @@ STR_CONCAT:
 	jp (ix)
 ; helper: contract not yet characterised [1 caller site(s): STR_INSERT x1]
 r_08A2:
-	ld a,001h
+	ld a,001h		; EXECUTION ERROR 01: string overflow (Streng-overloeb) (manual appendix G)
 	jp EXEC_ERROR
 ; 08A7h: str_copy (`STRBUILT` `copy`)
 STR_COPY:
 	pop ix
-	call r_0509
+	call CLAMP_BYTE
 	ld d,a
 	pop hl
 	call r_0A19
@@ -1550,7 +1551,7 @@ _exit:			; 092Bh
 ; 092Fh: str_delete (`STRBUILT` `delete`)
 STR_DELETE:
 	pop ix
-	call r_0509
+	call CLAMP_BYTE
 	ld c,a
 	pop hl
 	call r_0A19
@@ -1752,14 +1753,14 @@ r_0A19:
 	or a
 	ret nz
 _skip:			; 0A20h
-	ld a,002h
+	ld a,002h		; EXECUTION ERROR 02: illegal string position (copy/delete/insert) (manual appendix G)
 	jp EXEC_ERROR
 ; 0A25h: real add (`REAL` `+`)
 REAL_ADD:
 	call r_0A49
 L_0A28:
 	ret nc
-	ld a,003h
+	ld a,003h		; EXECUTION ERROR 03: floating-point overflow (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
 REAL_ABS:
@@ -1778,7 +1779,7 @@ REAL_DIV:
 	ld a,l
 	or a
 	exx
-	ld a,004h
+	ld a,004h		; EXECUTION ERROR 04: division by zero (manual appendix G)
 	jp z,EXEC_ERROR_PC
 	call r_0B31
 	jr L_0A28
@@ -2277,7 +2278,7 @@ REAL_SQRT:
 	or a
 	ret z
 	bit 7,b
-	ld a,005h
+	ld a,005h		; EXECUTION ERROR 05: bad sqrt argument (negative) (manual appendix G)
 	jp nz,EXEC_ERROR_PC
 	call REAL_SWAP_SHADOW
 	ld a,l
@@ -2434,7 +2435,7 @@ _skip5:			; 0D3Fh
 REAL_LN:
 	inc l
 	dec l
-	ld a,006h
+	ld a,006h		; EXECUTION ERROR 06: bad ln argument (<= 0) (manual appendix G)
 	jp z,EXEC_ERROR_PC
 	bit 7,b
 	jp nz,EXEC_ERROR_PC
@@ -2560,7 +2561,7 @@ _skip2:			; 0E3Fh
 	jp r_0B31
 _skip3:			; 0E4Ch
 	pop hl
-	ld a,003h
+	ld a,003h		; EXECUTION ERROR 03: floating-point overflow (manual appendix G)
 	jp EXEC_ERROR_PC
 	ld l,l
 	ld l,01dh
@@ -2851,7 +2852,7 @@ _skip2:			; 103Bh
 	ret
 
 _skip3:			; 103Fh
-	ld a,007h
+	ld a,007h		; EXECUTION ERROR 07: bad trunc/round argument (out of int range) (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 1044h: int_to_real — integer in HL -> real in alternate bank (`REALINT` int constant in real expr)
 INT_TO_REAL:
@@ -2879,7 +2880,7 @@ _loop:			; 1051h
 
 ; helper: contract not yet characterised [1 caller site(s): WRITE_REAL x1]
 r_1063:
-	call r_0509
+	call CLAMP_BYTE
 	ex de,hl
 	ld e,000h
 	jr c, _skip1
@@ -2887,7 +2888,7 @@ r_1063:
 	jr c, _skip5
 _skip1:			; 106Fh
 	dec e
-	call r_0509
+	call CLAMP_BYTE
 	exx
 	bit 7,b
 	exx
@@ -4134,7 +4135,7 @@ _skip2:			; 1775h
 	call r_0802
 L_1779:
 	pop hl
-	call r_0509
+	call CLAMP_BYTE
 	ld de,(000e2h)
 	push ix
 	pop hl
@@ -4189,7 +4190,7 @@ WRITE_BOOLEAN:
 	pop bc
 	pop de
 	push bc
-	call r_0509
+	call CLAMP_BYTE
 	bit 0,e
 	ld hl,017d1h
 	ld c,004h
@@ -4208,7 +4209,7 @@ WRITE_BOOLEAN:
 	ld b,l
 ; 17DAh: write string variable (`writeln(s)`)
 WRITE_STRING:
-	call r_0509
+	call CLAMP_BYTE
 	ld hl,00002h
 	add hl,sp
 	ld c,(hl)
@@ -5075,11 +5076,11 @@ L_1CC4:
 	jp (hl)
 L_1CCC:
 	ld ix,(000f0h)
-	ld a,00bh
+	ld a,00bh		; EXECUTION ERROR 0B: overlay file not found (manual appendix G)
 	jp EXEC_ERROR
 ; 1CD5h: ovdrive (drive in HL) (`OVD1` `ovdrive(1)`)
 OVDRIVE:
-	call r_0509
+	call CLAMP_BYTE
 	cp 011h
 	ret nc
 	ld (000ech),a
@@ -5106,7 +5107,7 @@ L_1CF3:
 
 ; helper: contract not yet characterised [1 caller site(s): SAVE_WORK_AREA x1]
 r_1CF7:
-	ld a,00ah
+	ld a,00ah		; EXECUTION ERROR 0A: heap/stack collision (new/recursion, {$K+}) (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 1CFCh: save heap pointer (`PTR` `mark(m)`)
 SAVE_HEAP:
@@ -5264,11 +5265,11 @@ GOTOXY:
 	pop bc
 	pop de
 	push bc
-	call r_0509
+	call CLAMP_BYTE
 	ret c
 	ld b,a
 	ex de,hl
-	call r_0509
+	call CLAMP_BYTE
 	ret c
 	ld e,a
 	ld d,b

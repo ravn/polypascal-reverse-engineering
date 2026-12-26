@@ -36,8 +36,8 @@
   "size": 293
  },
  ".idea/workspace.xml": {
-  "sha256": "1235d631137546b7c1ce312566de671bae682194cb7883ce5a3d0dea58fbfdf3",
-  "size": 5482
+  "sha256": "edfc99f1886dfb37fc810309420f1cf95bd406d4ff604387d50a283440779770",
+  "size": 5317
  },
  ".pytest_cache/.gitignore": {
   "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
@@ -264,8 +264,8 @@
   "size": 2406
  },
  "analysis/runtime-naming-plan.md": {
-  "sha256": "74970e770e62197a93e8a990319abae4ae1ceb23b7917e2ef2784e41ac7692bb",
-  "size": 15497
+  "sha256": "5a22094275b91df53e989d8d0392371c0dd46f24054e7a330f27a120e4a4bcd7",
+  "size": 16747
  },
  "analysis/runtime-routines.json": {
   "sha256": "0d9213527361d425da1dd614ea6952790bf158ffe618235dea4fdf6b18c74273",
@@ -76336,8 +76336,8 @@
   "size": 145
  },
  "samples/source/RUNTIME.ASM": {
-  "sha256": "fcdd4701677d5b38189940312368fa3cf43d1799be518c315ec9d859242a2949",
-  "size": 90510
+  "sha256": "4b9275d63523e6be2531ef875c365ed485c4efb4e77f4e8a243fd0382ad23021",
+  "size": 91877
  },
  "samples/source/S3DM.PAS": {
   "sha256": "4d5b94eb61f466f00c3a1874b133aa217b245d07c7d23882d65a6431e3e3ec08",
@@ -76580,8 +76580,8 @@
   "size": 4428
  },
  "tools/disasm_to_pasmo.py": {
-  "sha256": "d7740e4113fcbefa07a881a8987493d57f5cd3ad8ae99df787d2aea51754eff2",
-  "size": 50138
+  "sha256": "e3f297fba6674720c57b985e1a00b39fbf7c9e8d37af7dba11e2cf4bed840478",
+  "size": 52349
  },
  "tools/export_catalogue.py": {
   "sha256": "9ee030b865a22cb94d57d24d81efd4cb491d2fe1d62bb257628f552378088beb",

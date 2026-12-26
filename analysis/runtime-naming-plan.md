@@ -1,0 +1,144 @@
+# RUNTIME.ASM naming plan — evidence assessment 2026-12-26
+
+Goal: replace neutral `r_XXXX`/`L_XXXX` labels with meaningful
+names **only where evidence supports the name**, and name the data
+structures of the config header and TPA. Ground truth stays the
+byte oracle: every rename batch must re-assemble byte-identically
+(7,694 B vs `work/program.com[:0x1E0E]`).
+
+Evidence tiers (CLAUDE.md rule): DOCUMENTED (vendor doc/DR manual),
+VERIFIED-BINARY (byte-level check performed), HYPOTHESIS (reasoned
+guess — never good enough for a *semantic* name, only for a TODO).
+Names must describe **behaviour read from bytes or docs**, not
+intended purpose guessed from vibes. Descriptive names of verified
+behaviour (e.g. `TRUE_IF_Z` for `ld hl,1/ret nz/dec hl/ret`) are
+allowed; functional guesses (`READ_CHAR_helper`) are not.
+
+## Current state
+
+- 126/136 vendor SYM labels applied; 390 named call/jp refs;
+  123 neutral `r_XXXX` helper labels; data spans carry string
+  comments. (See analysis/runtime-asm.md.)
+- Call graph over the prefix extracted from
+  `analysis/runtime-disasm.asm` (102 helpers with caller/owner and
+  callee sets) — the basis for the clusters below.
+
+## Tier 1 — can name NOW (DOCUMENTED or VERIFIED-BINARY)
+
+### 1a. Config header 0103h..026Bh (generated .COM system area)
+
+`analysis/installer-doc.md` (vendor INSTALL.DOC) gives the layout
+of this block for PPAS.COM **and installed .COM programs**:
+
+| addr | size | field (INSTALL.DOC) |
+|------|------|---------------------|
+| 0103 | 2 | `pstwd` magic — must be 9090h |
+| 01D6 | 2 | GOTOXY driver address |
+| 01D8 | 2 | console status driver |
+| 01DA | 2 | console input driver |
+| 01DC | 2 | console output driver |
+| 01DE | 2 | list output driver |
+| 01E0 | 2 | auxiliary output driver |
+| 01E2 | 2 | auxiliary input driver |
+| 01E4 | 2 | PolyPascal entry routine |
+| 01E6 | 2 | PolyPascal exit routine |
+| 01E8 | 2 | editor entry routine |
+| 01EA | 2 | editor exit routine |
+| 01EC | 128 | user patch area (end 026B) |
+
+Before emitting `equ` labels, VERIFIED-BINARY-check each in
+`work/program.com`: driver vectors must be referenced as vectors
+(`jp (hl)`/`call (hl)` after `ld hl,(XXXXh)`) from the I/O
+routines, and the zero-vector ⇒ BIOS fallback must be visible in
+the console paths. Editor-table fields (help FCB at edofs+10Bh,
+error-file at edofs+117h, workfile at edofs+123h — `edofs` is the
+word at 0101) get the same check; runtime-routines.md notes for
+010Dh/011Ch/0130h must be re-derived from `edofs`, not trusted.
+Names: `CFG_PSTWD`, `VEC_GOTOXY`, `VEC_CONSTAT`, ...,
+`CFG_PATCH` (all DOCUMENTED-typed comments).
+
+### 1b. Boolean normaliser tails in LD_REAL (VERIFIED-BINARY today)
+
+`06C1: ld hl,1 / ret z / dec hl / ret`; `06D4:` same with
+`ret nz`; `06E8:` same with `ret nc`. Reached only by `jr` after
+`call r_0C1B/r_09ED/r_07AE` predicate calls inside the LD_REAL
+body (06A4h). Descriptive names now: `TRUE_IF_Z`, `TRUE_IF_NZ`,
+`TRUE_IF_NC` + comment `; HL := 1 if <flag>, else 0 (LD_REAL tail)`.
+
+### 1c. Caller-set comments for every remaining r_XXXX
+
+Cheap, zero risk, no invention: replace the generic
+`contract not yet characterised` with the actual caller list from
+the call graph (e.g. `r_0A49: called x8 from REAL_LN, x2 REAL_SIN,
+x1 REAL_ADD`). This is the evidence base for Tier 2 names.
+
+## Tier 2 — nameable after a short decode (VERIFIED-BINARY pending)
+
+Candidates clustered by exclusive caller sets (each: read body at
+true byte boundary, check reg contract, then name):
+
+1. **REAL_DIV private block** `0B89,0BAE,BB6,BB7,BC2,BC3,BCE,BE8,C02,C2F`
+   — called (almost) exclusively from `REAL_DIV@0A3B` plus
+   INT_TO_REAL/INT_TO_REAL-adjacent. Once decoded: `DIV_<step>`
+   names describing the verified step (shift, round, denorm...).
+2. **INT_TO_REAL private block** `1115,111F,1121,1127,11B9,11BC,
+   125A,1272,1275,1281,12F4` + `r_047D` — same treatment.
+3. **REAL package shared helpers** `0A49(13), 0ABD(10), 0AD3(11),
+   0B31(10), 0C1B(12), 0FC2(7), 0FE8(6)` (+0F6A..0FDE group) —
+   shared by REAL_LN/SIN/COS/DIV/ADD; highest value, decode
+   first: likely operand unpack/pack/normalise on the 4-byte
+   mantissa+exp layout. Name after the decoded invariant.
+4. **Small verified-idiom helpers** (each a 1-screen decode):
+   `079D` (SHL/SHR common step), `07AE` (predicate feeding
+   INT_GE/LE/GT + TRUE_IF_NC tail), `081E` (ODD core), `09EC`
+   (string-compare core feeding STRING_EQ/NE/GE), `07CE` (RANDOM
+   LFSR step — both RANDOM_INT and RANDOM_REAL), `1C46`
+   (RENAME/ERASE shared unlink), `1E36/1E38` (runtime-error raise
+   tails called by range checks + REAL_ADD).
+5. **Typed-file helpers** `1471/149B` (rewrite prologue), `14C2`
+   (close flush), `1939`, `19CA/19DE` (typed int write buffer),
+   `1A8A` (typed seek/read/write) — name after decoding against
+   the file-descriptor layout (DOCUMENTED: +0 length, +8/9 record
+   no, +12..47 FCB, +48..175 buffer — manual-findings.md,
+   patterns.md).
+6. **Console input core** `159B` (7 callers across
+   INPUT_SELECT/READLN_SKIP/READ_CHAR), `1620/1654/1666`.
+7. **TPA pointer cells** `1EB2..1EBB`, `1ED1 (pptr)`, `1ED5
+   (sysout)` — currently HYPOTHESIS from fixup diffs; promote by
+   the two-program experiment: compile two .COMs differing only
+   in code size, diff which cells of the TPA area move — cells
+   that track code end get `equ` names (`TP_HEAP_BASE`,
+   `TP_CODE_END`, ...). DOCUMENTED via DR manual where possible.
+
+## Tier 3 — do NOT name yet
+
+- ENTRY_INIT startup cluster (`026C..0509`, ~20 helpers): caller
+  sets meaningless (init chain), semantics need control-flow
+  reconstruction first.
+- BDOS dispatch 0264h..0324h, `0320/0324` (callers outside the
+  walk), `0F1C..0F69` random-seed table (HYPOTHESIS),
+  1E9B..1EA2 ERROR-string/code undecidable region.
+- Anything whose caller set is only `?` (unreached by the walk) —
+  e.g. re-check `1E21`, `026C` callers after boundary fixes.
+
+## Execution protocol (per batch)
+
+1. Decode candidate bodies at TRUE byte boundaries (fresh z80dasm
+   slice at the exact start; walk-alignment artefacts have already
+   bitten once — 06A1 `call 6D4h` was fake).
+2. State register contract from callers (what's in A/HL/DE/BC on
+   entry, flags/regs on exit) with a worked example per the
+   comment style rule.
+3. Pick name from verified behaviour; tag the comment with its
+   evidence tier. Update `COMMENTS` in `tools/disasm_prefix.py`
+   (and naming policy in `tools/disasm_to_pasmo.py`) — never edit
+   generated files by hand.
+4. Regenerate disasm + RUNTIME.ASM, assemble via pasmo (Docker),
+   assert byte-identity; grep-assert every numeric ref still
+   commented.
+5. Commit 5–10 names per batch (branch → merge --no-ff → push),
+   report metric: named refs / remaining r_XXXX.
+
+Suggested order: 1a+1b+1c (documentation-only, one batch) →
+Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
+2.5–2.7 → Tier 3 only with owner go.

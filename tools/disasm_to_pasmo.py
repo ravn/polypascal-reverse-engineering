@@ -514,43 +514,92 @@ def convert():
                  " STRING_LT tails -- completes the six relational"
                  " operator tails."),
         0x0734: (None,
-         "; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80\n"
-         "; emulator 2026-12-26, incl. wrap cases 32767*2=-2,\n"
-         "; 255*255=-511):\n"
-         "; unsigned mul(unsigned de /*left*/, unsigned hl /*right*/) {\n"
-         ";   unsigned BC = de, acc = 0, mult = hl;\n"
-         ";   int bits = (mult >> 8) ? 16 : 8;\n"
-         ";   if (bits == 8) mult &= 0xFF;  /* ld d,e: lo-byte path */\n"
-         ";   while (bits--) {\n"
-         ";     acc = (acc << 1) & 0xFFFF;\n"
-         ";     if (mult & 0x8000) acc = (acc + BC) & 0xFFFF;\n"
-         ";     mult = (mult << 1) & 0xFFFF;\n"
-         ";   }\n"
-         ";   return acc;   /* HL; 16-bit wrap, no overflow check */\n"
-         "; }\n"
+         "; pseudo-Pascal (VERIFIED-BINARY; value-confirmed on real\n"
+         "; bytes in the py3 z80 emulator 2026-12-26, incl. wrap\n"
+         "; cases 32767*2=-2, 255*255=-511). DE = Left, HL = Right,\n"
+         "; result HL; per-instruction comments map the statements:\n"
+         "; function Mul16(Left {DE}, Right {HL}: Integer): Integer;\n"
+         "; var Acc, Mult, Mcand: Integer; Bits: Byte;\n"
+         "; begin\n"
+         ";   Mcand := Left; Mult := Right; Acc := 0;\n"
+         ";   if Mult div 256 <> 0 then Bits := 16\n"
+         ";   else begin Mult := Mult mod 256; Bits := 8 end;\n"
+         ";   repeat  { shift-and-add }\n"
+         ";     Acc := Acc * 2;\n"
+         ";     if Mult >= 32768 then Acc := Acc + Mcand;\n"
+         ";     Mult := Mult * 2; Bits := Bits - 1\n"
+         ";   until Bits = 0;\n"
+         ";   Mul16 := Acc  { 16-bit wrap, no overflow check }\n"
+         "; end;\n"
          "; INT_SQR falls through with DE := HL (square = x * x)."),
         0x074E: (None,
-         "; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80\n"
-         "; emulator 2026-12-26: trunc toward zero, incl. negative\n"
-         "; cases -- owner reading confirmed): DE = dividend (left),\n"
-         "; HL = divisor (right):\n"
-         "; int div(int de, int hl) {\n"
-         ";   int s = (de ^ hl) & 0x8000;  /* sign; pushed via af */\n"
-         ";   unsigned n = abs16(de), d = abs16(hl); /* 2x INT_ABS */\n"
-         ";   BC = d; q = 0; r = 0;        /* n in DE, shifted out */\n"
-         ";   for (i = 0; i < 17; i++) {   /* restoring division */\n"
-         ";     r = (r << 1) | (n >> 15);  n <<= 1; /* adc/rl chain */\n"
-         ";     if (r < BC) { r += BC; q <<= 1; }\n"
-         ";     else { r -= BC; q = (q << 1) | 1; }\n"
-         ";   }\n"
-         ";   HL = q; if (s) HL = -HL;     /* sign tail via NEGATE_HL */\n"
-         ";   return HL;                   /* remainder discarded */\n"
-         "; }"),
+         "; pseudo-Pascal (VERIFIED-BINARY; value-confirmed on real\n"
+         "; bytes in the py3 z80 emulator 2026-12-26: trunc toward\n"
+         "; zero, all four sign combos -- owner's model confirmed).\n"
+         "; DE = Dividend (left), HL = Divisor (right); quotient in\n"
+         "; HL, signless remainder survives in DE (INT_MOD gives it\n"
+         "; the dividend's sign). Restoring division:\n"
+         "; procedure Div16(Dividend, Divisor: Integer;\n"
+         ";   var Quot {HL}, Rem {DE}: Integer);\n"
+         "; var Neg: Boolean; N, D, R, Q: Word; I: Byte;\n"
+         "; begin\n"
+         ";   Neg := (Dividend < 0) <> (Divisor < 0); { in A, pushed }\n"
+         ";   N := Abs(Dividend); D := Abs(Divisor);  { 2x INT_ABS }\n"
+         ";   R := 0; Q := 0;   { Q shifts in via DE, N shifted out }\n"
+         ";   for I := 1 to 17 do { 1 warm-up + 16 real rounds }\n"
+         ";     begin\n"
+         ";       R := 2*R + (N div 32768);  { N MSB via carry }\n"
+         ";       if R >= D then begin R := R - D; Q := 2*Q + 1\n"
+         ";       end else begin R := R + D; Q := 2*Q end; {restore}\n"
+         ";     end;\n"
+         ";   if Neg then Q := -Q;  { tail via NEGATE_HL }\n"
+         ";   Quot := Q; Rem := R\n"
+         "; end;"),
         0x07BF: ("NEGATE_HL",
                  "; HL := -HL two's complement (VERIFIED-BINARY: cpl,"
                  " cpl, inc hl). Callers: INT_ABS negative branch,"
                  " INT_DIV sign tail (jr), WRITE_INTEGER x2,"
                  " READ_INTEGER, REAL_TRUNC."),
+    }
+
+    # Per-instruction trailing comments (owner request 2026-12-26):
+    # pseudo-Pascal statement aligned with the machine instruction it
+    # corresponds to. Keyed by address; comments are inert to pasmo,
+    # byte identity unaffected.
+    INLINE_COM = {
+        # INT_MUL shift-and-add body.
+        0x0734: "Mcand := Left;",
+        0x0736: "Mult := Right;",
+        0x0737: "Acc := 0;",
+        0x073A: "if Mult div 256 <> 0 then Bits := 16",
+        0x073E: "else begin",
+        0x0740: "Mult := Mult mod 256; Bits := 8; end;",
+        0x0743: "repeat Acc := Acc * 2;",
+        0x0744: "Mult := Mult * 2; (carry := old bit 15)",
+        0x0747: "if carry then",
+        0x0749: "Acc := Acc + Mcand;",
+        0x074A: "Bits := Bits - 1",
+        0x074B: "until Bits = 0;",
+        0x074D: "Mul16 := Acc;",
+        # INT_DIV restoring-division body.
+        0x074E: "Neg := (Dividend < 0) <> (Divisor < 0);",
+        0x0750: "{ sign saved over the calls }",
+        0x0751: "D := Abs(Divisor);",
+        0x0755: "N := Abs(Dividend);",
+        0x0759: "BC := D; (subtrahend)",
+        0x075B: "R := 0; Q := 0;",
+        0x075E: "for I := 1 to 17 do",
+        0x0760: "R := 2*R + (N div 32768);",
+        0x0762: "if R >= D then (try R := R - D)",
+        0x0764: "else (restore):",
+        0x0766: "R := R + D;",
+        0x0768: "Q := 2*Q + (R >= D);",
+        0x0769: "(shift: N MSB out, Q bit in)",
+        0x076D: "I := I - 1",
+        0x076E: "until I = 0;",
+        0x0770: "Quot := Q; Rem := R;",
+        0x0772: "if not Neg then exit;",
+        0x0773: "else Quot := -Quot",
     }
 
     def target_label(t):
@@ -632,7 +681,9 @@ def convert():
         elif addr in rel_fixups:
             mn, cond, target = rel_fixups[addr]
             out.append(f"\t{mn}" + (f" {cond}," if cond else "") +
-                       f" {target_label(target)}")
+                       f" {target_label(target)}" +
+                       (f"\t; {INLINE_COM[addr]}"
+                        if addr in INLINE_COM else ""))
         else:
             # Rewrite absolute call/jp targets to vendor labels where
             # the target carries a label in this file (pasmo resolves
@@ -668,6 +719,9 @@ def convert():
                         # e.g. jp z,0288fh: lands in the per-program
                         # part of the .COM, not the shared prefix.
                         comment = f"\t; target {t:04X}h outside shared prefix"
+            if addr in INLINE_COM:
+                comment += (("\t" if comment else "\t")
+                            + "; " + INLINE_COM[addr])
             out.append(f"\t{mn}" + (f" {ops_out}" if ops_out else "") + comment)
 
     # Byte at 1F0Dh: opcode of the per-program patched entry

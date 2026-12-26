@@ -106,6 +106,22 @@ true byte boundary, check reg contract, then name):
    LFSR step — both RANDOM_INT and RANDOM_REAL), `1C46`
    (RENAME/ERASE shared unlink), `1E36/1E38` (runtime-error raise
    tails called by range checks + REAL_ADD).
+   EXECUTED 2026-12-26 (batch 2): `SHIFT_CLAMP16` (079D), `INT_CMP`
+   (07AE), `DIVMOD_BYTE` (081E), `STR_CMP_ORDER` (09EC, exactly 6
+   call sites = the STR relational builtins), `RND_STEP` (07CE),
+   `REAL_CMP_EXP` (0C1B), `TRUE_IF_Z_OR_C` (06FA),
+   `TRUE_IF_NZ_AND_NC` (070E), `EXEC_ERROR_PC` (1E36), `EXEC_ERROR`
+   (1E38); comment-only upgrades for 1C46 (FCB role stays
+   HYPOTHESIS) and 0343 (low-memory stub install, VERIFIED-BINARY).
+   Error numbers cross-checked against manual App. G "Korselsfejl"
+   (`docs/manuals/manual_ocr.txt`, format `EXECUTION ERROR nn AT
+   PC=aaaa`): observed nn = 01 streng-overflow, 02 ulovlig
+   strengposition, 03 FP overflow, 07 trunc/round, 08 index, 09
+   skalar, 0A heap/stak, 0B overlay ikke fundet — all 8 match the
+   call-site contexts (DOCUMENTED + VERIFIED-BINARY). CAUTION:
+   `09ED` was an earlier misdecode (re-entry into the 3rd byte of
+   `ld hl,00004h` at 09EC — bytes `21 04 00`); it is NOT a routine
+   and appears nowhere in the disassembly.
 5. **Typed-file helpers** `1471/149B` (rewrite prologue), `14C2`
    (close flush), `1939`, `19CA/19DE` (typed int write buffer),
    `1A8A` (typed seek/read/write) — name after decoding against

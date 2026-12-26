@@ -1341,15 +1341,15 @@ L_082B:
 	inc ix
 	ret
 
-; helper: contract not yet characterised [1 caller site(s): READ_INTEGER x1]
-r_0833:
-	ld a,(ix+000h)		; (* READ_INT radix dispatch: if (IX)^ = '$' (24h) then
+; text->integer parser at (IX) (owner-confirmed): '$' prefix -> hex else decimal; radix flag kept in C (C=0 hex: A-F accepted via sub 7 mapping, C!=0: only '0'..'9'); value accumulated with add hl,hl chain and carry = overflow. Caller READ_INTEGER. [1 caller site(s): READ_INTEGER x1]
+READ_INT:
+	ld a,(ix+000h)		; (* READ_INT: (IX)^ = '$' -> C=0 (hex mode), else C!=0
 	sub 024h
 	ld c,a
 	ld hl,00000h
-	jr nz, _skip1		;    skip the sign; digits via UPPERCASE + sub '0' *)
+	jr nz, _skip1		;    (decimal); skip '$'; UPPERCASE + sub '0', valid up
 _loop:			; 083Eh
-	inc ix
+	inc ix			;    to '9', or 'A'..'F' too when C=0 *)
 _skip1:			; 0840h
 	ld a,(ix+000h)
 	call UPPERCASE
@@ -3966,7 +3966,7 @@ READ_CHAR:
 	ret z
 	push bc
 	push hl
-	call r_0833
+	call READ_INT
 	pop de
 	pop bc
 	call r_1666

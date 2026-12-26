@@ -409,6 +409,12 @@ def convert():
                  "; signed 16-bit compare DE vs HL (VERIFIED-BINARY):"
                  " opposite signs -> negate via 07C2h; same signs ->"
                  " cp H then L -> Z/C."),
+        0x0833: ("READ_INT",
+                 "; text->integer parser at (IX) (owner-confirmed): '$'"
+                 " prefix -> hex else decimal; radix flag kept in C"
+                 " (C=0 hex: A-F accepted via sub 7 mapping, C!=0:"
+                 " only '0'..'9'); value accumulated with add hl,hl"
+                 " chain and carry = overflow. Caller READ_INTEGER."),
         0x081E: ("DIVMOD_BYTE",
                  "; HL / DE by repeated subtraction (VERIFIED-BINARY):"
                  " A=quotient (<=FFh), HL=remainder; callers ODD x4."),
@@ -962,8 +968,9 @@ def convert():
         0x0802: "(* INT_TO_DECIMALS (WRITE_INTEGER core): IX points at",
         0x0804: "   the output buffer; each digit is stored there as a",
         0x0807: "   char (digit + '0'), extracted via DIVMOD_BYTE (081Eh) *)",
-        0x0833: "(* READ_INT radix dispatch: if (IX)^ = '$' (24h) then",
-        0x083C: "   skip the sign; digits via UPPERCASE + sub '0' *)",
+        0x0833: "(* READ_INT: (IX)^ = '$' -> C=0 (hex mode), else C!=0",
+        0x083C: "   (decimal); skip '$'; UPPERCASE + sub '0', valid up",
+        0x083E: "   to '9', or 'A'..'F' too when C=0 *)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
         0x166D: "   arm iores := 09h (appendix F: numeric read error)",
         0x1672: "   and set carry (error return) *)",

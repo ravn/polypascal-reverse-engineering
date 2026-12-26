@@ -203,8 +203,8 @@ _exit:			; 02CBh
 	ld (000edh),a
 	ret
 
-; device table entry 00B9h: copy 36 B FCB (HL)->005Ch (CP/M FCB), BDOS fn 0Fh OPEN via RST 8 (VERIFIED-BINARY bytes); role beyond FCB setup unverified [1 caller site(s): ENTRY_INIT1 x1]
-r_02EA:
+; device table entry 00B9h: LIST (printer) device: VEC_LISTOUT (01DEh) tail-jump via r_0324 when installed, else BDOS direct entry DE=0Ch via BDOS_ENTRY r_0320 (VERIFIED-BINARY bytes 2026-12-26; supersedes a stale 'FCB copy + fn 0Fh OPEN' note -- bytes at 02EAh are e1 c1 e5 2a de01 7c b5 c2 2403 11 0c00, no FCB code) [1 caller site(s): ENTRY_INIT1 x1]
+DRIVER_LISTOUT:
 	pop hl
 	pop bc
 	push hl
@@ -214,7 +214,7 @@ r_02EA:
 	jp nz,r_0324
 	ld de,0000ch
 	jr r_0320
-; device table entry 00BCh: aux/list out -- VEC_AUXOUT (01E0h) or BDOS path DE=0Fh (HYPOTHESIS: printer write); char in A (VERIFIED-BINARY bytes) [1 caller site(s): ENTRY_INIT1 x1]
+; device table entry 00BCh: auxiliary output -- VEC_AUXOUT (01E0h) or BDOS direct entry DE=0Fh; char in A (VERIFIED-BINARY bytes; the printer path is DRIVER_LISTOUT @02EA; fn = DE/3 mapping HYPOTHESIS) [1 caller site(s): ENTRY_INIT1 x1]
 DRIVER_AUXOUT:
 	pop hl
 	pop bc
@@ -289,7 +289,7 @@ INSTALL_LOW_STUBS:
 	jp DRIVER_CONSTAT
 	jp DRIVER_CONIN
 	jp DRIVER_CONOUT
-	jp r_02EA
+	jp DRIVER_LISTOUT
 	jp DRIVER_AUXOUT
 	jp DRIVER_AUXIN
 	jp DRIVER_CONOUT
@@ -1806,7 +1806,7 @@ r_0A50:
 	jr nz, _skip1
 	exx
 	res 7,b
-	jr r_0AB7
+	jr POP_REAL_SHADOW
 _skip1:			; 0A63h
 	push bc
 	set 7,b
@@ -1825,7 +1825,7 @@ _skip1:			; 0A63h
 	ex af,af'
 	exx
 _loop1:			; 0A78h
-	call r_0BB6
+	call SHR_REAL_0
 	inc l
 	dec a
 	jr nz, _loop1
@@ -1838,12 +1838,12 @@ _skip2:			; 0A83h
 	jr nz, _skip3
 	call r_0BCE
 	jr nc, _skip7
-	call r_0BB7
+	call SHR_REAL
 	or a
 	inc l
 	jr nz, _skip7
 	scf
-	jr r_0AB7
+	jr POP_REAL_SHADOW
 _skip3:			; 0A97h
 	call r_0C02
 	ccf
@@ -1856,7 +1856,7 @@ _skip4:			; 0AA1h
 _loop2:			; 0AA4h
 	bit 7,b
 	jr nz, _skip6
-	call r_0BC2
+	call SHL_REAL_0
 	dec l
 	jr nz, _loop2
 _skip5:			; 0AAEh
@@ -1868,8 +1868,8 @@ _skip7:			; 0AB2h
 	res 7,b
 _skip8:			; 0AB6h
 	or a
-; helper: contract not yet characterised [1 caller site(s): REAL_INT x1]
-r_0AB7:
+; pop 6-byte real off the stack into the shadow bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY) [1 caller site(s): REAL_INT x1]
+POP_REAL_SHADOW:
 	exx
 	pop hl
 	pop de
@@ -1930,7 +1930,7 @@ _loop2:			; 0AF6h
 	jr nc, _skip1
 	call r_0BCE
 _skip1:			; 0AFEh
-	call r_0BB7
+	call SHR_REAL
 	ex af,af'
 	dec a
 	jr nz, _loop2
@@ -1942,7 +1942,7 @@ _skip1:			; 0AFEh
 	bit 7,b
 	jr nz, _skip2
 	ex af,af'
-	call r_0BC3
+	call SHL_REAL
 	inc l
 	dec l
 	jr z, _skip2
@@ -2007,14 +2007,14 @@ _loop2:			; 0B4Fh
 	jr z, _skip2
 	ld a,008h
 _skip1:			; 0B62h
-	call r_0BC2
+	call SHL_REAL_0
 	jr nc, _loop1
 	ex af,af'
 	call r_0BE8
 	or a
 	jr _loop2
 _skip2:			; 0B6Eh
-	call r_0BC2
+	call SHL_REAL_0
 	jr c, _skip3
 	call r_0C02
 	ccf
@@ -2024,7 +2024,7 @@ _skip3:			; 0B77h
 	pop bc
 	bit 7,b
 	jr nz, _skip4
-	call r_0BC3
+	call SHL_REAL
 	jr L_0B1D
 _skip4:			; 0B83h
 	inc l
@@ -2071,11 +2071,11 @@ CLEAR_REAL:
 	ld h,a
 	ret
 
-; helper: contract not yet characterised [6 caller site(s): REAL_TRUNC x2, PWRTEN x2, REAL_DIV x1, INT_TO_REAL x1]
-r_0BB6:
+; mantissa >> 1 shifting in 0: or a (clears carry) then fall through into SHR_REAL (VERIFIED-BINARY; callers REAL_DIV, REAL_INT, PWRTEN) [6 caller site(s): REAL_TRUNC x2, PWRTEN x2, REAL_DIV x1, INT_TO_REAL x1]
+SHR_REAL_0:
 	or a
-; helper: contract not yet characterised [4 caller site(s): REAL_DIV x2, REAL_INT x1, PWRTEN x1]
-r_0BB7:
+; mantissa >> 1 (rr b,c,d,e,h) with carry-in from caller flags -- top bit of B gets the incoming carry (VERIFIED-BINARY; REAL_DIV uses this to shift in quotient bits) [4 caller site(s): REAL_DIV x2, REAL_INT x1, PWRTEN x1]
+SHR_REAL:
 	rr b
 	rr c
 	rr d
@@ -2083,11 +2083,11 @@ r_0BB7:
 	rr h
 	ret
 
-; helper: contract not yet characterised [3 caller site(s): REAL_DIV x3]
-r_0BC2:
+; mantissa << 1 shifting in 0: or a then fall through into SHL_REAL (VERIFIED-BINARY; callers INT_TO_REAL, REAL_DIV) [3 caller site(s): REAL_DIV x3]
+SHL_REAL_0:
 	or a
-; helper: contract not yet characterised [5 caller site(s): INT_TO_REAL x3, REAL_DIV x2]
-r_0BC3:
+; mantissa << 1 (rl h,e,d,c,b) with carry-in from caller flags; final carry = bit lost above B (the B.7 sticky/rounding bit, HYPOTHESIS) [5 caller site(s): INT_TO_REAL x3, REAL_DIV x2]
+SHL_REAL:
 	rl h
 	rl e
 	rl d
@@ -2228,7 +2228,7 @@ REAL_INT:
 	ex af,af'
 _loop:			; 0C4Ch
 	scf
-	call r_0BB7
+	call SHR_REAL
 	dec a
 	jr nz, _loop
 	exx
@@ -2258,7 +2258,7 @@ _loop:			; 0C4Ch
 	exx
 	ld b,a
 L_0C6D:
-	jp r_0AB7
+	jp POP_REAL_SHADOW
 ; 0C70h: real_frac — returns real (`MATHFN` `frac`)
 REAL_FRAC:
 	exx
@@ -2837,11 +2837,11 @@ _loop:			; 1024h
 	cp l
 	jr c, _skip3
 	jr z, _skip1
-	call r_0BB6
+	call SHR_REAL_0
 	inc l
 	jr _loop
 _skip1:			; 1031h
-	call r_0BB6
+	call SHR_REAL_0
 	ex af,af'
 	ld h,b
 	ld l,c
@@ -3056,7 +3056,7 @@ _skip3:			; 1168h
 	ld l,000h
 	jr z, _skip4
 _loop2:			; 1171h
-	call r_0BB6
+	call SHR_REAL_0
 	rr l
 	dec a
 	jr nz, _loop2
@@ -3082,9 +3082,9 @@ _loop3:			; 117Fh
 	push de
 	push hl
 	sla l
-	call r_0BC3
+	call SHL_REAL
 	sla l
-	call r_0BC3
+	call SHL_REAL
 	ex de,hl
 	ex (sp),hl
 	add hl,de
@@ -3099,7 +3099,7 @@ _loop3:			; 117Fh
 	ld c,l
 	pop hl
 	sla l
-	call r_0BC3
+	call SHL_REAL
 	ex af,af'
 	dec a
 	jr nz, _loop3
@@ -3312,8 +3312,8 @@ r_12F4:
 	push bc
 	push de
 	ld a,h
-	call r_0BB6
-	call r_0BB6
+	call SHR_REAL_0
+	call SHR_REAL_0
 	add a,h
 	ld h,a
 	ex (sp),hl
@@ -3326,7 +3326,7 @@ r_12F4:
 	ld c,l
 	pop hl
 	jr nc, _skip1
-	call r_0BB7
+	call SHR_REAL
 	inc l
 	scf
 	ret z

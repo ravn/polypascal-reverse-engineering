@@ -352,3 +352,14 @@ LOAD_REAL_IX, REAL_CONST_PI/SQRT2/LN2, FETCH_WORK_CHAR, EMIT_ZERO,
 EMIT_CHAR, FORMAT_END, EMIT_ONE_E, IORES_SET_0F/0E, UNPACK_DESC,
 WRITE_STRING_LEN (dedup: existing 1A8A plate renamed). HYPOTHESIS-tier
 roles stay in comment text only. Labels 233 -> 255.
+
+## Batch 19 (2026-12-26): pseudo-code comment blocks (owner request)
+Owner: "det du forstår nu må du gerne tilføje pseudo-kodekommentarer til".
+Added INLINE_COM Pascal-style blocks over the verified helper bodies:
+CONOUT (saved-reg b6 call), WRITE_HEX_DIGIT (DAA nibble), UPPERCASE,
+CLAMP_BYTE, REAL_LOAD (6-byte unpack incl. pop-hl trick), SET_BYTE_ADDR,
+POP_REAL_SHADOW, SHR/SHL_REAL (rr/rl mantissa chains), REAL_ADD/
+SUB_SHADOW (exx adc/sbc chains), REAL_CMP_MANT, LOAD_REAL_IX,
+BDOS_ENTRY, FETCH_WORK_CHAR/EMIT_ZERO/EMIT_CHAR (STR_REAL builder).
+Bodies read from analysis/runtime-disasm.asm this session.
+Gate: pasmo rc=0, byte-identical.

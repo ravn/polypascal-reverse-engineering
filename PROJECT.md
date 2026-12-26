@@ -385,6 +385,28 @@ Bootstrap, in order:
   tuples, not `typing.Union` — py3.9 rejects `isinstance` against
   subscripted generics). The `pyz80` PyPI package is a CP/M
   assembler, NOT an emulator — do not confuse.
+- **pasmo DOES support macros + LOCAL** (corrects an earlier
+  "no macro support" note, 2026-12-26). The dot-prefixed forms
+  `.MACRO`/`.macro` are REJECTED ("Macro name expected"); the
+  working syntax is dotless `name macro [params]` ... `endm`
+  (or `macro name`). `LOCAL lbl` inside a macro uniquely-ifies
+  `lbl` per expansion (verified: same macro expanded twice with
+  LOCAL assembles clean; without LOCAL it is a duplicate-label
+  error). `LOCAL` outside a macro errors ("non existent local
+  level"); `.PROC`/`.ENDP` blocks are NOT supported. Macros are
+  deliberately NOT used in `RUNTIME.ASM`: the file's value is
+  byte-for-byte literal transparency (each address byte <-> one
+  visible instruction) and its `L_XXXX`/`r_XXXX` labels double as
+  hex cross-references the owner reads in a raw dump. Macro
+  bodies hide instructions behind expansion (breaking that
+  transparency and the per-instruction pseudo-Pascal comments),
+  and `LOCAL` labels would drop the address encoding. `LOCAL`
+  also gives only local *labels*, not stack-allocated variables —
+  there is no stack-frame ABI in this runtime, so the MASM-style
+  "local variables" benefit does not exist here. Readability is
+  instead delivered by the converter: routine names, blank line
+  after each unconditional `ret`, and fixed-column pseudo-Pascal
+  per-instruction comments.
 - No build system, no CI yet — tests are run by hand.
 
 ## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)

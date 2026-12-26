@@ -233,6 +233,9 @@ true byte boundary, check reg contract, then name):
   claim for INT_DIV: after the loop DE holds the signless
   remainder (that is exactly what INT_MOD's `ex de,hl` picks up
   before sign-adjusting by the dividend). VERIFIED-BINARY.
+  Follow-up (owner): trailing comments are tab-padded to a fixed
+  column (32) by `align_tabs` in the converter, so the comment
+  column is uniform regardless of instruction length.
 
 ## Tier 3 — do NOT name yet
 

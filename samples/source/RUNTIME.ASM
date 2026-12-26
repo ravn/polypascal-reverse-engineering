@@ -3622,7 +3622,7 @@ L_1596:
 	inc hl
 	ld (000e6h),hl
 	ret
-; helper: contract not yet characterised [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
+; text-file buffer refill / EOF check (VERIFIED-BINARY): descriptor ptr = (00F0h) (same cell the RENAME/ERASE gate stores); flag byte +0 bit 5 test, (00E0h) mode gate (cell set by that gate / cleared by the EXEC_ERROR stub installer), record count word +2 (sign tested, dec on reread), record buffer at +2Eh with 1Ah EOF sentinel (written+checked inline), r_19EA called with C=14h. Callers INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/TEXT_EOF; exact role (refill vs eof test) not yet pinned. [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
 r_159B:
 	ld hl,(000f0h)
 	ld a,(000e0h)

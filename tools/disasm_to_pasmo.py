@@ -425,6 +425,18 @@ def convert():
                  " rationals e.g. 2EBA2EBAh ~ 0.1825; identities"
                  " HYPOTHESIS), A=5, swap+REAL_SERIES_LOOP then final"
                  " REAL_FETCH_NEXT+r_0AD3. Caller REAL_ARCTAN x2."),
+        0x159B: (None,
+                 "; text-file buffer refill / EOF check (VERIFIED-"
+                 "BINARY): descriptor ptr = (00F0h) (same cell the"
+                 " RENAME/ERASE gate stores); flag byte +0 bit 5 test,"
+                 " (00E0h) mode gate (cell set by that gate / cleared"
+                 " by the EXEC_ERROR stub installer), record count"
+                 " word +2 (sign tested, dec on reread), record buffer"
+                 " at +2Eh with 1Ah EOF sentinel (written+checked"
+                 " inline), r_19EA called with C=14h. Callers"
+                 " INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/"
+                 "TEXT_EOF; exact role (refill vs eof test) not yet"
+                 " pinned."),
     }
 
     def target_label(t):

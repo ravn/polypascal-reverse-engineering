@@ -475,6 +475,88 @@ def convert():
                  "; mantissa << 1 (rl h,e,d,c,b) with carry-in from"
                  " caller flags; final carry = bit lost above B (the"
                  " B.7 sticky/rounding bit, HYPOTHESIS)"),
+        # Promoted from analysis/runtime-helpers.md (VERIFIED-BINARY
+        # bodies; owner asked for the survey 2026-12-26).
+        0x0320: ("BDOS_ENTRY",
+                 "; jump into the BDOS function-jump table: hl = base"
+                 " from (0001h) + DE byte offset (entries 3 B apart,"
+                 " fn = DE/3 HYPOTHESIS); VERIFIED-BINARY"),
+        0x0324: ("JP_HL",
+                 "; tail-call trampoline for VEC_* driver addresses"
+                 " (VERIFIED-BINARY)"),
+        0x05F9: ("SET_BYTE_ADDR",
+                 "; stack-frame set bitmap: byte addr = ((B and 0F8h)"
+                 " >> 3) + 2 + SP, bit index = (B and 7) + 1"
+                 " (VERIFIED-BINARY; set op helpers)"),
+        0x06B0: ("RET_IF_NEG",
+                 "; ret m -- FOR_TO_SETUP negative-step guard"
+                 " (VERIFIED-BINARY)"),
+        0x07BA: ("RLA_RET",
+                 "; rla / ret: one-bit left shift through carry via"
+                 " call (VERIFIED-BINARY)"),
+        0x0802: ("INT_TO_DECIMALS",
+                 "; extract decimal digits via DIVMOD_BYTE chain"
+                 " 10000/1000/100/10, emit from L_082B (WRITE_INTEGER"
+                 " core; decimal constants VERIFIED-BINARY)"),
+        0x0A19: ("TEST_POS_ZERO",
+                 "; reject string position 0: HL == 0 test for"
+                 " copy/delete/insert (error 02 path; VERIFIED-BINARY"
+                 " body)"),
+        0x08A2: ("RAISE_STR_OVERFLOW",
+                 "; ld a,01h; jp EXEC_ERROR (appendix G 01,"
+                 " Streng-overloeb; VERIFIED-BINARY)"),
+        0x1CF7: ("RAISE_HEAP_STACK",
+                 "; ld a,0Ah; jp EXEC_ERROR_PC (appendix G 0A, heap/"
+                 "stack collision; VERIFIED-BINARY)"),
+        0x0ACB: ("REAL_SET_SIGN_IF_EXP0",
+                 "; mark zero-exponent value: set B.7 (xor 080h) when"
+                 " L == 0 (VERIFIED-BINARY)"),
+        0x0B89: ("REAL_ADJ_EXP",
+                 "; exponent bias adjust: add/sub 080h selected by"
+                 " carry (VERIFIED-BINARY)"),
+        0x0BCE: ("REAL_ADD_SHADOW",
+                 "; add shadow real (H,E,D,...) into current byte-wise"
+                 " adc chain, exx-interleaved (VERIFIED-BINARY)"),
+        0x0BE8: ("REAL_SUB_SHADOW",
+                 "; subtract shadow real byte-wise sbc chain"
+                 " (VERIFIED-BINARY; REAL_DIV)"),
+        0x0C02: ("REAL_CMP_MANT",
+                 "; byte-wise cp chain shadow vs current mantissa"
+                 " (VERIFIED-BINARY; REAL_DIV x4)"),
+        0x0FAF: ("LOAD_REAL_IX",
+                 "; load 6 real bytes from (IX+0..5) (VERIFIED-BINARY)"),
+        0x0FCA: ("REAL_CONST_PI",
+                 "; pi constant: mantissa (B|80h)CDE = 0C90FDAA2h"
+                 " /2^32 = 0.78539817 = pi/4, L=82h scales to pi"
+                 " (bias HYPOTHESIS); VERIFIED-VALUE; SIN/COS/ARCTAN"),
+        0x0FD4: ("REAL_CONST_SQRT2",
+                 "; sqrt(2): mantissa 0B504F33h/2^32 = 0.707085 ="
+                 " sqrt(2)/2, L=81h doubles it (VERIFIED-VALUE;"
+                 " LN/EXP argument reduction, role HYPOTHESIS)"),
+        0x0FDE: ("REAL_CONST_LN2",
+                 "; ln(2): mantissa 0B17217F7h/2^32 = 0.69314718,"
+                 " exact to 2^-32 (VERIFIED-VALUE; REAL_LN)"),
+        0x1115: ("FETCH_WORK_CHAR",
+                 "; fetch byte from (iy) work buffer, inc iy; stop on"
+                 " 0 (VERIFIED-BINARY)"),
+        0x111F: ("EMIT_ZERO",
+                 "; emit '0' via EMIT_CHAR (VERIFIED-BINARY)"),
+        0x1121: ("EMIT_CHAR",
+                 "; string-builder put: (ix) := A, inc ix"
+                 " (VERIFIED-BINARY)"),
+        0x11B9: ("FORMAT_END",
+                 "; pop iy / ret: end of STR_REAL formatter frame"
+                 " (VERIFIED-BINARY)"),
+        0x11D8: ("EMIT_ONE_E",
+                 "; store '1' + terminator, inc c: default exponent"
+                 " text (VERIFIED-BINARY bytes)"),
+        0x18E0: ("IORES_SET_0F",
+                 "; (00E0h) := 0Fh: arm iores code before BLOCKREAD"
+                 " BDOS op (VERIFIED-BINARY; appendix F numbering"
+                 " HYPOTHESIS)"),
+        0x1A56: ("IORES_SET_0E",
+                 "; (00E0h) := 0Eh before SEEK_UNTYPED BDOS op"
+                 " (VERIFIED-BINARY)"),
         0x04FE: ("WRITE_STRING_LEN",
                  "; write a Pascal string (length byte at (HL), then"
                  " that many bytes) to console via CONOUT (owner:"
@@ -612,7 +694,7 @@ def convert():
                  " clears descriptor flag byte and (00E0h)=4; failure"
                  " installs default descriptor (00F0h)=00D2h and"
                  " (00F2h)=old ptr. Callers TYPED_CLOSE, UNTYPED_CLOSE."),
-        0x1A8A: (None,
+        0x1A8A: ("UNPACK_DESC",
                  "; unpack descriptor words: HL=(desc+4), BC=(desc+6),"
                  " DE=(desc+8) (incl. DOCUMENTED record-no field"
                  " +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)="

@@ -17,10 +17,12 @@
 ; the compiler; emitted as db, not instructions. Field
 ; names label their db lines: INSTALL.DOC layout, see
 ; analysis/installer-doc.md.
-; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h
+; Known facts: 000EFh flag byte (0FFh = {$C+}); 00EDh
+; pending-key flag (comm area $80-$FF, owner); 0325h
 ; entry_init; 1E04h RST 38h handler ({$U+}).
-; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,
-; decodable but not yet contracted).
+; Partially characterised: 0264h..0324h = comm-area
+; device driver table targets (DRIVER_* above; BDOS fn
+; numbers for fallbacks still HYPOTHESIS).
 ; Labels: vendor names from symbols/PPAS.SYM (e.g.
 ; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are
 ; the PPAS.SYM names SHL/SHR with a trailing underscore
@@ -119,8 +121,8 @@ CFG_PATCH:
 	nop
 	nop
 	nop
-; helper: contract not yet characterised [3 caller site(s): KEYPRESS x1, ENTRY_INIT1 x1, IORES x1]
-r_026C:
+; device table entry 00B0h: poll keyboard -- if 00EDh pending-key flag set return HL=1; else VEC_CONSTAT driver (01D8h) or BDOS path DE=3; HL<>0 = key ready (VERIFIED-BINARY bytes) [3 caller site(s): KEYPRESS x1, ENTRY_INIT1 x1, IORES x1]
+DRIVER_CONSTAT:
 	ld a,(000edh)
 	or a
 	ld a,001h
@@ -141,8 +143,8 @@ _skip2:			; 0288h
 	ld h,000h
 	ret
 
-; helper: contract not yet characterised [4 caller site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1]
-r_028C:
+; device table entry 00B3h/00C5h: read key -- fetch+ clear 00EDh flag; else VEC_CONIN (01DAh) or BDOS path DE=6; HL=char (VERIFIED-BINARY bytes; body decode partial) [4 caller site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1]
+DRIVER_CONIN:
 	ld hl,000edh
 	ld a,(hl)
 	ld (hl),000h
@@ -167,8 +169,8 @@ _skip2:			; 02A7h
 	cp 003h
 	ret nz
 	jp r_1E21
-; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
-r_02B6:
+; device table entry 00B6h/00C2h: write char A -- VEC_CONOUT (01DCh) or BDOS path DE=9 (HYPOTHESIS: console write); then 00EEh column counter / 00EFh flag re-sync every 4 via DRIVER_CONSTAT (VERIFIED-BINARY); CALL-shaped (stack shuffles at entry) [2 caller site(s): ENTRY_INIT1 x2]
+DRIVER_CONOUT:
 	pop hl
 	pop bc
 	push hl
@@ -190,18 +192,18 @@ _exit:			; 02CBh
 	inc (hl)
 	and 003h
 	ret nz
-	call r_026C
+	call DRIVER_CONSTAT
 	ld a,h
 	or l
 	ret z
-	call r_028C
+	call DRIVER_CONIN
 	ld a,l
 	cp 013h
-	jr z, r_028C
+	jr z, DRIVER_CONIN
 	ld (000edh),a
 	ret
 
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
+; device table entry 00B9h: copy 36 B FCB (HL)->005Ch (CP/M FCB), BDOS fn 0Fh OPEN via RST 8 (VERIFIED-BINARY bytes); role beyond FCB setup unverified [1 caller site(s): ENTRY_INIT1 x1]
 r_02EA:
 	pop hl
 	pop bc
@@ -212,8 +214,8 @@ r_02EA:
 	jp nz,r_0324
 	ld de,0000ch
 	jr r_0320
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_02FA:
+; device table entry 00BCh: aux/list out -- VEC_AUXOUT (01E0h) or BDOS path DE=0Fh (HYPOTHESIS: printer write); char in A (VERIFIED-BINARY bytes) [1 caller site(s): ENTRY_INIT1 x1]
+DRIVER_AUXOUT:
 	pop hl
 	pop bc
 	push hl
@@ -223,8 +225,8 @@ r_02FA:
 	jp nz,r_0324
 	ld de,0000fh
 	jr r_0320
-; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
-r_030A:
+; device table entry 00BFh: aux in -- VEC_AUXIN (01E2h) or BDOS path DE=12h (VERIFIED-BINARY bytes; BDOS fn number unverified); HL=char [1 caller site(s): ENTRY_INIT1 x1]
+DRIVER_AUXIN:
 	ld hl,(001e2h)
 	ld a,h
 	or l
@@ -263,8 +265,8 @@ _skip:			; 033Bh
 	ld a,h
 	or l
 	call nz,r_0324
-; installs low-memory stubs (VERIFIED-BINARY): 24B 036Eh->00B0h + 12B 0386h->00C8h (jp 026Ch/jp 028Ch trampolines); clears 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by both EXEC_ERROR tails. [1 caller site(s): IORES_CHECK x1]
-r_0343:
+; installs low-memory stubs (VERIFIED-BINARY): 24 B template 036Eh -> 00B0h..00BFh = 8 jp trampolines (6C/8C/B6/EA/FA/0A/B6/8C = the device table above); 12 B template 0386h -> 00C8h = words C1/82/43/C4/C5/C1h (VERIFIED-BINARY bytes; role unverified); clears 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by both EXEC_ERROR tails. [1 caller site: IORES_CHECK x1] [1 caller site(s): IORES_CHECK x1]
+INSTALL_LOW_STUBS:
 	ld hl,0036eh
 	ld de,000b0h
 	ld bc,00018h
@@ -284,14 +286,14 @@ r_0343:
 	ld (000e1h),a
 	ret
 
-	jp r_026C
-	jp r_028C
-	jp r_02B6
+	jp DRIVER_CONSTAT
+	jp DRIVER_CONIN
+	jp DRIVER_CONOUT
 	jp r_02EA
-	jp r_02FA
-	jp r_030A
-	jp r_02B6
-	jp r_028C
+	jp DRIVER_AUXOUT
+	jp DRIVER_AUXIN
+	jp DRIVER_CONOUT
+	jp DRIVER_CONIN
 	pop bc
 	nop
 	add a,d
@@ -302,8 +304,8 @@ r_0343:
 	nop
 	pop bc
 	nop
-; helper: contract not yet characterised [6 caller site(s): ENTRY_INIT1 x5, INPUT_SELECT x1]
-r_0392:
+; call device table entry 00B6h (DRIVER_CONOUT) preserving BC/DE/HL/IX (owner-confirmed shape: call to 00B6h with saved registers) [6 caller site(s): ENTRY_INIT1 x5, INPUT_SELECT x1]
+CALL_CONOUT_SAVED:
 	push bc
 	push de
 	push hl
@@ -336,7 +338,7 @@ _loop:			; 03B0h
 	inc hl
 	or a
 	jr z, _skip
-	call r_0392
+	call CALL_CONOUT_SAVED
 	jr _loop
 _skip:			; 03BAh
 	ex (sp),hl
@@ -514,7 +516,7 @@ r_0494:
 	daa
 	adc a,040h
 	daa
-	jp r_0392
+	jp CALL_CONOUT_SAVED
 ; helper: contract not yet characterised [1 caller site(s): GOTOXY x1]
 r_049F:
 	push bc
@@ -559,7 +561,7 @@ r_04DA:
 	ld c,(hl)
 	inc c
 	dec c
-	jp z,r_0392
+	jp z,CALL_CONOUT_SAVED
 	ld hl,004fbh
 	ld b,000h
 	add hl,bc
@@ -574,7 +576,7 @@ _loop2:			; 04EDh
 	add a,(hl)
 	push af
 	ld a,c
-	call r_0392
+	call CALL_CONOUT_SAVED
 	pop af
 	djnz _loop1
 	ret
@@ -589,7 +591,7 @@ _loop:			; 0500h
 	ret z
 	inc hl
 	ld a,(hl)
-	call r_0392
+	call CALL_CONOUT_SAVED
 	jr _loop
 ; helper: contract not yet characterised [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
 r_0509:
@@ -3747,7 +3749,7 @@ _loop1:			; 1540h
 	ld a,(hl)
 	inc d
 	inc hl
-	call r_0392
+	call CALL_CONOUT_SAVED
 	jr _loop1
 _loop2:			; 156Fh
 	dec d
@@ -5284,7 +5286,7 @@ IORES:
 	ld h,000h
 	ret
 
-	call r_026C
+	call DRIVER_CONSTAT
 	ld a,h
 	or l
 	ret z
@@ -5292,7 +5294,7 @@ IORES:
 	push af
 	xor a
 	ld (000efh),a
-	call r_028C
+	call DRIVER_CONIN
 	pop af
 	ld (000efh),a
 	ld a,l
@@ -5324,7 +5326,7 @@ EXEC_ERROR:
 	ld d,002h
 L_1E3B:
 	push de
-	call r_0343
+	call INSTALL_LOW_STUBS
 	pop de
 	xor a
 	ld (000efh),a

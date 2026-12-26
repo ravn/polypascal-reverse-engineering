@@ -23,10 +23,18 @@ What the conversion does:
     Asserted to land on an instruction start; a violation means
     the disassembler walked wrong.
   - Routine addresses from analysis/runtime-routines.json get a
-    comment + r_XXXX: label (name/evidence in the comment).
-  - Everything else (absolute jp/call immediates, register forms)
-    passes through unchanged; z80dasm and pasmo share the encoding
-    for every mnemonic in this file (verified by byte-compare).
+    comment + label: the vendor name from symbols/PPAS.SYM where
+    one exists (e.g. WRITE_INTEGER), else r_XXXX. Vendor-named
+    addresses outside the catalogue keep their name too.
+  - Absolute call/jp targets that name a known entry are rewritten
+    to the label (byte-identical: pasmo resolves it to the same
+    16-bit address; a symbol never defined as a label is left
+    numeric).
+  - Relative jump targets become labels: vendor name when the
+    target is a named entry, else L_XXXX.
+  - Everything else (immediates, register forms) passes through
+    unchanged; z80dasm and pasmo share the encoding for every
+    mnemonic in this file (verified by byte-compare).
 
 Usage: python3 tools/disasm_to_pasmo.py
 Output: samples/source/RUNTIME.ASM
@@ -43,6 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DISASM = ROOT / "analysis" / "runtime-disasm.asm"
 TRUTH = ROOT / "work" / "program.com"
 CATALOGUE = ROOT / "analysis" / "runtime-routines.json"
+SYM = ROOT / "symbols" / "PPAS.SYM"
 OUT = ROOT / "samples" / "source" / "RUNTIME.ASM"
 
 # Exclusive address bound for the disasm range (addresses
@@ -119,6 +128,21 @@ def convert():
         if 0x0100 <= a < PREFIX_END and not in_data(a):
             routines[a] = r
 
+    # Vendor names from PPAS.SYM (same parser as disasm_prefix.py).
+    # All 136 names are [A-Za-z_][A-Za-z0-9_]* and unique (checked
+    # 2026-12-26 by assembling them all as labels in a probe file);
+    # SHL and SHR are pasmo expression operators and cannot be
+    # labels, so they get a trailing underscore (documented in the
+    # emitted header).
+    PASMO_RESERVED = {"SHL", "SHR"}
+    syms = {}
+    for line in SYM.read_text().splitlines():
+        m = re.match(r"([0-9A-Fa-f]{4})\s+(\S+)", line)
+        if m:
+            name = m.group(2)
+            syms[int(m.group(1), 16)] = (
+                name + "_" if name in PASMO_RESERVED else name)
+
     out = []
     out.append("; PolyPascal-80 V3.10 runtime prefix -- annotated assembler source")
     out.append("; VERIFIED-BINARY: assembles with pasmo to the byte-identical")
@@ -141,6 +165,13 @@ def convert():
     out.append("; entry_init; 1E04h RST 38h handler ({$U+}).")
     out.append("; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,")
     out.append("; decodable but not yet contracted).")
+    out.append("; Labels: vendor names from symbols/PPAS.SYM (e.g.")
+    out.append("; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are")
+    out.append("; the PPAS.SYM names SHL/SHR with a trailing underscore")
+    out.append("; because pasmo parses those two as expression operators.")
+    out.append("; r_XXXX marks unnamed catalogue routines; L_XXXX marks")
+    out.append("; relative-jump targets (named by the vendor when the")
+    out.append("; target is itself a named entry).")
     out.append("")
     out.append("\torg\t0100h")
     out.append("")
@@ -194,22 +225,54 @@ def convert():
             continue
         if in_data(addr):
             continue
+        emitted_labels = set()
         if addr in routines:
             r = routines[addr]
             note = r["name_or_note"].replace("`", "").replace("\n", " ")
             out.append(f"; {r['address']}: {note} ({r['evidence']})")
-            out.append(f"r_{addr:04X}:")
+            # Vendor name when PPAS.SYM has one, r_XXXX otherwise.
+            label = syms.get(addr, f"r_{addr:04X}")
+            out.append(f"{label}:")
+            emitted_labels.add(label)
+        elif addr in syms:
+            # Vendor symbol not in the routine catalogue (e.g. the
+            # 0264h..0324h BDOS helpers); keep the name as a label.
+            out.append(f"{syms[addr]}:  ; name from PPAS.SYM")
+            emitted_labels.add(syms[addr])
         if addr in pending_labels:
-            out.append(f"L_{addr:04X}:")
+            # Relative-jump target: named by the vendor if it is a
+            # named entry, else L_XXXX. Skip if the same name was
+            # just emitted by the routine/vendor branch.
+            label = syms.get(addr, f"L_{addr:04X}")
+            if label not in emitted_labels:
+                out.append(f"{label}:")
         if addr in raw_jumps:
             raw = truth[addr - 0x0100: addr - 0x0100 + 2]
             out.append(f"; mid-instruction entry (raw bytes, see converter note)")
             out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in raw))
         elif addr in rel_fixups:
             mn, cond, target = rel_fixups[addr]
-            out.append(f"\t{mn}" + (f" {cond}," if cond else "") + f" L_{target:04X}")
+            out.append(f"\t{mn}" + (f" {cond}," if cond else "") +
+                       f" {syms.get(target, f'L_{target:04X}')}")
         else:
-            out.append(f"\t{mn}" + (f" {ops}" if ops else ""))
+            # Rewrite absolute call/jp targets to vendor labels where
+            # the target carries a label in this file (pasmo resolves
+            # it to the same 16-bit value; byte-identical). Named
+            # addresses that are not emitted as instructions (mid-
+            # instruction entries like 13B1h ASSIGN_CURSTR) or that
+            # are emitted as raw db keep their numeric operand.
+            ops_out = ops
+            if mn in ("call", "jp"):
+                cond, sep, tgt = ops.rpartition(",")
+                # z80dasm pads 16-bit immediates with a leading 0
+                # when the first digit is numeric (`call 00325h`).
+                m = re.fullmatch(r"0?([0-9A-Fa-f]{4})h", tgt)
+                if m:
+                    t = int(m.group(1), 16)
+                    if t in syms and t in starts and t not in raw_jumps \
+                            and not in_data(t):
+                        ops_out = (cond + sep if sep else "") + syms[t]
+            out.append(f"\t{mn}" + (f" {ops_out}" if ops_out else ""))
 
     # Byte at 1F0Dh: opcode of the per-program patched entry
     # (`ld hl,<code end>`; operands differ per program, opcode

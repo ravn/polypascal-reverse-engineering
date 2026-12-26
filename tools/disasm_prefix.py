@@ -71,10 +71,14 @@ def main():
             lines.append(f"{syms[addr]}:  ; {addr:04X}h")
         if addr is not None and addr in COMMENTS:
             lines.append(f"; {COMMENTS[addr]}")
-        # Annotate call/jp targets with their symbol names.
-        cm = re.search(r"\b(?:call|jp)\s+([0-9A-Fa-f]{4})h\b", raw)
+        # Annotate call/jp targets with their symbol names on a
+        # separate comment line: appending to the instruction line
+        # would break the trailing `;ADDR` that the converter's
+        # line parser anchors on. z80dasm pads 16-bit immediates
+        # with a leading 0 (`call 00325h`); allow it.
+        cm = re.search(r"\b(?:call|jp)\s+0?([0-9A-Fa-f]{4})h\b", raw)
         if cm and int(cm.group(1), 16) in syms:
-            raw = raw.rstrip() + f"  ; {syms[int(cm.group(1), 16)]}"
+            lines.append(f"; -> {syms[int(cm.group(1), 16)]}")
         lines.append(raw)
 
     header = [

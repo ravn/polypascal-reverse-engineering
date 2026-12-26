@@ -48,6 +48,32 @@ code: its first byte is the displacement of the `jr nz` at `1E9Bh`,
 so whether it is a `" ERROR \0"` string or a jump is not decidable
 from the bytes alone. Byte identity is unaffected either way.
 
+## Names (added 2026-12-26)
+
+Labels use the vendor names from `symbols/PPAS.SYM` wherever the
+address is emitted as an instruction start (126/136 names; the
+other 10 are mid-instruction entries like `13B1h ASSIGN_CURSTR`
+and keep numeric operands). Catalogue routines without a vendor
+name would get `r_XXXX` (currently none), relative-jump targets
+get the vendor name when named, else `L_XXXX`. Absolute `call`/
+`jp` targets that carry a label in the file are rewritten to it
+(25 references, 18 distinct) -- byte-identical because pasmo
+resolves the symbol to the same 16-bit value.
+
+Name quirks (VERIFIED by assembling all 136 names as labels in a
+probe file):
+- `SHL` and `SHR` are pasmo expression operators and cannot be
+  labels; they appear as `SHL_`/`SHR_` (PPAS.SYM names at
+  `078Ah`/`0792h`).
+- z80dasm pads 16-bit immediates with a leading zero
+  (`call 00325h`), so the operand regex needs an optional `0?`;
+  a 4-digit-only regex silently matches nothing.
+- `tools/disasm_prefix.py` writes call/jp target names as a
+  separate `; -> NAME` line: appending them to the instruction
+  line breaks the trailing `;ADDR` the converter's line parser
+  anchors on (this silently swallowed instructions from the walk
+  until the byte oracle rejected the truncated output).
+
 ## Quirks that the byte oracle exposed
 
 - z80dasm prints relative jumps as `$+N` / `$-N` where N is the

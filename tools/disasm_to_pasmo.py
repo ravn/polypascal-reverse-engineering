@@ -316,12 +316,64 @@ def convert():
         0x06E7: ("TRUE_IF_NC",
                  "; HL := 1 if C clear, else 0 (boolean tail in LD_REAL,"
                  " VERIFIED-BINARY)"),
+        # Batch 2 (2026-12-26): ground-truth decodes + manual App. G
+        # "Korselsfejl" (docs/manuals/manual_ocr.txt: EXECUTION ERROR
+        # nn AT PC=aaaa). Name=None keeps the r_XXXX label and only
+        # upgrades the comment.
+        0x06FA: ("TRUE_IF_Z_OR_C",
+                 "; compare tail: HL := 1 if Z or C else 0 (predicate"
+                 " r_0C1B, VERIFIED-BINARY)"),
+        0x070E: ("TRUE_IF_NZ_AND_NC",
+                 "; compare tail: HL := 1 if NZ and NC else 0 (predicate"
+                 " r_0C1B, VERIFIED-BINARY)"),
+        0x079D: ("SHIFT_CLAMP16",
+                 "; SHL/SHR shift-count check (VERIFIED-BINARY): DE in"
+                 " 0..15 -> count in B; DE >= 16 -> HL=0."),
+        0x07AE: ("INT_CMP",
+                 "; signed 16-bit compare DE vs HL (VERIFIED-BINARY):"
+                 " opposite signs -> negate via 07C2h; same signs ->"
+                 " cp H then L -> Z/C."),
+        0x081E: ("DIVMOD_BYTE",
+                 "; HL / DE by repeated subtraction (VERIFIED-BINARY):"
+                 " A=quotient (<=FFh), HL=remainder; callers ODD x4."),
+        0x07CE: ("RND_STEP",
+                 "; PRNG step (VERIFIED-BINARY): rotates the 4 bytes at"
+                 " 00D8h left through carry, adds const 62E9h, stores"
+                 " back. Callers RANDOM_INT/RANDOM_REAL."),
+        0x09EC: ("STR_CMP_ORDER",
+                 "; short-string compare core (VERIFIED-BINARY): reads"
+                 " both descriptors from the caller stack frame, length"
+                 " tiebreak + char loop at 0A0Eh. Callers: the six STR"
+                 " relational builtins."),
+        0x0C1B: ("REAL_CMP_EXP",
+                 "; REAL compare (VERIFIED-BINARY): exponent B vs shadow"
+                 " B' (exx), sign via bit 7, magnitude negate 07C2h,"
+                 " calls r_0C2F. Callers: six REAL relational builtins."),
+        0x1E36: ("EXEC_ERROR_PC",
+                 "; runtime error raise WITH PC report (VERIFIED-BINARY,"
+                 " manual App. G): A=nn (observed 03 FP overflow,"
+                 " 07 bad trunc/round, 08 index, 09 scalar subrange,"
+                 " 0A heap/stak); pop ix = caller PC -> (00DEh) ="
+                 " IX-(00DCh)+15h = the AT PC= value."),
+        0x1E38: ("EXEC_ERROR",
+                 "; runtime error raise, no-PC variant (VERIFIED-BINARY,"
+                 " manual App. G): A=nn (observed 01 streng-overflow,"
+                 " 02 ulovlig strengposition, 0B overlay ikke fundet)."),
+        0x1C46: (None,
+                 "; RENAME/ERASE shared gate (VERIFIED-BINARY): (00F0h)="
+                 " HL; return if (HL)&0Fh==0 else (00E0h)=10h. Ends at"
+                 " OVERLAY_LOAD@1C53. FCB-drive-byte role: HYPOTHESIS."),
+        0x0343: (None,
+                 "; installs low-memory stubs (VERIFIED-BINARY): 24B"
+                 " 036Eh->00B0h + 12B 0386h->00C8h (jp 026Ch/jp 028Ch"
+                 " trampolines); clears 00EDh/00E0h/(00E4h,00E6h),"
+                 " (00E1h)=7Eh. Called by both EXEC_ERROR tails."),
     }
 
     def target_label(t):
         if t in syms:
             return syms[t]
-        if t in DESCRIPTIVE:
+        if t in DESCRIPTIVE and DESCRIPTIVE[t][0]:
             return DESCRIPTIVE[t][0]
         if t in helpers:
             return f"r_{t:04X}"
@@ -358,9 +410,14 @@ def convert():
             r = routines[addr]
             note = r["name_or_note"].replace("`", "").replace("\n", " ")
             out.append(f"; {r['address']}: {note} ({r['evidence']})")
-            # Vendor name when PPAS.SYM has one, r_XXXX otherwise.
-            label = syms.get(addr, f"r_{addr:04X}")
+            # Vendor name when PPAS.SYM has one, descriptive name from
+            # a decode, r_XXXX otherwise.
+            label = (syms.get(addr)
+                     or (DESCRIPTIVE[addr][0] if addr in DESCRIPTIVE else None)
+                     or f"r_{addr:04X}")
             out.append(f"{label}:")
+            if addr in DESCRIPTIVE:
+                out.append(DESCRIPTIVE[addr][1])
             emitted_labels.add(label)
         elif addr in syms:
             # Vendor symbol not in the routine catalogue (e.g. the
@@ -368,11 +425,14 @@ def convert():
             out.append(f"{syms[addr]}:  ; name from PPAS.SYM")
             emitted_labels.add(syms[addr])
         elif addr in helpers:
-            out.append(f"; helper: called from {helpers[addr]} site(s): "
-                       f"{helper_callers(addr)}; contract not yet"
-                       " characterised")
-            out.append(f"r_{addr:04X}:")
-            emitted_labels.add(f"r_{addr:04X}")
+            name, cmt = DESCRIPTIVE.get(addr, (None, None))
+            label = name or f"r_{addr:04X}"
+            if cmt is None:
+                cmt = ("; helper: contract not yet characterised")
+            out.append(f"{cmt} [{helpers[addr]} caller site(s):"
+                       f" {helper_callers(addr)}]")
+            out.append(f"{label}:")
+            emitted_labels.add(label)
         if addr in pending_labels:
             # Relative-jump target: vendor name, descriptive name,
             # helper label, or L_XXXX. Skip if the same name was
@@ -410,7 +470,8 @@ def convert():
                     if t == 0x0000:
                         ops_out = pre + "BDOS"  # CP/M BDOS entry
                     elif t in helpers:
-                        ops_out = pre + f"r_{t:04X}"
+                        hname = DESCRIPTIVE.get(t, (None, None))[0]
+                        ops_out = pre + (hname or f"r_{t:04X}")
                     elif t in syms and t in starts and t not in raw_jumps \
                             and not in_data(t):
                         ops_out = pre + syms[t]

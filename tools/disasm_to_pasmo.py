@@ -199,7 +199,7 @@ def convert():
     out.append("; (pstwd magic at 0103h, driver vectors 01D6h..01EBh,")
     out.append("; 128-B user patch area at 01ECh) copied verbatim from")
     out.append("; the compiler; emitted as db, not instructions. Field")
-    out.append("; equ map below the span: INSTALL.DOC layout, see")
+    out.append("; names label their db lines: INSTALL.DOC layout, see")
     out.append("; analysis/installer-doc.md.")
     out.append("; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h")
     out.append("; entry_init; 1E04h RST 38h handler ({$U+}).")
@@ -721,21 +721,30 @@ def convert():
         if span_idx < len(DATA_SPANS) and addr == DATA_SPANS[span_idx][0]:
             lo, hi = DATA_SPANS[span_idx]
             out.append(f"; --- data span {lo:04X}h..{hi:04X}h: data, not code ---")
+            if lo == 0x0103:
+                out.append("; Config head (INSTALL.DOC layout,")
+                out.append("; analysis/installer-doc.md; values from")
+                out.append("; work/program.com), labelled on their db")
+                out.append("; lines. Unreferenced by prefix code --")
+                out.append("; inherited from the PPAS.COM image.")
+            fields = {fa: (fn, fc) for fa, fn, fc in CFG_FIELDS
+                      if lo <= fa <= hi}
             pos = lo
             while pos <= hi:
-                chunk = truth[pos - 0x0100: min(pos + 16, hi + 1) - 0x0100]
+                if pos in fields:
+                    # db chunks break at field starts so the label
+                    # sits directly above the field's first byte.
+                    fn, fc = fields[pos]
+                    out.append(f"; {fc}")
+                    out.append(f"{fn}:")
+                nxt = [fa for fa in sorted(fields) if fa > pos]
+                limit = min(hi + 1, nxt[0] if nxt else hi + 1, pos + 16)
+                chunk = truth[pos - 0x0100: limit - 0x0100]
                 # Leading 0: pasmo treats letter-leading `A7h` as a symbol.
                 out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in chunk))
                 pos += len(chunk)
             out.append("; --- end of data span ---")
-            if lo == 0x0103:
-                out.append("; Config head field map (INSTALL.DOC layout,")
-                out.append("; analysis/installer-doc.md; values from")
-                out.append("; work/program.com). Unreferenced by prefix")
-                out.append("; code -- inherited from the PPAS.COM image.")
-                for fa, fn, fc in CFG_FIELDS:
-                    out.append(f"{fn}\tequ\t0{fa:04X}h\t; {fc}")
-                out.append("")
+            out.append("")
             span_idx += 1
             continue
         if in_data(addr):

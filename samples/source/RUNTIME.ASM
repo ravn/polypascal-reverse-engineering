@@ -15,7 +15,7 @@
 ; (pstwd magic at 0103h, driver vectors 01D6h..01EBh,
 ; 128-B user patch area at 01ECh) copied verbatim from
 ; the compiler; emitted as db, not instructions. Field
-; equ map below the span: INSTALL.DOC layout, see
+; names label their db lines: INSTALL.DOC layout, see
 ; analysis/installer-doc.md.
 ; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h
 ; entry_init; 1E04h RST 38h handler ({$U+}).
@@ -45,6 +45,13 @@ BDOS	equ	00000h	; CP/M BDOS entry point
 
 	jp r_1F01
 ; --- data span 0103h..0263h: data, not code ---
+; Config head (INSTALL.DOC layout,
+; analysis/installer-doc.md; values from
+; work/program.com), labelled on their db
+; lines. Unreferenced by prefix code --
+; inherited from the PPAS.COM image.
+; magic; must be 9090h in PPAS.COM per INSTALL.DOC; 0000h here (load header jp occupies 0100h..0102h)
+CFG_PSTWD:
 	db	000h,000h,0A7h,09Bh,0A4h,087h,087h,087h,087h,000h,000h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,01Ch,052h,065h
 	db	067h,06Eh,065h,063h,065h,06Eh,074h,072h,061h,06Ch,065h,06Eh,020h,052h,043h,02Dh
@@ -58,34 +65,51 @@ BDOS	equ	00000h	; CP/M BDOS entry point
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
+	db	000h,000h,000h
+; GOTOXY driver addr; 0000h here (zero => GOTOXY strings/BIOS); driver contract: (X,Y) in (E,D)
+VEC_GOTOXY:
+	db	000h,000h
+; console status driver; 0000h => BIOS fallback; returns A=FF ready / A=00 not
+VEC_CONSTAT:
+	db	000h,000h
+; console input driver; 0000h => BIOS fallback; returns char in A
+VEC_CONIN:
+	db	000h,000h
+; console output driver; 0000h => BIOS fallback; char in C
+VEC_CONOUT:
+	db	000h,000h
+; list (printer) output driver; 0000h here; char in C
+VEC_LISTOUT:
+	db	000h,000h
+; auxiliary output driver; 0000h here; char in C
+VEC_AUXOUT:
+	db	000h,000h
+; auxiliary input driver; 0000h here; returns char in A
+VEC_AUXIN:
+	db	000h,000h
+; PolyPascal entry routine; 01ECH here (inside the patch area)
+VEC_PP_ENTRY:
+	db	0ECh,001h
+; PolyPascal exit routine; 020Dh here (inside the patch area)
+VEC_PP_EXIT:
+	db	00Dh,002h
+; editor entry routine; 0000h here
+VEC_ED_ENTRY:
+	db	000h,000h
+; editor exit routine; 0000h here
+VEC_ED_EXIT:
+	db	000h,000h
+; user patch area, 128 B (INSTALL.DOC end 026Bh; span ends 0263h where code resumes); here holds the RC-702 console driver, verbatim from INSTALL.DAT slot 3 (VERIFIED-BINARY, installer-doc.md)
+CFG_PATCH:
+	db	03Eh,013h,032h,088h,0F7h,032h,0C8h,0F7h,03Eh,004h,032h,098h,0F7h,032h,0D8h,0F7h
+	db	03Eh,005h,032h,09Ah,0F7h,032h,0DAh,0F7h,03Eh,018h,032h,08Ah,0F7h,032h,0CAh,0F7h
+	db	0C9h,03Eh,008h,032h,088h,0F7h,032h,0C8h,0F7h,03Eh,018h,032h,098h,0F7h,032h,0D8h
+	db	0F7h,03Eh,01Ah,032h,09Ah,0F7h,032h,0DAh,0F7h,03Eh,00Ah,032h,08Ah,0F7h,032h,0CAh
+	db	0F7h,0C9h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	db	000h,0ECh,001h,00Dh,002h,000h,000h,000h,000h,03Eh,013h,032h,088h,0F7h,032h,0C8h
-	db	0F7h,03Eh,004h,032h,098h,0F7h,032h,0D8h,0F7h,03Eh,005h,032h,09Ah,0F7h,032h,0DAh
-	db	0F7h,03Eh,018h,032h,08Ah,0F7h,032h,0CAh,0F7h,0C9h,03Eh,008h,032h,088h,0F7h,032h
-	db	0C8h,0F7h,03Eh,018h,032h,098h,0F7h,032h,0D8h,0F7h,03Eh,01Ah,032h,09Ah,0F7h,032h
-	db	0DAh,0F7h,03Eh,00Ah,032h,08Ah,0F7h,032h,0CAh,0F7h,0C9h,000h,000h,000h,000h,000h
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
-	db	000h
+	db	000h,000h,000h,000h,000h,000h,000h,000h
 ; --- end of data span ---
-; Config head field map (INSTALL.DOC layout,
-; analysis/installer-doc.md; values from
-; work/program.com). Unreferenced by prefix
-; code -- inherited from the PPAS.COM image.
-CFG_PSTWD	equ	00103h	; magic; must be 9090h in PPAS.COM per INSTALL.DOC; 0000h here (load header jp occupies 0100h..0102h)
-VEC_GOTOXY	equ	001D6h	; GOTOXY driver addr; 0000h here (zero => GOTOXY strings/BIOS); driver contract: (X,Y) in (E,D)
-VEC_CONSTAT	equ	001D8h	; console status driver; 0000h => BIOS fallback; returns A=FF ready / A=00 not
-VEC_CONIN	equ	001DAh	; console input driver; 0000h => BIOS fallback; returns char in A
-VEC_CONOUT	equ	001DCh	; console output driver; 0000h => BIOS fallback; char in C
-VEC_LISTOUT	equ	001DEh	; list (printer) output driver; 0000h here; char in C
-VEC_AUXOUT	equ	001E0h	; auxiliary output driver; 0000h here; char in C
-VEC_AUXIN	equ	001E2h	; auxiliary input driver; 0000h here; returns char in A
-VEC_PP_ENTRY	equ	001E4h	; PolyPascal entry routine; 01ECH here (inside the patch area)
-VEC_PP_EXIT	equ	001E6h	; PolyPascal exit routine; 020Dh here (inside the patch area)
-VEC_ED_ENTRY	equ	001E8h	; editor entry routine; 0000h here
-VEC_ED_EXIT	equ	001EAh	; editor exit routine; 0000h here
-CFG_PATCH	equ	001ECh	; user patch area, 128 B (INSTALL.DOC end 026Bh; span ends 0263h where code resumes); here holds the RC-702 console driver, verbatim from INSTALL.DAT slot 3 (VERIFIED-BINARY, installer-doc.md)
 
 	nop
 	nop
@@ -2473,6 +2497,7 @@ L_0DCA:
 	db	08Eh,063h,07Eh,049h,092h,024h,049h,012h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh
 	db	0AAh,0AAh,0AAh,02Ah,0D9h,0CDh
 ; --- end of data span ---
+
 	sbc a,00fh
 	exx
 	or a
@@ -2661,6 +2686,7 @@ _skip8:			; 0F14h
 	db	07Dh,0E8h,0A2h,08Bh,02Eh,0BAh,07Dh,08Eh,0E3h,038h,08Eh,063h,07Eh,049h,092h,024h
 	db	049h,092h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh,0AAh,0AAh,0AAh,0AAh
 ; --- end of data span ---
+
 ; evaluate 5-term polynomial (VERIFIED-BINARY): IX=0F46h coefficient table (6-byte REAL records, small rationals e.g. 2EBA2EBAh ~ 0.1825; identities HYPOTHESIS), A=5, swap+REAL_SERIES_LOOP then final REAL_FETCH_NEXT+r_0AD3. Caller REAL_ARCTAN x2. [2 caller site(s): REAL_ARCTAN x2]
 REAL_POLY5_0F46:
 	ld ix,00f46h
@@ -3270,6 +3296,7 @@ _skip:			; 12AFh
 	db	0C5h,0EBh,078h,02Dh,0D0h,0CDh,0CEh,01Bh,0C2h,053h,0DEh,0F9h,078h,039h,03Fh,001h
 	db	0EBh,02Bh,0A8h,0ADh,0C5h,01Dh,0F8h,0C9h,07Bh,0CEh,097h,040h
 ; --- end of data span ---
+
 ; helper: contract not yet characterised [3 caller site(s): INT_TO_REAL x2, PWRTEN x1]
 r_12F4:
 	ld a,l
@@ -5330,6 +5357,7 @@ _skip1:			; 1E63h
 ; --- data span 1E6Eh..1E7Ch: data, not code ---
 	db	055h,053h,045h,052h,020h,049h,04Eh,054h,045h,052h,052h,055h,050h,054h,000h
 ; --- end of data span ---
+
 	jr _exit2
 _skip2:			; 1E7Fh
 	dec a
@@ -5338,12 +5366,14 @@ _skip2:			; 1E7Fh
 ; --- data span 1E85h..1E88h: data, not code ---
 	db	049h,02Fh,04Fh,000h
 ; --- end of data span ---
+
 	jr _exit1
 _skip3:			; 1E8Bh
 	call r_03AF
 ; --- data span 1E8Eh..1E97h: data, not code ---
 	db	045h,058h,045h,043h,055h,054h,049h,04Fh,04Eh,000h
 ; --- end of data span ---
+
 _exit1:			; 1E98h
 	call r_03AF
 ; mid-instruction entry (raw bytes, see converter note)
@@ -5363,6 +5393,7 @@ _exit2:			; 1EA7h
 ; --- data span 1EACh..1EB1h: data, not code ---
 	db	054h,020h,050h,043h,03Dh,000h
 ; --- end of data span ---
+
 	ld hl,(000deh)
 	call r_0486
 	jr L_1ED1
@@ -5373,6 +5404,7 @@ r_1EBA:
 	db	049h,04Eh,053h,055h,046h,046h,049h,043h,049h,045h,04Eh,054h,020h,04Dh,045h,04Dh
 	db	04Fh,052h,059h,000h
 ; --- end of data span ---
+
 L_1ED1:
 	call r_03AF
 	dec c
@@ -5381,6 +5413,7 @@ L_1ED1:
 	db	050h,072h,06Fh,067h,072h,061h,06Dh,020h,074h,065h,072h,06Dh,069h,06Eh,061h,074h
 	db	065h,064h,00Dh,00Ah,000h
 ; --- end of data span ---
+
 ; 1EEBh: exit (entry stub (JP))
 EXIT_STUB:
 	ld hl,(001e6h)

@@ -3713,8 +3713,8 @@ L_1619:
 L_161D:
 	ld a,01ah
 	ret
-; helper: contract not yet characterised [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
-r_1620:
+; read next token from the text stream into the 30-byte work buffer at 005Dh, NUL-terminated (VERIFIED-BINARY): skips chars < 21h and the 1Ah EOF marker via r_159B, stops at whitespace. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
+READ_TOKEN_005D:
 	push hl
 	ld hl,(000f0h)
 	ld a,(hl)
@@ -3750,8 +3750,8 @@ L_1650:
 L_1652:
 	pop hl
 	ret
-; helper: contract not yet characterised [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
-r_1654:
+; peek token buffer at 005Dh (VERIFIED-BINARY): Z if empty; B=1 + IX past the byte if the first char is '-' (2Dh), else B=0. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
+TOKEN_CHECK_SIGN:
 	ld ix,0005dh
 	ld a,(ix+000h)
 	or a
@@ -3762,7 +3762,7 @@ r_1654:
 	inc b
 	inc ix
 	ret
-; helper: contract not yet characterised [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
+; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via r_159B. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 r_1666:
 	jr c, L_166D
 	ld a,(ix+000h)
@@ -3784,9 +3784,9 @@ READ_CHAR:
 	ld a,0afh
 	ld c,a
 	push bc
-	call r_1620
+	call READ_TOKEN_005D
 	pop bc
-	call r_1654
+	call TOKEN_CHECK_SIGN
 	ret z
 	push bc
 	push hl
@@ -3809,8 +3809,8 @@ L_16A0:
 	ret
 ; 16A2h: read_real (`REALIO` `readln(real)`)
 READ_REAL:
-	call r_1620
-	call r_1654
+	call READ_TOKEN_005D
+	call TOKEN_CHECK_SIGN
 	ret z
 	push bc
 	push hl
@@ -4174,7 +4174,7 @@ TYPED_CLOSE:
 	ld a,(hl)
 	and 0c0h
 	ret z
-	call r_19DE
+	call TYPED_WRITE_RECORD
 	ld hl,(000f0h)
 	ld de,0002dh
 	add hl,de
@@ -4190,7 +4190,7 @@ TYPED_CLOSE:
 	ld bc,00004h
 	ld a,001h
 	call r_1939
-	call r_19DE
+	call TYPED_WRITE_RECORD
 	jp FILE_CLOSE
 ; 18D4h: typed_select — HL=f, before element read/write (`TYPEDF` `read`/`write`)
 TYPED_SELECT:
@@ -4263,7 +4263,7 @@ L_1932:
 	ld a,00bh
 	ld (000e0h),a
 	ret
-; helper: contract not yet characterised [5 caller site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1]
+; typed-write buffer state (VERIFIED-BINARY, partial decode): (00F7h)=A mode byte (bit0/bit1 tested), descriptor bit 4 = pending buffered record (res on entry), record word at desc+2 checked nonzero, B/C zero tests gate a tail path. Callers TYPED_RESET x2/CLOSE/READ_INT/WRITE_INT. [5 caller site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1]
 r_1939:
 	ld (000f7h),a
 	ex de,hl
@@ -4339,7 +4339,7 @@ r_1996:
 	push bc
 	push de
 	push hl
-	call r_19DE
+	call TYPED_WRITE_RECORD
 	pop hl
 	pop de
 	pop bc
@@ -4364,7 +4364,7 @@ L_19C1:
 	ld bc,00d3eh
 	ld (000e0h),a
 	ret
-; helper: contract not yet characterised [2 caller site(s): TYPED_WRITE_INT x2]
+; (00F7h) bit0 set -> return with DE as passed; else install (00F0h)=HL and retry r_19DE until Z (VERIFIED-BINARY). Callers TYPED_WRITE_INT x2. [2 caller site(s): TYPED_WRITE_INT x2]
 r_19CA:
 	push af
 	ld a,(000f7h)
@@ -4377,12 +4377,12 @@ L_19D3:
 ; 19D5h: flush (typed file) (`FLUSH1` `flush(f)`)
 FLUSH:
 	ld (000f0h),hl
-	call r_19DE
+	call TYPED_WRITE_RECORD
 	ret z
 ; mid-instruction entry (raw bytes, see converter note)
 	db	018h,0E6h
-; helper: contract not yet characterised [5 caller site(s): TYPED_CLOSE x2, TYPED_WRITE_INT x1, FLUSH x1, SEEK_TYPED x1]
-r_19DE:
+; flush pending typed record (VERIFIED-BINARY): set descriptor bit 4, return if bit 5 clear, BDOS 1Ah (random write) with desc+30h then FCB at desc+0Ch (DOCUMENTED offset). Callers TYPED_CLOSE x2, TYPED_WRITE_INT, FLUSH, SEEK_TYPED. [5 caller site(s): TYPED_CLOSE x2, TYPED_WRITE_INT x1, FLUSH x1, SEEK_TYPED x1]
+TYPED_WRITE_RECORD:
 	ld c,022h
 	ld hl,(000f0h)
 	set 4,(hl)
@@ -4459,7 +4459,7 @@ L_1A2E:
 	ret z
 	push de
 	push hl
-	call r_19DE
+	call TYPED_WRITE_RECORD
 	pop de
 	pop hl
 	ld (hl),d

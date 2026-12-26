@@ -157,6 +157,24 @@ true byte boundary, check reg contract, then name):
    that track code end get `equ` names (`TP_HEAP_BASE`,
    `TP_CODE_END`, ...). DOCUMENTED via DR manual where possible.
 
+### EXECUTED Tier 2.5 batch 7 (2026-12-26, READ numeric parsers)
+
+- **KEY FINDING: cell (00E0h) is the iores class.** 1666 sets it to
+  09h = "Fejl i numerisk værdi", matching the manual App. F I/O-fejl
+  table (read/readln numeric format errors). Earlier comments that
+  called (00E0h) a "mode gate"/"error class" are consistent: one
+  cell, iores semantics. VERIFIED-BINARY + DOCUMENTED.
+- 1620 -> READ_TOKEN_005D: token reader into the 30-byte work buffer
+  at 005Dh (skip chars < 21h and the 1Ah EOF marker via r_159B, NUL
+  terminate). 1654 -> TOKEN_CHECK_SIGN: peek 005Dh, Z if empty,
+  B=1 + IX past a leading '-' (2Dh).
+- 1666 comment-only: post-parse check, iores=09h + scf if the token
+  buffer is empty. 1939 / 19CA comment-only (typed-write buffer
+  state: (00F7h) mode byte bit0/bit1, descriptor bit 4 = pending
+  buffered record). 19DE -> TYPED_WRITE_RECORD: BDOS 1Ah random
+  write flush (descriptor bit 5 = dirty gate).
+- Metric after batch 7: r_XXXX labels 105.
+
 ## Tier 3 — do NOT name yet
 
 - ENTRY_INIT startup cluster (`026C..0509`, ~20 helpers): caller

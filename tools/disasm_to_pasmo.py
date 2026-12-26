@@ -465,6 +465,44 @@ def convert():
                  "0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h"
                  " (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/"
                  "UNTYPED."),
+        # Batch 7 (2026-12-26): READ numeric parsers. KEY FINDING:
+        # cell (00E0h) is the iores class -- 1666 sets it to 09h =
+        # "Fejl i numerisk værdi" (manual App. F I/O-fejl, matches
+        # read/readln numeric format errors).
+        0x1620: ("READ_TOKEN_005D",
+                 "; read next token from the text stream into the"
+                 " 30-byte work buffer at 005Dh, NUL-terminated"
+                 " (VERIFIED-BINARY): skips chars < 21h and the 1Ah"
+                 " EOF marker via r_159B, stops at whitespace."
+                 " Callers READ_INTEGER, READ_REAL."),
+        0x1654: ("TOKEN_CHECK_SIGN",
+                 "; peek token buffer at 005Dh (VERIFIED-BINARY): Z if"
+                 " empty; B=1 + IX past the byte if the first char is"
+                 " '-' (2Dh), else B=0. Callers READ_INTEGER, READ_"
+                 "REAL."),
+        0x1666: (None,
+                 "; post-parse token check (VERIFIED-BINARY): if the"
+                 " buffer at 005Dh is empty -> iores (00E0h)=09h"
+                 " ('Fejl i numerisk værdi', manual App. F) + scf;"
+                 " +10 fetches the next token via r_159B. Callers"
+                 " READ_INTEGER, READ_REAL."),
+        0x1939: (None,
+                 "; typed-write buffer state (VERIFIED-BINARY, partial"
+                 " decode): (00F7h)=A mode byte (bit0/bit1 tested),"
+                 " descriptor bit 4 = pending buffered record (res"
+                 " on entry), record word at desc+2 checked nonzero,"
+                 " B/C zero tests gate a tail path. Callers TYPED_"
+                 "RESET x2/CLOSE/READ_INT/WRITE_INT."),
+        0x19CA: (None,
+                 "; (00F7h) bit0 set -> return with DE as passed;"
+                 " else install (00F0h)=HL and retry r_19DE until"
+                 " Z (VERIFIED-BINARY). Callers TYPED_WRITE_INT x2."),
+        0x19DE: ("TYPED_WRITE_RECORD",
+                 "; flush pending typed record (VERIFIED-BINARY): set"
+                 " descriptor bit 4, return if bit 5 clear, BDOS 1Ah"
+                 " (random write) with desc+30h then FCB at desc+0Ch"
+                 " (DOCUMENTED offset). Callers TYPED_CLOSE x2,"
+                 " TYPED_WRITE_INT, FLUSH, SEEK_TYPED."),
     }
 
     def target_label(t):

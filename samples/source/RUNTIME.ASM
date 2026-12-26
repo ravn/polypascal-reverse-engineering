@@ -109,6 +109,7 @@ L_0288:
 	ld l,a
 	ld h,000h
 	ret
+
 ; helper: contract not yet characterised [4 caller site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1]
 r_028C:
 	ld hl,000edh
@@ -168,6 +169,7 @@ L_02CB:
 	jr z, r_028C
 	ld (000edh),a
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
 r_02EA:
 	pop hl
@@ -205,6 +207,7 @@ L_031C:
 	ld l,a
 	ld h,000h
 	ret
+
 ; helper: contract not yet characterised [4 caller site(s): KEYPRESS x4]
 r_0320:
 	ld hl,(00001h)
@@ -249,6 +252,7 @@ r_0343:
 	ld a,07eh
 	ld (000e1h),a
 	ret
+
 	jp r_026C
 	jp r_028C
 	jp r_02B6
@@ -283,6 +287,7 @@ L_039E:
 	pop de
 	pop bc
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
 r_03A4:
 	push bc
@@ -305,6 +310,7 @@ L_03B0:
 L_03BA:
 	ex (sp),hl
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): INPUT_SELECT x2]
 r_03BC:
 	call r_03AF
@@ -312,6 +318,7 @@ r_03BC:
 	ld a,(bc)
 	nop
 	ret
+
 	ld c,0ffh
 	jr L_03D3
 ; helper: contract not yet characterised [2 caller site(s): ASSIGN_CURSTR x1, RENAME x1]
@@ -384,6 +391,7 @@ L_042F:
 	inc hl
 	djnz L_042F
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_0435:
 	ld a,(de)
@@ -403,6 +411,7 @@ L_0447:
 	inc de
 	djnz r_0435
 	ret
+
 L_044D:
 	inc de
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
@@ -417,6 +426,7 @@ L_0454:
 	inc hl
 	djnz L_0454
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_0459:
 	call r_047D
@@ -430,9 +440,11 @@ r_0459:
 	pop bc
 	pop hl
 	ret
+
 L_046D:
 	cp a
 	ret
+
 	jr nz, r_049F
 	inc l
 	dec sp
@@ -449,6 +461,7 @@ r_047D:
 	ret nc
 	sub 020h
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): IORES_CHECK x1]
 r_0486:
 	ld a,h
@@ -508,6 +521,7 @@ L_04D6:
 	pop de
 	pop bc
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_04DA:
 	ld hl,00157h
@@ -533,6 +547,7 @@ L_04ED:
 	pop af
 	djnz L_04EA
 	ret
+
 	ld bc,0640ah
 ; helper: contract not yet characterised [3 caller site(s): ENTRY_INIT1 x3]
 r_04FE:
@@ -557,6 +572,7 @@ r_0509:
 	ret z
 	ld a,0ffh
 	ret
+
 ; 0515h: init; HL=code end, DE=data start, BC=0FD00h, A=1 (entry stub)
 ENTRY_INIT2:
 	ld (000d4h),hl
@@ -599,6 +615,7 @@ SAVE_WORK_AREA:
 	jp c,r_1CF7
 	ldir
 	ret
+
 ; 0561h: restore work area + return; BC=size, DE=data start (procedure exit (`{$A-}`))
 RESTORE_WORK:
 	ld hl,(000d6h)
@@ -606,6 +623,7 @@ RESTORE_WORK:
 	ld (000d6h),hl
 	exx
 	ret
+
 ; 056Bh: load real into alternate bank (`REAL` load)
 REAL_LOAD:
 	ld e,(hl)
@@ -622,6 +640,7 @@ REAL_LOAD:
 	ld b,(hl)
 	pop hl
 	ret
+
 ; 0579h: set current string from HL (string assignment / `FIO` readln)
 SET_CUR_STRING:
 	pop ix
@@ -755,6 +774,7 @@ L_060C:
 	rla
 	djnz L_060C
 	ret
+
 ; 0610h: store alternate bank into variable (`REAL` store)
 REAL_STORE:
 	push hl
@@ -774,6 +794,7 @@ REAL_STORE:
 	inc hl
 	ld (hl),b
 	ret
+
 ; 0621h: copy literal into variable; B=max length (string assignment)
 STR_LIT_COPY:
 	pop ix
@@ -880,6 +901,7 @@ VAL_RANGE_CHECK:
 	add hl,bc
 	add hl,de
 	ret
+
 L_06A0:
 	ld a,009h
 	jp EXEC_ERROR_PC
@@ -899,6 +921,7 @@ r_06B0:
 L_06B1:
 	ld de,00000h
 	ret
+
 ; 06B5h: HL := start, DE := start - end (`FOR` setup (`downto`))
 FOR_DOWNTO_SETUP:
 	push de
@@ -918,6 +941,7 @@ TRUE_IF_Z:
 	ret z
 	dec hl
 	ret
+
 ; 06C7h: real_eq — result in bit 0 of L (`REALIO` `x = y`)
 REAL_EQ:
 	call REAL_CMP_EXP
@@ -936,6 +960,7 @@ TRUE_IF_NZ:
 	ret nz
 	dec hl
 	ret
+
 ; 06DAh: real_ne — result in bit 0 of L (`REALCMP` `<>`)
 REAL_NE:
 	call REAL_CMP_EXP
@@ -953,6 +978,7 @@ TRUE_IF_NC:
 	ret nc
 	dec hl
 	ret
+
 ; 06EDh: real_ge — result in bit 0 of L (`REALCMP` `>=`)
 REAL_GE:
 	call REAL_CMP_EXP
@@ -971,6 +997,7 @@ TRUE_IF_Z_OR_C:
 	ret c
 	dec hl
 	ret
+
 ; 0701h: real_le — result in bit 0 of L (`REALCMP` `<=`)
 REAL_LE:
 	call REAL_CMP_EXP
@@ -989,6 +1016,7 @@ TRUE_IF_NZ_AND_NC:
 	ret c
 	inc hl
 	ret
+
 ; 0715h: real_gt — result in bit 0 of L (`REALIO` `x > y`)
 REAL_GT:
 	call REAL_CMP_EXP
@@ -1000,25 +1028,38 @@ STRING_GT:
 ; 071Fh: boolean in bit 0 of L (`COMPARE` `<`)
 INT_LT:
 	call INT_CMP
-L_0722:
+; compare tail: HL := 1 if C else 0 (VERIFIED-BINARY). Callers: INT_LT, REAL_LT, STRING_LT tails -- completes the six relational operator tails.
+TRUE_IF_C:
 	ld hl,00001h
 	ret c
 	dec hl
 	ret
+
 ; 0728h: real_lt — result in bit 0 of L (`REALCMP` `<`)
 REAL_LT:
 	call REAL_CMP_EXP
-	jr L_0722
+	jr TRUE_IF_C
 ; 072Dh: string_lt — result in bit 0 of L (`STRCMP` `<`)
 STRING_LT:
 	call STR_CMP_ORDER
-	jr L_0722
+	jr TRUE_IF_C
 ; 0732h: sqr (integer, arg in HL) (`SCALAR` `sqr(5)`)
 INT_SQR:
 	ld d,h
 	ld e,l
 ; 0734h: integer multiply (DE = left, HL = right) (`ARITH`)
 INT_MUL:
+; pseudocode (VERIFIED-BINARY), DE = left, HL = right:
+;   BC := left; acc := 0; mult := right
+;   if hi(right) = 0 then mult := lo(right), bits := 8
+;   else bits := 16
+;   repeat bits times:
+;     acc := (acc shl 1) and 0FFFFh
+;     c := top bit of mult; mult := (mult shl 1) and 0FFFFh
+;     if c then acc := (acc + BC) and 0FFFFh
+;   result := acc in HL (low 16 bits; wrap, no overflow
+;   check in this body). INT_SQR falls through with
+;   DE := HL (square = x * x).
 	ld c,e
 	ld b,d
 	ex de,hl
@@ -1040,6 +1081,7 @@ L_074A:
 	dec a
 	jr nz, L_0743
 	ret
+
 ; 074Eh: integer divide (`ARITH`)
 INT_DIV:
 	ld a,h
@@ -1096,6 +1138,7 @@ L_078E:
 	add hl,hl
 	djnz L_078E
 	ret
+
 ; 0792h: right shift (`BITS` `shr`)
 SHR_:
 	call SHIFT_CLAMP16
@@ -1105,6 +1148,7 @@ L_0796:
 	rr l
 	djnz L_0796
 	ret
+
 ; SHL/SHR shift-count check (VERIFIED-BINARY): DE in 0..15 -> count in B; DE >= 16 -> HL=0. [2 caller site(s): SHL_ x1, SHR_ x1]
 SHIFT_CLAMP16:
 	ex de,hl
@@ -1117,11 +1161,13 @@ SHIFT_CLAMP16:
 	ld b,a
 	or a
 	ret
+
 L_07AA:
 	xor a
 	ld h,a
 	ld l,a
 	ret
+
 ; signed 16-bit compare DE vs HL (VERIFIED-BINARY): opposite signs -> negate via 07C2h; same signs -> cp H then L -> Z/C. [4 caller site(s): INT_GE x1, INT_LE x1, INT_GT x1, INT_LT x1]
 INT_CMP:
 	ex de,hl
@@ -1134,10 +1180,12 @@ INT_CMP:
 	ld a,l
 	cp e
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): SHR_ x1]
 r_07BA:
 	rla
 	ret
+
 ; 07BCh: abs (integer, arg in HL) (`SCALAR` `abs(-5)`)
 INT_ABS:
 	bit 7,h
@@ -1152,6 +1200,7 @@ r_07BF:
 	ld l,a
 	inc hl
 	ret
+
 ; 07C7h: result in HL (0/1) (`BITS` `odd`)
 ODD:
 	ld a,l
@@ -1159,6 +1208,7 @@ ODD:
 	ld l,a
 	ld h,000h
 	ret
+
 ; PRNG step (VERIFIED-BINARY): rotates the 4 bytes at 00D8h left through carry, adds const 62E9h, stores back. Callers RANDOM_INT/RANDOM_REAL. [2 caller site(s): RANDOM_INT x1, RANDOM_REAL x1]
 RND_STEP:
 	ld bc,(000dah)
@@ -1192,6 +1242,7 @@ RND_STEP:
 	ld b,h
 	ld c,l
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): WRITE_INTEGER x1]
 r_0802:
 	ld b,000h
@@ -1223,6 +1274,7 @@ L_082B:
 	ld (ix+000h),a
 	inc ix
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): READ_INTEGER x1]
 r_0833:
 	ld a,(ix+000h)
@@ -1276,6 +1328,7 @@ L_0873:
 	ld a,h
 	add a,a
 	ret
+
 ; 0879h: str_concat (`STRBUILT` `+` (concat))
 STR_CONCAT:
 	pop ix
@@ -1583,6 +1636,7 @@ CHAR_TO_STRING:
 	inc hl
 	ld (hl),a
 	ret
+
 ; short-string compare core (VERIFIED-BINARY): reads both descriptors from the caller stack frame, length tiebreak + char loop at 0A0Eh. Callers: the six STR relational builtins. [6 caller site(s): STRING_EQ x1, STRING_NE x1, STRING_GE x1, STRING_LE x1, STRING_GT x1, STRING_LT x1]
 STR_CMP_ORDER:
 	ld hl,00004h
@@ -1758,6 +1812,7 @@ r_0AB7:
 	pop bc
 	exx
 	ret
+
 ; REAL abs/normalise helper (VERIFIED-BINARY): tests bit 7 of B' (sign), clears sign via ld a,b / xor 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/ARCTAN. [10 caller site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1]
 r_0ABD:
 	exx
@@ -1778,6 +1833,7 @@ r_0ACB:
 	xor 080h
 	ld b,a
 	ret
+
 ; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter inner loop driving shift helper r_0B89, IX work pointer via add ix,sp; guard-byte load ld l,(ix+0), res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/PWRTEN. [12 caller site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1]
 r_0AD3:
 	exx
@@ -1849,6 +1905,7 @@ L_0B1E:
 	call z,r_0BAE
 	ex af,af'
 	ret
+
 ; REAL restoring division loop (VERIFIED-BINARY): 8-iter rl l shift + subtract via r_0BE8 / compare r_0C02 with ccf restore; IX operand window via 3x push hl + add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/PWRTEN. [10 caller site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1]
 r_0B31:
 	ld a,l
@@ -1935,6 +1992,7 @@ L_0B95:
 	push ix
 	ld ix,00000h
 	ret
+
 L_0BAC:
 	pop hl
 	ret c
@@ -1948,6 +2006,7 @@ r_0BAE:
 	ld e,a
 	ld h,a
 	ret
+
 ; helper: contract not yet characterised [6 caller site(s): REAL_TRUNC x2, PWRTEN x2, REAL_DIV x1, INT_TO_REAL x1]
 r_0BB6:
 	or a
@@ -1959,6 +2018,7 @@ r_0BB7:
 	rr e
 	rr h
 	ret
+
 ; helper: contract not yet characterised [3 caller site(s): REAL_DIV x3]
 r_0BC2:
 	or a
@@ -1970,6 +2030,7 @@ r_0BC3:
 	rl c
 	rl b
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): REAL_DIV x2]
 r_0BCE:
 	ld a,h
@@ -1998,6 +2059,7 @@ r_0BCE:
 	exx
 	ld b,a
 	ret
+
 ; helper: contract not yet characterised [3 caller site(s): REAL_DIV x3]
 r_0BE8:
 	ld a,h
@@ -2026,6 +2088,7 @@ r_0BE8:
 	exx
 	ld b,a
 	ret
+
 ; helper: contract not yet characterised [4 caller site(s): REAL_DIV x4]
 r_0C02:
 	ld a,b
@@ -2053,6 +2116,7 @@ r_0C02:
 	cp h
 	exx
 	ret
+
 ; REAL compare (VERIFIED-BINARY): exponent B vs shadow B' (exx), sign via bit 7, magnitude negate 07C2h, calls r_0C2F. Callers: six REAL relational builtins. [12 caller site(s): REAL_SIN x3, REAL_ARCTAN x3, REAL_EQ x1, REAL_NE x1, REAL_GE x1, REAL_LE x1, REAL_GT x1, REAL_LT x1]
 REAL_CMP_EXP:
 	exx
@@ -2063,6 +2127,7 @@ REAL_CMP_EXP:
 	ld a,b
 	rla
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): REAL_DIV x1]
 r_0C25:
 	bit 7,b
@@ -2071,6 +2136,7 @@ r_0C25:
 	ret z
 	ccf
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): REAL_DIV x1]
 r_0C2F:
 	ld a,l
@@ -2185,6 +2251,7 @@ L_0C9B:
 	pop af
 	exx
 	ret
+
 ; 0CBBh: real_cos (`REALIO` `cos(x)`)
 REAL_COS:
 	exx
@@ -2274,6 +2341,7 @@ L_0D3F:
 	xor 080h
 	ld b,a
 	ret
+
 	ld h,a
 	xor d
 	ccf
@@ -2364,6 +2432,7 @@ L_0DB8:
 L_0DCA:
 	jp c,r_0BAE
 	ret
+
 ; --- data span 0DCEh..0DF3h: data, not code ---
 	db	07Dh,08Ah,09Dh,0D8h,089h,01Dh,07Dh,0E9h,0A2h,08Bh,02Eh,03Ah,07Dh,08Eh,0E3h,038h
 	db	08Eh,063h,07Eh,049h,092h,024h,049h,012h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh
@@ -2549,6 +2618,7 @@ L_0F14:
 	ret z
 	set 7,b
 	ret
+
 ; --- data span 0F1Ch..0F69h: data, not code ---
 	db	07Fh,0E7h,0CFh,0CCh,013h,054h,07Fh,0F6h,0F4h,0A2h,030h,009h,07Fh,06Ah,0C1h,091h
 	db	00Ah,006h,080h,0B5h,09Eh,08Ah,06Fh,044h,080h,082h,02Ch,03Ah,0CDh,013h,080h,06Ah
@@ -2615,6 +2685,7 @@ r_0FAF:
 	ld c,(ix+004h)
 	ld b,(ix+005h)
 	ret
+
 ; loads REAL 0.0 into shadow set (VERIFIED-BINARY): BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h). Constant slots follow: +8 mantissa 490FDAA2h (identity unconfirmed), +10 = 1/sqrt(2), +18 = ln2 (top-bit match, VERIFIED-BINARY bytes vs exact 32-bit values); reached by ld-call into the table, not by call r_0FC2. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
 REAL_LOAD_ZERO:
 	ld hl,00081h
@@ -2623,24 +2694,28 @@ REAL_LOAD_ZERO:
 	ld d,h
 	ld e,h
 	ret
+
 ; helper: contract not yet characterised [3 caller site(s): REAL_COS x1, REAL_SIN x1, REAL_ARCTAN x1]
 r_0FCA:
 	ld bc,0490fh
 	ld de,0daa2h
 	ld hl,02182h
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): REAL_LN x1, REAL_EXP x1]
 r_0FD4:
 	ld bc,03504h
 	ld de,0f333h
 	ld hl,0fa81h
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): REAL_LN x1]
 r_0FDE:
 	ld bc,03172h
 	ld de,017f7h
 	ld hl,0d280h
 	ret
+
 ; swap REAL between normal and shadow sets (VERIFIED-BINARY): push bc/de/hl / exx / pop hl/de/bc / ret. [6 caller site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1]
 REAL_SWAP_SHADOW:
 	push bc
@@ -2651,6 +2726,7 @@ REAL_SWAP_SHADOW:
 	pop de
 	pop bc
 	ret
+
 ; 0FF0h: random (real, result in alternate bank) (`MISC1` `random`)
 RANDOM_REAL:
 	call RND_STEP
@@ -2670,6 +2746,7 @@ L_0FF8:
 L_1009:
 	res 7,b
 	ret
+
 ; 100Ch: real_round — returns integer (`MATHFN` `round`)
 REAL_ROUND:
 	bit 7,b
@@ -2706,6 +2783,7 @@ L_1031:
 L_103B:
 	ld hl,00000h
 	ret
+
 L_103F:
 	ld a,007h
 	jp EXEC_ERROR_PC
@@ -2732,6 +2810,7 @@ L_1051:
 	ret nz
 	res 7,b
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): WRITE_REAL x1]
 r_1063:
 	call r_0509
@@ -2863,6 +2942,7 @@ r_1121:
 	ld (ix+000h),a
 	inc ix
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_1127:
 	push iy
@@ -2962,6 +3042,7 @@ L_117F:
 r_11B9:
 	pop iy
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_11BC:
 	push iy
@@ -2991,6 +3072,7 @@ r_11D8:
 	ld (hl),000h
 	inc c
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): READ_REAL x1]
 r_11DF:
 	exx
@@ -3093,6 +3175,7 @@ r_125A:
 	pop bc
 	exx
 	ret
+
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
 r_1272:
 	ld a,(ix+000h)
@@ -3103,6 +3186,7 @@ r_1275:
 	ret nc
 	cp 00ah
 	ret
+
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
 PWRTEN:
 	ld a,l
@@ -3184,6 +3268,7 @@ L_1317:
 	ld l,a
 	res 7,b
 	ret
+
 	ld c,001h
 	jr L_1324
 	ld c,000h
@@ -3317,6 +3402,7 @@ ASSIGN_EMBEDDED:
 	ld a,012h
 	ld (000e0h),a
 	ret
+
 L_13D1:
 	ld a,(000f6h)
 	or a
@@ -3326,6 +3412,7 @@ L_13D1:
 	ld hl,(000f0h)
 	ld (hl),a
 	ret
+
 L_13E1:
 	call r_03C7
 	ld hl,(000f0h)
@@ -3337,6 +3424,7 @@ L_13E1:
 	ld bc,00024h
 	ldir
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): ASSIGN_CURSTR x1]
 r_13F7:
 	ld b,006h
@@ -3363,6 +3451,7 @@ L_140A:
 	djnz L_13FC
 	or a
 	ret
+
 L_141B:
 	inc hl
 	inc de
@@ -3374,6 +3463,7 @@ L_141B:
 	ret nz
 	ld a,(hl)
 	ret
+
 	ld b,e
 	ld c,a
 	ld c,(hl)
@@ -3425,6 +3515,7 @@ L_146C:
 	inc hl
 	ld (hl),b
 	ret
+
 ; reset prelude (VERIFIED-BINARY): r_149B, then DE = (00F0h)+0Ch (descriptor FCB, DOCUMENTED offset), BDOS 13h / 16h selected by (00F6h); on BDOS error sets (00E0h)=B error class. Callers: all three RESET entry points. [3 caller site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1]
 r_1471:
 	call FILE_FCB_ZERO
@@ -3450,6 +3541,7 @@ L_148F:
 	ld a,b
 	ld (000e0h),a
 	ret
+
 ; zero-fill 24 bytes at (00F0h)+18h (inside the DOCUMENTED FCB span +12..47: extent/reserved fields) via djnz loop (VERIFIED-BINARY); tail at +0Ah does the drive gate (and 0Fh / ret nz -- same idiom as the RENAME/ERASE gate) + console bit 6 handling. [1 caller site(s): RESET_TEXT x1]
 FILE_FCB_ZERO:
 	ld hl,(000f0h)
@@ -3461,6 +3553,7 @@ L_14A4:
 	inc hl
 	djnz L_14A4
 	ret
+
 ; 14AAh: close file (`FIOW`/`FIO` `close(f)`)
 CLOSE_FILE:
 	ld (000f0h),hl
@@ -3493,6 +3586,7 @@ FILE_CLOSE:
 L_14D9:
 	ld (hl),000h
 	ret
+
 ; 14DCh: writeln prologue (all scalar types) (`ARITH`/`BYTECHAR`)
 WRITELN_PROLOGUE:
 	ex (sp),hl
@@ -3503,6 +3597,7 @@ WRITELN_PROLOGUE:
 	ld (000f0h),hl
 	pop hl
 	ret
+
 ; 14EAh: select input file (`FIO` `readln(f, v)`)
 SELECT_INPUT:
 	ex (sp),hl
@@ -3514,6 +3609,7 @@ SELECT_INPUT:
 	ld a,005h
 	ld (000e0h),a
 	ret
+
 ; 14FBh: select output file (`FIOW` `writeln(f, v)`)
 SELECT_OUTPUT:
 	ex (sp),hl
@@ -3525,6 +3621,7 @@ SELECT_OUTPUT:
 	ld a,006h
 	ld (000e0h),a
 	ret
+
 ; 150Ch: select_input — HL = variable address (`REALIO` `readln(real)`)
 INPUT_SELECT:
 	ld a,0afh
@@ -3544,6 +3641,7 @@ INPUT_SELECT:
 L_1527:
 	pop hl
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
 r_1529:
 	ld b,000h
@@ -3622,6 +3720,7 @@ L_1596:
 	inc hl
 	ld (000e6h),hl
 	ret
+
 ; text-file buffer refill / EOF check (VERIFIED-BINARY): descriptor ptr = (00F0h) (same cell the RENAME/ERASE gate stores); flag byte +0 bit 5 test, (00E0h) mode gate (cell set by that gate / cleared by the EXEC_ERROR stub installer), record count word +2 (sign tested, dec on reread), record buffer at +2Eh with 1Ah EOF sentinel (written+checked inline), r_19EA called with C=14h. Callers INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/TEXT_EOF; exact role (refill vs eof test) not yet pinned. [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
 r_159B:
 	ld hl,(000f0h)
@@ -3705,14 +3804,17 @@ L_1610:
 	ld (hl),a
 	dec hl
 	ret
+
 L_1619:
 	inc hl
 	ld a,(hl)
 	dec hl
 	ret
+
 L_161D:
 	ld a,01ah
 	ret
+
 ; read next token from the text stream into the 30-byte work buffer at 005Dh, NUL-terminated (VERIFIED-BINARY): skips chars < 21h and the 1Ah EOF marker via r_159B, stops at whitespace. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 READ_TOKEN_005D:
 	push hl
@@ -3750,6 +3852,7 @@ L_1650:
 L_1652:
 	pop hl
 	ret
+
 ; peek token buffer at 005Dh (VERIFIED-BINARY): Z if empty; B=1 + IX past the byte if the first char is '-' (2Dh), else B=0. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 TOKEN_CHECK_SIGN:
 	ld ix,0005dh
@@ -3762,6 +3865,7 @@ TOKEN_CHECK_SIGN:
 	inc b
 	inc ix
 	ret
+
 ; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via r_159B. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 r_1666:
 	jr c, L_166D
@@ -3773,6 +3877,7 @@ L_166D:
 	ld (000e0h),a
 	scf
 	ret
+
 ; 1674h: read (char) — HL = address of destination (`READBYT` `read(c)`)
 READ_CHAR:
 	push hl
@@ -3781,6 +3886,7 @@ READ_CHAR:
 	pop hl
 	ld (hl),a
 	ret
+
 	ld a,0afh
 	ld c,a
 	push bc
@@ -3807,6 +3913,7 @@ READ_CHAR:
 L_16A0:
 	ex de,hl
 	ret
+
 ; 16A2h: read_real (`REALIO` `readln(real)`)
 READ_REAL:
 	call READ_TOKEN_005D
@@ -3849,6 +3956,7 @@ L_16D8:
 	pop hl
 	ld (hl),c
 	ret
+
 ; 16DBh: skip to end of line (`FIO` `readln`)
 READLN_SKIP:
 	call r_159B
@@ -3865,6 +3973,7 @@ READLN_SKIP:
 	res 5,(hl)
 L_16F5:
 	ret
+
 ; helper: contract not yet characterised [7 caller site(s): WRITE_INTEGER x2, WRITE_SUFFIX x2, CLOSE_FILE x1, WRITE_CHAR x1, PRINT_LITERAL x1]
 r_16F6:
 	ld hl,(000f0h)
@@ -3914,6 +4023,7 @@ L_172D:
 	add hl,de
 	ld (hl),c
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): CLOSE_FILE x1]
 r_173C:
 	ld hl,(000f0h)
@@ -3929,6 +4039,7 @@ r_173C:
 	ld a,008h
 	ld (000e0h),a
 	ret
+
 ; 1752h: write char (`BYTECHAR` `writeln(c)`)
 WRITE_CHAR:
 	ld a,l
@@ -4040,6 +4151,7 @@ WRITE_STRING:
 	ld sp,hl
 	push de
 	ret
+
 ; 17EAh: print embedded literal (`writeln('lit')`)
 PRINT_LITERAL:
 	pop hl
@@ -4100,9 +4212,11 @@ L_1820:
 L_1838:
 	ld hl,00001h
 	ret
+
 L_183C:
 	ld hl,00000h
 	ret
+
 ; 1840h: typed_rewrite — HL=f, DE=record size (`TYPEDF` `rewrite(f)`)
 TYPED_REWRITE:
 	ld a,0afh
@@ -4153,6 +4267,7 @@ TYPED_REWRITE:
 	ld a,001h
 	ld (000e0h),a
 	ret
+
 L_1894:
 	push hl
 	xor a
@@ -4206,6 +4321,7 @@ r_18E0:
 	ld a,00fh
 	ld (000e0h),a
 	ret
+
 ; 18E6h: typed_read_int — HL=addr of destination (`TYPEDF` `read(f, x)`)
 TYPED_READ_INT:
 	ld a,(000e0h)
@@ -4229,10 +4345,12 @@ L_18FA:
 	inc hl
 	inc (hl)
 	ret
+
 L_1906:
 	ld a,00ch
 	ld (000e0h),a
 	ret
+
 ; 190Ch: typed_write_int — HL=addr of source (`TYPEDF` `write(f, x)`)
 TYPED_WRITE_INT:
 	ld a,(000e0h)
@@ -4263,6 +4381,7 @@ L_1932:
 	ld a,00bh
 	ld (000e0h),a
 	ret
+
 ; typed-write buffer state (VERIFIED-BINARY, partial decode): (00F7h)=A mode byte (bit0/bit1 tested), descriptor bit 4 = pending buffered record (res on entry), record word at desc+2 checked nonzero, B/C zero tests gate a tail path. Callers TYPED_RESET x2/CLOSE/READ_INT/WRITE_INT. [5 caller site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1]
 r_1939:
 	ld (000f7h),a
@@ -4359,11 +4478,13 @@ L_19BA:
 	jp nz,r_193D
 	ex de,hl
 	ret
+
 L_19C1:
 	ld a,00ch
 	ld bc,00d3eh
 	ld (000e0h),a
 	ret
+
 ; (00F7h) bit0 set -> return with DE as passed; else install (00F0h)=HL and retry r_19DE until Z (VERIFIED-BINARY). Callers TYPED_WRITE_INT x2. [2 caller site(s): TYPED_WRITE_INT x2]
 r_19CA:
 	push af
@@ -4374,6 +4495,7 @@ r_19CA:
 L_19D3:
 	pop af
 	ret
+
 ; 19D5h: flush (typed file) (`FLUSH1` `flush(f)`)
 FLUSH:
 	ld (000f0h),hl
@@ -4407,6 +4529,7 @@ r_19EA:
 	call 00005h	; target 0005h outside shared prefix
 	or a
 	ret
+
 ; 1A05h: seek — f address on stack, element index in HL (`FILEOPS` `seek(f, 1)`)
 SEEK_TYPED:
 	pop bc
@@ -4466,11 +4589,13 @@ L_1A2E:
 	dec hl
 	ld (hl),e
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): SEEK_UNTYPED x1]
 r_1A56:
 	ld a,00eh
 	ld (000e0h),a
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): SEEK_TYPED x1]
 r_1A5C:
 	push de
@@ -4497,6 +4622,7 @@ L_1A75:
 	dec a
 	jr nz, L_1A67
 	ret
+
 ; 1A79h: eof — HL=f, result in bit 0 of L (`TYPEDF` `eof(f)`)
 EOF_TYPED:
 	call FILE_LENGTH
@@ -4506,9 +4632,11 @@ EOF_TYPED:
 	ret nz
 	inc hl
 	ret
+
 	call FILE_LENGTH
 	ex de,hl
 	ret
+
 ; unpack descriptor words: HL=(desc+4), BC=(desc+6), DE=(desc+8) (incl. DOCUMENTED record-no field +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)=0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/UNTYPED. [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
 r_1A8A:
 	ld hl,(000f0h)
@@ -4530,6 +4658,7 @@ FILE_LENGTH:
 	ld d,(hl)
 	pop hl
 	ret
+
 ; 1A9Fh: rewrite (untyped file) (`BLKWRT` `rewrite(f)` (untyped))
 REWRITE_UNTYPED:
 	ld a,0afh
@@ -4573,6 +4702,7 @@ REWRITE_UNTYPED:
 	inc hl
 	ld (hl),a
 	ret
+
 ; 1AE0h: untyped_close (`HEXDUMP` `close` (untyped `FILE`))
 UNTYPED_CLOSE:
 	ld (000f0h),hl
@@ -4669,6 +4799,7 @@ L_1B47:
 	inc hl
 	ld (hl),b
 	ret
+
 ; 1B69h: seek (untyped file) — f address on stack, element index in HL (`UNTSEEK` `seek(f, 1)`)
 SEEK_UNTYPED:
 	pop bc
@@ -4693,6 +4824,7 @@ SEEK_UNTYPED:
 	inc hl
 	ld (hl),d
 	ret
+
 ; 1B8Dh: erase — HL = f (`FILEOPS` `erase(f)`)
 ERASE:
 	call r_1C46
@@ -4741,11 +4873,13 @@ RENAME:
 	ld bc,00024h
 	ldir
 	ret
+
 L_1BDE:
 	ld a,002h
 L_1BE0:
 	ld (000e0h),a
 	ret
+
 	ld a,0afh
 	ld (000f6h),a
 	call r_1C46
@@ -4800,6 +4934,7 @@ r_1C46:
 	ld a,010h
 	ld (000e0h),a
 	ret
+
 ; 1C53h: overlay_load — HL=overlay index, DE=file number; builds BDOS FCB at FC5Ch (`OVL` overlay call (via `01F1Eh` trampoline))
 OVERLAY_LOAD:
 	ld (000f4h),hl
@@ -4882,6 +5017,7 @@ OVDRIVE:
 	ret nc
 	ld (000ech),a
 	ret
+
 ; 1CDFh: heap_alloc — HL=addr of pointer var, DE=byte count (`PTR`/`ALLOC` `new`/`allocate`)
 HEAP_ALLOC:
 	push hl
@@ -4900,6 +5036,7 @@ L_1CF3:
 	inc hl
 	ld (hl),d
 	ret
+
 ; helper: contract not yet characterised [1 caller site(s): SAVE_WORK_AREA x1]
 r_1CF7:
 	ld a,00ah
@@ -4915,6 +5052,7 @@ RESTORE_HEAP:
 	ld d,(hl)
 	ld (000d4h),de
 	ret
+
 ; 1D0Ah: memavail — free bytes in HL (signed) (`CROSSREF` `freemem`)
 MEMAVAIL:
 	ld hl,00000h
@@ -4930,6 +5068,7 @@ L_1D19:
 	or a
 	sbc hl,de
 	ret
+
 ; 1D21h: str_real — width 18, precision 0FFFFh on stack (`STRCONV` `str`)
 STR_REAL:
 	ld a,0afh
@@ -5010,6 +5149,7 @@ RANDOMIZE:
 	ld a,r
 	ld (000dbh),a
 	ret
+
 ; 1DB2h: fill — dest address and length on stack, data char in HL (`FILLT` `fill(s, 5, 'X')`)
 FILL_DEST:
 	ex de,hl
@@ -5081,6 +5221,7 @@ IORES:
 	ld l,a
 	ld h,000h
 	ret
+
 	call r_026C
 	ld a,h
 	or l

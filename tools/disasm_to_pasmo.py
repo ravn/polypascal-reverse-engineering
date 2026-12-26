@@ -503,6 +503,28 @@ def convert():
                  " (random write) with desc+30h then FCB at desc+0Ch"
                  " (DOCUMENTED offset). Callers TYPED_CLOSE x2,"
                  " TYPED_WRITE_INT, FLUSH, SEEK_TYPED."),
+        # Batch 8 (2026-12-26): predicate-tail pattern sweep over the
+        # whole walk (ld hl,1 + cond ret family). Completes the
+        # six-operator compare set; siblings TRUE_IF_Z (06C1),
+        # TRUE_IF_NZ (06D4), TRUE_IF_NC (06E7), TRUE_IF_Z_OR_C (06FA),
+        # TRUE_IF_NZ_AND_NC (070E) came with the vendor catalogue.
+        0x0722: ("TRUE_IF_C",
+                 "; compare tail: HL := 1 if C else 0"
+                 " (VERIFIED-BINARY). Callers: INT_LT, REAL_LT,"
+                 " STRING_LT tails -- completes the six relational"
+                 " operator tails."),
+        0x0734: (None,
+         "; pseudocode (VERIFIED-BINARY), DE = left, HL = right:\n"
+         ";   BC := left; acc := 0; mult := right\n"
+         ";   if hi(right) = 0 then mult := lo(right), bits := 8\n"
+         ";   else bits := 16\n"
+         ";   repeat bits times:\n"
+         ";     acc := (acc shl 1) and 0FFFFh\n"
+         ";     c := top bit of mult; mult := (mult shl 1) and 0FFFFh\n"
+         ";     if c then acc := (acc + BC) and 0FFFFh\n"
+         ";   result := acc in HL (low 16 bits; wrap, no overflow\n"
+         ";   check in this body). INT_SQR falls through with\n"
+         ";   DE := HL (square = x * x)."),
     }
 
     def target_label(t):
@@ -630,7 +652,15 @@ def convert():
                "(operands patched per program)")
     out.append("\tdb\t021h")
 
-    OUT.write_text("\n".join(out) + "\n")
+    # Routine-block separation (owner request 2026-12-26): blank line
+    # after every unconditional `ret` so subroutines read as blocks.
+    # Blank lines are inert to pasmo; byte identity unaffected.
+    spaced = []
+    for i, line in enumerate(out):
+        spaced.append(line)
+        if line == "\tret" and (i + 1 >= len(out) or out[i + 1] != ""):
+            spaced.append("")
+    OUT.write_text("\n".join(spaced) + "\n")
     print(f"wrote {OUT} ({len(out)} lines, {len(instrs)} instructions)")
 
 

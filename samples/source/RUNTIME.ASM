@@ -45,6 +45,9 @@ BDOS	equ	00000h	; CP/M BDOS entry point
 
 	org	0100h
 
+	rnd_seed_lo	equ	000d8h	; LCG seed LoWord
+	rnd_seed_hi	equ	000dah	; LCG seed HiWord
+
 	jp r_1F01
 ; --- data span 0103h..0263h: data, not code ---
 ; Config head (INSTALL.DOC layout,
@@ -1274,8 +1277,8 @@ ODD:
 
 ; PRNG step (VERIFIED-VALUE-ORACLE 2026-12-26, 5 seeds): seed(4 B @00D8h) := seed*129 + 361962E9h (mod 2^32); BC = HiWord(new seed). The 5-register rr chain computes seed*128, the two adds fold in +seed (=> *129 = 2^7+1, classic LCG) and the constant. Callers RANDOM_INT/RANDOM_REAL. [2 caller site(s): RANDOM_INT x1, RANDOM_REAL x1]
 RND_STEP:
-	ld bc,(000dah)		; BC := HiWord(seed); (4 B at 00D8h)
-	ld de,(000d8h)		; DE := LoWord(seed);
+	ld bc,(rnd_seed_hi)		; BC := HiWord(seed); (4 B at 00D8h)
+	ld de,(rnd_seed_lo)		; DE := LoWord(seed);
 	push bc			; (* push BC, DE: save seed for the +seed fold *)
 	push de
 	ld a,b			; (* (A,B,C,D,E) := (B,C,D,E,0): 40-bit >>1 via the
@@ -1297,25 +1300,25 @@ RND_STEP:
 	ld c,l
 	ld hl,062e9h		; HL := 62E9h
 	add hl,de		; HL := low half + 62E9h
-	ld (000d8h),hl		; LoWord(seed) := HL; (carry feeds the high add)
+	ld (rnd_seed_lo),hl		; LoWord(seed) := HL; (carry feeds the high add)
 	ex de,hl
 	ld hl,03619h		; HL := 3619h
 	adc hl,bc		; HL := high half + 3619h + carry
-	ld (000dah),hl		; HiWord(seed) := HL
+	ld (rnd_seed_hi),hl		; HiWord(seed) := HL
 	ld b,h			; (* BC := HiWord(new seed) for callers *)
 	ld c,l
 	ret
 
 ; extract decimal digits via DIVMOD_BYTE chain 10000/1000/100/10, emit from L_082B (WRITE_INTEGER core; decimal constants VERIFIED-BINARY) [1 caller site(s): WRITE_INTEGER x1]
 INT_TO_DECIMALS:
-	ld b,000h		; (* INT_TO_DECIMALS (WRITE_INTEGER core): digit := 0;
-	ld de,02710h		;    extract thousands..ones via the DIVMOD_BYTE chain
-	call DIVMOD_BYTE	;    (081Eh) with de = 10000/1000/100/10, emit digits *)
-	ld de,003e8h
+	ld b,000h		; (* INT_TO_DECIMALS (WRITE_INTEGER core): IX points at
+	ld de,10000		;    the output buffer; each digit is stored there as a
+	call DIVMOD_BYTE	;    char (digit + '0'), extracted via DIVMOD_BYTE (081Eh) *)
+	ld de,1000
 	call DIVMOD_BYTE
-	ld de,00064h
+	ld de,100
 	call DIVMOD_BYTE
-	ld e,00ah
+	ld e,10
 	call DIVMOD_BYTE
 	ld a,l
 	jr L_082B

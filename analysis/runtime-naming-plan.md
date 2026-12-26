@@ -396,3 +396,11 @@ RETURN_C_IS_BIT7 (owner name; sole entry is the jp-m opposite-signs
 branch of INT_CMP @07AE -- verified: no other refs in the prefix).
 INLINE_COM added for 0792 shr-loop, SHIFT_CLAMP16, _skip, INT_CMP.
 Gate green.
+
+## Batch 24 (2026-12-27): pseudo-code, console/INSTALL misc
+INLINE_COM: ODD (owner: HL := HL and 1), CONSTAT_SAVED (00B3h
+trampoline + shared epilogue), WRITESTRZ_WRAPPER, FCB_DEFAULT_SETUP
+(INSTALL answer scan + 0065h fill), wildcard gate, MATCH_KEYWORD
+(cpir 14-byte table @046Fh), CONFIG_TABLE_OUT menu print, KEYPRESS_IX
+(IX := (00F2h)), REINIT_PROGRAM (SP := 0100h relaunch),
+FRAME_TRAMPOLINE (stack rebase tail), RETRY_MSG. Gate green.

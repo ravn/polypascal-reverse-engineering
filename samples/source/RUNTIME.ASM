@@ -323,12 +323,12 @@ L_039E:
 
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
 r_03A4:
-	push bc
+	push bc			; (* CONSTAT with all caller registers saved: call the
 	push de
 	push hl
 	push ix
-	call 000b3h		; target 00B3h outside shared prefix
-	ld a,l
+	call 000b3h		; target 00B3h outside shared prefix;    00B3h CONSTAT trampoline; result byte -> A via
+	ld a,l			;    the shared epilogue at 039Eh *)
 	jr L_039E
 ; write STRINGZ (NUL-terminated string) to console. ex (sp),hl trick (owner): the caller's return slot points at the STRINGZ literal INLINE right after the call (code = data); loop bytes through CONOUT until NUL -- HL then lands on the first byte after the NUL and ex (sp),hl makes it the return address. Distinct from vendor WRITE_STRING (Pascal string descriptors). [9 caller site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1]
 WRITE_STRINGZ:
@@ -346,9 +346,9 @@ _skip:			; 03BAh
 
 ; helper: contract not yet characterised [2 caller site(s): INPUT_SELECT x2]
 r_03BC:
-	call WRITE_STRINGZ
+	call WRITE_STRINGZ	; (* WRITE_STRINGZ (inline literal follows the call);
 	dec c
-	ld a,(bc)
+	ld a,(bc)		;    then C := C-1, A := (BC) for the caller *)
 	nop
 	ret
 
@@ -356,7 +356,7 @@ r_03BC:
 	jr L_03D3
 ; helper: contract not yet characterised [2 caller site(s): ASSIGN_CURSTR x1, RENAME x1]
 r_03C7:
-	ld c,000h
+	ld c,000h		; (* INSTALL answer scan: DE := (00E2h)+1; skip blanks;
 	ld de,(000e2h)
 _loop:			; 03CDh
 	inc de
@@ -365,7 +365,7 @@ _loop:			; 03CDh
 	jr z, _loop
 L_03D3:
 	push de
-	ld hl,00065h
+	ld hl,00065h		;    clear 3-byte answer buffer at 0065h via FILL_SPACE *)
 	ld b,003h
 	call FILL_SPACE
 	pop de
@@ -427,7 +427,7 @@ _loop:			; 042Fh
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_0435:
-	ld a,(de)
+	ld a,(de)		; (* wildcard gate: if C <> 0 and (DE)^ not in {'?',
 	inc c
 	dec c
 	jr z, _skip1
@@ -436,7 +436,7 @@ r_0435:
 	cp 02ah
 	jr z, _skip3
 _skip1:			; 0442h
-	call r_0459
+	call r_0459		;    '*'} then fall through to keyword match *)
 	jr z, FILL_SPACE
 _skip2:			; 0447h
 	ld (hl),a
@@ -463,12 +463,12 @@ FILL:
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_0459:
-	call UPPERCASE
+	call UPPERCASE		; (* MATCH_KEYWORD: uppercase A; blanks pass; cpir over
 	cp 020h
 	jr c, _skip
 	push hl
 	push bc
-	ld hl,0046fh
+	ld hl,0046fh		;    the 14-byte keyword table at 046Fh (Z = found) *)
 	ld bc,0000eh
 	cpir
 	pop bc
@@ -558,12 +558,12 @@ _exit:			; 04D6h
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
 r_04DA:
-	ld hl,00157h
+	ld hl,00157h		; (* menu print: count := (0157h); count = 0 -> CONOUT
 	ld c,(hl)
 	inc c
 	dec c
 	jp z,CONOUT
-	ld hl,004fbh
+	ld hl,004fbh		;    tail; else index the 04FBh text table by count *)
 	ld b,000h
 	add hl,bc
 	ld b,c
@@ -1266,10 +1266,10 @@ NEGATE_HL:
 
 ; 07C7h: result in HL (0/1) (`BITS` `odd`)
 ODD:
-	ld a,l
+	ld a,l			; (* ODD (vendor name): HL := HL and 1 -- 1 when odd,
 	and 001h
 	ld l,a
-	ld h,000h
+	ld h,000h		;    0 when even; Z flags the even case (owner) *)
 	ret
 
 ; PRNG step (VERIFIED-VALUE-ORACLE 2026-12-26, 5 seeds): seed(4 B @00D8h) := seed*129 + 361962E9h (mod 2^32); BC = HiWord(new seed). The 5-register rr chain computes seed*128, the two adds fold in +seed (=> *129 = 2^7+1, classic LCG) and the constant. Callers RANDOM_INT/RANDOM_REAL. [2 caller site(s): RANDOM_INT x1, RANDOM_REAL x1]
@@ -3417,14 +3417,14 @@ _loop:			; 1377h
 	jr L_1363
 ; helper: contract not yet characterised [5 caller site(s): PWRTEN x2, SET_UNION x1, SET_DIFFERENCE x1, SET_INTERSECTION x1]
 r_1380:
-	pop iy
+	pop iy			; (* frame-rebase tail: pop IY/IX; DE := SP; B := 0;
 	pop ix
 	ld hl,00000h
 	add hl,sp
 	ex de,hl
 	ld hl,00020h
 	ld b,l
-	add hl,sp
+	add hl,sp		;    HL := SP + 20h; tail-jump (IY) *)
 	jp (iy)
 ; 1390h: set_test_result — result -> boolean in bit 0 of L (`SET`/`SETOPS`)
 SET_TEST_RESULT:
@@ -3494,13 +3494,13 @@ _skip2:			; 13E1h
 
 ; helper: contract not yet characterised [1 caller site(s): ASSIGN_CURSTR x1]
 r_13F7:
-	ld b,006h
+	ld b,006h		; (* INSTALL retry message: B := 6, HL := 1427h text;
 	ld hl,01427h
 _loop1:			; 13FCh
 	push bc
 	push hl
 	ld b,003h
-	ld de,(000e2h)
+	ld de,(000e2h)		;    inner loop reads (00E2h)+1 skipping blanks *)
 _loop2:			; 1404h
 	inc de
 	ld a,(de)
@@ -5307,9 +5307,9 @@ IORES:
 	jr L_1E25
 ; helper: contract not yet characterised [1 caller site(s): KEYPRESS x1]
 r_1E21:
-	ld ix,(000f2h)
+	ld ix,(000f2h)		; (* KEYPRESS helper: IX := (00F2h) key-buffer pointer;
 L_1E25:
-	ld de,00001h
+	ld de,00001h		;    DE := 1 *)
 	jr L_1E3B
 ; 1E2Ah: shared suffix (newline?) (all scalar `writeln`)
 IORES_CHECK:
@@ -5435,9 +5435,9 @@ EXIT_STUB:
 	jp (hl)
 ; helper: contract not yet characterised [1 caller site(s): KEYPRESS x1]
 r_1F01:
-	ld sp,00100h
-	ld hl,0fc80h
+	ld sp,00100h		; (* REINIT_PROGRAM: SP := 0100h; HL/BC := memory bounds
+	ld hl,0fc80h		;    (0FC80h/0FF00h here; vary per program); then
 	ld bc,0ff00h
-	call ENTRY_INIT1
+	call ENTRY_INIT1	;    ENTRY_INIT1 -- full relaunch (HYPOTHESIS name) *)
 ; 1F0Dh: shared opcode byte of the patched entry (operands patched per program)
 	db	021h

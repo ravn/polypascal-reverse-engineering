@@ -363,3 +363,13 @@ SUB_SHADOW (exx adc/sbc chains), REAL_CMP_MANT, LOAD_REAL_IX,
 BDOS_ENTRY, FETCH_WORK_CHAR/EMIT_ZERO/EMIT_CHAR (STR_REAL builder).
 Bodies read from analysis/runtime-disasm.asm this session.
 Gate: pasmo rc=0, byte-identical.
+
+## Batch 20 (2026-12-27): pseudo-code, file/typed-IO cluster
+Owner "fortsæt". INLINE_COM blocks over the descriptor-cell cluster:
+INPUT_REFILL (159B), NEXT_RECORD (15C7), RESET_OPEN prelude (1471,
+CP/M SELECT/DELETE/MAKE fn mapping), IORES_SET_0F/0E arms (18E0/1A56),
+SEEK_ZERO_INIT (1A5C), SET_DESC_MODE (1939), TYPED_WRITE_PRE (193D),
+TYPED_WRITE_EOF (1973), LDI record-copy (198C), RECORD_COUNT_BUMP
+(1996 incl. flush fn 22h note), PAD_IF_MODE (19CA), BDOS_REC_IO
+(19EA), UNPACK_DESC (1A8A), SET_DESC_GATE (1C46), BANNER_PRINT (1EBA).
+All bodies re-read from disasm; HYPOTHESIS parts labelled. Gate green.

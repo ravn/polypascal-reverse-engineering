@@ -3585,20 +3585,20 @@ _skip:			; 146Ch
 
 ; reset prelude (VERIFIED-BINARY): r_149B, then DE = (00F0h)+0Ch (descriptor FCB, DOCUMENTED offset), BDOS 13h / 16h selected by (00F6h); on BDOS error sets (00E0h)=B error class. Callers: all three RESET entry points. [3 caller site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1]
 r_1471:
-	call FILE_FCB_ZERO
+	call FILE_FCB_ZERO	; (* reset prelude: r_149B; DE := desc+0Ch (CP/M FCB);
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
 	ex de,hl
-	ld a,(000f6h)
+	ld a,(000f6h)		;    BDOS SELECT DISK (C=0Fh); if (00F6h) <> 0 then
 	or a
 	ld bc,0020fh
 	jr z, _skip
 	push de
-	ld c,013h
+	ld c,013h		;    BDOS DELETE (C=13h, DE=FCB); then BDOS MAKE
 	call 00005h		; target 0005h outside shared prefix
 	pop de
-	ld bc,00316h
+	ld bc,00316h		;    (C=16h) -- fn numbers per CP/M convention *)
 _skip:			; 148Fh
 	push bc
 	call 00005h		; target 0005h outside shared prefix
@@ -3790,21 +3790,21 @@ _exit2:			; 1596h
 
 ; text-file buffer refill / EOF check (VERIFIED-BINARY): descriptor ptr = (00F0h) (same cell the RENAME/ERASE gate stores); flag byte +0 bit 5 test, (00E0h) mode gate (cell set by that gate / cleared by the EXEC_ERROR stub installer), record count word +2 (sign tested, dec on reread), record buffer at +2Eh with 1Ah EOF sentinel (written+checked inline), r_19EA called with C=14h. Callers INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/TEXT_EOF; exact role (refill vs eof test) not yet pinned. [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
 r_159B:
-	ld hl,(000f0h)
+	ld hl,(000f0h)		; (* text input refill: desc := (00F0h); if (00E0h) <> 0
 	ld a,(000e0h)
 	or a
 	jr nz, L_161D
-	ld a,(hl)
+	ld a,(hl)		;    then error-mode exit; if (desc) bit 5 (eof) then
 	bit 5,a
 	jr nz, L_1619
-	and 00fh
+	and 00fh		;    exit; file-type nibble <> 0 -> typed path;
 	jr nz, L_15DB
 	inc hl
 	inc hl
-	ld a,(hl)
+	ld a,(hl)		;    count := (desc+2): count >= 0 -> record already
 	or a
 	jp p,r_15C7
-	ld c,014h
+	ld c,014h		;    buffered (NEXT_RECORD); else C := 14h, BDOS_REC_IO *)
 	push hl
 	call r_19EA
 	pop hl
@@ -3819,12 +3819,12 @@ _skip:			; 15C5h
 	ld (hl),a
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
 r_15C7:
-	inc (hl)
+	inc (hl)		; (* NEXT_RECORD: inc (desc+2); P := desc + 2Eh + count;
 	add a,02eh
 	ld e,a
 	ld d,000h
 	add hl,de
-	ld a,(hl)
+	ld a,(hl)		;    if P^ = 1Ah (EOF sentinel) then dec (desc+2)
 	cp 01ah
 	jr nz, L_1610
 	ld hl,(000f0h)
@@ -3833,7 +3833,7 @@ r_15C7:
 	dec (hl)
 	jr L_1610
 L_15DB:
-	dec a
+	dec a			;    (retract); else continue per-record advance *)
 	jr nz, _skip2
 	ld hl,(000e4h)
 	ld de,(000e6h)
@@ -4385,7 +4385,7 @@ TYPED_SELECT:
 	ret nz
 ; (00E0h) := 0Fh: arm iores code before BLOCKREAD BDOS op (VERIFIED-BINARY; appendix F numbering HYPOTHESIS) [1 caller site(s): BLOCKREAD x1]
 IORES_SET_0F:
-	ld a,00fh
+	ld a,00fh		; (* arm iores: (00E0h) := 0Fh before block-read op *)
 	ld (000e0h),a
 	ret
 
@@ -4451,20 +4451,20 @@ _skip3:			; 1932h
 
 ; typed-write buffer state (VERIFIED-BINARY, partial decode): (00F7h)=A mode byte (bit0/bit1 tested), descriptor bit 4 = pending buffered record (res on entry), record word at desc+2 checked nonzero, B/C zero tests gate a tail path. Callers TYPED_RESET x2/CLOSE/READ_INT/WRITE_INT. [5 caller site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1]
 r_1939:
-	ld (000f7h),a
+	ld (000f7h),a		; (* SET_DESC_MODE: (00F7h) := A (typed mode byte) *)
 	ex de,hl
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
 r_193D:
-	ld hl,(000f0h)
+	ld hl,(000f0h)		; (* desc := (00F0h); if desc bit 4 (flush pending)
 	bit 4,(hl)
 	jr z, r_1973
-	res 4,(hl)
+	res 4,(hl)		;    then clear it; if mode bit 0 and count (desc+2)
 	ld a,(000f7h)
 	bit 0,a
 	jr z, _skip
 	inc hl
 	inc hl
-	ld a,(hl)
+	ld a,(hl)		;    = 0 then first-record special path *)
 	dec hl
 	dec hl
 	or a
@@ -4489,14 +4489,14 @@ _skip:			; 1965h
 	ld hl,(000f0h)
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
 r_1973:
-	ld a,(000f7h)
+	ld a,(000f7h)		; (* if mode bit 0 then set desc bit 5 (eof pending);
 	bit 0,a
 	jr z, _skip
 	set 5,(hl)
 _skip:			; 197Ch
 	inc hl
 	inc hl
-	ld a,(hl)
+	ld a,(hl)		;    P := desc + 2Eh + count; PAD_IF_MODE; then copy *)
 	add a,02eh
 	push de
 	ld e,a
@@ -4507,19 +4507,19 @@ _skip:			; 197Ch
 	call r_19CA
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
 r_198C:
-	ldi
+	ldi			; (* LDI record-copy: continue while LDI pair counter
 	jp po,r_1996
-	inc a
+	inc a			;    <> 0; cross 80h pages via A page counter *)
 	jp p,r_198C
 	dec a
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
 r_1996:
-	inc a
+	inc a			; (* RECORD_COUNT_BUMP: (desc+2) := (A+1) and 7Fh;
 	call r_19CA
 	ld hl,(000f0h)
 	inc hl
 	inc hl
-	and 07fh
+	and 07fh		;    on wrap to 0 -> flush via local 19DEh (sets
 	ld (hl),a
 	jr nz, _skip
 	push bc
@@ -4554,11 +4554,11 @@ L_19C1:
 
 ; (00F7h) bit0 set -> return with DE as passed; else install (00F0h)=HL and retry r_19DE until Z (VERIFIED-BINARY). Callers TYPED_WRITE_INT x2. [2 caller site(s): TYPED_WRITE_INT x2]
 r_19CA:
-	push af
+	push af			; (* PAD_IF_MODE: save A; if (00F7h) bit 0 then
 	ld a,(000f7h)
 	bit 0,a
 	jr z, _skip
-	ex de,hl
+	ex de,hl		;    swap DE/HL (pad pointer adjust) *)
 _skip:			; 19D3h
 	pop af
 	ret
@@ -4574,23 +4574,23 @@ FLUSH:
 TYPED_WRITE_RECORD:
 	ld c,022h
 	ld hl,(000f0h)
-	set 4,(hl)
+	set 4,(hl)		;    desc bit 4 + BDOS fn 22h = WRITE RANDOM) *)
 	bit 5,(hl)
 	ret z
 	res 5,(hl)
 ; helper: contract not yet characterised [3 caller site(s): INPUT_SELECT x1, READLN_SKIP x1, TYPED_WRITE_INT x1]
 r_19EA:
-	ld hl,(000f0h)
+	ld hl,(000f0h)		; (* BDOS_REC_IO: desc := (00F0h); DE := desc+30h;
 	push hl
 	push bc
 	ld de,00030h
 	add hl,de
 	ex de,hl
-	ld c,01ah
+	ld c,01ah		;    BDOS call with C := 1Ah; then DE := desc+0Ch
 	call 00005h		; target 0005h outside shared prefix
 	pop bc
 	pop hl
-	ld de,0000ch
+	ld de,0000ch		;    (FCB) and a 2nd BDOS call with the caller's C *)
 	add hl,de
 	ex de,hl
 	call 00005h		; target 0005h outside shared prefix
@@ -4659,22 +4659,22 @@ _skip:			; 1A2Eh
 
 ; (00E0h) := 0Eh before SEEK_UNTYPED BDOS op (VERIFIED-BINARY) [1 caller site(s): SEEK_UNTYPED x1]
 IORES_SET_0E:
-	ld a,00eh
+	ld a,00eh		; (* arm iores: (00E0h) := 0Eh before seek op *)
 	ld (000e0h),a
 	ret
 
 ; helper: contract not yet characterised [1 caller site(s): SEEK_TYPED x1]
 r_1A5C:
-	push de
+	push de			; (* save DE into shadow HL (push/exx/pop/exx);
 	exx
 	pop hl
 	exx
 	ld hl,00000h
 	ld d,h
 	ld e,l
-	ld a,010h
+	ld a,010h		;    HL := DE := 0; A := 10h; then hl/adc-hl doubling
 _loop:			; 1A67h
-	add hl,hl
+	add hl,hl		;    chain (block*128 scale, HYPOTHESIS) *)
 	ex de,hl
 	adc hl,hl
 	ex de,hl
@@ -4706,7 +4706,7 @@ EOF_TYPED:
 
 ; unpack descriptor words: HL=(desc+4), BC=(desc+6), DE=(desc+8) (incl. DOCUMENTED record-no field +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)=0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/UNTYPED. [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
 UNPACK_DESC:
-	ld hl,(000f0h)
+	ld hl,(000f0h)		; (* desc := (00F0h); unpack words: DE := (desc+4..5)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
 FILE_LENGTH:
 	ld de,00004h
@@ -4715,7 +4715,7 @@ FILE_LENGTH:
 	inc hl
 	ld d,(hl)
 	inc hl
-	push de
+	push de			;    (pushed), BC := (desc+6..7), DE := (desc+8..9) *)
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
@@ -4994,11 +4994,11 @@ _loop2:			; 1C2Dh
 	jr L_1C7D
 ; RENAME/ERASE shared gate (VERIFIED-BINARY): (00F0h)= HL; return if (HL)&0Fh==0 else (00E0h)=10h. Ends at OVERLAY_LOAD@1C53. FCB-drive-byte role: HYPOTHESIS. [3 caller site(s): RENAME x2, ERASE x1]
 r_1C46:
-	ld (000f0h),hl
+	ld (000f0h),hl		; (* (00F0h) := HL (descriptor); if file-type nibble
 	ld a,(hl)
 	and 00fh
 	ret z
-	ld a,010h
+	ld a,010h		;    <> 0 then arm iores: (00E0h) := 10h *)
 	ld (000e0h),a
 	ret
 
@@ -5404,7 +5404,7 @@ _exit2:			; 1EA7h
 	jr L_1ED1
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT2 x1]
 r_1EBA:
-	call WRITE_STRINGZ
+	call WRITE_STRINGZ	; (* startup banner: WRITE_STRINGZ with the string
 ; --- data span 1EBDh..1ED0h: data, not code ---
 	db	049h,04Eh,053h,055h,046h,046h,049h,043h,049h,045h,04Eh,054h,020h,04Dh,045h,04Dh
 	db	04Fh,052h,059h,000h

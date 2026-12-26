@@ -267,7 +267,7 @@ r_0343:
 	nop
 	ld b,e
 	nop
-	call nz,0c500h	; target C500h outside shared prefix
+	call nz,0c500h		; target C500h outside shared prefix
 	nop
 	pop bc
 	nop
@@ -280,7 +280,7 @@ r_0392:
 	ld l,a
 	ld h,000h
 	push hl
-	call 000b6h	; target 00B6h outside shared prefix
+	call 000b6h		; target 00B6h outside shared prefix
 L_039E:
 	pop ix
 	pop hl
@@ -294,7 +294,7 @@ r_03A4:
 	push de
 	push hl
 	push ix
-	call 000b3h	; target 00B3h outside shared prefix
+	call 000b3h		; target 00B3h outside shared prefix
 	ld a,l
 	jr L_039E
 ; helper: contract not yet characterised [9 caller site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1]
@@ -1067,27 +1067,27 @@ INT_MUL:
 ;   Mul16 := Acc  { 16-bit wrap, no overflow check }
 ; end;
 ; INT_SQR falls through with DE := HL (square = x * x).
-	ld c,e	; Mcand := Left;
+	ld c,e			; Mcand := Left;
 	ld b,d
-	ex de,hl	; Mult := Right;
-	ld hl,00000h	; Acc := 0;
-	ld a,d	; if Mult div 256 <> 0 then Bits := 16
+	ex de,hl		; Mult := Right;
+	ld hl,00000h		; Acc := 0;
+	ld a,d			; if Mult div 256 <> 0 then Bits := 16
 	or a
 	ld a,010h
-	jr nz, L_0743	; else begin
-	ld d,e	; Mult := Mult mod 256; Bits := 8; end;
+	jr nz, L_0743		; else begin
+	ld d,e			; Mult := Mult mod 256; Bits := 8; end;
 	ld a,008h
 L_0743:
-	add hl,hl	; repeat Acc := Acc * 2;
-	ex de,hl	; Mult := Mult * 2; (carry := old bit 15)
+	add hl,hl		; repeat Acc := Acc * 2;
+	ex de,hl		; Mult := Mult * 2; (carry := old bit 15)
 	add hl,hl
 	ex de,hl
-	jr nc, L_074A	; if carry then
-	add hl,bc	; Acc := Acc + Mcand;
+	jr nc, L_074A		; if carry then
+	add hl,bc		; Acc := Acc + Mcand;
 L_074A:
-	dec a	; Bits := Bits - 1
-	jr nz, L_0743	; until Bits = 0;
-	ret	; Mul16 := Acc;
+	dec a			; Bits := Bits - 1
+	jr nz, L_0743		; until Bits = 0;
+	ret			; Mul16 := Acc;
 ; 074Eh: integer divide (`ARITH`)
 INT_DIV:
 ; pseudo-Pascal (VERIFIED-BINARY; value-confirmed on real
@@ -1112,35 +1112,35 @@ INT_DIV:
 ;   if Neg then Q := -Q;  { tail via NEGATE_HL }
 ;   Quot := Q; Rem := R
 ; end;
-	ld a,h	; Neg := (Dividend < 0) <> (Divisor < 0);
+	ld a,h			; Neg := (Dividend < 0) <> (Divisor < 0);
 	xor d
-	push af	; { sign saved over the calls }
-	call INT_ABS	; D := Abs(Divisor);
+	push af			; { sign saved over the calls }
+	call INT_ABS		; D := Abs(Divisor);
 	ex de,hl
-	call INT_ABS	; N := Abs(Dividend);
+	call INT_ABS		; N := Abs(Dividend);
 	ex de,hl
-	ld b,h	; BC := D; (subtrahend)
+	ld b,h			; BC := D; (subtrahend)
 	ld c,l
-	xor a	; R := 0; Q := 0;
+	xor a			; R := 0; Q := 0;
 	ld h,a
 	ld l,a
-	ld a,011h	; for I := 1 to 17 do
+	ld a,011h		; for I := 1 to 17 do
 L_0760:
-	adc hl,hl	; R := 2*R + (N div 32768);
-	sbc hl,bc	; if R >= D then (try R := R - D)
-	jr nc, L_0768	; else (restore):
-	add hl,bc	; R := R + D;
+	adc hl,hl		; R := 2*R + (N div 32768);
+	sbc hl,bc		; if R >= D then (try R := R - D)
+	jr nc, L_0768		; else (restore):
+	add hl,bc		; R := R + D;
 	scf
 L_0768:
-	ccf	; Q := 2*Q + (R >= D);
-	rl e	; (shift: N MSB out, Q bit in)
+	ccf			; Q := 2*Q + (R >= D);
+	rl e			; (shift: N MSB out, Q bit in)
 	rl d
-	dec a	; I := I - 1
-	jr nz, L_0760	; until I = 0;
-	ex de,hl	; Quot := Q; Rem := R;
+	dec a			; I := I - 1
+	jr nz, L_0760		; until I = 0;
+	ex de,hl		; Quot := Q; Rem := R;
 	pop af
-	ret p	; if not Neg then exit;
-	jr NEGATE_HL	; else Quot := -Quot
+	ret p			; if not Neg then exit;
+	jr NEGATE_HL		; else Quot := -Quot
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
 RANDOM_INT:
 	push hl
@@ -2541,8 +2541,8 @@ L_0E4C:
 	ld hl,05377h
 	inc a
 	rst 38h
-	jp 07a2eh	; target 7A2Eh outside shared prefix
-	jp nc,05b7dh	; target 5B7Dh outside shared prefix
+	jp 07a2eh		; target 7A2Eh outside shared prefix
+	jp nc,05b7dh		; target 5B7Dh outside shared prefix
 	sub l
 	dec e
 	ld a,h
@@ -3511,7 +3511,7 @@ L_141B:
 	ld b,c
 	ld d,l
 	ld e,b
-	call nz,05355h	; target 5355h outside shared prefix
+	call nz,05355h		; target 5355h outside shared prefix
 	ld d,d
 	push bc
 ; 143Fh: rewrite text file (`FIOW` `rewrite(f)`)
@@ -3557,12 +3557,12 @@ r_1471:
 	jr z, L_148F
 	push de
 	ld c,013h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	ld bc,00316h
 L_148F:
 	push bc
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop bc
 	inc a
 	ret nz
@@ -3605,7 +3605,7 @@ FILE_CLOSE:
 	add hl,de
 	ex de,hl
 	ld c,010h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop hl
 	inc a
 	jr nz, L_14D9
@@ -3812,18 +3812,18 @@ L_15EF:
 L_15F9:
 	dec a
 	jr nz, L_1602
-	call 000b3h	; target 00B3h outside shared prefix
+	call 000b3h		; target 00B3h outside shared prefix
 	ld a,l
 	jr L_1610
 L_1602:
 	dec a
 	dec a
 	jr nz, L_160C
-	call 000bfh	; target 00BFh outside shared prefix
+	call 000bfh		; target 00BFh outside shared prefix
 	ld a,l
 	jr L_1610
 L_160C:
-	call 000c5h	; target 00C5h outside shared prefix
+	call 000c5h		; target 00C5h outside shared prefix
 	ld a,l
 L_1610:
 	ld hl,(000f0h)
@@ -4033,13 +4033,13 @@ L_1714:
 	push bc
 	push hl
 	dec a
-	jp z,000b6h	; target 00B6h outside shared prefix
+	jp z,000b6h		; target 00B6h outside shared prefix
 	dec a
 	dec a
-	jp z,000b9h	; target 00B9h outside shared prefix
+	jp z,000b9h		; target 00B9h outside shared prefix
 	dec a
-	jp z,000bch	; target 00BCh outside shared prefix
-	jp 000c2h	; target 00C2h outside shared prefix
+	jp z,000bch		; target 00BCh outside shared prefix
+	jp 000c2h		; target 00C2h outside shared prefix
 L_172D:
 	ld hl,(000f6h)
 	ld a,(000f8h)
@@ -4548,13 +4548,13 @@ r_19EA:
 	add hl,de
 	ex de,hl
 	ld c,01ah
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop bc
 	pop hl
 	ld de,0000ch
 	add hl,de
 	ex de,hl
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	or a
 	ret
 
@@ -4706,7 +4706,7 @@ REWRITE_UNTYPED:
 	add hl,de
 	ex de,hl
 	ld c,023h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop hl
 	ld de,0002dh
 	add hl,de
@@ -4768,14 +4768,14 @@ L_1B0A:
 	push bc
 	push de
 	ld c,01ah
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
 	ex de,hl
 	ld a,(000f7h)
 	ld c,a
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	pop bc
 	or a
@@ -4861,7 +4861,7 @@ ERASE:
 	add hl,de
 	ex de,hl
 	ld c,013h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	inc a
 	ret nz
 	jr L_1BDE
@@ -4893,7 +4893,7 @@ RENAME:
 	push hl
 	ex de,hl
 	ld c,017h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	inc a
 	jr z, L_1BDE
@@ -4924,7 +4924,7 @@ L_1BE0:
 	ldir
 	ld de,0005ch
 	ld c,00fh
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	inc a
 	jr z, L_1BDE
 	ld hl,01c2dh
@@ -4938,14 +4938,14 @@ L_1BE0:
 	ld de,(00101h)
 L_1C27:
 	ld sp,00100h
-	jp 000b0h	; SYM: KEYPRESS (not on a walk boundary)
+	jp 000b0h		; SYM: KEYPRESS (not on a walk boundary)
 L_1C2D:
 	push de
 	ld c,01ah
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	ld de,0005ch
 	ld c,014h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	ld hl,00080h
 	add hl,de
@@ -4997,7 +4997,7 @@ L_1C7D:
 	push hl
 	ld de,0005ch
 	ld c,00fh
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	inc a
 	jr z, L_1CCC
@@ -5008,10 +5008,10 @@ L_1C97:
 	push bc
 	push de
 	ld c,01ah
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	ld de,0005ch
 	ld c,021h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 	pop de
 	pop bc
 	or a
@@ -5028,7 +5028,7 @@ L_1C97:
 	jr nz, L_1C97
 	ld de,0005ch
 	ld c,010h
-	call 00005h	; target 0005h outside shared prefix
+	call 00005h		; target 0005h outside shared prefix
 L_1CC4:
 	ld hl,(000f0h)
 	ld de,0000dh
@@ -5148,7 +5148,7 @@ VAL_REAL:
 	ld a,(000fah)
 	or a
 	jr nz, L_1D8B
-	call 0167eh	; SYM: READ_INTEGER (not on a walk boundary)
+	call 0167eh		; SYM: READ_INTEGER (not on a walk boundary)
 	jr L_1D8E
 L_1D8B:
 	call READ_REAL
@@ -5309,7 +5309,7 @@ L_1E3B:
 	push de
 	push de
 	push hl
-	call 000e9h	; target 00E9h outside shared prefix
+	call 000e9h		; target 00E9h outside shared prefix
 	pop de
 L_1E63:
 	ld a,d
@@ -5382,7 +5382,7 @@ EXIT_STUB:
 	call nz,r_0324
 	ld a,(000e8h)
 	or a
-	jp z,0288fh	; target 288Fh outside shared prefix
+	jp z,0288fh		; target 288Fh outside shared prefix
 	jp BDOS
 	pop hl
 	pop de

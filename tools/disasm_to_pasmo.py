@@ -602,6 +602,16 @@ def convert():
         0x0773: "else Quot := -Quot",
     }
 
+    def align_tabs(text, col=32):
+        # Tab-pad to a fixed trailing-comment column (owner request
+        # 2026-12-26): leading tab counts as 8 columns, each pad tab
+        # advances to the next 8-column stop until >= col.
+        w, pad = 8 + len(text[1:]), ""
+        while w < col:
+            w += 8 - w % 8
+            pad += "\t"
+        return pad or "\t"
+
     def target_label(t):
         if t in syms:
             return syms[t]
@@ -680,10 +690,11 @@ def convert():
             out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in raw))
         elif addr in rel_fixups:
             mn, cond, target = rel_fixups[addr]
-            out.append(f"\t{mn}" + (f" {cond}," if cond else "") +
-                       f" {target_label(target)}" +
-                       (f"\t; {INLINE_COM[addr]}"
-                        if addr in INLINE_COM else ""))
+            line = (f"\t{mn}" + (f" {cond}," if cond else "")
+                    + f" {target_label(target)}")
+            if addr in INLINE_COM:
+                line += align_tabs(line) + "; " + INLINE_COM[addr]
+            out.append(line)
         else:
             # Rewrite absolute call/jp targets to vendor labels where
             # the target carries a label in this file (pasmo resolves
@@ -714,15 +725,19 @@ def convert():
                         # at (e.g. 167Eh READ_INTEGER sits inside a
                         # preceding instruction); keep the number
                         # and name it in a comment.
-                        comment = f"\t; SYM: {syms[t]} (not on a walk boundary)"
+                        comment = (f"SYM: {syms[t]}"
+                                   " (not on a walk boundary)")
                     elif not 0x0100 <= t < PREFIX_END:
                         # e.g. jp z,0288fh: lands in the per-program
                         # part of the .COM, not the shared prefix.
-                        comment = f"\t; target {t:04X}h outside shared prefix"
+                        comment = f"target {t:04X}h outside shared prefix"
             if addr in INLINE_COM:
-                comment += (("\t" if comment else "\t")
-                            + "; " + INLINE_COM[addr])
-            out.append(f"\t{mn}" + (f" {ops_out}" if ops_out else "") + comment)
+                comment = ((comment + "; ") if comment else "") \
+                          + INLINE_COM[addr]
+            line = f"\t{mn}" + (f" {ops_out}" if ops_out else "")
+            if comment:
+                line += align_tabs(line) + "; " + comment
+            out.append(line)
 
     # Byte at 1F0Dh: opcode of the per-program patched entry
     # (`ld hl,<code end>`; operands differ per program, opcode

@@ -375,6 +375,16 @@ Bootstrap, in order:
   diff (host vs DEC memcode images; `com` mode for disk-compiled
   INSTALL-family). Clean = hunks==0; measured per-program counts in
   `analysis/gap-analysis.md` §1.
+- Z80 value oracle: pip `z80` (Mendetz) runs real prefix bytes from
+  `work/program.com` — used to CONFIRM INT_DIV/INT_MUL/INT_MOD
+  semantics (2026-12-26). GOTCHA: METADATA claims Requires-Python
+  >=3.7 but the code uses py3.10 syntax (`str | None`,
+  `typing.TypeAlias`); on this py3.9 venv the installed copy is
+  patched (`from __future__ import
+  annotations` in every `z80/*.py`; `WritableBytes`/`Bytes` as
+  tuples, not `typing.Union` — py3.9 rejects `isinstance` against
+  subscripted generics). The `pyz80` PyPI package is a CP/M
+  assembler, NOT an emulator — do not confuse.
 - No build system, no CI yet — tests are run by hand.
 
 ## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)

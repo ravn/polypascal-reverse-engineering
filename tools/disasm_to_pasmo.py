@@ -514,17 +514,43 @@ def convert():
                  " STRING_LT tails -- completes the six relational"
                  " operator tails."),
         0x0734: (None,
-         "; pseudocode (VERIFIED-BINARY), DE = left, HL = right:\n"
-         ";   BC := left; acc := 0; mult := right\n"
-         ";   if hi(right) = 0 then mult := lo(right), bits := 8\n"
-         ";   else bits := 16\n"
-         ";   repeat bits times:\n"
-         ";     acc := (acc shl 1) and 0FFFFh\n"
-         ";     c := top bit of mult; mult := (mult shl 1) and 0FFFFh\n"
-         ";     if c then acc := (acc + BC) and 0FFFFh\n"
-         ";   result := acc in HL (low 16 bits; wrap, no overflow\n"
-         ";   check in this body). INT_SQR falls through with\n"
-         ";   DE := HL (square = x * x)."),
+         "; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80\n"
+         "; emulator 2026-12-26, incl. wrap cases 32767*2=-2,\n"
+         "; 255*255=-511):\n"
+         "; unsigned mul(unsigned de /*left*/, unsigned hl /*right*/) {\n"
+         ";   unsigned BC = de, acc = 0, mult = hl;\n"
+         ";   int bits = (mult >> 8) ? 16 : 8;\n"
+         ";   if (bits == 8) mult &= 0xFF;  /* ld d,e: lo-byte path */\n"
+         ";   while (bits--) {\n"
+         ";     acc = (acc << 1) & 0xFFFF;\n"
+         ";     if (mult & 0x8000) acc = (acc + BC) & 0xFFFF;\n"
+         ";     mult = (mult << 1) & 0xFFFF;\n"
+         ";   }\n"
+         ";   return acc;   /* HL; 16-bit wrap, no overflow check */\n"
+         "; }\n"
+         "; INT_SQR falls through with DE := HL (square = x * x)."),
+        0x074E: (None,
+         "; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80\n"
+         "; emulator 2026-12-26: trunc toward zero, incl. negative\n"
+         "; cases -- owner reading confirmed): DE = dividend (left),\n"
+         "; HL = divisor (right):\n"
+         "; int div(int de, int hl) {\n"
+         ";   int s = (de ^ hl) & 0x8000;  /* sign; pushed via af */\n"
+         ";   unsigned n = abs16(de), d = abs16(hl); /* 2x INT_ABS */\n"
+         ";   BC = d; q = 0; r = 0;        /* n in DE, shifted out */\n"
+         ";   for (i = 0; i < 17; i++) {   /* restoring division */\n"
+         ";     r = (r << 1) | (n >> 15);  n <<= 1; /* adc/rl chain */\n"
+         ";     if (r < BC) { r += BC; q <<= 1; }\n"
+         ";     else { r -= BC; q = (q << 1) | 1; }\n"
+         ";   }\n"
+         ";   HL = q; if (s) HL = -HL;     /* sign tail via NEGATE_HL */\n"
+         ";   return HL;                   /* remainder discarded */\n"
+         "; }"),
+        0x07BF: ("NEGATE_HL",
+                 "; HL := -HL two's complement (VERIFIED-BINARY: cpl,"
+                 " cpl, inc hl). Callers: INT_ABS negative branch,"
+                 " INT_DIV sign tail (jr), WRITE_INTEGER x2,"
+                 " READ_INTEGER, REAL_TRUNC."),
     }
 
     def target_label(t):

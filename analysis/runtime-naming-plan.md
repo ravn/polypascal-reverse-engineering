@@ -420,3 +420,11 @@ r_0833 -> READ_INT: text->integer parser at (IX); '$' prefix -> C=0
 hex mode (A-F via sub 7), else decimal digits only (owner: "C holder
 radix, max '9' eller 'A'..'F'"); byte-verified at 0833..085A. Inline
 comment corrected ('$' skip, not sign). Gate green.
+
+## Batch 27 (2026-12-27): STR_CONCAT pseudo-code (owner reading)
+Owner frame model byte-verified over 0879h..08A0h: pop ix takes the
+return address (returned via jp (ix)); two strings sit on the stack
+addressed SP-relative; total length guard via 8-bit add -> error 01
+(>255 impossible); SP lowered to allocate the result right after the
+strings; ldir/lddr copy length byte + bodies back-to-back.
+Gate green.

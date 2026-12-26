@@ -1397,26 +1397,26 @@ _skip4:			; 0873h
 
 ; 0879h: str_concat (`STRBUILT` `+` (concat))
 STR_CONCAT:
-	pop ix
-	pop hl
+	pop ix			; (* STR_CONCAT (STRBUILT '+' concat): frame = [ret][arg
+	pop hl			;    word][string bytes...]; IX := ret addr (returned via
 	push hl
 	ld a,l
 	ld h,000h
 	inc hl
-	add hl,sp
+	add hl,sp		;    jp (ix) at 08A0h); strings SP-relative via offset *)
 	ld c,(hl)
-	add a,c
+	add a,c			; (* total len = arg + (len byte); >255 -> error 01 (App.
 	jr c, RAISE_STR_OVERFLOW
-	ld (hl),a
+	ld (hl),a		;    G); strings never exceed 255 (owner) *)
 	ex de,hl
 	ld hl,00000h
 	ld b,h
 	sbc hl,bc
 	add hl,sp
-	ld sp,hl
+	ld sp,hl		; (* allocate below SP: result lands right after the two
 	ex de,hl
 	push hl
-	inc bc
+	inc bc			;    strings; ldir copies len+1 (length byte + body) *)
 	ldir
 	ex de,hl
 	pop hl
@@ -1424,11 +1424,11 @@ STR_CONCAT:
 	dec de
 	ld c,a
 	inc bc
-	lddr
+	lddr			; (* lddr copies the 2nd string body back-to-back *)
 	ex de,hl
 	inc hl
 	ld sp,hl
-	jp (ix)
+	jp (ix)			; (* return via jp (ix) -- IX holds saved return addr *)
 ; ld a,01h; jp EXEC_ERROR (appendix G 01, Streng-overloeb; VERIFIED-BINARY) [1 caller site(s): STR_INSERT x1]
 RAISE_STR_OVERFLOW:
 	ld a,001h		; EXECUTION ERROR 01: string overflow (Streng-overloeb) (manual appendix G)

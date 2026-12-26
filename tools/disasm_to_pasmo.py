@@ -213,8 +213,10 @@ def convert():
     out.append("; helpers (neutral label + call-site count; no semantics")
     out.append("; invented); L_XXXX marks relative-jump targets (named")
     out.append("; by the vendor when the target is itself a named entry;")
-    out.append("; _LXXXX are intra-block targets -- pasmo --alocal local")
-    out.append("; labels, scoped between global labels: ASSEMBLE WITH")
+    out.append("; Intra-block jump targets carry simple --alocal local")
+    out.append("; names (_loop/_skip/_exit, numbered per block; override")
+    out.append("; via LOCAL_NAMES in tools/disasm_to_pasmo.py; address")
+    out.append("; kept in the label comment): ASSEMBLE WITH")
     out.append("; `pasmo --alocal` (cross-scope refs to _-labels are")
     out.append("; hard errors, so a stale scope can never mis-assemble")
     out.append("; silently; cmp against the oracle is the final gate).")
@@ -630,7 +632,13 @@ def convert():
         return (t in syms or (t in DESCRIPTIVE and DESCRIPTIVE[t][0])
                 or t in helpers)
 
-    boundaries = set(routines) | set(helpers) | {
+    # Boundaries must be addresses where a GLOBAL label is actually
+    # EMITTED: catalogue entries that are not instruction starts
+    # (mid-instruction entries like 0E82h inside REAL_ARCTAN) emit no
+    # label, so intersecting with `starts` is required -- pasmo sees
+    # one block across them and a phantom boundary would let two
+    # same-named locals into one scope (duplicate-label error).
+    boundaries = (set(routines) & starts) | set(helpers) | {
         a for a in pending_labels if _named(a)}
 
     def _block(x):
@@ -647,13 +655,52 @@ def convert():
         boundaries.update(promote)
     LOCAL_LABELS = {t for t in refs if t not in boundaries}
 
+    # Owner-requested simple names for the --alocal locals
+    # (2026-12-26). Default role names from the jump shape: _loop
+    # (entered by a backward jump), _skip (forward conditional),
+    # _exit (forward unconditional); duplicates inside one block get
+    # a numeric suffix. LOCAL_NAMES entries (address -> name)
+    # override the default; a leading '_' is added if missing.
+    # Promoted (cross-block, global) targets ignore overrides:
+    # global labels must not start with '_' (pasmo would localise
+    # them under --alocal).
+    LOCAL_NAMES = {
+        # 0x0760: "loop",   # example override
+    }
+
+    def _local_name(t):
+        n = LOCAL_NAMES.get(t)
+        if n:
+            n = n if n.startswith("_") else "_" + n
+            if re.fullmatch(r"_[A-Za-z][A-Za-z0-9_]*", n):
+                return n
+        back = any(s > t for s in refs[t])
+        cond = any(rel_fixups[s][1] or rel_fixups[s][0] == "djnz"
+                   for s in refs[t])
+        return "_loop" if back else ("_skip" if cond else "_exit")
+
+    LOCAL_NAME = {}
+    by_block = {}
+    for t in sorted(LOCAL_LABELS):
+        by_block.setdefault(_block(t), []).append(t)
+    for ts in by_block.values():  # number only real collisions
+        freq, used = {}, {}
+        for t in ts:
+            freq[_local_name(t)] = freq.get(_local_name(t), 0) + 1
+        for t in ts:
+            base = _local_name(t)
+            if freq[base] > 1:
+                used[base] = used.get(base, 0) + 1
+                LOCAL_NAME[t] = f"{base}{used[base]}"
+            else:
+                LOCAL_NAME[t] = base
+
     def loc_com(text):
         # Keep L_XXXX mentions inside descriptive/inline comments in
-        # step with the renamed labels (L_0760 -> _L0760 when local).
+        # step with the renamed labels (L_0760 -> its local name).
         return re.sub(
             r"\bL_([0-9A-F]{4})\b",
-            lambda m: f"_L{m.group(1)}"
-            if int(m.group(1), 16) in LOCAL_LABELS else m.group(0),
+            lambda m: LOCAL_NAME.get(int(m.group(1), 16), m.group(0)),
             text)
 
     def target_label(t):
@@ -663,7 +710,9 @@ def convert():
             return DESCRIPTIVE[t][0]
         if t in helpers:
             return f"r_{t:04X}"
-        return (f"_L{t:04X}" if t in LOCAL_LABELS else f"L_{t:04X}")
+        if t in LOCAL_LABELS:
+            return LOCAL_NAME[t]
+        return f"L_{t:04X}"
 
     span_idx = 0
     for addr, mn, ops in instrs:
@@ -727,7 +776,13 @@ def convert():
             if label not in emitted_labels:
                 if addr in DESCRIPTIVE:
                     out.append(loc_com(DESCRIPTIVE[addr][1]))
-                out.append(f"{label}:")
+                lline = f"{label}:"
+                if label.startswith("_"):
+                    # Simple names hide the address; keep it as a
+                    # trailing comment for raw-dump cross-reference
+                    # (owner reads hex offsets in the binary).
+                    lline += align_tabs("\t" + lline) + f"; {addr:04X}h"
+                out.append(lline)
         if addr in raw_jumps:
             raw = truth[addr - 0x0100: addr - 0x0100 + 2]
             out.append(f"; mid-instruction entry (raw bytes, see converter note)")

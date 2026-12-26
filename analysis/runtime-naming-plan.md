@@ -387,3 +387,12 @@ INLINE_COM: INT_TO_DECIMALS (10000/1000/100/10 chain), READ_INT radix
 DIGIT_LOOP/'.' emit, EXP_SIGN_EMIT, FORMAT_SETUP zero-fill,
 DIGIT_BUMP rounding carry, REAL_ZERO_INIT, EXP_RANGE_CHECK window,
 FETCH_DIGIT validate, DEC_EXPAND (PWRTEN). Gate green.
+
+## Batch 23 (2026-12-27): shift-count validator + signed compare
+Owner readings confirmed against bytes: _skip @07AA = "0 with Z set,
+value not 0..15" (r_079D = vendor SHIFT_CLAMP16 -- validated shift
+count, B = loop counter); rla/ret @07BA renamed RLA_RET ->
+RETURN_C_IS_BIT7 (owner name; sole entry is the jp-m opposite-signs
+branch of INT_CMP @07AE -- verified: no other refs in the prefix).
+INLINE_COM added for 0792 shr-loop, SHIFT_CLAMP16, _skip, INT_CMP.
+Gate green.

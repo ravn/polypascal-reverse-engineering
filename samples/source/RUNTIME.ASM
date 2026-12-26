@@ -1204,48 +1204,48 @@ _loop:			; 078Eh
 
 ; 0792h: right shift (`BITS` `shr`)
 SHR_:
-	call SHIFT_CLAMP16
+	call SHIFT_CLAMP16	; (* get shift count (079Dh); reject -> ret z;
 	ret z
 _loop:			; 0796h
-	srl h
+	srl h			;    HL := HL shr B (srl/rr loop, B validated calls) *)
 	rr l
 	djnz _loop
 	ret
 
 ; SHL/SHR shift-count check (VERIFIED-BINARY): DE in 0..15 -> count in B; DE >= 16 -> HL=0. [2 caller site(s): SHL_ x1, SHR_ x1]
 SHIFT_CLAMP16:
-	ex de,hl
+	ex de,hl		; (* SHIFT_CLAMP16 (vendor name): (L,H) := (E,D); if
 	ld a,d
 	or a
-	jr nz, _skip
+	jr nz, _skip		;    D <> 0 or E >= 16 then reject (see _skip below);
 	ld a,e
 	cp 010h
 	jr nc, _skip
-	ld b,a
-	or a
+	ld b,a			;    else B := value (callers use B as shift-loop
+	or a			;    counter) and Z := (value = 0) *)
 	ret
 
 _skip:			; 07AAh
-	xor a
-	ld h,a
+	xor a			; (* reject: A := 0 so Z is SET, HL := 0 -- the value
+	ld h,a			;    was not an integer in 0..15 (owner-verified) *)
 	ld l,a
 	ret
 
 ; signed 16-bit compare DE vs HL (VERIFIED-BINARY): opposite signs -> negate via 07C2h; same signs -> cp H then L -> Z/C. [4 caller site(s): INT_GE x1, INT_LE x1, INT_GT x1, INT_LT x1]
 INT_CMP:
-	ex de,hl
-	ld a,h
+	ex de,hl		; (* INT_CMP (signed <): swap operands; test signs via
+	ld a,h			;    H xor D; opposite signs -> CF := sign of HL-side
 	xor d
 	ld a,h
-	jp m,RLA_RET
-	cp d
+	jp m,RETURN_C_IS_BIT7	;    (jp m -> RETURN_C_IS_BIT7 below); same signs:
+	cp d			;    cp high then low (Z = equal, CF = less) *)
 	ret nz
 	ld a,l
 	cp e
 	ret
 
-; rla / ret: one-bit left shift through carry via call (VERIFIED-BINARY) [1 caller site(s): SHR_ x1]
-RLA_RET:
+; rla / ret: CF := bit 7 of A (owner name return_C_is_bit7, 2026-12-27); reached only from the signed-compare opPOSITE-SIGNS branch at 07B2h where A = H (VERIFIED-BINARY) [1 caller site(s): SHR_ x1]
+RETURN_C_IS_BIT7:
 	rla
 	ret
 

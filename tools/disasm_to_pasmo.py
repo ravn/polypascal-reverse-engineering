@@ -491,9 +491,11 @@ def convert():
         0x06B0: ("RET_IF_NEG",
                  "; ret m -- FOR_TO_SETUP negative-step guard"
                  " (VERIFIED-BINARY)"),
-        0x07BA: ("RLA_RET",
-                 "; rla / ret: one-bit left shift through carry via"
-                 " call (VERIFIED-BINARY)"),
+        0x07BA: ("RETURN_C_IS_BIT7",
+                 "; rla / ret: CF := bit 7 of A (owner name"
+                 " return_C_is_bit7, 2026-12-27); reached only from"
+                 " the signed-compare opPOSITE-SIGNS branch at 07B2h"
+                 " where A = H (VERIFIED-BINARY)"),
         0x0802: ("INT_TO_DECIMALS",
                  "; extract decimal digits via DIVMOD_BYTE chain"
                  " 10000/1000/100/10, emit from L_082B (WRITE_INTEGER"
@@ -979,6 +981,21 @@ def convert():
         0x1279: "   0 <= A < 10 *)",
         0x1281: "(* DEC_EXPAND (PWRTEN): n := abs(L); index := ",
         0x128D: "   (n shr 2) + 1; table walk bound 0FFFCh/6 *)",
+        # Small-count validator (owner reading 2026-12-27, confirmed
+        # against bytes AND the vendor name SHIFT_CLAMP16 in PPAS.SYM):
+        # extracts a shift count 0..15 from (D,E).
+        0x079D: "(* SHIFT_CLAMP16 (vendor name): (L,H) := (E,D); if",
+        0x07A0: "   D <> 0 or E >= 16 then reject (see _skip below);",
+        0x07A7: "   else B := value (callers use B as shift-loop",
+        0x07A8: "   counter) and Z := (value = 0) *)",
+        0x07AA: "(* reject: A := 0 so Z is SET, HL := 0 -- the value",
+        0x07AB: "   was not an integer in 0..15 (owner-verified) *)",
+        0x0792: "(* get shift count (079Dh); reject -> ret z;",
+        0x0796: "   HL := HL shr B (srl/rr loop, B validated calls) *)",
+        0x07AE: "(* INT_CMP (signed <): swap operands; test signs via",
+        0x07AF: "   H xor D; opposite signs -> CF := sign of HL-side",
+        0x07B2: "   (jp m -> RETURN_C_IS_BIT7 below); same signs:",
+        0x07B5: "   cp high then low (Z = equal, CF = less) *)",
         # INT_MUL shift-and-add body.
         0x0734: "Mcand := Left;",
         0x0736: "Mult := Right;",

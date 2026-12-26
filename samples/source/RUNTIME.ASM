@@ -1308,9 +1308,9 @@ RND_STEP:
 
 ; extract decimal digits via DIVMOD_BYTE chain 10000/1000/100/10, emit from L_082B (WRITE_INTEGER core; decimal constants VERIFIED-BINARY) [1 caller site(s): WRITE_INTEGER x1]
 INT_TO_DECIMALS:
-	ld b,000h
-	ld de,02710h
-	call DIVMOD_BYTE
+	ld b,000h		; (* INT_TO_DECIMALS (WRITE_INTEGER core): digit := 0;
+	ld de,02710h		;    extract thousands..ones via the DIVMOD_BYTE chain
+	call DIVMOD_BYTE	;    (081Eh) with de = 10000/1000/100/10, emit digits *)
 	ld de,003e8h
 	call DIVMOD_BYTE
 	ld de,00064h
@@ -1340,11 +1340,11 @@ L_082B:
 
 ; helper: contract not yet characterised [1 caller site(s): READ_INTEGER x1]
 r_0833:
-	ld a,(ix+000h)
+	ld a,(ix+000h)		; (* READ_INT radix dispatch: if (IX)^ = '$' (24h) then
 	sub 024h
 	ld c,a
 	ld hl,00000h
-	jr nz, _skip1
+	jr nz, _skip1		;    skip the sign; digits via UPPERCASE + sub '0' *)
 _loop:			; 083Eh
 	inc ix
 _skip1:			; 0840h
@@ -2924,17 +2924,17 @@ _skip5:			; 1087h
 	jr L_10B2
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_10A7:
-	cp 00ch
+	cp 00ch			; (* EXP_DIGIT_CAP: cap exponent digit count at 11;
 	jr c, L_10AD
 	ld a,00bh
 L_10AD:
 	push de
-	call r_11BC
+	call r_11BC		;    rounding via DIGIT_BUMP (11BCh); '-' emitted when
 	pop de
 L_10B2:
 	bit 7,b
 	jr z, _skip1
-	ld a,02dh
+	ld a,02dh		;    exponent negative *)
 	call EMIT_CHAR
 _skip1:			; 10BBh
 	bit 7,e
@@ -2948,11 +2948,11 @@ _skip2:			; 10C2h
 	jr L_10D2
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_10CB:
-	call FETCH_WORK_CHAR
+	call FETCH_WORK_CHAR	; (* DIGIT_LOOP: fetch work char (1115h) C times;
 	dec c
 	jp p,r_10CB
 L_10D2:
-	ld a,d
+	ld a,d			;    if D <> 0 then emit '.' (fraction follows) *)
 	or a
 	jr z, r_10ED
 	ld a,02eh
@@ -2970,14 +2970,14 @@ _loop2:			; 10E4h
 	jr _loop2
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_10ED:
-	bit 7,e
+	bit 7,e			; (* EXP_SIGN_EMIT: if E.7 then emit 'E'; default '+';
 	ret z
 	ld a,045h
 	call EMIT_CHAR
 	ld a,02bh
 	bit 7,h
 	jr z, _skip
-	ld a,h
+	ld a,h			;    if H.7 then H := -H (abs exponent value) *)
 	neg
 	ld h,a
 	ld a,02dh
@@ -3011,11 +3011,11 @@ EMIT_CHAR:
 
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_1127:
-	push iy
+	push iy			; (* FORMAT_SETUP: save IY; if L = 0 (zero value) fill
 	inc l
 	dec l
 	jr nz, _skip1
-	ld b,00ch
+	ld b,00ch		;    work buffer with 12 '0', terminate, FORMAT_END *)
 _loop1:			; 112Fh
 	ld (iy+000h),030h
 	inc iy
@@ -3111,14 +3111,14 @@ FORMAT_END:
 
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_11BC:
-	push iy
+	push iy			; (* DIGIT_BUMP: slot := IY + A; old := slot^; slot
 	pop hl
 	ld e,a
 	ld d,000h
 	add hl,de
 	ld a,(hl)
 	ld (hl),000h
-	cp 035h
+	cp 035h			;    cleared; if old >= '5' carry into next digit up *)
 	ret c
 _loop:			; 11C9h
 	dec e
@@ -3141,12 +3141,12 @@ EMIT_ONE_E:
 
 ; helper: contract not yet characterised [1 caller site(s): READ_REAL x1]
 r_11DF:
-	exx
+	exx			; (* REAL_ZERO_INIT: shadow BC := 0; CLEAR_REAL (0BAEh);
 	ld bc,00000h
 	exx
 	call CLEAR_REAL
 _loop1:			; 11E7h
-	ld a,(ix+000h)
+	ld a,(ix+000h)		;    (IX)^ uppercased, '.' tested -> fraction parse *)
 	call UPPERCASE
 	cp 02eh
 	jr nz, _skip1
@@ -3224,13 +3224,13 @@ _skip7:			; 1259h
 	exx
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_125A:
-	exx
+	exx			; (* EXP_RANGE_CHECK: shadow C + 80h must lie inside
 	ld a,c
 	add a,080h
 	cp 05ah
 	ret c
-	cp 0a6h
-	ccf
+	cp 0a6h			;    [5Ah, 0A5h] window (bytes VERIFIED, numbers
+	ccf			;    HYPOTHESIS); carry = out of range *)
 	ret c
 	push bc
 	push ix
@@ -3244,13 +3244,13 @@ r_125A:
 
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
 r_1272:
-	ld a,(ix+000h)
+	ld a,(ix+000h)		; (* FETCH_DIGIT: A := (IX)^ - '0'; carry set unless
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_1275:
 	sub 030h
 	ccf
 	ret nc
-	cp 00ah
+	cp 00ah			;    0 <= A < 10 *)
 	ret
 
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
@@ -3260,7 +3260,7 @@ PWRTEN:
 	exx
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
 r_1281:
-	push af
+	push af			; (* DEC_EXPAND (PWRTEN): n := abs(L); index := 
 	or a
 	jp p,r_1288
 	neg
@@ -3269,7 +3269,7 @@ r_1288:
 	push af
 	srl a
 	srl a
-	inc a
+	inc a			;    (n shr 2) + 1; table walk bound 0FFFCh/6 *)
 	ld hl,0fffah
 	ld de,00006h
 _loop1:			; 1294h
@@ -3935,14 +3935,14 @@ TOKEN_CHECK_SIGN:
 
 ; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via r_159B. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 r_1666:
-	jr c, _skip
+	jr c, _skip		; (* numeric-read EOF gate: at end of input (IX)^ = 0
 	ld a,(ix+000h)
 	or a
 	ret z
 _skip:			; 166Dh
-	ld a,009h
+	ld a,009h		;    arm iores := 09h (appendix F: numeric read error)
 	ld (000e0h),a
-	scf
+	scf			;    and set carry (error return) *)
 	ret
 
 ; 1674h: read (char) — HL = address of destination (`READBYT` `read(c)`)

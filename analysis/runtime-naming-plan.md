@@ -373,3 +373,10 @@ TYPED_WRITE_EOF (1973), LDI record-copy (198C), RECORD_COUNT_BUMP
 (1996 incl. flush fn 22h note), PAD_IF_MODE (19CA), BDOS_REC_IO
 (19EA), UNPACK_DESC (1A8A), SET_DESC_GATE (1C46), BANNER_PRINT (1EBA).
 All bodies re-read from disasm; HYPOTHESIS parts labelled. Gate green.
+
+## Batch 21 (2026-12-27): pseudo-code, real-arithmetic cluster
+INLINE_COM blocks: shadow sign/exponent tests (0A49/0A50/0ABD),
+normalise+compare (0AC4), zero-exponent sign mark (0ACB), series
+alignment (0AD3), exponent difference (0B31), bias adjust (0B89),
+series frame (0F70), scale-down shr2 (12F4), WRITE_HEX_HL/BYTE
+(0486/048B). Bodies re-read from disasm; gate green.

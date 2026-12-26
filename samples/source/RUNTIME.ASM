@@ -12,9 +12,11 @@
 ; analysis/runtime-disasm.asm (regenerate from
 ; work/program.com with tools/disasm_prefix.py).
 ; Data span 0103h..0263h is the INSTALL config head
-; (edofs/pstwd at 0103h/0105h, termname, geometry,
-; escape sequences) copied verbatim from the compiler;
-; it is emitted as db, not instructions.
+; (pstwd magic at 0103h, driver vectors 01D6h..01EBh,
+; 128-B user patch area at 01ECh) copied verbatim from
+; the compiler; emitted as db, not instructions. Field
+; equ map below the span: INSTALL.DOC layout, see
+; analysis/installer-doc.md.
 ; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h
 ; entry_init; 1E04h RST 38h handler ({$U+}).
 ; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,
@@ -60,6 +62,24 @@ BDOS	equ	00000h	; CP/M BDOS entry point
 	db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 	db	000h
 ; --- end of data span ---
+; Config head field map (INSTALL.DOC layout,
+; analysis/installer-doc.md; values from
+; work/program.com). Unreferenced by prefix
+; code -- inherited from the PPAS.COM image.
+CFG_PSTWD	equ	00103h	; magic; must be 9090h in PPAS.COM per INSTALL.DOC; 0000h here (load header jp occupies 0100h..0102h)
+VEC_GOTOXY	equ	001D6h	; GOTOXY driver addr; 0000h here (zero => GOTOXY strings/BIOS); driver contract: (X,Y) in (E,D)
+VEC_CONSTAT	equ	001D8h	; console status driver; 0000h => BIOS fallback; returns A=FF ready / A=00 not
+VEC_CONIN	equ	001DAh	; console input driver; 0000h => BIOS fallback; returns char in A
+VEC_CONOUT	equ	001DCh	; console output driver; 0000h => BIOS fallback; char in C
+VEC_LISTOUT	equ	001DEh	; list (printer) output driver; 0000h here; char in C
+VEC_AUXOUT	equ	001E0h	; auxiliary output driver; 0000h here; char in C
+VEC_AUXIN	equ	001E2h	; auxiliary input driver; 0000h here; returns char in A
+VEC_PP_ENTRY	equ	001E4h	; PolyPascal entry routine; 01ECH here (inside the patch area)
+VEC_PP_EXIT	equ	001E6h	; PolyPascal exit routine; 020Dh here (inside the patch area)
+VEC_ED_ENTRY	equ	001E8h	; editor entry routine; 0000h here
+VEC_ED_EXIT	equ	001EAh	; editor exit routine; 0000h here
+CFG_PATCH	equ	001ECh	; user patch area, 128 B (INSTALL.DOC end 026Bh; span ends 0263h where code resumes); here holds the RC-702 console driver, verbatim from INSTALL.DAT slot 3 (VERIFIED-BINARY, installer-doc.md)
+
 	nop
 	nop
 	nop
@@ -68,7 +88,7 @@ BDOS	equ	00000h	; CP/M BDOS entry point
 	nop
 	nop
 	nop
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): KEYPRESS x1, ENTRY_INIT1 x1, IORES x1; contract not yet characterised
 r_026C:
 	ld a,(000edh)
 	or a
@@ -89,7 +109,7 @@ L_0288:
 	ld l,a
 	ld h,000h
 	ret
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): ENTRY_INIT1 x2, KEYPRESS x1, IORES x1; contract not yet characterised
 r_028C:
 	ld hl,000edh
 	ld a,(hl)
@@ -115,7 +135,7 @@ L_02A7:
 	cp 003h
 	ret nz
 	jp r_1E21
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ENTRY_INIT1 x2; contract not yet characterised
 r_02B6:
 	pop hl
 	pop bc
@@ -148,7 +168,7 @@ L_02CB:
 	jr z, r_028C
 	ld (000edh),a
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_02EA:
 	pop hl
 	pop bc
@@ -159,7 +179,7 @@ r_02EA:
 	jp nz,r_0324
 	ld de,0000ch
 	jr r_0320
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_02FA:
 	pop hl
 	pop bc
@@ -170,7 +190,7 @@ r_02FA:
 	jp nz,r_0324
 	ld de,0000fh
 	jr r_0320
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_030A:
 	ld hl,(001e2h)
 	ld a,h
@@ -185,11 +205,11 @@ L_031C:
 	ld l,a
 	ld h,000h
 	ret
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): KEYPRESS x4; contract not yet characterised
 r_0320:
 	ld hl,(00001h)
 	add hl,de
-; helper: called from 9 call/jp site(s); contract not yet characterised
+; helper: called from 9 site(s): KEYPRESS x6, ENTRY_INIT1 x2, EXIT_STUB x1; contract not yet characterised
 r_0324:
 	jp (hl)
 ; 0325h: init; HL=0FC80h, BC=0FF00h (entry stub)
@@ -209,7 +229,7 @@ L_033B:
 	ld a,h
 	or l
 	call nz,r_0324
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): IORES_CHECK x1; contract not yet characterised
 r_0343:
 	ld hl,0036eh
 	ld de,000b0h
@@ -247,7 +267,7 @@ r_0343:
 	nop
 	pop bc
 	nop
-; helper: called from 6 call/jp site(s); contract not yet characterised
+; helper: called from 6 site(s): ENTRY_INIT1 x5, INPUT_SELECT x1; contract not yet characterised
 r_0392:
 	push bc
 	push de
@@ -263,7 +283,7 @@ L_039E:
 	pop de
 	pop bc
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INPUT_SELECT x1; contract not yet characterised
 r_03A4:
 	push bc
 	push de
@@ -272,7 +292,7 @@ r_03A4:
 	call 000b3h	; target 00B3h outside shared prefix
 	ld a,l
 	jr L_039E
-; helper: called from 9 call/jp site(s); contract not yet characterised
+; helper: called from 9 site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1; contract not yet characterised
 r_03AF:
 	ex (sp),hl
 L_03B0:
@@ -285,7 +305,7 @@ L_03B0:
 L_03BA:
 	ex (sp),hl
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): INPUT_SELECT x2; contract not yet characterised
 r_03BC:
 	call r_03AF
 	dec c
@@ -294,7 +314,7 @@ r_03BC:
 	ret
 	ld c,0ffh
 	jr L_03D3
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ASSIGN_CURSTR x1, RENAME x1; contract not yet characterised
 r_03C7:
 	ld c,000h
 	ld de,(000e2h)
@@ -364,7 +384,7 @@ L_042F:
 	inc hl
 	djnz L_042F
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ENTRY_INIT1 x2; contract not yet characterised
 r_0435:
 	ld a,(de)
 	inc c
@@ -385,11 +405,11 @@ L_0447:
 	ret
 L_044D:
 	inc de
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_044E:
 	ld a,03fh
 	jr L_0454
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_0452:
 	ld a,020h
 L_0454:
@@ -397,7 +417,7 @@ L_0454:
 	inc hl
 	djnz L_0454
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ENTRY_INIT1 x2; contract not yet characterised
 r_0459:
 	call r_047D
 	cp 020h
@@ -421,7 +441,7 @@ L_046D:
 	inc a
 	ld a,07bh
 	ld a,l
-; helper: called from 5 call/jp site(s); contract not yet characterised
+; helper: called from 5 site(s): ENTRY_INIT1 x2, ODD x1, INT_TO_REAL x1, ASSIGN_CURSTR x1; contract not yet characterised
 r_047D:
 	cp 061h
 	ret c
@@ -429,12 +449,12 @@ r_047D:
 	ret nc
 	sub 020h
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): IORES_CHECK x1; contract not yet characterised
 r_0486:
 	ld a,h
 	call r_048B
 	ld a,l
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ENTRY_INIT1 x1, IORES_CHECK x1; contract not yet characterised
 r_048B:
 	push af
 	rra
@@ -443,7 +463,7 @@ r_048B:
 	rra
 	call r_0494
 	pop af
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT1 x1; contract not yet characterised
 r_0494:
 	and 00fh
 	add a,090h
@@ -451,7 +471,7 @@ r_0494:
 	adc a,040h
 	daa
 	jp r_0392
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): GOTOXY x1; contract not yet characterised
 r_049F:
 	push bc
 	push de
@@ -488,7 +508,7 @@ L_04D6:
 	pop de
 	pop bc
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): ENTRY_INIT1 x2; contract not yet characterised
 r_04DA:
 	ld hl,00157h
 	ld c,(hl)
@@ -514,7 +534,7 @@ L_04ED:
 	djnz L_04EA
 	ret
 	ld bc,0640ah
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): ENTRY_INIT1 x3; contract not yet characterised
 r_04FE:
 	ld b,(hl)
 	inc b
@@ -525,7 +545,7 @@ L_0500:
 	ld a,(hl)
 	call r_0392
 	jr L_0500
-; helper: called from 10 call/jp site(s); contract not yet characterised
+; helper: called from 10 site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1; contract not yet characterised
 r_0509:
 	xor a
 	scf
@@ -714,7 +734,7 @@ L_05EA:
 L_05F5:
 	djnz L_05EA
 	jr L_05D6
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): SET_ADD_ELEM x1, SET_FILL_RANGE x1, SET_TEST_RESULT x1; contract not yet characterised
 r_05F9:
 	ld a,b
 	and 0f8h
@@ -873,7 +893,7 @@ L_06A9:
 	jp pe,r_06B0
 	ret p
 	jr L_06B1
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): FOR_TO_SETUP x1; contract not yet characterised
 r_06B0:
 	ret m
 L_06B1:
@@ -892,7 +912,8 @@ FOR_DOWNTO_SETUP:
 INT_EQ:
 	or a
 	sbc hl,de
-L_06C1:
+; HL := 1 if Z set, else 0 (boolean tail in LD_REAL, VERIFIED-BINARY)
+TRUE_IF_Z:
 	ld hl,00001h
 	ret z
 	dec hl
@@ -900,16 +921,17 @@ L_06C1:
 ; 06C7h: real_eq — result in bit 0 of L (`REALIO` `x = y`)
 REAL_EQ:
 	call r_0C1B
-	jr L_06C1
+	jr TRUE_IF_Z
 ; 06CCh: string_eq — result in bit 0 of L (`STREQ`/`STRCMP` `=`)
 STRING_EQ:
 	call r_09EC
-	jr L_06C1
+	jr TRUE_IF_Z
 ; 06D1h: boolean in bit 0 of L (`COMPARE` `<>`)
 INT_NE:
 	or a
 	sbc hl,de
-L_06D4:
+; HL := 1 if Z clear, else 0 (boolean tail in LD_REAL, VERIFIED-BINARY)
+TRUE_IF_NZ:
 	ld hl,00001h
 	ret nz
 	dec hl
@@ -917,15 +939,16 @@ L_06D4:
 ; 06DAh: real_ne — result in bit 0 of L (`REALCMP` `<>`)
 REAL_NE:
 	call r_0C1B
-	jr L_06D4
+	jr TRUE_IF_NZ
 ; 06DFh: string_ne — result in bit 0 of L (`STRCMP`/`STREQ` `<>`)
 STRING_NE:
 	call r_09EC
-	jr L_06D4
+	jr TRUE_IF_NZ
 ; 06E4h: boolean in bit 0 of L (`COMPARE` `>=`)
 INT_GE:
 	call r_07AE
-L_06E7:
+; HL := 1 if C clear, else 0 (boolean tail in LD_REAL, VERIFIED-BINARY)
+TRUE_IF_NC:
 	ld hl,00001h
 	ret nc
 	dec hl
@@ -933,11 +956,11 @@ L_06E7:
 ; 06EDh: real_ge — result in bit 0 of L (`REALCMP` `>=`)
 REAL_GE:
 	call r_0C1B
-	jr L_06E7
+	jr TRUE_IF_NC
 ; 06F2h: string_ge — result in bit 0 of L (`STRCMP` `>=`)
 STRING_GE:
 	call r_09EC
-	jr L_06E7
+	jr TRUE_IF_NC
 ; 06F7h: boolean in bit 0 of L (`COMPARE` `<=`)
 INT_LE:
 	call r_07AE
@@ -1080,7 +1103,7 @@ L_0796:
 	rr l
 	djnz L_0796
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): SHL_ x1, SHR_ x1; contract not yet characterised
 r_079D:
 	ex de,hl
 	ld a,d
@@ -1097,7 +1120,7 @@ L_07AA:
 	ld h,a
 	ld l,a
 	ret
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): INT_GE x1, INT_LE x1, INT_GT x1, INT_LT x1; contract not yet characterised
 r_07AE:
 	ex de,hl
 	ld a,h
@@ -1109,7 +1132,7 @@ r_07AE:
 	ld a,l
 	cp e
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): SHR_ x1; contract not yet characterised
 r_07BA:
 	rla
 	ret
@@ -1117,7 +1140,7 @@ r_07BA:
 INT_ABS:
 	bit 7,h
 	ret z
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): WRITE_INTEGER x2, REAL_TRUNC x1, READ_INTEGER x1; contract not yet characterised
 r_07BF:
 	ld a,h
 	cpl
@@ -1134,7 +1157,7 @@ ODD:
 	ld l,a
 	ld h,000h
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): RANDOM_INT x1, RANDOM_REAL x1; contract not yet characterised
 r_07CE:
 	ld bc,(000dah)
 	ld de,(000d8h)
@@ -1167,7 +1190,7 @@ r_07CE:
 	ld b,h
 	ld c,l
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): WRITE_INTEGER x1; contract not yet characterised
 r_0802:
 	ld b,000h
 	ld de,02710h
@@ -1180,7 +1203,7 @@ r_0802:
 	call r_081E
 	ld a,l
 	jr L_082B
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): ODD x4; contract not yet characterised
 r_081E:
 	xor a
 L_081F:
@@ -1198,7 +1221,7 @@ L_082B:
 	ld (ix+000h),a
 	inc ix
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): READ_INTEGER x1; contract not yet characterised
 r_0833:
 	ld a,(ix+000h)
 	sub 024h
@@ -1285,7 +1308,7 @@ STR_CONCAT:
 	inc hl
 	ld sp,hl
 	jp (ix)
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): STR_INSERT x1; contract not yet characterised
 r_08A2:
 	ld a,001h
 	jp r_1E38
@@ -1558,7 +1581,7 @@ CHAR_TO_STRING:
 	inc hl
 	ld (hl),a
 	ret
-; helper: called from 6 call/jp site(s); contract not yet characterised
+; helper: called from 6 site(s): STRING_EQ x1, STRING_NE x1, STRING_GE x1, STRING_LE x1, STRING_GT x1, STRING_LT x1; contract not yet characterised
 r_09EC:
 	ld hl,00004h
 	ld d,h
@@ -1601,7 +1624,7 @@ L_0A0F:
 	dec b
 	dec c
 	jr L_0A00
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): STR_COPY x1, STR_DELETE x1, STR_INSERT x1; contract not yet characterised
 r_0A19:
 	ld a,h
 	or a
@@ -1640,13 +1663,13 @@ REAL_DIV:
 	jp z,r_1E36
 	call r_0B31
 	jr L_0A28
-; helper: called from 13 call/jp site(s); contract not yet characterised
+; helper: called from 13 site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1; contract not yet characterised
 r_0A49:
 	exx
 	bit 7,b
 	exx
 	jp nz,r_0AC4
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_DIV x2; contract not yet characterised
 r_0A50:
 	exx
 	ld a,l
@@ -1725,7 +1748,7 @@ L_0AB2:
 	res 7,b
 L_0AB6:
 	or a
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_INT x1; contract not yet characterised
 r_0AB7:
 	exx
 	pop hl
@@ -1733,18 +1756,18 @@ r_0AB7:
 	pop bc
 	exx
 	ret
-; helper: called from 10 call/jp site(s); contract not yet characterised
+; helper: called from 10 site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1; contract not yet characterised
 r_0ABD:
 	exx
 	bit 7,b
 	exx
 	jp nz,r_0A50
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_DIV x1; contract not yet characterised
 r_0AC4:
 	call r_0ACB
 	call r_0A50
 	ret c
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_DIV x1, READ_REAL x1; contract not yet characterised
 r_0ACB:
 	inc l
 	dec l
@@ -1753,7 +1776,7 @@ r_0ACB:
 	xor 080h
 	ld b,a
 	ret
-; helper: called from 12 call/jp site(s); contract not yet characterised
+; helper: called from 12 site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1; contract not yet characterised
 r_0AD3:
 	exx
 	ld a,l
@@ -1824,7 +1847,7 @@ L_0B1E:
 	call z,r_0BAE
 	ex af,af'
 	ret
-; helper: called from 10 call/jp site(s); contract not yet characterised
+; helper: called from 10 site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1; contract not yet characterised
 r_0B31:
 	ld a,l
 	or a
@@ -1885,7 +1908,7 @@ L_0B83:
 	jr nz, L_0B1D
 	scf
 	jr L_0B1E
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_DIV x2; contract not yet characterised
 r_0B89:
 	jr c, L_0B91
 	add a,080h
@@ -1913,7 +1936,7 @@ L_0B95:
 L_0BAC:
 	pop hl
 	ret c
-; helper: called from 9 call/jp site(s); contract not yet characterised
+; helper: called from 9 site(s): REAL_DIV x4, REAL_INT x2, INT_TO_REAL x2, REAL_LN x1; contract not yet characterised
 r_0BAE:
 	xor a
 	ld l,a
@@ -1923,10 +1946,10 @@ r_0BAE:
 	ld e,a
 	ld h,a
 	ret
-; helper: called from 6 call/jp site(s); contract not yet characterised
+; helper: called from 6 site(s): REAL_TRUNC x2, PWRTEN x2, REAL_DIV x1, INT_TO_REAL x1; contract not yet characterised
 r_0BB6:
 	or a
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): REAL_DIV x2, REAL_INT x1, PWRTEN x1; contract not yet characterised
 r_0BB7:
 	rr b
 	rr c
@@ -1934,10 +1957,10 @@ r_0BB7:
 	rr e
 	rr h
 	ret
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): REAL_DIV x3; contract not yet characterised
 r_0BC2:
 	or a
-; helper: called from 5 call/jp site(s); contract not yet characterised
+; helper: called from 5 site(s): INT_TO_REAL x3, REAL_DIV x2; contract not yet characterised
 r_0BC3:
 	rl h
 	rl e
@@ -1945,7 +1968,7 @@ r_0BC3:
 	rl c
 	rl b
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_DIV x2; contract not yet characterised
 r_0BCE:
 	ld a,h
 	exx
@@ -1973,7 +1996,7 @@ r_0BCE:
 	exx
 	ld b,a
 	ret
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): REAL_DIV x3; contract not yet characterised
 r_0BE8:
 	ld a,h
 	exx
@@ -2001,7 +2024,7 @@ r_0BE8:
 	exx
 	ld b,a
 	ret
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): REAL_DIV x4; contract not yet characterised
 r_0C02:
 	ld a,b
 	exx
@@ -2028,7 +2051,7 @@ r_0C02:
 	cp h
 	exx
 	ret
-; helper: called from 12 call/jp site(s); contract not yet characterised
+; helper: called from 12 site(s): REAL_SIN x3, REAL_ARCTAN x3, REAL_EQ x1, REAL_NE x1, REAL_GE x1, REAL_LE x1, REAL_GT x1, REAL_LT x1; contract not yet characterised
 r_0C1B:
 	exx
 	ld a,b
@@ -2038,7 +2061,7 @@ r_0C1B:
 	ld a,b
 	rla
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_DIV x1; contract not yet characterised
 r_0C25:
 	bit 7,b
 	jr z, r_0C2F
@@ -2046,7 +2069,7 @@ r_0C25:
 	ret z
 	ccf
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_DIV x1; contract not yet characterised
 r_0C2F:
 	ld a,l
 	exx
@@ -2531,11 +2554,11 @@ L_0F14:
 	db	07Dh,0E8h,0A2h,08Bh,02Eh,0BAh,07Dh,08Eh,0E3h,038h,08Eh,063h,07Eh,049h,092h,024h
 	db	049h,092h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh,0AAh,0AAh,0AAh,0AAh
 ; --- end of data span ---
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_ARCTAN x2; contract not yet characterised
 r_0F6A:
 	ld ix,00f46h
 	ld a,005h
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_SIN x1, REAL_LN x1; contract not yet characterised
 r_0F70:
 	push bc
 	push de
@@ -2550,7 +2573,7 @@ r_0F70:
 	pop de
 	pop bc
 	jp r_0AD3
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_EXP x1, REAL_ARCTAN x1; contract not yet characterised
 r_0F85:
 	push af
 	exx
@@ -2577,11 +2600,11 @@ L_0F9C:
 	exx
 	call r_0FC2
 	jp r_0A49
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): REAL_ARCTAN x4; contract not yet characterised
 r_0FAA:
 	ld de,00006h
 	add ix,de
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): REAL_ARCTAN x2, PWRTEN x1; contract not yet characterised
 r_0FAF:
 	ld l,(ix+000h)
 	ld h,(ix+001h)
@@ -2590,7 +2613,7 @@ r_0FAF:
 	ld c,(ix+004h)
 	ld b,(ix+005h)
 	ret
-; helper: called from 7 call/jp site(s); contract not yet characterised
+; helper: called from 7 site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1; contract not yet characterised
 r_0FC2:
 	ld hl,00081h
 	ld b,h
@@ -2598,25 +2621,25 @@ r_0FC2:
 	ld d,h
 	ld e,h
 	ret
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): REAL_COS x1, REAL_SIN x1, REAL_ARCTAN x1; contract not yet characterised
 r_0FCA:
 	ld bc,0490fh
 	ld de,0daa2h
 	ld hl,02182h
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): REAL_LN x1, REAL_EXP x1; contract not yet characterised
 r_0FD4:
 	ld bc,03504h
 	ld de,0f333h
 	ld hl,0fa81h
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_LN x1; contract not yet characterised
 r_0FDE:
 	ld bc,03172h
 	ld de,017f7h
 	ld hl,0d280h
 	ret
-; helper: called from 6 call/jp site(s); contract not yet characterised
+; helper: called from 6 site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1; contract not yet characterised
 r_0FE8:
 	push bc
 	push de
@@ -2707,7 +2730,7 @@ L_1051:
 	ret nz
 	res 7,b
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): WRITE_REAL x1; contract not yet characterised
 r_1063:
 	call r_0509
 	ex de,hl
@@ -2752,7 +2775,7 @@ L_1087:
 	jp p,r_10A7
 	ld (iy+000h),000h
 	jr L_10B2
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_10A7:
 	cp 00ch
 	jr c, L_10AD
@@ -2776,7 +2799,7 @@ L_10C2:
 	jr z, r_10CB
 	call r_111F
 	jr L_10D2
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_10CB:
 	call r_1115
 	dec c
@@ -2798,7 +2821,7 @@ L_10E4:
 	jp m,r_10ED
 	call r_1115
 	jr L_10E4
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_10ED:
 	bit 7,e
 	ret z
@@ -2823,22 +2846,22 @@ L_1107:
 	ld (ix+000h),b
 	inc ix
 	jr r_1121
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): INT_TO_REAL x2; contract not yet characterised
 r_1115:
 	ld a,(iy+000h)
 	inc iy
 	or a
 	jr nz, r_1121
 	dec iy
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): INT_TO_REAL x2; contract not yet characterised
 r_111F:
 	ld a,030h
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): INT_TO_REAL x4; contract not yet characterised
 r_1121:
 	ld (ix+000h),a
 	inc ix
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_1127:
 	push iy
 	inc l
@@ -2933,11 +2956,11 @@ L_117F:
 	jr nz, L_117F
 	pop af
 	pop bc
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_11B9:
 	pop iy
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_11BC:
 	push iy
 	pop hl
@@ -2959,14 +2982,14 @@ L_11C9:
 	ret c
 	ld (hl),000h
 	jr L_11C9
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_11D8:
 	ld (hl),031h
 	inc hl
 	ld (hl),000h
 	inc c
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): READ_REAL x1; contract not yet characterised
 r_11DF:
 	exx
 	ld bc,00000h
@@ -3049,7 +3072,7 @@ L_1251:
 	ld c,a
 L_1259:
 	exx
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_125A:
 	exx
 	ld a,c
@@ -3068,10 +3091,10 @@ r_125A:
 	pop bc
 	exx
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): INT_TO_REAL x2; contract not yet characterised
 r_1272:
 	ld a,(ix+000h)
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INT_TO_REAL x1; contract not yet characterised
 r_1275:
 	sub 030h
 	ccf
@@ -3083,13 +3106,13 @@ PWRTEN:
 	ld a,l
 	call r_0FC2
 	exx
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): INT_TO_REAL x2; contract not yet characterised
 r_1281:
 	push af
 	or a
 	jp p,r_1288
 	neg
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): PWRTEN x1; contract not yet characterised
 r_1288:
 	push af
 	srl a
@@ -3126,7 +3149,7 @@ L_12AF:
 	db	0C5h,0EBh,078h,02Dh,0D0h,0CDh,0CEh,01Bh,0C2h,053h,0DEh,0F9h,078h,039h,03Fh,001h
 	db	0EBh,02Bh,0A8h,0ADh,0C5h,01Dh,0F8h,0C9h,07Bh,0CEh,097h,040h
 ; --- end of data span ---
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): INT_TO_REAL x2, PWRTEN x1; contract not yet characterised
 r_12F4:
 	ld a,l
 	or a
@@ -3238,7 +3261,7 @@ L_1377:
 	inc de
 	djnz L_1377
 	jr L_1363
-; helper: called from 5 call/jp site(s); contract not yet characterised
+; helper: called from 5 site(s): PWRTEN x2, SET_UNION x1, SET_DIFFERENCE x1, SET_INTERSECTION x1; contract not yet characterised
 r_1380:
 	pop iy
 	pop ix
@@ -3312,7 +3335,7 @@ L_13E1:
 	ld bc,00024h
 	ldir
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ASSIGN_CURSTR x1; contract not yet characterised
 r_13F7:
 	ld b,006h
 	ld hl,01427h
@@ -3400,7 +3423,7 @@ L_146C:
 	inc hl
 	ld (hl),b
 	ret
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1; contract not yet characterised
 r_1471:
 	call r_149B
 	ld hl,(000f0h)
@@ -3425,7 +3448,7 @@ L_148F:
 	ld a,b
 	ld (000e0h),a
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): RESET_TEXT x1; contract not yet characterised
 r_149B:
 	ld hl,(000f0h)
 	ld de,00018h
@@ -3451,7 +3474,7 @@ CLOSE_FILE:
 L_14BF:
 	bit 7,(hl)
 	ret z
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): TYPED_CLOSE x1, UNTYPED_CLOSE x1; contract not yet characterised
 r_14C2:
 	ld hl,(000f0h)
 	push hl
@@ -3519,10 +3542,10 @@ INPUT_SELECT:
 L_1527:
 	pop hl
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INPUT_SELECT x1; contract not yet characterised
 r_1529:
 	ld b,000h
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INPUT_SELECT x1; contract not yet characterised
 r_152B:
 	ld hl,000e1h
 	ld a,(hl)
@@ -3534,7 +3557,7 @@ L_1535:
 	ld (hl),07eh
 	ld hl,(000e2h)
 	ld (000e4h),hl
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INPUT_SELECT x1; contract not yet characterised
 r_153E:
 	ld d,000h
 L_1540:
@@ -3597,7 +3620,7 @@ L_1596:
 	inc hl
 	ld (000e6h),hl
 	ret
-; helper: called from 7 call/jp site(s); contract not yet characterised
+; helper: called from 7 site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1; contract not yet characterised
 r_159B:
 	ld hl,(000f0h)
 	ld a,(000e0h)
@@ -3626,7 +3649,7 @@ r_159B:
 L_15C5:
 	xor a
 	ld (hl),a
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): INPUT_SELECT x1; contract not yet characterised
 r_15C7:
 	inc (hl)
 	add a,02eh
@@ -3688,7 +3711,7 @@ L_1619:
 L_161D:
 	ld a,01ah
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): READ_INTEGER x1, READ_REAL x1; contract not yet characterised
 r_1620:
 	push hl
 	ld hl,(000f0h)
@@ -3725,7 +3748,7 @@ L_1650:
 L_1652:
 	pop hl
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): READ_INTEGER x1, READ_REAL x1; contract not yet characterised
 r_1654:
 	ld ix,0005dh
 	ld a,(ix+000h)
@@ -3737,7 +3760,7 @@ r_1654:
 	inc b
 	inc ix
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): READ_INTEGER x1, READ_REAL x1; contract not yet characterised
 r_1666:
 	jr c, L_166D
 	ld a,(ix+000h)
@@ -3840,7 +3863,7 @@ READLN_SKIP:
 	res 5,(hl)
 L_16F5:
 	ret
-; helper: called from 7 call/jp site(s); contract not yet characterised
+; helper: called from 7 site(s): WRITE_INTEGER x2, WRITE_SUFFIX x2, CLOSE_FILE x1, WRITE_CHAR x1, PRINT_LITERAL x1; contract not yet characterised
 r_16F6:
 	ld hl,(000f0h)
 	ld c,a
@@ -3889,7 +3912,7 @@ L_172D:
 	add hl,de
 	ld (hl),c
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): CLOSE_FILE x1; contract not yet characterised
 r_173C:
 	ld hl,(000f0h)
 	inc hl
@@ -3939,7 +3962,7 @@ L_1779:
 	sbc hl,de
 	ld c,l
 	ex de,hl
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): WRITE_STRING x1; contract not yet characterised
 r_1789:
 	sub c
 	jr c, L_179A
@@ -4028,7 +4051,7 @@ L_17F1:
 	push bc
 	push hl
 	call r_16F6
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): REAL_EXP x1; contract not yet characterised
 r_17F7:
 	pop hl
 	pop bc
@@ -4176,7 +4199,7 @@ TYPED_SELECT:
 	ld a,(hl)
 	and 0c0h
 	ret nz
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): BLOCKREAD x1; contract not yet characterised
 r_18E0:
 	ld a,00fh
 	ld (000e0h),a
@@ -4238,11 +4261,11 @@ L_1932:
 	ld a,00bh
 	ld (000e0h),a
 	ret
-; helper: called from 5 call/jp site(s); contract not yet characterised
+; helper: called from 5 site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1; contract not yet characterised
 r_1939:
 	ld (000f7h),a
 	ex de,hl
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): TYPED_WRITE_INT x1; contract not yet characterised
 r_193D:
 	ld hl,(000f0h)
 	bit 4,(hl)
@@ -4276,7 +4299,7 @@ L_1965:
 	pop bc
 	jr nz, L_19C1
 	ld hl,(000f0h)
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): TYPED_WRITE_INT x1; contract not yet characterised
 r_1973:
 	ld a,(000f7h)
 	bit 0,a
@@ -4294,14 +4317,14 @@ L_197C:
 	pop de
 	sub 02eh
 	call r_19CA
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): TYPED_WRITE_INT x1; contract not yet characterised
 r_198C:
 	ldi
 	jp po,r_1996
 	inc a
 	jp p,r_198C
 	dec a
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): TYPED_WRITE_INT x1; contract not yet characterised
 r_1996:
 	inc a
 	call r_19CA
@@ -4339,7 +4362,7 @@ L_19C1:
 	ld bc,00d3eh
 	ld (000e0h),a
 	ret
-; helper: called from 2 call/jp site(s); contract not yet characterised
+; helper: called from 2 site(s): TYPED_WRITE_INT x2; contract not yet characterised
 r_19CA:
 	push af
 	ld a,(000f7h)
@@ -4356,7 +4379,7 @@ FLUSH:
 	ret z
 ; mid-instruction entry (raw bytes, see converter note)
 	db	018h,0E6h
-; helper: called from 5 call/jp site(s); contract not yet characterised
+; helper: called from 5 site(s): TYPED_CLOSE x2, TYPED_WRITE_INT x1, FLUSH x1, SEEK_TYPED x1; contract not yet characterised
 r_19DE:
 	ld c,022h
 	ld hl,(000f0h)
@@ -4364,7 +4387,7 @@ r_19DE:
 	bit 5,(hl)
 	ret z
 	res 5,(hl)
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): INPUT_SELECT x1, READLN_SKIP x1, TYPED_WRITE_INT x1; contract not yet characterised
 r_19EA:
 	ld hl,(000f0h)
 	push hl
@@ -4441,12 +4464,12 @@ L_1A2E:
 	dec hl
 	ld (hl),e
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): SEEK_UNTYPED x1; contract not yet characterised
 r_1A56:
 	ld a,00eh
 	ld (000e0h),a
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): SEEK_TYPED x1; contract not yet characterised
 r_1A5C:
 	push de
 	exx
@@ -4484,7 +4507,7 @@ EOF_TYPED:
 	call FILE_LENGTH
 	ex de,hl
 	ret
-; helper: called from 4 call/jp site(s); contract not yet characterised
+; helper: called from 4 site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1; contract not yet characterised
 r_1A8A:
 	ld hl,(000f0h)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
@@ -4766,7 +4789,7 @@ L_1C2D:
 	or a
 	jr z, L_1C2D
 	jr L_1C7D
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): RENAME x2, ERASE x1; contract not yet characterised
 r_1C46:
 	ld (000f0h),hl
 	ld a,(hl)
@@ -4875,7 +4898,7 @@ L_1CF3:
 	inc hl
 	ld (hl),d
 	ret
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): SAVE_WORK_AREA x1; contract not yet characterised
 r_1CF7:
 	ld a,00ah
 	jp r_1E36
@@ -5072,7 +5095,7 @@ IORES:
 	ret nz
 	pop ix
 	jr L_1E25
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): KEYPRESS x1; contract not yet characterised
 r_1E21:
 	ld ix,(000f2h)
 L_1E25:
@@ -5087,10 +5110,10 @@ IORES_CHECK:
 	ld e,a
 	ld d,001h
 	jr L_1E3B
-; helper: called from 10 call/jp site(s); contract not yet characterised
+; helper: called from 10 site(s): REAL_LN x2, ARR_RANGE_CHECK x1, VAL_RANGE_CHECK x1, REAL_ADD x1, REAL_DIV x1, REAL_SQRT x1, REAL_EXP x1, REAL_TRUNC x1, HEAP_ALLOC x1; contract not yet characterised
 r_1E36:
 	pop ix
-; helper: called from 3 call/jp site(s); contract not yet characterised
+; helper: called from 3 site(s): STR_CONCAT x1, CHAR_TO_STRING x1, OVERLAY_LOAD x1; contract not yet characterised
 r_1E38:
 	ld e,a
 	ld d,002h
@@ -5165,7 +5188,7 @@ L_1EA7:
 	ld hl,(000deh)
 	call r_0486
 	jr L_1ED1
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): ENTRY_INIT2 x1; contract not yet characterised
 r_1EBA:
 	call r_03AF
 ; --- data span 1EBDh..1ED0h: data, not code ---
@@ -5194,7 +5217,7 @@ EXIT_STUB:
 	pop de
 	pop de
 	jp (hl)
-; helper: called from 1 call/jp site(s); contract not yet characterised
+; helper: called from 1 site(s): KEYPRESS x1; contract not yet characterised
 r_1F01:
 	ld sp,00100h
 	ld hl,0fc80h

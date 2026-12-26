@@ -25,6 +25,17 @@ allowed; functional guesses (`READ_CHAR_helper`) are not.
 
 ## Tier 1 — can name NOW (DOCUMENTED or VERIFIED-BINARY)
 
+EXECUTED 2026-12-26 (batch 1): config field `equ` map emitted after
+the config-head span (13 fields; vectors verified 0000h except
+PP_ENTRY=01EC/PP_EXIT=020D; grep-verified that NO prefix code
+reads these fields — they are inherited from the PPAS.COM image,
+which the comments state); `TRUE_IF_Z`/`TRUE_IF_NZ`/`TRUE_IF_NC`
+named (NC block at **06E7**, not 06E8 — the `call r_07AE` is
+3 bytes); all 123 helper comments now carry the caller set from
+the call graph (e.g. `r_0A49: called from 13 site(s): REAL_ARCTAN
+x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1,
+REAL_ROUND x1`). Byte-identity re-verified.
+
 ### 1a. Config header 0103h..026Bh (generated .COM system area)
 
 `analysis/installer-doc.md` (vendor INSTALL.DOC) gives the layout

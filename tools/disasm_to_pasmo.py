@@ -94,6 +94,41 @@ DATA_SPANS = [(0x0103, 0x0263), (0x0DCE, 0x0DF3), (0x0F1C, 0x0F69),
               (0x1EBD, 0x1ED0),  # "INSUFFICIENT MEMORY\0"
               (0x1ED6, 0x1EEA)]  # "Program terminated\r\n\0"
 
+# Config head field map (address, label, comment). Field names and
+# roles are DOCUMENTED by vendor INSTALL.DOC (analysis/installer-doc.md
+# s"System data area"); "zero => BIOS fallback" is DOCUMENTED; values
+# VERIFIED-BINARY in work/program.com. Unreferenced by prefix code
+# (grep-verified 2026-12-26): the vectors are used by PPAS.COM's own
+# (non-prefix) code; the .COM inherits the block verbatim.
+CFG_FIELDS = [
+    (0x0103, "CFG_PSTWD", "magic; must be 9090h in PPAS.COM per "
+     "INSTALL.DOC; 0000h here (load header jp occupies 0100h..0102h)"),
+    (0x01D6, "VEC_GOTOXY", "GOTOXY driver addr; 0000h here (zero => "
+     "GOTOXY strings/BIOS); driver contract: (X,Y) in (E,D)"),
+    (0x01D8, "VEC_CONSTAT", "console status driver; 0000h => BIOS "
+     "fallback; returns A=FF ready / A=00 not"),
+    (0x01DA, "VEC_CONIN", "console input driver; 0000h => BIOS "
+     "fallback; returns char in A"),
+    (0x01DC, "VEC_CONOUT", "console output driver; 0000h => BIOS "
+     "fallback; char in C"),
+    (0x01DE, "VEC_LISTOUT", "list (printer) output driver; 0000h "
+     "here; char in C"),
+    (0x01E0, "VEC_AUXOUT", "auxiliary output driver; 0000h here; "
+     "char in C"),
+    (0x01E2, "VEC_AUXIN", "auxiliary input driver; 0000h here; "
+     "returns char in A"),
+    (0x01E4, "VEC_PP_ENTRY", "PolyPascal entry routine; 01ECH here "
+     "(inside the patch area)"),
+    (0x01E6, "VEC_PP_EXIT", "PolyPascal exit routine; 020Dh here "
+     "(inside the patch area)"),
+    (0x01E8, "VEC_ED_ENTRY", "editor entry routine; 0000h here"),
+    (0x01EA, "VEC_ED_EXIT", "editor exit routine; 0000h here"),
+    (0x01EC, "CFG_PATCH", "user patch area, 128 B (INSTALL.DOC end "
+     "026Bh; span ends 0263h where code resumes); here holds the "
+     "RC-702 console driver, verbatim from INSTALL.DAT slot 3 "
+     "(VERIFIED-BINARY, installer-doc.md)"),
+]
+
 
 def in_data(addr):
     return any(lo <= addr <= hi for lo, hi in DATA_SPANS)
@@ -161,9 +196,11 @@ def convert():
     out.append("; analysis/runtime-disasm.asm (regenerate from")
     out.append("; work/program.com with tools/disasm_prefix.py).")
     out.append("; Data span 0103h..0263h is the INSTALL config head")
-    out.append("; (edofs/pstwd at 0103h/0105h, termname, geometry,")
-    out.append("; escape sequences) copied verbatim from the compiler;")
-    out.append("; it is emitted as db, not instructions.")
+    out.append("; (pstwd magic at 0103h, driver vectors 01D6h..01EBh,")
+    out.append("; 128-B user patch area at 01ECh) copied verbatim from")
+    out.append("; the compiler; emitted as db, not instructions. Field")
+    out.append("; equ map below the span: INSTALL.DOC layout, see")
+    out.append("; analysis/installer-doc.md.")
     out.append("; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h")
     out.append("; entry_init; 1E04h RST 38h handler ({$U+}).")
     out.append("; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,")
@@ -233,15 +270,62 @@ def convert():
             continue
         t = int(mt.group(1), 16)
         if 0x0100 <= t < PREFIX_END:
-            sites[t] = sites.get(t, 0) + 1
+            sites.setdefault(t, []).append(addr)
     helpers = {
-        t: n for t, n in sites.items()
+        t: len(n) for t, n in sites.items()
         if t not in syms and t not in routines
         and t in starts and t not in raw_jumps and not in_data(t)}
 
+    # For helper comments: the containing named routine of a call
+    # site (greatest named start <= site). Facts from the call
+    # graph -- no semantics invented.
+    named_starts = sorted(set(syms) | set(routines))
+
+    def caller_owner(a):
+        best = None
+        for n in named_starts:
+            if n <= a:
+                best = n
+            else:
+                break
+        if best is not None and a - best < 0x400:
+            return syms.get(best, f"r_{best:04X}")
+        return "unattributed code"
+
+    def helper_callers(t):
+        counts = {}
+        for a in sites[t]:
+            k = caller_owner(a)
+            counts[k] = counts.get(k, 0) + 1
+        return ", ".join(f"{k} x{v}"
+                         for k, v in sorted(counts.items(),
+                                            key=lambda kv: -kv[1]))
+
+    # Descriptive names for behaviour decoded from ground-truth
+    # bytes (VERIFIED-BINARY) -- these are NOT vendor names and are
+    # labelled as behaviour in the emitted comment. LD_REAL boolean
+    # normaliser tails (reached only by jr after predicate calls):
+    # ld hl,1 / ret {z,nz,nc} / dec hl / ret.
+    DESCRIPTIVE = {
+        0x06C1: ("TRUE_IF_Z",
+                 "; HL := 1 if Z set, else 0 (boolean tail in LD_REAL,"
+                 " VERIFIED-BINARY)"),
+        0x06D4: ("TRUE_IF_NZ",
+                 "; HL := 1 if Z clear, else 0 (boolean tail in LD_REAL,"
+                 " VERIFIED-BINARY)"),
+        0x06E7: ("TRUE_IF_NC",
+                 "; HL := 1 if C clear, else 0 (boolean tail in LD_REAL,"
+                 " VERIFIED-BINARY)"),
+    }
+
     def target_label(t):
-        return syms.get(t) or (f"r_{t:04X}" if t in helpers
-                               else f"L_{t:04X}")
+        if t in syms:
+            return syms[t]
+        if t in DESCRIPTIVE:
+            return DESCRIPTIVE[t][0]
+        if t in helpers:
+            return f"r_{t:04X}"
+        return f"L_{t:04X}"
 
     span_idx = 0
     for addr, mn, ops in instrs:
@@ -257,6 +341,14 @@ def convert():
                 out.append("\tdb\t" + ",".join(f"0{b:02X}h" for b in chunk))
                 pos += len(chunk)
             out.append("; --- end of data span ---")
+            if lo == 0x0103:
+                out.append("; Config head field map (INSTALL.DOC layout,")
+                out.append("; analysis/installer-doc.md; values from")
+                out.append("; work/program.com). Unreferenced by prefix")
+                out.append("; code -- inherited from the PPAS.COM image.")
+                for fa, fn, fc in CFG_FIELDS:
+                    out.append(f"{fn}\tequ\t0{fa:04X}h\t; {fc}")
+                out.append("")
             span_idx += 1
             continue
         if in_data(addr):
@@ -276,16 +368,19 @@ def convert():
             out.append(f"{syms[addr]}:  ; name from PPAS.SYM")
             emitted_labels.add(syms[addr])
         elif addr in helpers:
-            out.append(f"; helper: called from {helpers[addr]} call/jp "
-                       "site(s); contract not yet characterised")
+            out.append(f"; helper: called from {helpers[addr]} site(s): "
+                       f"{helper_callers(addr)}; contract not yet"
+                       " characterised")
             out.append(f"r_{addr:04X}:")
             emitted_labels.add(f"r_{addr:04X}")
         if addr in pending_labels:
-            # Relative-jump target: vendor name, helper label, or
-            # L_XXXX. Skip if the same name was just emitted by an
-            # earlier branch.
+            # Relative-jump target: vendor name, descriptive name,
+            # helper label, or L_XXXX. Skip if the same name was
+            # just emitted by an earlier branch.
             label = target_label(addr)
             if label not in emitted_labels:
+                if addr in DESCRIPTIVE:
+                    out.append(DESCRIPTIVE[addr][1])
                 out.append(f"{label}:")
         if addr in raw_jumps:
             raw = truth[addr - 0x0100: addr - 0x0100 + 2]

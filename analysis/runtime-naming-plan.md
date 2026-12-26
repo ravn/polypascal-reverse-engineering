@@ -206,6 +206,22 @@ true byte boundary, check reg contract, then name):
 - Negative results (no absolute call/jp/jr targets; block-internal
   tails or data; Tier 3, left unnamed): 1A7F, 1838 (`ld hl,1/ret`),
   183C and 103B (`ld hl,0/ret`).
+- Follow-up (owner reading of INT_DIV confirmed from the body):
+  INT_DIV gets a pseudocode comment -- sign XOR saved on stack,
+  INT_ABS x2, 17-iteration restoring division (quotient in DE via
+  rl), negate tail shared with INT_ABS via r_07BF. INT_MUL got the
+  matching shift-and-add pseudocode (owner request). Converter now
+  emits a blank line after every unconditional `ret` (block layout).
+- Value oracle added (2026-12-26): pip `z80` (Mendetz) runs the real
+  prefix bytes; INT_DIV/INT_MUL/INT_MOD confirmed on real machine
+  code (trunc-toward-zero div; remainder sign = dividend sign; mul
+  wraps: 32767*2=-2, 255*255=-511). Operand order corrected from
+  the simulation: INT_DIV takes DE = dividend (left), HL = divisor
+  (right) -- first hand-carry model and first operand order were
+  both wrong; emulator caught them. Pseudocode rewritten as
+  pseudo-C (owner preference). r_07BF -> NEGATE_HL (cpl/cpl/inc hl
+  = two's-complement negation, NOT bitwise-not: the `inc hl`
+  matters -- owner hypothesis !HL refined from bytes).
 
 ## Tier 3 — do NOT name yet
 

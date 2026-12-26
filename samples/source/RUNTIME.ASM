@@ -1049,17 +1049,21 @@ INT_SQR:
 	ld e,l
 ; 0734h: integer multiply (DE = left, HL = right) (`ARITH`)
 INT_MUL:
-; pseudocode (VERIFIED-BINARY), DE = left, HL = right:
-;   BC := left; acc := 0; mult := right
-;   if hi(right) = 0 then mult := lo(right), bits := 8
-;   else bits := 16
-;   repeat bits times:
-;     acc := (acc shl 1) and 0FFFFh
-;     c := top bit of mult; mult := (mult shl 1) and 0FFFFh
-;     if c then acc := (acc + BC) and 0FFFFh
-;   result := acc in HL (low 16 bits; wrap, no overflow
-;   check in this body). INT_SQR falls through with
-;   DE := HL (square = x * x).
+; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80
+; emulator 2026-12-26, incl. wrap cases 32767*2=-2,
+; 255*255=-511):
+; unsigned mul(unsigned de /*left*/, unsigned hl /*right*/) {
+;   unsigned BC = de, acc = 0, mult = hl;
+;   int bits = (mult >> 8) ? 16 : 8;
+;   if (bits == 8) mult &= 0xFF;  /* ld d,e: lo-byte path */
+;   while (bits--) {
+;     acc = (acc << 1) & 0xFFFF;
+;     if (mult & 0x8000) acc = (acc + BC) & 0xFFFF;
+;     mult = (mult << 1) & 0xFFFF;
+;   }
+;   return acc;   /* HL; 16-bit wrap, no overflow check */
+; }
+; INT_SQR falls through with DE := HL (square = x * x).
 	ld c,e
 	ld b,d
 	ex de,hl
@@ -1084,6 +1088,22 @@ L_074A:
 
 ; 074Eh: integer divide (`ARITH`)
 INT_DIV:
+; pseudo-C (VERIFIED-BINARY; value-confirmed in py3 z80
+; emulator 2026-12-26: trunc toward zero, incl. negative
+; cases -- owner reading confirmed): DE = dividend (left),
+; HL = divisor (right):
+; int div(int de, int hl) {
+;   int s = (de ^ hl) & 0x8000;  /* sign; pushed via af */
+;   unsigned n = abs16(de), d = abs16(hl); /* 2x INT_ABS */
+;   BC = d; q = 0; r = 0;        /* n in DE, shifted out */
+;   for (i = 0; i < 17; i++) {   /* restoring division */
+;     r = (r << 1) | (n >> 15);  n <<= 1; /* adc/rl chain */
+;     if (r < BC) { r += BC; q <<= 1; }
+;     else { r -= BC; q = (q << 1) | 1; }
+;   }
+;   HL = q; if (s) HL = -HL;     /* sign tail via NEGATE_HL */
+;   return HL;                   /* remainder discarded */
+; }
 	ld a,h
 	xor d
 	push af
@@ -1112,7 +1132,7 @@ L_0768:
 	ex de,hl
 	pop af
 	ret p
-	jr r_07BF
+	jr NEGATE_HL
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
 RANDOM_INT:
 	push hl
@@ -1129,7 +1149,7 @@ INT_MOD:
 	pop de
 	bit 7,d
 	ret z
-	jr r_07BF
+	jr NEGATE_HL
 ; 078Ah: left shift (`BITS` `shl`)
 SHL_:
 	call SHIFT_CLAMP16
@@ -1190,8 +1210,8 @@ r_07BA:
 INT_ABS:
 	bit 7,h
 	ret z
-; helper: contract not yet characterised [4 caller site(s): WRITE_INTEGER x2, REAL_TRUNC x1, READ_INTEGER x1]
-r_07BF:
+; HL := -HL two's complement (VERIFIED-BINARY: cpl, cpl, inc hl). Callers: INT_ABS negative branch, INT_DIV sign tail (jr), WRITE_INTEGER x2, READ_INTEGER, REAL_TRUNC. [4 caller site(s): WRITE_INTEGER x2, REAL_TRUNC x1, READ_INTEGER x1]
+NEGATE_HL:
 	ld a,h
 	cpl
 	ld h,a
@@ -2779,7 +2799,7 @@ L_1031:
 	ld h,b
 	ld l,c
 	ret z
-	jp r_07BF
+	jp NEGATE_HL
 L_103B:
 	ld hl,00000h
 	ret
@@ -3902,7 +3922,7 @@ READ_CHAR:
 	call r_1666
 	ret c
 	dec b
-	call z,r_07BF
+	call z,NEGATE_HL
 	ex de,hl
 	ld (hl),e
 	inc c
@@ -4052,14 +4072,14 @@ WRITE_INTEGER:
 	ld ix,(000e2h)
 	bit 7,h
 	jr z, L_1767
-	call r_07BF
+	call NEGATE_HL
 	ex de,hl
 	jr L_1775
 L_1767:
 	ex de,hl
 	bit 7,h
 	jr z, L_1775
-	call r_07BF
+	call NEGATE_HL
 	ld (ix+000h),02dh
 	inc ix
 L_1775:

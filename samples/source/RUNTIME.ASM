@@ -1650,7 +1650,7 @@ REAL_ABS:
 	jr L_0A28
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 ; 0A36h: real multiply (`REAL` `*`)
 REAL_MUL:
 	call r_0AD3
@@ -1665,7 +1665,7 @@ REAL_DIV:
 	jp z,EXEC_ERROR_PC
 	call r_0B31
 	jr L_0A28
-; helper: contract not yet characterised [13 caller site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1]
+; REAL add/align core (VERIFIED-BINARY): sign handling via set/res 7 on B', mantissa alignment loop calling r_0BB6 (dec A / jr nz repeat); C=carry on exit (REAL_ADD raises App.G error 03 on it). Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. [13 caller site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1]
 r_0A49:
 	exx
 	bit 7,b
@@ -1758,7 +1758,7 @@ r_0AB7:
 	pop bc
 	exx
 	ret
-; helper: contract not yet characterised [10 caller site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1]
+; REAL abs/normalise helper (VERIFIED-BINARY): tests bit 7 of B' (sign), clears sign via ld a,b / xor 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/ARCTAN. [10 caller site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1]
 r_0ABD:
 	exx
 	bit 7,b
@@ -1778,7 +1778,7 @@ r_0ACB:
 	xor 080h
 	ld b,a
 	ret
-; helper: contract not yet characterised [12 caller site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1]
+; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter inner loop driving shift helper r_0B89, IX work pointer via add ix,sp; guard-byte load ld l,(ix+0), res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/PWRTEN. [12 caller site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1]
 r_0AD3:
 	exx
 	ld a,l
@@ -1849,7 +1849,7 @@ L_0B1E:
 	call z,r_0BAE
 	ex af,af'
 	ret
-; helper: contract not yet characterised [10 caller site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1]
+; REAL restoring division loop (VERIFIED-BINARY): 8-iter rl l shift + subtract via r_0BE8 / compare r_0C02 with ccf restore; IX operand window via 3x push hl + add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/PWRTEN. [10 caller site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1]
 r_0B31:
 	ld a,l
 	or a
@@ -2136,7 +2136,7 @@ REAL_FRAC:
 	push de
 	push hl
 	exx
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 	exx
 	call REAL_INT
 	exx
@@ -2150,7 +2150,7 @@ REAL_SQRT:
 	bit 7,b
 	ld a,005h
 	jp nz,EXEC_ERROR_PC
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 	ld a,l
 	add a,080h
 	sra a
@@ -2243,14 +2243,14 @@ L_0CFF:
 	ld a,005h
 	call r_0F70
 	pop ix
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 	call r_0AD3
 	call r_0AD3
 	push bc
 	push de
 	push hl
 	exx
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 	dec l
 	dec l
 	exx
@@ -2316,7 +2316,7 @@ REAL_LN:
 	push af
 	call r_0B31
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	exx
 	call r_0ABD
 	push bc
@@ -2423,7 +2423,7 @@ L_0E3F:
 	pop af
 	ret z
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	jp r_0B31
 L_0E4C:
 	pop hl
@@ -2464,7 +2464,7 @@ L_0E4C:
 	ret z
 	push ix
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	exx
 	xor a
 	bit 7,b
@@ -2520,7 +2520,7 @@ L_0ED8:
 	call r_0FAF
 	call r_0AD3
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	call r_0A49
 	exx
 	pop hl
@@ -2566,7 +2566,7 @@ r_0F70:
 	push de
 	push hl
 	push af
-	call r_0FE8
+	call REAL_SWAP_SHADOW
 	call r_0AD3
 	pop af
 	call r_0F85
@@ -2600,7 +2600,7 @@ L_0F9C:
 	dec a
 	jr nz, L_0F8C
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	jp r_0A49
 ; helper: contract not yet characterised [4 caller site(s): REAL_ARCTAN x4]
 r_0FAA:
@@ -2615,8 +2615,8 @@ r_0FAF:
 	ld c,(ix+004h)
 	ld b,(ix+005h)
 	ret
-; helper: contract not yet characterised [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
-r_0FC2:
+; loads REAL 0.0 into shadow set (VERIFIED-BINARY): BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h). Constant slots follow: +8 mantissa 490FDAA2h (identity unconfirmed), +10 = 1/sqrt(2), +18 = ln2 (top-bit match, VERIFIED-BINARY bytes vs exact 32-bit values); reached by ld-call into the table, not by call r_0FC2. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
+REAL_LOAD_ZERO:
 	ld hl,00081h
 	ld b,h
 	ld c,h
@@ -2641,8 +2641,8 @@ r_0FDE:
 	ld de,017f7h
 	ld hl,0d280h
 	ret
-; helper: contract not yet characterised [6 caller site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1]
-r_0FE8:
+; swap REAL between normal and shadow sets (VERIFIED-BINARY): push bc/de/hl / exx / pop hl/de/bc / ret. [6 caller site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1]
+REAL_SWAP_SHADOW:
 	push bc
 	push de
 	push hl
@@ -2674,7 +2674,7 @@ L_1009:
 REAL_ROUND:
 	bit 7,b
 	exx
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	jr z, L_1016
 	set 7,b
 L_1016:
@@ -3106,7 +3106,7 @@ r_1275:
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
 PWRTEN:
 	ld a,l
-	call r_0FC2
+	call REAL_LOAD_ZERO
 	exx
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
 r_1281:

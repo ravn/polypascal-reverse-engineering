@@ -368,6 +368,45 @@ def convert():
                  " 036Eh->00B0h + 12B 0386h->00C8h (jp 026Ch/jp 028Ch"
                  " trampolines); clears 00EDh/00E0h/(00E4h,00E6h),"
                  " (00E1h)=7Eh. Called by both EXEC_ERROR tails."),
+        # Batch 3 (2026-12-26): REAL package shared helpers. REAL layout
+        # (VERIFIED-BINARY, from these bodies + constants): mantissa in
+        # B'..E' (+ guard byte H, sign = bit 7 of B), exponent byte L;
+        # operands passed in the shadow register set (exx).
+        0x0A49: (None,
+                 "; REAL add/align core (VERIFIED-BINARY): sign handling"
+                 " via set/res 7 on B', mantissa alignment loop calling"
+                 " r_0BB6 (dec A / jr nz repeat); C=carry on exit"
+                 " (REAL_ADD raises App.G error 03 on it). Callers"
+                 " ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND."),
+        0x0ABD: (None,
+                 "; REAL abs/normalise helper (VERIFIED-BINARY): tests"
+                 " bit 7 of B' (sign), clears sign via ld a,b / xor"
+                 " 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit"
+                 " = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/"
+                 "ARCTAN."),
+        0x0AD3: (None,
+                 "; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter"
+                 " inner loop driving shift helper r_0B89, IX work"
+                 " pointer via add ix,sp; guard-byte load ld l,(ix+0),"
+                 " res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/"
+                 "PWRTEN."),
+        0x0B31: (None,
+                 "; REAL restoring division loop (VERIFIED-BINARY): 8-iter"
+                 " rl l shift + subtract via r_0BE8 / compare r_0C02"
+                 " with ccf restore; IX operand window via 3x push hl +"
+                 " add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/"
+                 "PWRTEN."),
+        0x0FC2: ("REAL_LOAD_ZERO",
+                 "; loads REAL 0.0 into shadow set (VERIFIED-BINARY):"
+                 " BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h)."
+                 " Constant slots follow: +8 mantissa 490FDAA2h"
+                 " (identity unconfirmed), +10 = 1/sqrt(2),"
+                 " +18 = ln2 (top-bit match, VERIFIED-BINARY bytes vs"
+                 " exact 32-bit values); reached by ld-call into the"
+                 " table, not by call r_0FC2."),
+        0x0FE8: ("REAL_SWAP_SHADOW",
+                 "; swap REAL between normal and shadow sets (VERIFIED-"
+                 "BINARY): push bc/de/hl / exx / pop hl/de/bc / ret."),
     }
 
     def target_label(t):

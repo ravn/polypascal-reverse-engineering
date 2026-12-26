@@ -99,6 +99,18 @@ true byte boundary, check reg contract, then name):
    shared by REAL_LN/SIN/COS/DIV/ADD; highest value, decode
    first: likely operand unpack/pack/normalise on the 4-byte
    mantissa+exp layout. Name after the decoded invariant.
+   PARTLY EXECUTED 2026-12-26 (batch 3): `REAL_CMP_EXP` (0C1B,
+   batch 2), `REAL_LOAD_ZERO` (0FC2 — loads mantissa 0 / exponent
+   81h; constant slots +8h mantissa 490FDAA2h identity unconfirmed,
+   +10h = 1/sqrt(2), +18h = ln2 by exact 32-bit match),
+   `REAL_SWAP_SHADOW` (0FE8 — push bc/de/hl / exx / pop). 0A49
+   (add/align core via r_0BB6 loop), 0ABD (sign-clear `xor 080h`
+   on B'), 0AD3 (8-iter shift/accumulate via r_0B89), 0B31
+   (restoring divide via r_0BE8/r_0C02) carry VERIFIED-BINARY
+   comments but keep r_ labels until the register contract
+   (IX work window, A-count loops) is pinned. REAL layout
+   discovered: mantissa B'..E' (+ guard byte H, sign = bit 7 of
+   B), exponent byte L, operands via shadow set.
 4. **Small verified-idiom helpers** (each a 1-screen decode):
    `079D` (SHL/SHR common step), `07AE` (predicate feeding
    INT_GE/LE/GT + TRUE_IF_NC tail), `081E` (ODD core), `09EC`

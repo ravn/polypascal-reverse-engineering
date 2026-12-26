@@ -212,7 +212,12 @@ def convert():
     out.append("; r_XXXX marks unnamed catalogue routines and internal")
     out.append("; helpers (neutral label + call-site count; no semantics")
     out.append("; invented); L_XXXX marks relative-jump targets (named")
-    out.append("; by the vendor when the target is itself a named entry).")
+    out.append("; by the vendor when the target is itself a named entry;")
+    out.append("; _LXXXX are intra-block targets -- pasmo --alocal local")
+    out.append("; labels, scoped between global labels: ASSEMBLE WITH")
+    out.append("; `pasmo --alocal` (cross-scope refs to _-labels are")
+    out.append("; hard errors, so a stale scope can never mis-assemble")
+    out.append("; silently; cmp against the oracle is the final gate).")
     out.append("; jp/call targets outside the shared prefix keep their")
     out.append("; numeric address with a comment; BDOS = CP/M entry.")
     out.append("")
@@ -612,6 +617,45 @@ def convert():
             pad += "\t"
         return pad or "\t"
 
+    # --alocal blocks (owner request 2026-12-26, hybrid scheme): a
+    # pure L_XXXX jump target becomes _LXXXX, a pasmo --alocal label
+    # whose scope runs from the preceding GLOBAL label to the next
+    # (official manual, --alocal). Targets referenced from outside
+    # their own block (shared epilogues, cross-routine jumps) are
+    # promoted to global, to fixpoint. A mis-scope could never
+    # silently corrupt bytes: a cross-scope ref to a _-label is a
+    # hard pasmo error (verified probe 2026-12-26), and the cmp
+    # against work/program.com remains the byte-identity gate.
+    def _named(t):
+        return (t in syms or (t in DESCRIPTIVE and DESCRIPTIVE[t][0])
+                or t in helpers)
+
+    boundaries = set(routines) | set(helpers) | {
+        a for a in pending_labels if _named(a)}
+
+    def _block(x):
+        return max([b for b in boundaries if b <= x], default=0x0100)
+
+    refs = {}  # jump-target address -> addresses of jumps referencing it
+    for a, (_mn, _c, t) in rel_fixups.items():
+        refs.setdefault(t, []).append(a)
+    while True:
+        promote = [t for t, srcs in refs.items() if t not in boundaries
+                   and any(_block(s) != _block(t) for s in srcs)]
+        if not promote:
+            break
+        boundaries.update(promote)
+    LOCAL_LABELS = {t for t in refs if t not in boundaries}
+
+    def loc_com(text):
+        # Keep L_XXXX mentions inside descriptive/inline comments in
+        # step with the renamed labels (L_0760 -> _L0760 when local).
+        return re.sub(
+            r"\bL_([0-9A-F]{4})\b",
+            lambda m: f"_L{m.group(1)}"
+            if int(m.group(1), 16) in LOCAL_LABELS else m.group(0),
+            text)
+
     def target_label(t):
         if t in syms:
             return syms[t]
@@ -619,7 +663,7 @@ def convert():
             return DESCRIPTIVE[t][0]
         if t in helpers:
             return f"r_{t:04X}"
-        return f"L_{t:04X}"
+        return (f"_L{t:04X}" if t in LOCAL_LABELS else f"L_{t:04X}")
 
     span_idx = 0
     for addr, mn, ops in instrs:
@@ -659,7 +703,7 @@ def convert():
                      or f"r_{addr:04X}")
             out.append(f"{label}:")
             if addr in DESCRIPTIVE:
-                out.append(DESCRIPTIVE[addr][1])
+                out.append(loc_com(DESCRIPTIVE[addr][1]))
             emitted_labels.add(label)
         elif addr in syms:
             # Vendor symbol not in the routine catalogue (e.g. the
@@ -671,7 +715,7 @@ def convert():
             label = name or f"r_{addr:04X}"
             if cmt is None:
                 cmt = ("; helper: contract not yet characterised")
-            out.append(f"{cmt} [{helpers[addr]} caller site(s):"
+            out.append(f"{loc_com(cmt)} [{helpers[addr]} caller site(s):"
                        f" {helper_callers(addr)}]")
             out.append(f"{label}:")
             emitted_labels.add(label)
@@ -682,7 +726,7 @@ def convert():
             label = target_label(addr)
             if label not in emitted_labels:
                 if addr in DESCRIPTIVE:
-                    out.append(DESCRIPTIVE[addr][1])
+                    out.append(loc_com(DESCRIPTIVE[addr][1]))
                 out.append(f"{label}:")
         if addr in raw_jumps:
             raw = truth[addr - 0x0100: addr - 0x0100 + 2]
@@ -693,7 +737,7 @@ def convert():
             line = (f"\t{mn}" + (f" {cond}," if cond else "")
                     + f" {target_label(target)}")
             if addr in INLINE_COM:
-                line += align_tabs(line) + "; " + INLINE_COM[addr]
+                line += align_tabs(line) + "; " + loc_com(INLINE_COM[addr])
             out.append(line)
         else:
             # Rewrite absolute call/jp targets to vendor labels where
@@ -733,7 +777,7 @@ def convert():
                         comment = f"target {t:04X}h outside shared prefix"
             if addr in INLINE_COM:
                 comment = ((comment + "; ") if comment else "") \
-                          + INLINE_COM[addr]
+                          + loc_com(INLINE_COM[addr])
             line = f"\t{mn}" + (f" {ops_out}" if ops_out else "")
             if comment:
                 line += align_tabs(line) + "; " + comment

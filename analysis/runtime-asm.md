@@ -21,7 +21,14 @@ default flags (first per-program difference at file offset `0x1E0E`).
    the shared `ld hl` opcode at `1F0Dh` (its operands are patched
    per program, first diff at file `0x1E0E`).
 3. Assemble with pasmo in Docker and byte-compare against
-   `work/program.com[:0x1E0E]`. The byte oracle drives every fix:
+   `work/program.com[:0x1E0E]`:
+   `docker run --rm -v "$PWD":/work pasmo pasmo --alocal /work/samples/source/RUNTIME.ASM /work/work/runtime.bin`.
+   **`--alocal` is REQUIRED**: `_LXXXX` intra-block jump targets are
+   pasmo local labels (underscore-prefixed names become local,
+   scoped between global labels). Without the flag those labels are
+   undefined symbols; cross-scope references to them are a hard
+   error (never a silent mis-bind), so a stale scope cannot
+   corrupt bytes unnoticed. The byte oracle drives every fix:
    a mismatch means a wrong disassembly walk (data decoded as
    code) or a pasmo syntax quirk — never a silent edit.
 

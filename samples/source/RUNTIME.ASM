@@ -28,7 +28,12 @@
 ; r_XXXX marks unnamed catalogue routines and internal
 ; helpers (neutral label + call-site count; no semantics
 ; invented); L_XXXX marks relative-jump targets (named
-; by the vendor when the target is itself a named entry).
+; by the vendor when the target is itself a named entry;
+; _LXXXX are intra-block targets -- pasmo --alocal local
+; labels, scoped between global labels: ASSEMBLE WITH
+; `pasmo --alocal` (cross-scope refs to _-labels are
+; hard errors, so a stale scope can never mis-assemble
+; silently; cmp against the oracle is the final gate).
 ; jp/call targets outside the shared prefix keep their
 ; numeric address with a comment; BDOS = CP/M entry.
 
@@ -93,19 +98,19 @@ r_026C:
 	ld a,(000edh)
 	or a
 	ld a,001h
-	jr nz, L_0288
+	jr nz, _L0288
 	ld hl,(001d8h)
 	ld a,h
 	or l
-	jr z, L_0280
+	jr z, _L0280
 	call r_0324
-	jr L_0286
-L_0280:
+	jr _L0286
+_L0280:
 	ld de,00003h
 	call r_0320
-L_0286:
+_L0286:
 	and 001h
-L_0288:
+_L0288:
 	ld l,a
 	ld h,000h
 	ret
@@ -116,17 +121,17 @@ r_028C:
 	ld a,(hl)
 	ld (hl),000h
 	or a
-	jr nz, L_02A7
+	jr nz, _L02A7
 	ld hl,(001dah)
 	ld a,h
 	or l
-	jr z, L_02A1
+	jr z, _L02A1
 	call r_0324
-	jr L_02A7
-L_02A1:
+	jr _L02A7
+_L02A1:
 	ld de,00006h
 	call r_0320
-L_02A7:
+_L02A7:
 	ld l,a
 	ld h,000h
 	ld a,(000efh)
@@ -144,13 +149,13 @@ r_02B6:
 	ld hl,(001dch)
 	ld a,h
 	or l
-	jr z, L_02C5
+	jr z, _L02C5
 	call r_0324
-	jr L_02CB
-L_02C5:
+	jr _L02CB
+_L02C5:
 	ld de,00009h
 	call r_0320
-L_02CB:
+_L02CB:
 	ld a,(000efh)
 	or a
 	ret z
@@ -197,13 +202,13 @@ r_030A:
 	ld hl,(001e2h)
 	ld a,h
 	or l
-	jr z, L_0316
+	jr z, _L0316
 	call r_0324
-	jr L_031C
-L_0316:
+	jr _L031C
+_L0316:
 	ld de,00012h
 	call r_0320
-L_031C:
+_L031C:
 	ld l,a
 	ld h,000h
 	ret
@@ -222,12 +227,12 @@ ENTRY_INIT1:
 	ld (000efh),a
 	ld a,c
 	or a
-	jr z, L_033B
+	jr z, _L033B
 	ld a,0c3h
 	ld (00038h),a
 	ld hl,01e04h
 	ld (00039h),hl
-L_033B:
+_L033B:
 	ld hl,(001e4h)
 	ld a,h
 	or l
@@ -300,14 +305,14 @@ r_03A4:
 ; helper: contract not yet characterised [9 caller site(s): IORES_CHECK x7, ENTRY_INIT1 x1, INPUT_SELECT x1]
 r_03AF:
 	ex (sp),hl
-L_03B0:
+_L03B0:
 	ld a,(hl)
 	inc hl
 	or a
-	jr z, L_03BA
+	jr z, _L03BA
 	call r_0392
-	jr L_03B0
-L_03BA:
+	jr _L03B0
+_L03BA:
 	ex (sp),hl
 	ret
 
@@ -325,11 +330,11 @@ r_03BC:
 r_03C7:
 	ld c,000h
 	ld de,(000e2h)
-L_03CD:
+_L03CD:
 	inc de
 	ld a,(de)
 	cp 020h
-	jr z, L_03CD
+	jr z, _L03CD
 L_03D3:
 	push de
 	ld hl,00065h
@@ -339,57 +344,57 @@ L_03D3:
 	ld a,(de)
 	call r_047D
 	cp 041h
-	jr c, L_03F7
+	jr c, _L03F7
 	cp 051h
-	jr nc, L_03F7
+	jr nc, _L03F7
 	ld b,a
 	inc de
 	ld a,(de)
 	cp 03ah
-	jr nz, L_03F6
+	jr nz, _L03F6
 	ld a,b
 	sub 040h
 	inc de
-	jr L_03F8
-L_03F6:
+	jr _L03F8
+_L03F6:
 	dec de
-L_03F7:
+_L03F7:
 	xor a
-L_03F8:
+_L03F8:
 	ld hl,0005ch
 	ld (hl),a
 	inc hl
 	inc c
 	dec c
-	jr z, L_041A
+	jr z, _L041A
 	ld a,(de)
 	call r_0459
-	jr nz, L_041A
+	jr nz, _L041A
 	cp 03fh
-	jr z, L_041A
+	jr z, _L041A
 	cp 02ah
-	jr z, L_041A
+	jr z, _L041A
 	cp 02eh
-	jr z, L_041A
+	jr z, _L041A
 	ld b,00bh
 	call r_044E
-	jr L_042A
-L_041A:
+	jr _L042A
+_L041A:
 	ld b,008h
 	call r_0435
 	ld a,(de)
 	cp 02eh
-	jr nz, L_042A
+	jr nz, _L042A
 	inc de
 	ld b,003h
 	call r_0435
-L_042A:
+_L042A:
 	ld hl,00068h
 	ld b,018h
-L_042F:
+_L042F:
 	ld (hl),000h
 	inc hl
-	djnz L_042F
+	djnz _L042F
 	ret
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
@@ -397,22 +402,22 @@ r_0435:
 	ld a,(de)
 	inc c
 	dec c
-	jr z, L_0442
+	jr z, _L0442
 	cp 03fh
-	jr z, L_0447
+	jr z, _L0447
 	cp 02ah
-	jr z, L_044D
-L_0442:
+	jr z, _L044D
+_L0442:
 	call r_0459
 	jr z, r_0452
-L_0447:
+_L0447:
 	ld (hl),a
 	inc hl
 	inc de
 	djnz r_0435
 	ret
 
-L_044D:
+_L044D:
 	inc de
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT1 x1]
 r_044E:
@@ -431,7 +436,7 @@ L_0454:
 r_0459:
 	call r_047D
 	cp 020h
-	jr c, L_046D
+	jr c, _L046D
 	push hl
 	push bc
 	ld hl,0046fh
@@ -441,7 +446,7 @@ r_0459:
 	pop hl
 	ret
 
-L_046D:
+_L046D:
 	cp a
 	ret
 
@@ -492,19 +497,19 @@ r_049F:
 	ld hl,(001d6h)
 	ld a,h
 	or l
-	jr z, L_04AE
+	jr z, _L04AE
 	call r_0324
-	jr L_04D6
-L_04AE:
+	jr _L04D6
+_L04AE:
 	ld hl,00142h
 	call r_04FE
 	ld a,(00155h)
 	or a
-	jr z, L_04BD
+	jr z, _L04BD
 	ld a,e
 	ld e,d
 	ld d,a
-L_04BD:
+_L04BD:
 	ld a,(00156h)
 	push af
 	add a,d
@@ -516,7 +521,7 @@ L_04BD:
 	call r_04DA
 	ld hl,00150h
 	call r_04FE
-L_04D6:
+_L04D6:
 	pop hl
 	pop de
 	pop bc
@@ -533,19 +538,19 @@ r_04DA:
 	ld b,000h
 	add hl,bc
 	ld b,c
-L_04EA:
+_L04EA:
 	dec hl
 	ld c,02fh
-L_04ED:
+_L04ED:
 	inc c
 	sub (hl)
-	jr nc, L_04ED
+	jr nc, _L04ED
 	add a,(hl)
 	push af
 	ld a,c
 	call r_0392
 	pop af
-	djnz L_04EA
+	djnz _L04EA
 	ret
 
 	ld bc,0640ah
@@ -553,13 +558,13 @@ L_04ED:
 r_04FE:
 	ld b,(hl)
 	inc b
-L_0500:
+_L0500:
 	dec b
 	ret z
 	inc hl
 	ld a,(hl)
 	call r_0392
-	jr L_0500
+	jr _L0500
 ; helper: contract not yet characterised [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
 r_0509:
 	xor a
@@ -683,26 +688,26 @@ SET_LOAD:
 	push bc
 	inc b
 	dec b
-	jr z, L_05AF
+	jr z, _L05AF
 	xor a
-L_05AB:
+_L05AB:
 	ld (de),a
 	inc de
-	djnz L_05AB
-L_05AF:
+	djnz _L05AB
+_L05AF:
 	ldir
 	pop bc
 	ld a,020h
 	sub b
 	sub c
-	jr z, L_05BE
+	jr z, _L05BE
 	ld b,a
 	xor a
-L_05BA:
+_L05BA:
 	ld (de),a
 	inc de
-	djnz L_05BA
-L_05BE:
+	djnz _L05BA
+_L05BE:
 	jp (ix)
 ; 05C0h: set_clear_acc — clear set accumulator (`SET`/`SETOPS`)
 SET_CLEAR_ACC:
@@ -712,10 +717,10 @@ SET_CLEAR_ACC:
 	ld sp,hl
 	ld b,020h
 	xor a
-L_05CA:
+_L05CA:
 	ld (hl),a
 	inc hl
-	djnz L_05CA
+	djnz _L05CA
 	jp (ix)
 ; 05D0h: set one bit (`SET` assignment)
 SET_ADD_ELEM:
@@ -741,17 +746,17 @@ SET_FILL_RANGE:
 	ld e,a
 	ld b,c
 	xor a
-L_05EA:
+_L05EA:
 	or e
 	sla e
-	jr nc, L_05F5
+	jr nc, _L05F5
 	or (hl)
 	ld (hl),a
 	inc hl
 	xor a
 	ld e,001h
-L_05F5:
-	djnz L_05EA
+_L05F5:
+	djnz _L05EA
 	jr L_05D6
 ; helper: contract not yet characterised [3 caller site(s): SET_ADD_ELEM x1, SET_FILL_RANGE x1, SET_TEST_RESULT x1]
 r_05F9:
@@ -770,9 +775,9 @@ r_05F9:
 	ld b,a
 	xor a
 	scf
-L_060C:
+_L060C:
 	rla
-	djnz L_060C
+	djnz _L060C
 	ret
 
 ; 0610h: store alternate bank into variable (`REAL` store)
@@ -810,17 +815,17 @@ L_062D:
 	inc hl
 	ex (sp),hl
 	cp c
-	jr c, L_0633
+	jr c, _L0633
 	ld a,c
-L_0633:
+_L0633:
 	ld (de),a
 	inc de
 	inc hl
 	or a
-	jr z, L_063C
+	jr z, _L063C
 	ld c,a
 	ldir
-L_063C:
+_L063C:
 	pop hl
 	ld sp,hl
 	jp (ix)
@@ -849,7 +854,7 @@ SET_STORE:
 	add hl,sp
 	ldir
 	ld hl,00020h
-L_065E:
+_L065E:
 	add hl,sp
 	ld sp,hl
 	jp (ix)
@@ -865,7 +870,7 @@ L_065E:
 	add hl,sp
 	ldir
 	ld hl,00022h
-	jr L_065E
+	jr _L065E
 ; 0677h: current-string set from (HL, B): HL = field address, B = length; then 017DAh prints it (`INSTALL`)
 SET_CUR_STR:
 	pop ix
@@ -897,12 +902,12 @@ VAL_RANGE_CHECK:
 	sbc hl,de
 	or a
 	sbc hl,bc
-	jr nc, L_06A0
+	jr nc, _L06A0
 	add hl,bc
 	add hl,de
 	ret
 
-L_06A0:
+_L06A0:
 	ld a,009h
 	jp EXEC_ERROR_PC
 ; 06A5h: HL := start, DE := end - start (`FOR` setup (`to`))
@@ -1074,19 +1079,19 @@ INT_MUL:
 	ld a,d			; if Mult div 256 <> 0 then Bits := 16
 	or a
 	ld a,010h
-	jr nz, L_0743		; else begin
+	jr nz, _L0743		; else begin
 	ld d,e			; Mult := Mult mod 256; Bits := 8; end;
 	ld a,008h
-L_0743:
+_L0743:
 	add hl,hl		; repeat Acc := Acc * 2;
 	ex de,hl		; Mult := Mult * 2; (carry := old bit 15)
 	add hl,hl
 	ex de,hl
-	jr nc, L_074A		; if carry then
+	jr nc, _L074A		; if carry then
 	add hl,bc		; Acc := Acc + Mcand;
-L_074A:
+_L074A:
 	dec a			; Bits := Bits - 1
-	jr nz, L_0743		; until Bits = 0;
+	jr nz, _L0743		; until Bits = 0;
 	ret			; Mul16 := Acc;
 ; 074Eh: integer divide (`ARITH`)
 INT_DIV:
@@ -1125,18 +1130,18 @@ INT_DIV:
 	ld h,a
 	ld l,a
 	ld a,011h		; for I := 1 to 17 do
-L_0760:
+_L0760:
 	adc hl,hl		; R := 2*R + (N div 32768);
 	sbc hl,bc		; if R >= D then (try R := R - D)
-	jr nc, L_0768		; else (restore):
+	jr nc, _L0768		; else (restore):
 	add hl,bc		; R := R + D;
 	scf
-L_0768:
+_L0768:
 	ccf			; Q := 2*Q + (R >= D);
 	rl e			; (shift: N MSB out, Q bit in)
 	rl d
 	dec a			; I := I - 1
-	jr nz, L_0760		; until I = 0;
+	jr nz, _L0760		; until I = 0;
 	ex de,hl		; Quot := Q; Rem := R;
 	pop af
 	ret p			; if not Neg then exit;
@@ -1162,19 +1167,19 @@ INT_MOD:
 SHL_:
 	call SHIFT_CLAMP16
 	ret z
-L_078E:
+_L078E:
 	add hl,hl
-	djnz L_078E
+	djnz _L078E
 	ret
 
 ; 0792h: right shift (`BITS` `shr`)
 SHR_:
 	call SHIFT_CLAMP16
 	ret z
-L_0796:
+_L0796:
 	srl h
 	rr l
-	djnz L_0796
+	djnz _L0796
 	ret
 
 ; SHL/SHR shift-count check (VERIFIED-BINARY): DE in 0..15 -> count in B; DE >= 16 -> HL=0. [2 caller site(s): SHL_ x1, SHR_ x1]
@@ -1182,15 +1187,15 @@ SHIFT_CLAMP16:
 	ex de,hl
 	ld a,d
 	or a
-	jr nz, L_07AA
+	jr nz, _L07AA
 	ld a,e
 	cp 010h
-	jr nc, L_07AA
+	jr nc, _L07AA
 	ld b,a
 	or a
 	ret
 
-L_07AA:
+_L07AA:
 	xor a
 	ld h,a
 	ld l,a
@@ -1287,10 +1292,10 @@ r_0802:
 ; HL / DE by repeated subtraction (VERIFIED-BINARY): A=quotient (<=FFh), HL=remainder; callers ODD x4. [4 caller site(s): ODD x4]
 DIVMOD_BYTE:
 	xor a
-L_081F:
+_L081F:
 	inc a
 	sbc hl,de
-	jr nc, L_081F
+	jr nc, _L081F
 	add hl,de
 	inc b
 	dec a
@@ -1309,25 +1314,25 @@ r_0833:
 	sub 024h
 	ld c,a
 	ld hl,00000h
-	jr nz, L_0840
-L_083E:
+	jr nz, _L0840
+_L083E:
 	inc ix
-L_0840:
+_L0840:
 	ld a,(ix+000h)
 	call r_047D
 	sub 030h
-	jr c, L_0873
+	jr c, _L0873
 	cp 00ah
-	jr c, L_085C
+	jr c, _L085C
 	inc c
 	dec c
-	jr nz, L_0873
+	jr nz, _L0873
 	sub 007h
 	cp 00ah
-	jr c, L_0873
+	jr c, _L0873
 	cp 010h
-	jr nc, L_0873
-L_085C:
+	jr nc, _L0873
+_L085C:
 	ld d,h
 	ld e,l
 	add hl,hl
@@ -1336,10 +1341,10 @@ L_085C:
 	ret c
 	inc c
 	dec c
-	jr nz, L_0868
+	jr nz, _L0868
 	ld d,h
 	ld e,l
-L_0868:
+_L0868:
 	add hl,de
 	ret c
 	add hl,hl
@@ -1348,8 +1353,8 @@ L_0868:
 	ld d,000h
 	add hl,de
 	ret c
-	jr L_083E
-L_0873:
+	jr _L083E
+_L0873:
 	ld a,c
 	or a
 	ret z
@@ -1407,12 +1412,12 @@ STR_COPY:
 	push hl
 	ld a,l
 	sub e
-	jr c, L_08D2
+	jr c, _L08D2
 	inc d
 	dec d
-	jr z, L_08D2
+	jr z, _L08D2
 	cp d
-	jr c, L_08D5
+	jr c, _L08D5
 	ld c,d
 	ld b,000h
 	ld h,b
@@ -1428,18 +1433,18 @@ STR_COPY:
 	ld a,c
 	lddr
 	ex de,hl
-	jr L_08DB
-L_08D2:
+	jr _L08DB
+_L08D2:
 	xor a
-	jr L_08D8
-L_08D5:
+	jr _L08D8
+_L08D5:
 	inc a
 	ld l,e
 	dec l
-L_08D8:
+_L08D8:
 	ld h,000h
 	add hl,sp
-L_08DB:
+_L08DB:
 	ld (hl),a
 	ld sp,hl
 	jp (ix)
@@ -1478,30 +1483,30 @@ STR_POS:
 	pop hl
 	ld a,c
 	sub b
-	jr c, L_0918
+	jr c, _L0918
 	inc a
 	ld c,a
-L_090A:
+_L090A:
 	push bc
 	push de
 	push hl
-L_090D:
+_L090D:
 	ld a,(de)
 	cp (hl)
-	jr z, L_091D
+	jr z, _L091D
 	pop hl
 	pop de
 	pop bc
 	inc hl
 	dec c
-	jr nz, L_090A
-L_0918:
+	jr nz, _L090A
+_L0918:
 	ld hl,00000h
-	jr L_092B
-L_091D:
+	jr _L092B
+_L091D:
 	inc hl
 	inc de
-	djnz L_090D
+	djnz _L090D
 	pop de
 	pop hl
 	pop bc
@@ -1509,7 +1514,7 @@ L_091D:
 	add hl,sp
 	ex de,hl
 	sbc hl,de
-L_092B:
+_L092B:
 	ld sp,iy
 	jp (ix)
 ; 092Fh: str_delete (`STRBUILT` `delete`)
@@ -1523,12 +1528,12 @@ STR_DELETE:
 	pop hl
 	ld a,(hl)
 	sub e
-	jr c, L_095A
+	jr c, _L095A
 	inc c
 	dec c
-	jr z, L_095A
+	jr z, _L095A
 	sub c
-	jr c, L_0958
+	jr c, _L0958
 	push af
 	ld a,(hl)
 	sub c
@@ -1543,11 +1548,11 @@ STR_DELETE:
 	inc a
 	ld c,a
 	ldir
-	jr L_095A
-L_0958:
+	jr _L095A
+_L0958:
 	dec e
 	ld (hl),e
-L_095A:
+_L095A:
 	jp (ix)
 ; 095Ch: str_insert (`STRBUILT` `insert`)
 STR_INSERT:
@@ -1561,36 +1566,36 @@ STR_INSERT:
 	ld a,(de)
 	push af
 	add a,(hl)
-	jr c, L_0973
+	jr c, _L0973
 	cp b
-	jr c, L_0974
-L_0973:
+	jr c, _L0974
+_L0973:
 	ld a,b
-L_0974:
+_L0974:
 	ld (de),a
 	pop af
 	ld d,a
 	ld e,(hl)
 	sub c
-	jr c, L_09AA
+	jr c, _L09AA
 	inc a
 	ld l,a
 	ld a,d
 	add a,e
-	jr c, L_0985
+	jr c, _L0985
 	cp b
 	ld a,l
-	jr c, L_098D
-L_0985:
+	jr c, _L098D
+_L0985:
 	ld a,b
 	sub e
-	jr c, L_09AF
+	jr c, _L09AF
 	sub c
-	jr c, L_09AF
+	jr c, _L09AF
 	inc a
-L_098D:
+_L098D:
 	or a
-	jr z, L_09AF
+	jr z, _L09AF
 	push bc
 	push de
 	ld hl,(000f6h)
@@ -1611,22 +1616,22 @@ L_098D:
 	lddr
 	pop de
 	pop bc
-	jr L_09AF
-L_09AA:
+	jr _L09AF
+_L09AA:
 	ld a,d
 	inc a
-	jr z, L_09C7
+	jr z, _L09C7
 	ld c,a
-L_09AF:
+_L09AF:
 	ld a,b
 	sub c
 	inc a
 	cp e
-	jr c, L_09B6
+	jr c, _L09B6
 	ld a,e
-L_09B6:
+_L09B6:
 	or a
-	jr z, L_09C7
+	jr z, _L09C7
 	ld hl,(000f6h)
 	ld b,000h
 	add hl,bc
@@ -1635,7 +1640,7 @@ L_09B6:
 	add hl,sp
 	ld c,a
 	ldir
-L_09C7:
+_L09C7:
 	ld hl,00000h
 	ld d,h
 	add hl,sp
@@ -1684,39 +1689,39 @@ STR_CMP_ORDER:
 	pop iy
 	pop de
 	pop hl
-L_0A00:
+_L0A00:
 	xor a
 	cp b
-	jr z, L_0A08
+	jr z, _L0A08
 	cp c
-	jr nz, L_0A0F
+	jr nz, _L0A0F
 	ld a,b
-L_0A08:
+_L0A08:
 	cp c
-L_0A09:
+_L0A09:
 	pop hl
 	pop de
 	ld sp,iy
 	push de
 	jp (hl)
-L_0A0F:
+_L0A0F:
 	ld a,(de)
 	cp (hl)
-	jr nz, L_0A09
+	jr nz, _L0A09
 	inc hl
 	inc de
 	dec b
 	dec c
-	jr L_0A00
+	jr _L0A00
 ; helper: contract not yet characterised [3 caller site(s): STR_COPY x1, STR_DELETE x1, STR_INSERT x1]
 r_0A19:
 	ld a,h
 	or a
-	jr nz, L_0A20
+	jr nz, _L0A20
 	ld a,l
 	or a
 	ret nz
-L_0A20:
+_L0A20:
 	ld a,002h
 	jp EXEC_ERROR
 ; 0A25h: real add (`REAL` `+`)
@@ -1767,11 +1772,11 @@ r_0A50:
 	exx
 	ld a,l
 	or a
-	jr nz, L_0A63
+	jr nz, _L0A63
 	exx
 	res 7,b
 	jr r_0AB7
-L_0A63:
+_L0A63:
 	push bc
 	set 7,b
 	xor a
@@ -1781,56 +1786,56 @@ L_0A63:
 	ld a,l
 	exx
 	sub l
-	jr z, L_0A83
-	jr nc, L_0A78
+	jr z, _L0A83
+	jr nc, _L0A78
 	neg
 	ex af,af'
 	dec a
 	ex af,af'
 	exx
-L_0A78:
+_L0A78:
 	call r_0BB6
 	inc l
 	dec a
-	jr nz, L_0A78
+	jr nz, _L0A78
 	ex af,af'
-	jr z, L_0A83
+	jr z, _L0A83
 	exx
-L_0A83:
+_L0A83:
 	pop af
 	and 080h
-	jr nz, L_0A97
+	jr nz, _L0A97
 	call r_0BCE
-	jr nc, L_0AB2
+	jr nc, _L0AB2
 	call r_0BB7
 	or a
 	inc l
-	jr nz, L_0AB2
+	jr nz, _L0AB2
 	scf
 	jr r_0AB7
-L_0A97:
+_L0A97:
 	call r_0C02
 	ccf
 	push af
-	jr z, L_0AAE
-	jr c, L_0AA1
+	jr z, _L0AAE
+	jr c, _L0AA1
 	exx
-L_0AA1:
+_L0AA1:
 	call r_0BE8
-L_0AA4:
+_L0AA4:
 	bit 7,b
-	jr nz, L_0AB1
+	jr nz, _L0AB1
 	call r_0BC2
 	dec l
-	jr nz, L_0AA4
-L_0AAE:
+	jr nz, _L0AA4
+_L0AAE:
 	call r_0BAE
-L_0AB1:
+_L0AB1:
 	pop af
-L_0AB2:
-	jr c, L_0AB6
+_L0AB2:
+	jr c, _L0AB6
 	res 7,b
-L_0AB6:
+_L0AB6:
 	or a
 ; helper: contract not yet characterised [1 caller site(s): REAL_INT x1]
 r_0AB7:
@@ -1884,34 +1889,34 @@ r_0AD3:
 	exx
 	ld l,005h
 	exx
-L_0AEF:
+_L0AEF:
 	ld a,008h
 	inc ix
 	ld l,(ix+000h)
-L_0AF6:
+_L0AF6:
 	ex af,af'
 	rr l
-	jr nc, L_0AFE
+	jr nc, _L0AFE
 	call r_0BCE
-L_0AFE:
+_L0AFE:
 	call r_0BB7
 	ex af,af'
 	dec a
-	jr nz, L_0AF6
+	jr nz, _L0AF6
 	exx
 	dec l
 	exx
-	jr nz, L_0AEF
+	jr nz, _L0AEF
 	ld l,(ix-005h)
 	bit 7,b
-	jr nz, L_0B1A
+	jr nz, _L0B1A
 	ex af,af'
 	call r_0BC3
 	inc l
 	dec l
-	jr z, L_0B1A
+	jr z, _L0B1A
 	dec l
-L_0B1A:
+_L0B1A:
 	pop af
 	pop af
 	pop af
@@ -1952,59 +1957,59 @@ r_0B31:
 	ld l,005h
 	exx
 	ld a,008h
-L_0B46:
+_L0B46:
 	ex af,af'
 	call r_0C02
-	jr c, L_0B4F
+	jr c, _L0B4F
 	call r_0BE8
-L_0B4F:
+_L0B4F:
 	ccf
 	rl l
 	ex af,af'
 	dec a
-	jr nz, L_0B62
+	jr nz, _L0B62
 	ld (ix+005h),l
 	dec ix
 	exx
 	dec l
 	exx
-	jr z, L_0B6E
+	jr z, _L0B6E
 	ld a,008h
-L_0B62:
+_L0B62:
 	call r_0BC2
-	jr nc, L_0B46
+	jr nc, _L0B46
 	ex af,af'
 	call r_0BE8
 	or a
-	jr L_0B4F
-L_0B6E:
+	jr _L0B4F
+_L0B6E:
 	call r_0BC2
-	jr c, L_0B77
+	jr c, _L0B77
 	call r_0C02
 	ccf
-L_0B77:
+_L0B77:
 	pop hl
 	pop de
 	pop bc
 	bit 7,b
-	jr nz, L_0B83
+	jr nz, _L0B83
 	call r_0BC3
 	jr L_0B1D
-L_0B83:
+_L0B83:
 	inc l
 	jr nz, L_0B1D
 	scf
 	jr L_0B1E
 ; helper: contract not yet characterised [2 caller site(s): REAL_DIV x2]
 r_0B89:
-	jr c, L_0B91
+	jr c, _L0B91
 	add a,080h
-	jr c, L_0B95
-	jr L_0BAC
-L_0B91:
+	jr c, _L0B95
+	jr _L0BAC
+_L0B91:
 	add a,080h
-	jr c, L_0BAC
-L_0B95:
+	jr c, _L0BAC
+_L0B95:
 	ld l,a
 	ex (sp),ix
 	exx
@@ -2021,7 +2026,7 @@ L_0B95:
 	ld ix,00000h
 	ret
 
-L_0BAC:
+_L0BAC:
 	pop hl
 	ret c
 ; helper: contract not yet characterised [9 caller site(s): REAL_DIV x4, REAL_INT x2, INT_TO_REAL x2, REAL_LN x1]
@@ -2190,11 +2195,11 @@ REAL_INT:
 	ex af,af'
 	call r_0BAE
 	ex af,af'
-L_0C4C:
+_L0C4C:
 	scf
 	call r_0BB7
 	dec a
-	jr nz, L_0C4C
+	jr nz, _L0C4C
 	exx
 	ld a,h
 	exx
@@ -2253,7 +2258,7 @@ REAL_SQRT:
 	sub 014h
 	push af
 	exx
-L_0C9B:
+_L0C9B:
 	push bc
 	push de
 	push hl
@@ -2275,7 +2280,7 @@ L_0C9B:
 	ex (sp),hl
 	cp h
 	ex (sp),hl
-	jr nc, L_0C9B
+	jr nc, _L0C9B
 	pop af
 	exx
 	ret
@@ -2299,35 +2304,35 @@ REAL_SIN:
 	res 7,b
 	call REAL_CMP_EXP
 	pop bc
-	jr c, L_0CDF
+	jr c, _L0CDF
 	call r_0B31
 	call REAL_FRAC
 	call r_0AD3
-L_0CDF:
+_L0CDF:
 	bit 7,b
-	jr z, L_0CE6
+	jr z, _L0CE6
 	call r_0A49
-L_0CE6:
+_L0CE6:
 	exx
 	dec l
 	exx
 	call REAL_CMP_EXP
 	push af
-	jr c, L_0CF2
+	jr c, _L0CF2
 	call r_0ABD
-L_0CF2:
+_L0CF2:
 	exx
 	dec l
 	exx
 	call REAL_CMP_EXP
-	jr c, L_0CFF
+	jr c, _L0CFF
 	exx
 	inc l
 	call r_0ABD
-L_0CFF:
+_L0CFF:
 	ld a,l
 	cp 06ch
-	jr c, L_0D3F
+	jr c, _L0D3F
 	exx
 	ld bc,02aaah
 	ld de,0aaaah
@@ -2359,7 +2364,7 @@ L_0CFF:
 	call r_0ABD
 	inc l
 	inc l
-L_0D3F:
+_L0D3F:
 	pop af
 	inc l
 	dec l
@@ -2443,9 +2448,9 @@ REAL_LN:
 	push hl
 	ld l,a
 	ld h,000h
-	jr nc, L_0DB8
+	jr nc, _L0DB8
 	dec h
-L_0DB8:
+_L0DB8:
 	call INT_TO_REAL
 	exx
 	inc l
@@ -2475,7 +2480,7 @@ L_0DCA:
 	call r_0B31
 	ld a,l
 	cp 088h
-	jr nc, L_0E4C
+	jr nc, _L0E4C
 	push bc
 	push de
 	push hl
@@ -2490,9 +2495,9 @@ L_0DCA:
 	call INT_TO_REAL
 	inc l
 	dec l
-	jr z, L_0E1C
+	jr z, _L0E1C
 	dec l
-L_0E1C:
+_L0E1C:
 	exx
 	pop af
 	pop hl
@@ -2506,23 +2511,23 @@ L_0E1C:
 	call REAL_SERIES_LOOP
 	pop ix
 	pop af
-	jr nc, L_0E3F
+	jr nc, _L0E3F
 	push af
 	exx
 	call r_0FD4
 	exx
 	call r_0AD3
 	pop af
-L_0E3F:
+_L0E3F:
 	add a,l
 	ld l,a
-	jr c, L_0E4C
+	jr c, _L0E4C
 	pop af
 	ret z
 	exx
 	call REAL_LOAD_ZERO
 	jp r_0B31
-L_0E4C:
+_L0E4C:
 	pop hl
 	ld a,003h
 	jp EXEC_ERROR_PC
@@ -2565,32 +2570,32 @@ L_0E4C:
 	exx
 	xor a
 	bit 7,b
-	jr z, L_0E94
+	jr z, _L0E94
 	inc a
 	res 7,b
-L_0E94:
+_L0E94:
 	push af
 	call REAL_CMP_EXP
-	jr c, L_0EA2
+	jr c, _L0EA2
 	exx
 	call r_0B31
 	pop af
 	set 7,a
 	push af
-L_0EA2:
+_L0EA2:
 	exx
 	ld bc,006cfh
 	ld de,0e98eh
 	ld hl,04a7eh
 	exx
 	call REAL_CMP_EXP
-	jr nc, L_0EB7
+	jr nc, _L0EB7
 	call REAL_POLY5_0F46
-	jr L_0F06
-L_0EB7:
+	jr _L0F06
+_L0EB7:
 	ld ix,00f0ah
 	ld a,002h
-L_0EBD:
+_L0EBD:
 	ex af,af'
 	exx
 	ld de,00012h
@@ -2598,15 +2603,15 @@ L_0EBD:
 	call r_0FAF
 	exx
 	call REAL_CMP_EXP
-	jr c, L_0ED8
+	jr c, _L0ED8
 	ex af,af'
 	dec a
-	jr nz, L_0EBD
+	jr nz, _L0EBD
 	exx
 	ld de,0000ch
 	add ix,de
 	exx
-L_0ED8:
+_L0ED8:
 	exx
 	call REAL_FETCH_NEXT
 	set 7,b
@@ -2630,17 +2635,17 @@ L_0ED8:
 	exx
 	call REAL_FETCH_NEXT
 	call r_0A49
-L_0F06:
+_L0F06:
 	pop af
 	rla
-	jr nc, L_0F14
+	jr nc, _L0F14
 	push af
 	exx
 	call r_0FCA
 	dec l
 	call r_0ABD
 	pop af
-L_0F14:
+_L0F14:
 	pop ix
 	bit 1,a
 	ret z
@@ -2678,8 +2683,8 @@ REAL_SERIES_LOOP:
 	push af
 	exx
 	call REAL_FETCH_NEXT
-	jr L_0F9C
-L_0F8C:
+	jr _L0F9C
+_L0F8C:
 	push af
 	exx
 	push bc
@@ -2692,11 +2697,11 @@ L_0F8C:
 	pop de
 	pop bc
 	exx
-L_0F9C:
+_L0F9C:
 	call r_0AD3
 	pop af
 	dec a
-	jr nz, L_0F8C
+	jr nz, _L0F8C
 	exx
 	call REAL_LOAD_ZERO
 	jp r_0A49
@@ -2760,18 +2765,18 @@ RANDOM_REAL:
 	call RND_STEP
 	ld hl,00080h
 	ld a,020h
-L_0FF8:
+_L0FF8:
 	bit 7,b
-	jr nz, L_1009
+	jr nz, _L1009
 	sla e
 	rl d
 	rl c
 	rl b
 	dec l
 	dec a
-	jr nz, L_0FF8
+	jr nz, _L0FF8
 	ld l,a
-L_1009:
+_L1009:
 	res 7,b
 	ret
 
@@ -2780,39 +2785,39 @@ REAL_ROUND:
 	bit 7,b
 	exx
 	call REAL_LOAD_ZERO
-	jr z, L_1016
+	jr z, _L1016
 	set 7,b
-L_1016:
+_L1016:
 	dec l
 	call r_0A49
 ; 101Ah: real_trunc — returns integer (`MATHFN` `trunc`)
 REAL_TRUNC:
 	or a
 	bit 7,l
-	jr z, L_103B
+	jr z, _L103B
 	bit 7,b
 	ex af,af'
 	set 7,b
-L_1024:
+_L1024:
 	ld a,08fh
 	cp l
-	jr c, L_103F
-	jr z, L_1031
+	jr c, _L103F
+	jr z, _L1031
 	call r_0BB6
 	inc l
-	jr L_1024
-L_1031:
+	jr _L1024
+_L1031:
 	call r_0BB6
 	ex af,af'
 	ld h,b
 	ld l,c
 	ret z
 	jp NEGATE_HL
-L_103B:
+_L103B:
 	ld hl,00000h
 	ret
 
-L_103F:
+_L103F:
 	ld a,007h
 	jp EXEC_ERROR_PC
 ; 1044h: int_to_real — integer in HL -> real in alternate bank (`REALINT` int constant in real expr)
@@ -2824,11 +2829,11 @@ INT_TO_REAL:
 	ex af,af'
 	call INT_ABS
 	ld a,090h
-L_1051:
+_L1051:
 	add hl,hl
 	dec a
 	bit 7,h
-	jr z, L_1051
+	jr z, _L1051
 	ld b,h
 	ld c,l
 	ld de,00000h
@@ -2844,29 +2849,29 @@ r_1063:
 	call r_0509
 	ex de,hl
 	ld e,000h
-	jr c, L_106F
+	jr c, _L106F
 	cp 019h
-	jr c, L_1087
-L_106F:
+	jr c, _L1087
+_L106F:
 	dec e
 	call r_0509
 	exx
 	bit 7,b
 	exx
 	ld d,007h
-	jr z, L_107C
+	jr z, _L107C
 	inc d
-L_107C:
+_L107C:
 	sub d
-	jr nc, L_1080
+	jr nc, _L1080
 	xor a
-L_1080:
+_L1080:
 	cp 009h
-	jr c, L_1086
+	jr c, _L1086
 	ld a,009h
-L_1086:
+_L1086:
 	inc a
-L_1087:
+_L1087:
 	ld d,a
 	push de
 	exx
@@ -2895,15 +2900,15 @@ L_10AD:
 	pop de
 L_10B2:
 	bit 7,b
-	jr z, L_10BB
+	jr z, _L10BB
 	ld a,02dh
 	call r_1121
-L_10BB:
+_L10BB:
 	bit 7,e
-	jr z, L_10C2
+	jr z, _L10C2
 	ld h,c
 	ld c,000h
-L_10C2:
+_L10C2:
 	bit 7,c
 	jr z, r_10CB
 	call r_111F
@@ -2919,17 +2924,17 @@ L_10D2:
 	jr z, r_10ED
 	ld a,02eh
 	call r_1121
-L_10DB:
+_L10DB:
 	inc c
-	jr z, L_10E4
+	jr z, _L10E4
 	call r_111F
 	dec d
-	jr nz, L_10DB
-L_10E4:
+	jr nz, _L10DB
+_L10E4:
 	dec d
 	jp m,r_10ED
 	call r_1115
-	jr L_10E4
+	jr _L10E4
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_10ED:
 	bit 7,e
@@ -2938,19 +2943,19 @@ r_10ED:
 	call r_1121
 	ld a,02bh
 	bit 7,h
-	jr z, L_1101
+	jr z, _L1101
 	ld a,h
 	neg
 	ld h,a
 	ld a,02dh
-L_1101:
+_L1101:
 	call r_1121
 	ld a,h
 	ld b,02fh
-L_1107:
+_L1107:
 	inc b
 	sub 00ah
-	jr nc, L_1107
+	jr nc, _L1107
 	add a,03ah
 	ld (ix+000h),b
 	inc ix
@@ -2976,15 +2981,15 @@ r_1127:
 	push iy
 	inc l
 	dec l
-	jr nz, L_113B
+	jr nz, _L113B
 	ld b,00ch
-L_112F:
+_L112F:
 	ld (iy+000h),030h
 	inc iy
-	djnz L_112F
+	djnz _L112F
 	xor a
 	jp r_11B9
-L_113B:
+_L113B:
 	push bc
 	res 7,b
 	ld a,l
@@ -2999,33 +3004,33 @@ L_113B:
 	add hl,de
 	ld a,h
 	cp 0d9h
-	jr nz, L_1155
+	jr nz, _L1155
 	inc a
-L_1155:
+_L1155:
 	ld (iy+000h),a
 	neg
 	call r_1281
 	ld a,l
 	cp 081h
-	jr nc, L_1168
+	jr nc, _L1168
 	call r_12F4
 	dec (iy+000h)
-L_1168:
+_L1168:
 	set 7,b
 	ld a,084h
 	sub l
 	ld l,000h
-	jr z, L_1179
-L_1171:
+	jr z, _L1179
+_L1171:
 	call r_0BB6
 	rr l
 	dec a
-	jr nz, L_1171
-L_1179:
+	jr nz, _L1171
+_L1179:
 	ld a,(iy+000h)
 	push af
 	ld a,00ch
-L_117F:
+_L117F:
 	ex af,af'
 	ld a,b
 	rra
@@ -3063,7 +3068,7 @@ L_117F:
 	call r_0BC3
 	ex af,af'
 	dec a
-	jr nz, L_117F
+	jr nz, _L117F
 	pop af
 	pop bc
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
@@ -3082,7 +3087,7 @@ r_11BC:
 	ld (hl),000h
 	cp 035h
 	ret c
-L_11C9:
+_L11C9:
 	dec e
 	jp m,r_11D8
 	dec hl
@@ -3092,7 +3097,7 @@ L_11C9:
 	cp 03ah
 	ret c
 	ld (hl),000h
-	jr L_11C9
+	jr _L11C9
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_11D8:
 	ld (hl),031h
@@ -3107,23 +3112,23 @@ r_11DF:
 	ld bc,00000h
 	exx
 	call r_0BAE
-L_11E7:
+_L11E7:
 	ld a,(ix+000h)
 	call r_047D
 	cp 02eh
-	jr nz, L_11FD
+	jr nz, _L11FD
 	exx
 	bit 6,b
 	scf
 	ret nz
 	set 6,b
 	exx
-L_11F9:
+_L11F9:
 	inc ix
-	jr L_11E7
-L_11FD:
+	jr _L11E7
+_L11FD:
 	cp 045h
-	jr z, L_1222
+	jr z, _L1222
 	call r_1275
 	jr nc, r_125A
 	ex af,af'
@@ -3140,12 +3145,12 @@ L_11FD:
 	pop bc
 	ret c
 	bit 6,b
-	jr z, L_121F
+	jr z, _L121F
 	dec c
-L_121F:
+_L121F:
 	exx
-	jr L_11F9
-L_1222:
+	jr _L11F9
+_L1222:
 	call r_125A
 	ret c
 	exx
@@ -3153,20 +3158,20 @@ L_1222:
 	inc ix
 	ld a,(ix+000h)
 	cp 02bh
-	jr z, L_1238
+	jr z, _L1238
 	cp 02dh
-	jr nz, L_123A
+	jr nz, _L123A
 	set 5,b
-L_1238:
+_L1238:
 	inc ix
-L_123A:
+_L123A:
 	call r_1272
 	ccf
 	ret c
 	ld c,a
 	inc ix
 	call r_1272
-	jr nc, L_1251
+	jr nc, _L1251
 	inc ix
 	ld d,a
 	ld a,c
@@ -3176,13 +3181,13 @@ L_123A:
 	add a,a
 	add a,d
 	ld c,a
-L_1251:
+_L1251:
 	bit 5,b
-	jr z, L_1259
+	jr z, _L1259
 	ld a,c
 	neg
 	ld c,a
-L_1259:
+_L1259:
 	exx
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
 r_125A:
@@ -3234,24 +3239,24 @@ r_1288:
 	inc a
 	ld hl,0fffah
 	ld de,00006h
-L_1294:
+_L1294:
 	add hl,de
 	dec a
-	jr nz, L_1294
+	jr nz, _L1294
 	ex de,hl
 	ld ix,012b8h
 	add ix,de
 	call r_0FAF
 	pop af
 	and 003h
-	jr z, L_12AF
-L_12A7:
+	jr z, _L12AF
+_L12A7:
 	push af
 	call r_12F4
 	pop af
 	dec a
-	jr nz, L_12A7
-L_12AF:
+	jr nz, _L12A7
+_L12AF:
 	pop af
 	or a
 	jp p,r_0AD3
@@ -3285,12 +3290,12 @@ r_12F4:
 	ld b,h
 	ld c,l
 	pop hl
-	jr nc, L_1317
+	jr nc, _L1317
 	call r_0BB7
 	inc l
 	scf
 	ret z
-L_1317:
+_L1317:
 	ld a,l
 	add a,003h
 	ld l,a
@@ -3298,21 +3303,21 @@ L_1317:
 	ret
 
 	ld c,001h
-	jr L_1324
+	jr _L1324
 	ld c,000h
-L_1324:
+_L1324:
 	call r_1380
-L_1327:
+_L1327:
 	ld a,(de)
 	cp (hl)
-	jr nz, L_1333
+	jr nz, _L1333
 	inc hl
 	inc de
-	djnz L_1327
+	djnz _L1327
 	ld a,c
 	xor 001h
 	ld c,a
-L_1333:
+_L1333:
 	ld hl,00040h
 	add hl,sp
 	ld sp,hl
@@ -3320,35 +3325,35 @@ L_1333:
 	ld h,000h
 	jp (ix)
 	ld c,001h
-	jr L_1343
+	jr _L1343
 	ld c,000h
-L_1343:
+_L1343:
 	call r_1380
 	dec c
-	jr nz, L_134A
+	jr nz, _L134A
 	ex de,hl
-L_134A:
+_L134A:
 	ld c,000h
-L_134C:
+_L134C:
 	ld a,(de)
 	or (hl)
 	cp (hl)
-	jr nz, L_1333
+	jr nz, _L1333
 	inc hl
 	inc de
-	djnz L_134C
+	djnz _L134C
 	ld c,001h
-	jr L_1333
+	jr _L1333
 ; 1359h: set_union (`SETOPS` `a + b`)
 SET_UNION:
 	call r_1380
-L_135C:
+_L135C:
 	ld a,(de)
 	or (hl)
 	ld (hl),a
 	inc hl
 	inc de
-	djnz L_135C
+	djnz _L135C
 L_1363:
 	ex de,hl
 	ld sp,hl
@@ -3356,25 +3361,25 @@ L_1363:
 ; 1367h: set_difference (`SETOPS` `a - b`)
 SET_DIFFERENCE:
 	call r_1380
-L_136A:
+_L136A:
 	ld a,(de)
 	cpl
 	and (hl)
 	ld (hl),a
 	inc hl
 	inc de
-	djnz L_136A
+	djnz _L136A
 	jr L_1363
 ; 1374h: set_intersection (`SETOPS` `a * b`)
 SET_INTERSECTION:
 	call r_1380
-L_1377:
+_L1377:
 	ld a,(de)
 	and (hl)
 	ld (hl),a
 	inc hl
 	inc de
-	djnz L_1377
+	djnz _L1377
 	jr L_1363
 ; helper: contract not yet characterised [5 caller site(s): PWRTEN x2, SET_UNION x1, SET_DIFFERENCE x1, SET_INTERSECTION x1]
 r_1380:
@@ -3394,22 +3399,22 @@ SET_TEST_RESULT:
 	add hl,sp
 	ld a,(hl)
 	or a
-	jr z, L_139D
+	jr z, _L139D
 	xor a
-	jr L_13A3
-L_139D:
+	jr _L13A3
+_L139D:
 	dec hl
 	ld b,(hl)
 	call r_05F9
 	and (hl)
-L_13A3:
+_L13A3:
 	ld hl,00022h
 	add hl,sp
 	ld sp,hl
 	ld hl,00000h
-	jr z, L_13AE
+	jr z, _L13AE
 	inc hl
-L_13AE:
+_L13AE:
 	jp (ix)
 ; 13B0h: assign with embedded name literal (`FIOW` `assign(f, name)`)
 ASSIGN_EMBEDDED:
@@ -3426,22 +3431,22 @@ ASSIGN_EMBEDDED:
 	push iy
 	ld a,h
 	or a
-	jr nz, L_13D1
+	jr nz, _L13D1
 	ld a,012h
 	ld (000e0h),a
 	ret
 
-L_13D1:
+_L13D1:
 	ld a,(000f6h)
 	or a
-	jr z, L_13E1
+	jr z, _L13E1
 	call r_13F7
-	jr nz, L_13E1
+	jr nz, _L13E1
 	ld hl,(000f0h)
 	ld (hl),a
 	ret
 
-L_13E1:
+_L13E1:
 	call r_03C7
 	ld hl,(000f0h)
 	ld (hl),000h
@@ -3457,33 +3462,33 @@ L_13E1:
 r_13F7:
 	ld b,006h
 	ld hl,01427h
-L_13FC:
+_L13FC:
 	push bc
 	push hl
 	ld b,003h
 	ld de,(000e2h)
-L_1404:
+_L1404:
 	inc de
 	ld a,(de)
 	cp 020h
-	jr z, L_1404
-L_140A:
+	jr z, _L1404
+_L140A:
 	ld a,(de)
 	call r_047D
 	sub (hl)
-	jr z, L_141B
+	jr z, _L141B
 	pop hl
 	pop bc
 	ld de,00004h
 	add hl,de
-	djnz L_13FC
+	djnz _L13FC
 	or a
 	ret
 
-L_141B:
+_L141B:
 	inc hl
 	inc de
-	djnz L_140A
+	djnz _L140A
 	pop bc
 	pop bc
 	ld a,(de)
@@ -3535,9 +3540,9 @@ REWRITE_TEXT:
 	ld a,(000f6h)
 	or a
 	ld bc,08080h
-	jr z, L_146C
+	jr z, _L146C
 	ld bc,00040h
-L_146C:
+_L146C:
 	ld (hl),c
 	inc hl
 	inc hl
@@ -3554,13 +3559,13 @@ r_1471:
 	ld a,(000f6h)
 	or a
 	ld bc,0020fh
-	jr z, L_148F
+	jr z, _L148F
 	push de
 	ld c,013h
 	call 00005h		; target 0005h outside shared prefix
 	pop de
 	ld bc,00316h
-L_148F:
+_L148F:
 	push bc
 	call 00005h		; target 0005h outside shared prefix
 	pop bc
@@ -3576,10 +3581,10 @@ FILE_FCB_ZERO:
 	ld de,00018h
 	add hl,de
 	ld b,018h
-L_14A4:
+_L14A4:
 	ld (hl),000h
 	inc hl
-	djnz L_14A4
+	djnz _L14A4
 	ret
 
 ; 14AAh: close file (`FIOW`/`FIO` `close(f)`)
@@ -3589,12 +3594,12 @@ CLOSE_FILE:
 	and 00fh
 	ret nz
 	bit 6,(hl)
-	jr z, L_14BF
+	jr z, _L14BF
 	ld a,01ah
 	call r_16F6
 	call r_173C
 	jr FILE_CLOSE
-L_14BF:
+_L14BF:
 	bit 7,(hl)
 	ret z
 ; close file (VERIFIED-BINARY): BDOS 16h with DE = (00F0h)+0Ch (FCB, DOCUMENTED offset); success clears descriptor flag byte and (00E0h)=4; failure installs default descriptor (00F0h)=00D2h and (00F2h)=old ptr. Callers TYPED_CLOSE, UNTYPED_CLOSE. [2 caller site(s): TYPED_CLOSE x1, UNTYPED_CLOSE x1]
@@ -3608,10 +3613,10 @@ FILE_CLOSE:
 	call 00005h		; target 0005h outside shared prefix
 	pop hl
 	inc a
-	jr nz, L_14D9
+	jr nz, _L14D9
 	ld a,004h
 	ld (000e0h),a
-L_14D9:
+_L14D9:
 	ld (hl),000h
 	ret
 
@@ -3664,9 +3669,9 @@ INPUT_SELECT:
 	call r_1529
 	pop af
 	or a
-	jr z, L_1527
+	jr z, _L1527
 	call r_03BC
-L_1527:
+_L1527:
 	pop hl
 	ret
 
@@ -3678,9 +3683,9 @@ r_152B:
 	ld hl,000e1h
 	ld a,(hl)
 	cp 07fh
-	jr c, L_1535
+	jr c, _L1535
 	ld a,07eh
-L_1535:
+_L1535:
 	ld c,a
 	ld (hl),07eh
 	ld hl,(000e2h)
@@ -3688,63 +3693,63 @@ L_1535:
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
 r_153E:
 	ld d,000h
-L_1540:
+_L1540:
 	call r_03A4
 	ld (hl),a
 	ld e,001h
 	cp 008h
-	jr z, L_156F
+	jr z, _L156F
 	cp 07fh
-	jr z, L_156F
+	jr z, _L156F
 	dec e
 	cp 018h
-	jr z, L_156F
+	jr z, _L156F
 	cp 01bh
-	jr z, L_156F
+	jr z, _L156F
 	cp 01ah
-	jr z, L_1580
+	jr z, _L1580
 	cp 00dh
-	jr z, L_1586
+	jr z, _L1586
 	cp 020h
-	jr c, L_1540
+	jr c, _L1540
 	ld a,c
 	cp d
-	jr z, L_1540
+	jr z, _L1540
 	ld a,(hl)
 	inc d
 	inc hl
 	call r_0392
-	jr L_1540
-L_156F:
+	jr _L1540
+_L156F:
 	dec d
 	jp m,r_153E
 	dec hl
 	call r_03AF
 	ex af,af'
-	jr nz, L_1582
+	jr nz, _L1582
 	nop
 	dec e
-	jr z, L_1540
-	jr L_156F
-L_1580:
+	jr z, _L1540
+	jr _L156F
+_L1580:
 	inc b
 	dec b
-L_1582:
-	jr z, L_1540
-	jr L_158A
-L_1586:
+_L1582:
+	jr z, _L1540
+	jr _L158A
+_L1586:
 	inc b
 	dec b
-	jr nz, L_158E
-L_158A:
+	jr nz, _L158E
+_L158A:
 	ld (hl),01ah
-	jr L_1596
-L_158E:
+	jr _L1596
+_L158E:
 	call r_03BC
 	ld (hl),00dh
 	inc hl
 	ld (hl),00ah
-L_1596:
+_L1596:
 	inc hl
 	ld (000e6h),hl
 	ret
@@ -3769,13 +3774,13 @@ r_159B:
 	push hl
 	call r_19EA
 	pop hl
-	jr z, L_15C5
+	jr z, _L15C5
 	push hl
 	ld de,0002eh
 	add hl,de
 	ld (hl),01ah
 	pop hl
-L_15C5:
+_L15C5:
 	xor a
 	ld (hl),a
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
@@ -3795,34 +3800,34 @@ r_15C7:
 	jr L_1610
 L_15DB:
 	dec a
-	jr nz, L_15F9
+	jr nz, _L15F9
 	ld hl,(000e4h)
 	ld de,(000e6h)
 	or a
 	sbc hl,de
-	jr c, L_15EF
+	jr c, _L15EF
 	ld b,0ffh
 	call r_152B
-L_15EF:
+_L15EF:
 	ld hl,(000e4h)
 	ld a,(hl)
 	inc hl
 	ld (000e4h),hl
 	jr L_1610
-L_15F9:
+_L15F9:
 	dec a
-	jr nz, L_1602
+	jr nz, _L1602
 	call 000b3h		; target 00B3h outside shared prefix
 	ld a,l
 	jr L_1610
-L_1602:
+_L1602:
 	dec a
 	dec a
-	jr nz, L_160C
+	jr nz, _L160C
 	call 000bfh		; target 00BFh outside shared prefix
 	ld a,l
 	jr L_1610
-L_160C:
+_L160C:
 	call 000c5h		; target 00C5h outside shared prefix
 	ld a,l
 L_1610:
@@ -3850,34 +3855,34 @@ READ_TOKEN_005D:
 	ld a,(hl)
 	and 00fh
 	cp 006h
-	jr z, L_1652
-L_162B:
+	jr z, _L1652
+_L162B:
 	call r_159B
 	cp 021h
-	jr nc, L_163A
+	jr nc, _L163A
 	cp 01ah
-	jr z, L_163A
+	jr z, _L163A
 	res 5,(hl)
-	jr L_162B
-L_163A:
+	jr _L162B
+_L163A:
 	ld de,0005dh
 	ld b,01eh
-L_163F:
+_L163F:
 	push bc
 	push de
 	call r_159B
 	pop de
 	pop bc
 	cp 021h
-	jr c, L_1650
+	jr c, _L1650
 	res 5,(hl)
 	ld (de),a
 	inc de
-	djnz L_163F
-L_1650:
+	djnz _L163F
+_L1650:
 	xor a
 	ld (de),a
-L_1652:
+_L1652:
 	pop hl
 	ret
 
@@ -3896,11 +3901,11 @@ TOKEN_CHECK_SIGN:
 
 ; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via r_159B. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 r_1666:
-	jr c, L_166D
+	jr c, _L166D
 	ld a,(ix+000h)
 	or a
 	ret z
-L_166D:
+_L166D:
 	ld a,009h
 	ld (000e0h),a
 	scf
@@ -3935,10 +3940,10 @@ READ_CHAR:
 	ld (hl),e
 	inc c
 	dec c
-	jr nz, L_16A0
+	jr nz, _L16A0
 	inc hl
 	ld (hl),d
-L_16A0:
+_L16A0:
 	ex de,hl
 	ret
 
@@ -3965,22 +3970,22 @@ READ_STRING:
 	push hl
 	ex de,hl
 	ld c,000h
-L_16C2:
+_L16C2:
 	push bc
 	push de
 	call r_159B
 	pop de
 	pop bc
 	cp 00dh
-	jr z, L_16D8
+	jr z, _L16D8
 	cp 01ah
-	jr z, L_16D8
+	jr z, _L16D8
 	res 5,(hl)
 	inc c
 	inc de
 	ld (de),a
-	djnz L_16C2
-L_16D8:
+	djnz _L16C2
+_L16D8:
 	pop hl
 	ld (hl),c
 	ret
@@ -3989,17 +3994,17 @@ L_16D8:
 READLN_SKIP:
 	call r_159B
 	cp 01ah
-	jr z, L_16F5
+	jr z, _L16F5
 	res 5,(hl)
 	cp 00ah
-	jr z, L_16F5
+	jr z, _L16F5
 	cp 00dh
 	jr nz, READLN_SKIP
 	call r_159B
 	cp 00ah
-	jr nz, L_16F5
+	jr nz, _L16F5
 	res 5,(hl)
-L_16F5:
+_L16F5:
 	ret
 
 ; helper: contract not yet characterised [7 caller site(s): WRITE_INTEGER x2, WRITE_SUFFIX x2, CLOSE_FILE x1, WRITE_CHAR x1, PRINT_LITERAL x1]
@@ -4011,7 +4016,7 @@ r_16F6:
 	ret nz
 	ld a,(hl)
 	and 00fh
-	jr nz, L_1714
+	jr nz, _L1714
 	inc hl
 	inc hl
 	push hl
@@ -4025,9 +4030,9 @@ r_16F6:
 	inc (hl)
 	ret p
 	jr r_173C
-L_1714:
+_L1714:
 	cp 006h
-	jr z, L_172D
+	jr z, _L172D
 	pop hl
 	ld b,000h
 	push bc
@@ -4040,7 +4045,7 @@ L_1714:
 	dec a
 	jp z,000bch		; target 00BCh outside shared prefix
 	jp 000c2h		; target 00C2h outside shared prefix
-L_172D:
+_L172D:
 	ld hl,(000f6h)
 	ld a,(000f8h)
 	cp (hl)
@@ -4079,18 +4084,18 @@ WRITE_INTEGER:
 	push bc
 	ld ix,(000e2h)
 	bit 7,h
-	jr z, L_1767
+	jr z, _L1767
 	call NEGATE_HL
 	ex de,hl
-	jr L_1775
-L_1767:
+	jr _L1775
+_L1767:
 	ex de,hl
 	bit 7,h
-	jr z, L_1775
+	jr z, _L1775
 	call NEGATE_HL
 	ld (ix+000h),02dh
 	inc ix
-L_1775:
+_L1775:
 	push de
 	call r_0802
 L_1779:
@@ -4106,21 +4111,21 @@ L_1779:
 ; helper: contract not yet characterised [1 caller site(s): WRITE_STRING x1]
 r_1789:
 	sub c
-	jr c, L_179A
-	jr z, L_179A
+	jr c, _L179A
+	jr z, _L179A
 	ld b,a
 	push hl
-L_1790:
+_L1790:
 	ld a,020h
 	push bc
 	call r_16F6
 	pop bc
-	djnz L_1790
+	djnz _L1790
 	pop hl
-L_179A:
+_L179A:
 	ld b,c
 	inc b
-L_179C:
+_L179C:
 	dec b
 	ret z
 	ld a,(hl)
@@ -4130,7 +4135,7 @@ L_179C:
 	pop hl
 	pop bc
 	inc hl
-	jr L_179C
+	jr _L179C
 ; 17A9h: write real; width/precision on stack (`REAL` `writeln`)
 WRITE_REAL:
 	pop bc
@@ -4221,27 +4226,27 @@ TEXT_EOF:
 L_1819:
 	ld (000f0h),hl
 	bit 7,(hl)
-	jr z, L_183C
-L_1820:
+	jr z, _L183C
+_L1820:
 	push de
 	call r_159B
 	pop de
 	cp e
-	jr z, L_1838
+	jr z, _L1838
 	cp 01ah
-	jr z, L_1838
+	jr z, _L1838
 	cp 021h
-	jr nc, L_183C
+	jr nc, _L183C
 	inc d
 	dec d
-	jr z, L_183C
+	jr z, _L183C
 	res 5,(hl)
-	jr L_1820
-L_1838:
+	jr _L1820
+_L1838:
 	ld hl,00001h
 	ret
 
-L_183C:
+_L183C:
 	ld hl,00000h
 	ret
 
@@ -4277,7 +4282,7 @@ TYPED_REWRITE:
 	add hl,de
 	ld a,(000f6h)
 	or a
-	jr nz, L_1894
+	jr nz, _L1894
 	push hl
 	ld bc,00004h
 	xor a
@@ -4296,7 +4301,7 @@ TYPED_REWRITE:
 	ld (000e0h),a
 	ret
 
-L_1894:
+_L1894:
 	push hl
 	xor a
 	ld (hl),a
@@ -4389,22 +4394,22 @@ TYPED_WRITE_INT:
 	or a
 	sbc hl,de
 	ld a,001h
-	jr nz, L_192C
+	jr nz, _L192C
 	ld hl,(000f0h)
 	ld de,00004h
 	add hl,de
 	inc (hl)
-	jr nz, L_192A
+	jr nz, _L192A
 	inc hl
 	inc (hl)
-	jr z, L_1932
-L_192A:
+	jr z, _L1932
+_L192A:
 	ld a,003h
-L_192C:
+_L192C:
 	pop hl
 	call r_1939
 	jr L_18FA
-L_1932:
+_L1932:
 	pop hl
 	ld a,00bh
 	ld (000e0h),a
@@ -4422,14 +4427,14 @@ r_193D:
 	res 4,(hl)
 	ld a,(000f7h)
 	bit 0,a
-	jr z, L_1965
+	jr z, _L1965
 	inc hl
 	inc hl
 	ld a,(hl)
 	dec hl
 	dec hl
 	or a
-	jr nz, L_1965
+	jr nz, _L1965
 	ld a,(000f7h)
 	bit 1,a
 	jr nz, r_1973
@@ -4439,7 +4444,7 @@ r_193D:
 	ld a,c
 	or a
 	jp m,r_1973
-L_1965:
+_L1965:
 	push bc
 	push de
 	ld c,021h
@@ -4452,9 +4457,9 @@ L_1965:
 r_1973:
 	ld a,(000f7h)
 	bit 0,a
-	jr z, L_197C
+	jr z, _L197C
 	set 5,(hl)
-L_197C:
+_L197C:
 	inc hl
 	inc hl
 	ld a,(hl)
@@ -4482,7 +4487,7 @@ r_1996:
 	inc hl
 	and 07fh
 	ld (hl),a
-	jr nz, L_19BA
+	jr nz, _L19BA
 	push bc
 	push de
 	push hl
@@ -4497,10 +4502,10 @@ r_1996:
 	add hl,de
 	pop de
 	inc (hl)
-	jr nz, L_19BA
+	jr nz, _L19BA
 	inc hl
 	inc (hl)
-L_19BA:
+_L19BA:
 	ld a,b
 	or c
 	jp nz,r_193D
@@ -4518,9 +4523,9 @@ r_19CA:
 	push af
 	ld a,(000f7h)
 	bit 0,a
-	jr z, L_19D3
+	jr z, _L19D3
 	ex de,hl
-L_19D3:
+_L19D3:
 	pop af
 	ret
 
@@ -4583,9 +4588,9 @@ SEEK_TYPED:
 	call r_1A5C
 	ld bc,00004h
 	add hl,bc
-	jr nc, L_1A2E
+	jr nc, _L1A2E
 	inc de
-L_1A2E:
+_L1A2E:
 	ld a,l
 	and 07fh
 	add hl,hl
@@ -4634,7 +4639,7 @@ r_1A5C:
 	ld d,h
 	ld e,l
 	ld a,010h
-L_1A67:
+_L1A67:
 	add hl,hl
 	ex de,hl
 	adc hl,hl
@@ -4642,13 +4647,13 @@ L_1A67:
 	exx
 	add hl,hl
 	exx
-	jr nc, L_1A75
+	jr nc, _L1A75
 	add hl,bc
-	jr nc, L_1A75
+	jr nc, _L1A75
 	inc de
-L_1A75:
+_L1A75:
 	dec a
-	jr nz, L_1A67
+	jr nz, _L1A67
 	ret
 
 ; 1A79h: eof — HL=f, result in bit 0 of L (`TYPEDF` `eof(f)`)
@@ -4761,10 +4766,10 @@ L_1AF0:
 	ld a,(hl)
 	and 0c0h
 	jp z,r_18E0
-L_1B0A:
+_L1B0A:
 	ld a,b
 	or c
-	jr z, L_1B47
+	jr z, _L1B47
 	push bc
 	push de
 	ld c,01ah
@@ -4779,29 +4784,29 @@ L_1B0A:
 	pop de
 	pop bc
 	or a
-	jr nz, L_1B47
+	jr nz, _L1B47
 	push de
 	ld hl,(000f0h)
 	ld de,0002dh
 	add hl,de
 	inc (hl)
-	jr nz, L_1B36
+	jr nz, _L1B36
 	inc hl
 	inc (hl)
-L_1B36:
+_L1B36:
 	pop de
 	ld hl,00080h
 	add hl,de
 	ex de,hl
 	ld hl,(000f4h)
 	inc (hl)
-	jr nz, L_1B44
+	jr nz, _L1B44
 	inc hl
 	inc (hl)
-L_1B44:
+_L1B44:
 	dec bc
-	jr L_1B0A
-L_1B47:
+	jr _L1B0A
+_L1B47:
 	ld hl,(000f0h)
 	ld de,0002dh
 	add hl,de
@@ -4904,7 +4909,7 @@ RENAME:
 
 L_1BDE:
 	ld a,002h
-L_1BE0:
+_L1BE0:
 	ld (000e0h),a
 	ret
 
@@ -4915,7 +4920,7 @@ L_1BE0:
 	ld a,(000e8h)
 	or a
 	ld a,011h
-	jr z, L_1BE0
+	jr z, _L1BE0
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
@@ -4934,12 +4939,12 @@ L_1BE0:
 	ld de,00100h
 	ld a,(000f6h)
 	or a
-	jr nz, L_1C27
+	jr nz, _L1C27
 	ld de,(00101h)
-L_1C27:
+_L1C27:
 	ld sp,00100h
 	jp 000b0h		; SYM: KEYPRESS (not on a walk boundary)
-L_1C2D:
+_L1C2D:
 	push de
 	ld c,01ah
 	call 00005h		; target 0005h outside shared prefix
@@ -4951,7 +4956,7 @@ L_1C2D:
 	add hl,de
 	ex de,hl
 	or a
-	jr z, L_1C2D
+	jr z, _L1C2D
 	jr L_1C7D
 ; RENAME/ERASE shared gate (VERIFIED-BINARY): (00F0h)= HL; return if (HL)&0Fh==0 else (00E0h)=10h. Ends at OVERLAY_LOAD@1C53. FCB-drive-byte role: HYPOTHESIS. [3 caller site(s): RENAME x2, ERASE x1]
 r_1C46:
@@ -5004,7 +5009,7 @@ L_1C7D:
 	ld hl,(000f4h)
 	ld (0007dh),hl
 	ld bc,(000f6h)
-L_1C97:
+_L1C97:
 	push bc
 	push de
 	ld c,01ah
@@ -5025,7 +5030,7 @@ L_1C97:
 	dec bc
 	ld a,b
 	or c
-	jr nz, L_1C97
+	jr nz, _L1C97
 	ld de,0005ch
 	ld c,010h
 	call 00005h		; target 0005h outside shared prefix
@@ -5089,9 +5094,9 @@ MEMAVAIL:
 	or a
 	sbc hl,de
 	add hl,de
-	jr c, L_1D19
+	jr c, _L1D19
 	ex de,hl
-L_1D19:
+_L1D19:
 	ld de,(000d4h)
 	or a
 	sbc hl,de
@@ -5116,10 +5121,10 @@ STR_REAL:
 	pop hl
 	inc c
 	dec c
-	jr nz, L_1D4A
+	jr nz, _L1D4A
 	call WRITE_INTEGER
 	jr L_1D4D
-L_1D4A:
+_L1D4A:
 	call WRITE_REAL
 L_1D4D:
 	ld hl,(000fbh)
@@ -5147,24 +5152,24 @@ VAL_REAL:
 	ld hl,(000f8h)
 	ld a,(000fah)
 	or a
-	jr nz, L_1D8B
+	jr nz, _L1D8B
 	call 0167eh		; SYM: READ_INTEGER (not on a walk boundary)
-	jr L_1D8E
-L_1D8B:
+	jr _L1D8E
+_L1D8B:
 	call READ_REAL
-L_1D8E:
+_L1D8E:
 	ld hl,000e0h
 	ld a,(hl)
 	ld (hl),000h
 	or a
 	ld h,a
 	ld l,a
-	jr z, L_1DA1
+	jr z, _L1DA1
 	push ix
 	pop hl
 	ld de,0005ch
 	sbc hl,de
-L_1DA1:
+_L1DA1:
 	ex de,hl
 	ld hl,(000f6h)
 	ld (hl),e
@@ -5305,16 +5310,16 @@ L_1E3B:
 	add hl,bc
 	ld (000deh),hl
 	or a
-	jr nz, L_1E63
+	jr nz, _L1E63
 	push de
 	push de
 	push hl
 	call 000e9h		; target 00E9h outside shared prefix
 	pop de
-L_1E63:
+_L1E63:
 	ld a,d
 	or a
-	jr nz, L_1E7F
+	jr nz, _L1E7F
 	call r_03AF
 	ld e,(hl)
 	ld b,e
@@ -5323,21 +5328,21 @@ L_1E63:
 ; --- data span 1E6Eh..1E7Ch: data, not code ---
 	db	055h,053h,045h,052h,020h,049h,04Eh,054h,045h,052h,052h,055h,050h,054h,000h
 ; --- end of data span ---
-	jr L_1EA7
-L_1E7F:
+	jr _L1EA7
+_L1E7F:
 	dec a
-	jr nz, L_1E8B
+	jr nz, _L1E8B
 	call r_03AF
 ; --- data span 1E85h..1E88h: data, not code ---
 	db	049h,02Fh,04Fh,000h
 ; --- end of data span ---
-	jr L_1E98
-L_1E8B:
+	jr _L1E98
+_L1E8B:
 	call r_03AF
 ; --- data span 1E8Eh..1E97h: data, not code ---
 	db	045h,058h,045h,043h,055h,054h,049h,04Fh,04Eh,000h
 ; --- end of data span ---
-L_1E98:
+_L1E98:
 	call r_03AF
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,045h
@@ -5345,11 +5350,11 @@ L_1E98:
 	ld d,d
 	ld c,a
 	ld d,d
-	jr nz, L_1EA3
-L_1EA3:
+	jr nz, _L1EA3
+_L1EA3:
 	ld a,e
 	call r_048B
-L_1EA7:
+_L1EA7:
 	call r_03AF
 ; mid-instruction entry (raw bytes, see converter note)
 	db	020h,041h

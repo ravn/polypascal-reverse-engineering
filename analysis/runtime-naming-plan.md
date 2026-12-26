@@ -342,3 +342,13 @@ Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
   LIST device (VEC_LISTOUT 01DEh / BDOS DE=0Ch). Now
   DRIVER_LISTOUT; 02FA plate cleaned (aux out, printer=02EA).
 - Gate: pasmo --alocal rc=0, cmp IDENTICAL.
+
+## Batch 18 (2026-12-26): helper-name promotion (VERIFIED-BINARY tier)
+Promoted 26 names from analysis/runtime-helpers.md into DESCRIPTIVE:
+BDOS_ENTRY, JP_HL, SET_BYTE_ADDR, RET_IF_NEG, RLA_RET, INT_TO_DECIMALS,
+TEST_POS_ZERO, RAISE_STR_OVERFLOW, RAISE_HEAP_STACK,
+REAL_SET_SIGN_IF_EXP0, REAL_ADJ_EXP, REAL_ADD/SUB_SHADOW, REAL_CMP_MANT,
+LOAD_REAL_IX, REAL_CONST_PI/SQRT2/LN2, FETCH_WORK_CHAR, EMIT_ZERO,
+EMIT_CHAR, FORMAT_END, EMIT_ONE_E, IORES_SET_0F/0E, UNPACK_DESC,
+WRITE_STRING_LEN (dedup: existing 1A8A plate renamed). HYPOTHESIS-tier
+roles stay in comment text only. Labels 233 -> 255.

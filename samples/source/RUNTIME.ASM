@@ -1860,7 +1860,7 @@ _loop2:			; 0AA4h
 	dec l
 	jr nz, _loop2
 _skip5:			; 0AAEh
-	call r_0BAE
+	call CLEAR_REAL
 _skip6:			; 0AB1h
 	pop af
 _skip7:			; 0AB2h
@@ -1904,7 +1904,7 @@ r_0AD3:
 	ld a,l
 	or a
 	exx
-	jp z,r_0BAE
+	jp z,CLEAR_REAL
 	ld a,l
 	or a
 	ret z
@@ -1916,7 +1916,7 @@ r_0AD3:
 	push de
 	push hl
 	add ix,sp
-	call r_0BAE
+	call CLEAR_REAL
 	exx
 	ld l,005h
 	exx
@@ -1966,7 +1966,7 @@ L_0B1E:
 	ld b,a
 	inc l
 	dec l
-	call z,r_0BAE
+	call z,CLEAR_REAL
 	ex af,af'
 	ret
 
@@ -2060,8 +2060,8 @@ _skip2:			; 0B95h
 _skip3:			; 0BACh
 	pop hl
 	ret c
-; helper: contract not yet characterised [9 caller site(s): REAL_DIV x4, REAL_INT x2, INT_TO_REAL x2, REAL_LN x1]
-r_0BAE:
+; real := 0: zero the 6 real bytes (L,B,C,D,E,H) via xor a (VERIFIED-BINARY) [9 caller site(s): REAL_DIV x4, REAL_INT x2, INT_TO_REAL x2, REAL_LN x1]
+CLEAR_REAL:
 	xor a
 	ld l,a
 	ld b,a
@@ -2215,7 +2215,7 @@ r_0C2F:
 REAL_INT:
 	ld a,l
 	sub 081h
-	jp c,r_0BAE
+	jp c,CLEAR_REAL
 	inc a
 	cp 028h
 	ret nc
@@ -2224,7 +2224,7 @@ REAL_INT:
 	push de
 	push hl
 	ex af,af'
-	call r_0BAE
+	call CLEAR_REAL
 	ex af,af'
 _loop:			; 0C4Ch
 	scf
@@ -2494,7 +2494,7 @@ _skip:			; 0DB8h
 	ld a,l
 	cp 067h
 L_0DCA:
-	jp c,r_0BAE
+	jp c,CLEAR_REAL
 	ret
 
 ; --- data span 0DCEh..0DF3h: data, not code ---
@@ -2858,7 +2858,7 @@ _skip3:			; 103Fh
 INT_TO_REAL:
 	ld a,h
 	or l
-	jp z,r_0BAE
+	jp z,CLEAR_REAL
 	bit 7,h
 	ex af,af'
 	call INT_ABS
@@ -3145,7 +3145,7 @@ r_11DF:
 	exx
 	ld bc,00000h
 	exx
-	call r_0BAE
+	call CLEAR_REAL
 _loop1:			; 11E7h
 	ld a,(ix+000h)
 	call UPPERCASE
@@ -3631,8 +3631,8 @@ CLOSE_FILE:
 	bit 6,(hl)
 	jr z, _skip
 	ld a,01ah
-	call r_16F6
-	call r_173C
+	call OUT_CHAR
+	call FLUSH_TEXT_BUF
 	jr FILE_CLOSE
 _skip:			; 14BFh
 	bit 7,(hl)
@@ -4042,8 +4042,8 @@ READLN_SKIP:
 _skip:			; 16F5h
 	ret
 
-; helper: contract not yet characterised [7 caller site(s): WRITE_INTEGER x2, WRITE_SUFFIX x2, CLOSE_FILE x1, WRITE_CHAR x1, PRINT_LITERAL x1]
-r_16F6:
+; output char A to the current output file: bail when iores mode (00E0h) set; desc ptr (00F0h), type = (hl) and 0Fh: 0 => append A to the text record buffer at desc+2Eh and inc record count (+2); otherwise dispatch by type via the 00B0h jp trampolines (1 -> 00B6 CONOUT, 3 -> 00B9, 4 -> 00BC, default 00C2, 6 -> (00F6h) path; roles of 00B9/00BC/00C2 HYPOTHESIS). Callers WRITE_CHAR (ld a,l; jp here), WRITE_INTEGER, WRITE_SUFFIX, PRINT_LITERAL, CLOSE_FILE (VERIFIED-BINARY). [7 caller site(s): WRITE_INTEGER x2, WRITE_SUFFIX x2, CLOSE_FILE x1, WRITE_CHAR x1, PRINT_LITERAL x1]
+OUT_CHAR:
 	ld hl,(000f0h)
 	ld c,a
 	ld a,(000e0h)
@@ -4064,7 +4064,7 @@ r_16F6:
 	pop hl
 	inc (hl)
 	ret p
-	jr r_173C
+	jr FLUSH_TEXT_BUF
 _skip1:			; 1714h
 	cp 006h
 	jr z, _skip2
@@ -4092,8 +4092,8 @@ _skip2:			; 172Dh
 	ld (hl),c
 	ret
 
-; helper: contract not yet characterised [1 caller site(s): CLOSE_FILE x1]
-r_173C:
+; flush pending text record: desc ptr (00F0h), if the count byte (desc+4) is nonzero clear it and call r_19EA with C=15h; on failure set the iores cell (00E0h) := 08h (VERIFIED-BINARY shape; role name HYPOTHESIS) [1 caller site(s): CLOSE_FILE x1]
+FLUSH_TEXT_BUF:
 	ld hl,(000f0h)
 	inc hl
 	inc hl
@@ -4111,7 +4111,7 @@ r_173C:
 ; 1752h: write char (`BYTECHAR` `writeln(c)`)
 WRITE_CHAR:
 	ld a,l
-	jp r_16F6
+	jp OUT_CHAR
 ; 1756h: write integer (`ARITH` after `PUSH HL; LD HL,0`)
 WRITE_INTEGER:
 	pop bc
@@ -4153,7 +4153,7 @@ r_1789:
 _loop1:			; 1790h
 	ld a,020h
 	push bc
-	call r_16F6
+	call OUT_CHAR
 	pop bc
 	djnz _loop1
 	pop hl
@@ -4166,7 +4166,7 @@ _loop2:			; 179Ch
 	ld a,(hl)
 	push bc
 	push hl
-	call r_16F6
+	call OUT_CHAR
 	pop hl
 	pop bc
 	inc hl
@@ -4232,7 +4232,7 @@ L_17F1:
 	ld a,(hl)
 	push bc
 	push hl
-	call r_16F6
+	call OUT_CHAR
 ; helper: contract not yet characterised [1 caller site(s): REAL_EXP x1]
 r_17F7:
 	pop hl
@@ -4244,9 +4244,9 @@ L_17FC:
 ; 17FDh: shared suffix, before 01E2Ah (all scalar `writeln`)
 WRITE_SUFFIX:
 	ld a,00dh
-	call r_16F6
+	call OUT_CHAR
 	ld a,00ah
-	jp r_16F6
+	jp OUT_CHAR
 	ld de,0010dh
 	jr L_1819
 ; 180Ch: eoln — result in bit 0 of L (`EOLN1` `eoln(f)`)

@@ -429,6 +429,26 @@ def convert():
         0x0454: ("FILL",
                  "; FillChar-style: fill B bytes at (HL) with char A"
                  " (djnz loop: B=0 fills 256; owner-identified)"),
+        0x16F6: ("OUT_CHAR",
+                 "; output char A to the current output file: bail"
+                 " when iores mode (00E0h) set; desc ptr (00F0h), type"
+                 " = (hl) and 0Fh: 0 => append A to the text record"
+                 " buffer at desc+2Eh and inc record count (+2);"
+                 " otherwise dispatch by type via the 00B0h jp"
+                 " trampolines (1 -> 00B6 CONOUT, 3 -> 00B9, 4 ->"
+                 " 00BC, default 00C2, 6 -> (00F6h) path; roles of"
+                 " 00B9/00BC/00C2 HYPOTHESIS). Callers WRITE_CHAR"
+                 " (ld a,l; jp here), WRITE_INTEGER, WRITE_SUFFIX,"
+                 " PRINT_LITERAL, CLOSE_FILE (VERIFIED-BINARY)."),
+        0x173C: ("FLUSH_TEXT_BUF",
+                 "; flush pending text record: desc ptr (00F0h), if"
+                 " the count byte (desc+4) is nonzero clear it and"
+                 " call r_19EA with C=15h; on failure set the iores"
+                 " cell (00E0h) := 08h (VERIFIED-BINARY shape; role"
+                 " name HYPOTHESIS)"),
+        0x0BAE: ("CLEAR_REAL",
+                 "; real := 0: zero the 6 real bytes (L,B,C,D,E,H)"
+                 " via xor a (VERIFIED-BINARY)"),
         0x04FE: ("WRITE_STRING_LEN",
                  "; write a Pascal string (length byte at (HL), then"
                  " that many bytes) to console via CONOUT (owner:"

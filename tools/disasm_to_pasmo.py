@@ -407,6 +407,24 @@ def convert():
         0x0FE8: ("REAL_SWAP_SHADOW",
                  "; swap REAL between normal and shadow sets (VERIFIED-"
                  "BINARY): push bc/de/hl / exx / pop hl/de/bc / ret."),
+        # Batch 4 (2026-12-26): series-evaluation cluster. REAL work
+        # records are 6 bytes: (IX+0)=exponent L, (IX+1)=guard H,
+        # (IX+2..3)=DE, (IX+4..5)=BC (VERIFIED-BINARY via fetch body).
+        0x0FAA: ("REAL_FETCH_NEXT",
+                 "; advance IX work window 6 bytes and load next REAL"
+                 " record: L=(ix),H=(ix+1),DE=(ix+2),BC=(ix+4)"
+                 " (VERIFIED-BINARY); tail at +18h loads REAL 0.0."),
+        0x0F85: ("REAL_SERIES_LOOP",
+                 "; A-count series accumulation (VERIFIED-BINARY): loop"
+                 " fetch next coefficient (REAL_FETCH_NEXT) -> add via"
+                 " r_0A49 -> multiply via r_0AD3, A times; starts with"
+                 " REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN."),
+        0x0F6A: ("REAL_POLY5_0F46",
+                 "; evaluate 5-term polynomial (VERIFIED-BINARY): IX="
+                 "0F46h coefficient table (6-byte REAL records, small"
+                 " rationals e.g. 2EBA2EBAh ~ 0.1825; identities"
+                 " HYPOTHESIS), A=5, swap+REAL_SERIES_LOOP then final"
+                 " REAL_FETCH_NEXT+r_0AD3. Caller REAL_ARCTAN x2."),
     }
 
     def target_label(t):

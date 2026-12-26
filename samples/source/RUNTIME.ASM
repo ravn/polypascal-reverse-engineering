@@ -2406,7 +2406,7 @@ L_0E1C:
 	push ix
 	ld ix,00e4ch
 	ld a,008h
-	call r_0F85
+	call REAL_SERIES_LOOP
 	pop ix
 	pop af
 	jr nc, L_0E3F
@@ -2488,7 +2488,7 @@ L_0EA2:
 	exx
 	call REAL_CMP_EXP
 	jr nc, L_0EB7
-	call r_0F6A
+	call REAL_POLY5_0F46
 	jr L_0F06
 L_0EB7:
 	ld ix,00f0ah
@@ -2511,7 +2511,7 @@ L_0EBD:
 	exx
 L_0ED8:
 	exx
-	call r_0FAA
+	call REAL_FETCH_NEXT
 	set 7,b
 	call r_0A49
 	push bc
@@ -2528,10 +2528,10 @@ L_0ED8:
 	pop bc
 	call r_0B31
 	push ix
-	call r_0F6A
+	call REAL_POLY5_0F46
 	pop ix
 	exx
-	call r_0FAA
+	call REAL_FETCH_NEXT
 	call r_0A49
 L_0F06:
 	pop af
@@ -2556,8 +2556,8 @@ L_0F14:
 	db	07Dh,0E8h,0A2h,08Bh,02Eh,0BAh,07Dh,08Eh,0E3h,038h,08Eh,063h,07Eh,049h,092h,024h
 	db	049h,092h,07Eh,0CDh,0CCh,0CCh,0CCh,04Ch,07Fh,0ABh,0AAh,0AAh,0AAh,0AAh
 ; --- end of data span ---
-; helper: contract not yet characterised [2 caller site(s): REAL_ARCTAN x2]
-r_0F6A:
+; evaluate 5-term polynomial (VERIFIED-BINARY): IX=0F46h coefficient table (6-byte REAL records, small rationals e.g. 2EBA2EBAh ~ 0.1825; identities HYPOTHESIS), A=5, swap+REAL_SERIES_LOOP then final REAL_FETCH_NEXT+r_0AD3. Caller REAL_ARCTAN x2. [2 caller site(s): REAL_ARCTAN x2]
+REAL_POLY5_0F46:
 	ld ix,00f46h
 	ld a,005h
 ; helper: contract not yet characterised [2 caller site(s): REAL_SIN x1, REAL_LN x1]
@@ -2569,17 +2569,17 @@ r_0F70:
 	call REAL_SWAP_SHADOW
 	call r_0AD3
 	pop af
-	call r_0F85
+	call REAL_SERIES_LOOP
 	exx
 	pop hl
 	pop de
 	pop bc
 	jp r_0AD3
-; helper: contract not yet characterised [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
-r_0F85:
+; A-count series accumulation (VERIFIED-BINARY): loop fetch next coefficient (REAL_FETCH_NEXT) -> add via r_0A49 -> multiply via r_0AD3, A times; starts with REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN. [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
+REAL_SERIES_LOOP:
 	push af
 	exx
-	call r_0FAA
+	call REAL_FETCH_NEXT
 	jr L_0F9C
 L_0F8C:
 	push af
@@ -2587,7 +2587,7 @@ L_0F8C:
 	push bc
 	push de
 	push hl
-	call r_0FAA
+	call REAL_FETCH_NEXT
 	call r_0A49
 	exx
 	pop hl
@@ -2602,8 +2602,8 @@ L_0F9C:
 	exx
 	call REAL_LOAD_ZERO
 	jp r_0A49
-; helper: contract not yet characterised [4 caller site(s): REAL_ARCTAN x4]
-r_0FAA:
+; advance IX work window 6 bytes and load next REAL record: L=(ix),H=(ix+1),DE=(ix+2),BC=(ix+4) (VERIFIED-BINARY); tail at +18h loads REAL 0.0. [4 caller site(s): REAL_ARCTAN x4]
+REAL_FETCH_NEXT:
 	ld de,00006h
 	add ix,de
 ; helper: contract not yet characterised [3 caller site(s): REAL_ARCTAN x2, PWRTEN x1]

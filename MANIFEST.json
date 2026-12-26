@@ -344,8 +344,8 @@
   },
   {
    "path": "./analysis/runtime-naming-plan.md",
-   "sha256": "16fa5c000243425b73b8cc6f35ee6bd55a7577189412a34109a223caf65c1ec6",
-   "size": 21817
+   "sha256": "04bcca04f5e7db9b86cde0745596bde1c05b88d4494e4f461b98013eef379118",
+   "size": 22330
   },
   {
    "path": "./analysis/runtime-routines.json",
@@ -95429,8 +95429,8 @@
   },
   {
    "path": "./samples/source/RUNTIME.ASM",
-   "sha256": "f3e7e7c1df8dd62ba6cf018d33736b6888ca63454006e7e99accd104b4951250",
-   "size": 103980
+   "sha256": "60c243b12ee7a5fc45a86f50b0c5edf09826920bd11460c08c596e267eb37b49",
+   "size": 104084
   },
   {
    "path": "./samples/source/S3DM.PAS",
@@ -95734,8 +95734,8 @@
   },
   {
    "path": "./tools/disasm_to_pasmo.py",
-   "sha256": "b13d85fe8835c6305fca726f89299608562c649ecda2f2b82651a6aa563757bb",
-   "size": 72679
+   "sha256": "a0e6ee27484674423e0d00a446090d980c0a1a1d3ea0c7fd3bd0b2b8633f0c0c",
+   "size": 73849
   },
   {
    "path": "./tools/export_catalogue.py",

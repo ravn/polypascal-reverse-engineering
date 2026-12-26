@@ -1236,8 +1236,8 @@
   "size": 145
  },
  "samples/source/RUNTIME.ASM": {
-  "sha256": "3bf4aa750b433d8ee04dad2e954e6f9cf6e18358a3af412c2349748b7a704c12",
-  "size": 79575
+  "sha256": "1093f0189a889a2ffe43dd064135c839e4ba9cbba0fe95e1ea7d58d32f39fd6a",
+  "size": 80414
  },
  "samples/source/S3DM.PAS": {
   "sha256": "4d5b94eb61f466f00c3a1874b133aa217b245d07c7d23882d65a6431e3e3ec08",
@@ -1480,8 +1480,8 @@
   "size": 4428
  },
  "tools/disasm_to_pasmo.py": {
-  "sha256": "140317af2f84238076842dfafcb816e0de669ea93b6cedf428d0a8151e5677b8",
-  "size": 29047
+  "sha256": "896f7d39ea92c4b23c5ef1c8cb4e0f2e5d6e705a9c0ee064532f8cd8694447b4",
+  "size": 30741
  },
  "tools/export_catalogue.py": {
   "sha256": "9ee030b865a22cb94d57d24d81efd4cb491d2fe1d62bb257628f552378088beb",

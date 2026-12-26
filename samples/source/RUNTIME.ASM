@@ -3425,9 +3425,9 @@ L_146C:
 	inc hl
 	ld (hl),b
 	ret
-; helper: contract not yet characterised [3 caller site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1]
+; reset prelude (VERIFIED-BINARY): r_149B, then DE = (00F0h)+0Ch (descriptor FCB, DOCUMENTED offset), BDOS 13h / 16h selected by (00F6h); on BDOS error sets (00E0h)=B error class. Callers: all three RESET entry points. [3 caller site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1]
 r_1471:
-	call r_149B
+	call FILE_FCB_ZERO
 	ld hl,(000f0h)
 	ld de,0000ch
 	add hl,de
@@ -3450,8 +3450,8 @@ L_148F:
 	ld a,b
 	ld (000e0h),a
 	ret
-; helper: contract not yet characterised [1 caller site(s): RESET_TEXT x1]
-r_149B:
+; zero-fill 24 bytes at (00F0h)+18h (inside the DOCUMENTED FCB span +12..47: extent/reserved fields) via djnz loop (VERIFIED-BINARY); tail at +0Ah does the drive gate (and 0Fh / ret nz -- same idiom as the RENAME/ERASE gate) + console bit 6 handling. [1 caller site(s): RESET_TEXT x1]
+FILE_FCB_ZERO:
 	ld hl,(000f0h)
 	ld de,00018h
 	add hl,de
@@ -3472,12 +3472,12 @@ CLOSE_FILE:
 	ld a,01ah
 	call r_16F6
 	call r_173C
-	jr r_14C2
+	jr FILE_CLOSE
 L_14BF:
 	bit 7,(hl)
 	ret z
-; helper: contract not yet characterised [2 caller site(s): TYPED_CLOSE x1, UNTYPED_CLOSE x1]
-r_14C2:
+; close file (VERIFIED-BINARY): BDOS 16h with DE = (00F0h)+0Ch (FCB, DOCUMENTED offset); success clears descriptor flag byte and (00E0h)=4; failure installs default descriptor (00F0h)=00D2h and (00F2h)=old ptr. Callers TYPED_CLOSE, UNTYPED_CLOSE. [2 caller site(s): TYPED_CLOSE x1, UNTYPED_CLOSE x1]
+FILE_CLOSE:
 	ld hl,(000f0h)
 	push hl
 	ld de,0000ch
@@ -4191,7 +4191,7 @@ TYPED_CLOSE:
 	ld a,001h
 	call r_1939
 	call r_19DE
-	jp r_14C2
+	jp FILE_CLOSE
 ; 18D4h: typed_select — HL=f, before element read/write (`TYPEDF` `read`/`write`)
 TYPED_SELECT:
 	ex (sp),hl
@@ -4509,7 +4509,7 @@ EOF_TYPED:
 	call FILE_LENGTH
 	ex de,hl
 	ret
-; helper: contract not yet characterised [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
+; unpack descriptor words: HL=(desc+4), BC=(desc+6), DE=(desc+8) (incl. DOCUMENTED record-no field +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)=0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/UNTYPED. [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
 r_1A8A:
 	ld hl,(000f0h)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
@@ -4579,7 +4579,7 @@ UNTYPED_CLOSE:
 	ld a,(hl)
 	and 0c0h
 	ret z
-	jp r_14C2
+	jp FILE_CLOSE
 ; 1AEAh: blockwrite (untyped file) (`BLKWRT` `blockwrite(f, buf, 4, n)`)
 BLOCKWRITE:
 	ld a,022h

@@ -52,13 +52,19 @@ from the bytes alone. Byte identity is unaffected either way.
 
 Labels use the vendor names from `symbols/PPAS.SYM` wherever the
 address is emitted as an instruction start (126/136 names; the
-other 10 are mid-instruction entries like `13B1h ASSIGN_CURSTR`
-and keep numeric operands). Catalogue routines without a vendor
-name would get `r_XXXX` (currently none), relative-jump targets
-get the vendor name when named, else `L_XXXX`. Absolute `call`/
-`jp` targets that carry a label in the file are rewritten to it
-(25 references, 18 distinct) -- byte-identical because pasmo
-resolves the symbol to the same 16-bit value.
+other 10 are mid-instruction entries like `13B1h ASSIGN_CURSTR`).
+Every call/jp target inside the prefix carries a label: vendor
+name, or a neutral `r_XXXX` label for unnamed internal helpers
+(comment records the call-site count; NO semantic name is
+invented -- e.g. `r_0A49` is called from 13 sites inside the REAL
+package). Relative-jump targets use the same naming, else
+`L_XXXX`. `BDOS equ 00000h` names the CP/M entry. Targets that
+cannot carry a label keep the numeric address plus a comment:
+outside the shared prefix (`jp z,0288fh` -> per-program code),
+mid-instruction SYM symbols (`call 0167eh ; SYM: READ_INTEGER
+(not on a walk boundary)`), or raw-db mid-instruction entries.
+All rewrites are byte-identical because pasmo resolves a label to
+the same 16-bit value (344 named references total).
 
 Name quirks (VERIFIED by assembling all 136 names as labels in a
 probe file):

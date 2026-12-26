@@ -201,10 +201,12 @@ def convert():
     out.append("; the compiler; emitted as db, not instructions. Field")
     out.append("; names label their db lines: INSTALL.DOC layout, see")
     out.append("; analysis/installer-doc.md.")
-    out.append("; Known facts: 000EFh flag byte (0FFh = {$C+}); 0325h")
+    out.append("; Known facts: 000EFh flag byte (0FFh = {$C+}); 00EDh")
+    out.append("; pending-key flag (comm area $80-$FF, owner); 0325h")
     out.append("; entry_init; 1E04h RST 38h handler ({$U+}).")
-    out.append("; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,")
-    out.append("; decodable but not yet contracted).")
+    out.append("; Partially characterised: 0264h..0324h = comm-area")
+    out.append("; device driver table targets (DRIVER_* above; BDOS fn")
+    out.append("; numbers for fallbacks still HYPOTHESIS).")
     out.append("; Labels: vendor names from symbols/PPAS.SYM (e.g.")
     out.append("; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are")
     out.append("; the PPAS.SYM names SHL/SHR with a trailing underscore")
@@ -323,6 +325,52 @@ def convert():
         0x06E7: ("TRUE_IF_NC",
                  "; HL := 1 if C clear, else 0 (boolean tail in LD_REAL,"
                  " VERIFIED-BINARY)"),
+        # Owner batch 2026-12-26: comm-area device driver table family.
+        # r_0343 copies the 8-trampoline table (template 036Eh bytes
+        # VERIFIED-BINARY) into 00B0h..00BFh -- CP/M's comm area
+        # (owner: $80-$FF values have meaning); code calls fixed
+        # addresses 00B0h/00B6h/00B9h/00BCh/00BFh/00C2h/00C5h.
+        0x026C: ("DRIVER_CONSTAT",
+                 "; device table entry 00B0h: poll keyboard -- if 00EDh"
+                 " pending-key flag set return HL=1; else VEC_CONSTAT"
+                 " driver (01D8h) or BDOS path DE=3; HL<>0 = key ready"
+                 " (VERIFIED-BINARY bytes)"),
+        0x028C: ("DRIVER_CONIN",
+                 "; device table entry 00B3h/00C5h: read key -- fetch+"
+                 " clear 00EDh flag; else VEC_CONIN (01DAh) or BDOS"
+                 " path DE=6; HL=char (VERIFIED-BINARY bytes; body"
+                 " decode partial)"),
+        0x02B6: ("DRIVER_CONOUT",
+                 "; device table entry 00B6h/00C2h: write char A --"
+                 " VEC_CONOUT (01DCh) or BDOS path DE=9 (HYPOTHESIS:"
+                 " console write); then 00EEh column counter / 00EFh"
+                 " flag re-sync every 4 via DRIVER_CONSTAT (VERIFIED-"
+                 "BINARY); CALL-shaped (stack shuffles at entry)"),
+        0x02EA: (None,
+                 "; device table entry 00B9h: copy 36 B FCB (HL)->005Ch"
+                 " (CP/M FCB), BDOS fn 0Fh OPEN via RST 8 (VERIFIED-"
+                 "BINARY bytes); role beyond FCB setup unverified"),
+        0x02FA: ("DRIVER_AUXOUT",
+                 "; device table entry 00BCh: aux/list out -- VEC_AUXOUT"
+                 " (01E0h) or BDOS path DE=0Fh (HYPOTHESIS: printer"
+                 " write); char in A (VERIFIED-BINARY bytes)"),
+        0x030A: ("DRIVER_AUXIN",
+                 "; device table entry 00BFh: aux in -- VEC_AUXIN"
+                 " (01E2h) or BDOS path DE=12h (VERIFIED-BINARY bytes;"
+                 " BDOS fn number unverified); HL=char"),
+        0x0343: ("INSTALL_LOW_STUBS",
+                 "; installs low-memory stubs (VERIFIED-BINARY): 24 B"
+                 " template 036Eh -> 00B0h..00BFh = 8 jp trampolines"
+                 " (6C/8C/B6/EA/FA/0A/B6/8C = the device table above);"
+                 " 12 B template 0386h -> 00C8h = words C1/82/43/C4/C5/"
+                 "C1h (VERIFIED-BINARY bytes; role unverified); clears"
+                 " 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by"
+                 " both EXEC_ERROR tails. [1 caller site:"
+                 " IORES_CHECK x1]"),
+        0x0392: ("CALL_CONOUT_SAVED",
+                 "; call device table entry 00B6h (DRIVER_CONOUT)"
+                 " preserving BC/DE/HL/IX (owner-confirmed shape: call"
+                 " to 00B6h with saved registers)"),
         # Batch 2 (2026-12-26): ground-truth decodes + manual App. G
         # "Korselsfejl" (docs/manuals/manual_ocr.txt: EXECUTION ERROR
         # nn AT PC=aaaa). Name=None keeps the r_XXXX label and only
@@ -370,11 +418,6 @@ def convert():
                  "; RENAME/ERASE shared gate (VERIFIED-BINARY): (00F0h)="
                  " HL; return if (HL)&0Fh==0 else (00E0h)=10h. Ends at"
                  " OVERLAY_LOAD@1C53. FCB-drive-byte role: HYPOTHESIS."),
-        0x0343: (None,
-                 "; installs low-memory stubs (VERIFIED-BINARY): 24B"
-                 " 036Eh->00B0h + 12B 0386h->00C8h (jp 026Ch/jp 028Ch"
-                 " trampolines); clears 00EDh/00E0h/(00E4h,00E6h),"
-                 " (00E1h)=7Eh. Called by both EXEC_ERROR tails."),
         # Batch 3 (2026-12-26): REAL package shared helpers. REAL layout
         # (VERIFIED-BINARY, from these bodies + constants): mantissa in
         # B'..E' (+ guard byte H, sign = bit 7 of B), exponent byte L;

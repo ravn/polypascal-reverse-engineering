@@ -264,8 +264,8 @@
   "size": 2406
  },
  "analysis/runtime-naming-plan.md": {
-  "sha256": "5a22094275b91df53e989d8d0392371c0dd46f24054e7a330f27a120e4a4bcd7",
-  "size": 16747
+  "sha256": "c2adea35f44d720de443ba0bd9aac2913df366c890a458235c8b25fd24724eab",
+  "size": 17231
  },
  "analysis/runtime-routines.json": {
   "sha256": "0d9213527361d425da1dd614ea6952790bf158ffe618235dea4fdf6b18c74273",
@@ -76336,8 +76336,8 @@
   "size": 145
  },
  "samples/source/RUNTIME.ASM": {
-  "sha256": "4b9275d63523e6be2531ef875c365ed485c4efb4e77f4e8a243fd0382ad23021",
-  "size": 91877
+  "sha256": "e126699631845a41698a2b47bfcbe472336c51636fa24cd27c841ceef37488b9",
+  "size": 92599
  },
  "samples/source/S3DM.PAS": {
   "sha256": "4d5b94eb61f466f00c3a1874b133aa217b245d07c7d23882d65a6431e3e3ec08",
@@ -76580,8 +76580,8 @@
   "size": 4428
  },
  "tools/disasm_to_pasmo.py": {
-  "sha256": "e3f297fba6674720c57b985e1a00b39fbf7c9e8d37af7dba11e2cf4bed840478",
-  "size": 52349
+  "sha256": "e07800485732ef0b215d8a16f497e1a0841d07a5e40af50714ecfdcb1a6e1a27",
+  "size": 53552
  },
  "tools/export_catalogue.py": {
   "sha256": "9ee030b865a22cb94d57d24d81efd4cb491d2fe1d62bb257628f552378088beb",

@@ -312,3 +312,14 @@ Tier 2.4 quick wins → 2.3 REAL shared → 2.1/2.2 private blocks →
   bank" note -- loads 6-byte real from (HL) into (HL,DE,BC) as three
   LE words (owner-confirmed).
 - Gate: pasmo --alocal rc=0, cmp IDENTICAL.
+
+## Batch 15 (2026-12-26): OUT_CHAR + text flush + CLEAR_REAL
+
+- r_16F6 -> OUT_CHAR: char output core (iores test, text-record
+  append at desc+2Eh/+2, else device dispatch via 00B0h jp
+  trampolines by desc type; WRITE_CHAR is `ld a,l; jp OUT_CHAR`).
+- r_173C -> FLUSH_TEXT_BUF (HYPOTHESIS name): pending-count check,
+  r_19EA C=15h, failure => (00E0h) := 08h.
+- r_0BAE -> CLEAR_REAL: six xor-a stores zero the real bytes
+  (L,B,C,D,E,H).
+- Gate: pasmo --alocal rc=0, cmp IDENTICAL.

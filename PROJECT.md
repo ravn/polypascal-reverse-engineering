@@ -407,6 +407,17 @@ Bootstrap, in order:
   instead delivered by the converter: routine names, blank line
   after each unconditional `ret`, and fixed-column pseudo-Pascal
   per-instruction comments.
+  **No MASM-style dotted locals** (VERIFIED 2026-12-26): the
+  `x:` + `.y:` -> `x.y` idiom does NOT hold. `.y` is a FLAT global
+  whose literal name starts with `.` — the preceding parent label
+  neither prefixes nor scopes it. Probe: `X:`/`.y:` then `jr X.y`
+  -> "Symbol 'X.y' is undefined", while `jr .y` resolves (even
+  after an intervening `Other:` label). Numeric local labels
+  (`1:`/`1b`) are also unsupported ("Invalid numeric format").
+  Reusing the same `.loop` name under two parents is a duplicate
+  definition error, and a `.loop` under one parent leaks to
+  references under the next (no scope reset). So dotted labels
+  cannot delimit blocks either.
 - No build system, no CI yet — tests are run by hand.
 
 ## CP/M-80 build gotchas (VERIFIED the hard way; enforced by `tools/ppas_check`)

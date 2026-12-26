@@ -367,10 +367,19 @@ def convert():
                  " 00EDh/00E0h/(00E4h,00E6h), (00E1h)=7Eh. Called by"
                  " both EXEC_ERROR tails. [1 caller site:"
                  " IORES_CHECK x1]"),
-        0x0392: ("CALL_CONOUT_SAVED",
+        0x0392: ("CONOUT",
                  "; call device table entry 00B6h (DRIVER_CONOUT)"
                  " preserving BC/DE/HL/IX (owner-confirmed shape: call"
                  " to 00B6h with saved registers)"),
+        0x03AF: ("WRITE_STRINGZ",
+                 "; write STRINGZ (NUL-terminated string) to console."
+                 " ex (sp),hl trick (owner): the caller's return slot"
+                 " points at the STRINGZ literal INLINE right after"
+                 " the call (code = data); loop bytes through"
+                 " CONOUT until NUL -- HL then lands on the"
+                 " first byte after the NUL and ex (sp),hl makes it"
+                 " the return address. Distinct from vendor"
+                 " WRITE_STRING (Pascal string descriptors)."),
         # Batch 2 (2026-12-26): ground-truth decodes + manual App. G
         # "Korselsfejl" (docs/manuals/manual_ocr.txt: EXECUTION ERROR
         # nn AT PC=aaaa). Name=None keeps the r_XXXX label and only
@@ -392,9 +401,44 @@ def convert():
                  "; HL / DE by repeated subtraction (VERIFIED-BINARY):"
                  " A=quotient (<=FFh), HL=remainder; callers ODD x4."),
         0x07CE: ("RND_STEP",
-                 "; PRNG step (VERIFIED-BINARY): rotates the 4 bytes at"
-                 " 00D8h left through carry, adds const 62E9h, stores"
-                 " back. Callers RANDOM_INT/RANDOM_REAL."),
+                 "; PRNG step (VERIFIED-VALUE-ORACLE 2026-12-26, 5"
+                 " seeds): seed(4 B @00D8h) := seed*129 + 361962E9h"
+                 " (mod 2^32); BC = HiWord(new seed). The 5-register"
+                 " rr chain computes seed*128, the two adds fold in"
+                 " +seed (=> *129 = 2^7+1, classic LCG) and the"
+                 " constant. Callers RANDOM_INT/RANDOM_REAL."),
+        0x0775: (None,
+                 "; Random(range in HL): RND_STEP; HL := HiWord(seed)"
+                 " div 2 (15-bit); ex de,hl leaves the value in DE and"
+                 " the range in HL (pairing with INT_MOD@077Fh"
+                 " suggested, HYPOTHESIS); srl h carry-in is the"
+                 " caller's flag = result bit 14 (HYPOTHESIS)."),
+        0x0FF0: (None,
+                 "; Random real: RND_STEP; normalise 4-byte mantissa"
+                 " (B,C,D,E) left until B.7 set (<=32 shifts, loop"
+                 " 0FF8h), exponent L := shift count, clear sign"
+                 " (res 7,b) (VERIFIED-BINARY shape; [0,1) interval"
+                 " HYPOTHESIS)."),
+        0x044E: ("FILL_QUEST",
+                 "; A := '?' (3Fh) then jump to FILL (fill B bytes at"
+                 " HL with '?'; owner hypothesis, byte-verified:"
+                 " 3Fh = '?')"),
+        0x0452: ("FILL_SPACE",
+                 "; A := ' ' then fall through into FILL (fill B bytes"
+                 " at HL with spaces; owner-identified)"),
+        0x0454: ("FILL",
+                 "; FillChar-style: fill B bytes at (HL) with char A"
+                 " (djnz loop: B=0 fills 256; owner-identified)"),
+        0x047D: ("UPPERCASE",
+                 "; UPPERCASE(A): A := A - 20h if 61h <= A <= 7Ah"
+                 " (a-z -> A-Z, ASCII bounds VERIFIED-BINARY; owner"
+                 " identified)"),
+        0x0494: ("WRITE_HEX_DIGIT",
+                 "; write low nibble of A as hex digit: classic DAA"
+                 " converter (and 0Fh; add 90h; daa; adc 40h; daa =>"
+                 " 0-9 -> '0'-'9', A-F -> 'A'-'F') then tail-jump to"
+                 " CONOUT (idiom VERIFIED-BINARY; owner"
+                 " identified)"),
         0x09EC: ("STR_CMP_ORDER",
                  "; short-string compare core (VERIFIED-BINARY): reads"
                  " both descriptors from the caller stack frame, length"
@@ -617,6 +661,23 @@ def convert():
     # corresponds to. Keyed by address; comments are inert to pasmo,
     # byte identity unaffected.
     INLINE_COM = {
+        # RND_STEP LCG body (value-oracle confirmed 2026-12-26).
+        0x07CE: "BC := HiWord(seed); (4 B at 00D8h)",
+        0x07D2: "DE := LoWord(seed);",
+        0x07D6: "(* push BC, DE: save seed for the +seed fold *)",
+        0x07D8: "(* (A,B,C,D,E) := (B,C,D,E,0): 40-bit >>1 via the",
+        0x07D9: "rra/rr-chain below = (BC,DE) := seed * 128 mod 2^32 *)",
+        0x07E7: "HL := LoWord(seed); (from stack)",
+        0x07E8: "DE := (seed*128)Lo + LoWord(seed)  { => *129 }",
+        0x07EA: "HL := HiWord(seed); (from stack)",
+        0x07EB: "HL := (seed*128)Hi + HiWord(seed) + carry",
+        0x07EF: "HL := 62E9h",
+        0x07F2: "HL := low half + 62E9h",
+        0x07F3: "LoWord(seed) := HL; (carry feeds the high add)",
+        0x07F7: "HL := 3619h",
+        0x07FA: "HL := high half + 3619h + carry",
+        0x07FC: "HiWord(seed) := HL",
+        0x07FF: "(* BC := HiWord(new seed) for callers *)",
         # INT_MUL shift-and-add body.
         0x0734: "Mcand := Left;",
         0x0736: "Mult := Right;",
@@ -810,6 +871,8 @@ def convert():
             # Vendor symbol not in the routine catalogue (e.g. the
             # 0264h..0324h BDOS helpers); keep the name as a label.
             out.append(f"{syms[addr]}:  ; name from PPAS.SYM")
+            if addr in DESCRIPTIVE:
+                out.append(loc_com(DESCRIPTIVE[addr][1]))
             emitted_labels.add(syms[addr])
         elif addr in helpers:
             name, cmt = DESCRIPTIVE.get(addr, (None, None))

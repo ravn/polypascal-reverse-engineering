@@ -1121,8 +1121,10 @@ INT_DIV:  ; 074Eh
 	ld a,h			;074e
 	xor d			;074f
 	push af			;0750
+; -> INT_ABS
 	call 007bch		;0751
 	ex de,hl		;0754
+; -> INT_ABS
 	call 007bch		;0755
 	ex de,hl		;0758
 	ld b,h			;0759
@@ -1154,6 +1156,7 @@ RANDOM_INT:  ; 0775h
 	ex de,hl		;077e
 INT_MOD:  ; 077Fh
 	push de			;077f
+; -> INT_DIV
 	call 0074eh		;0780
 	ex de,hl		;0783
 	pop de			;0784
@@ -2068,6 +2071,7 @@ REAL_FRAC:  ; 0C70h
 	exx			;0c74
 	call 00fe8h		;0c75
 	exx			;0c78
+; -> REAL_INT
 	call 00c39h		;0c79
 	exx			;0c7c
 	call 00abdh		;0c7d
@@ -2132,6 +2136,7 @@ REAL_SIN:  ; 0CC3h
 	pop bc			;0cd3
 	jr c,$+11		;0cd4
 	call 00b31h		;0cd6
+; -> REAL_FRAC
 	call 00c70h		;0cd9
 	call 00ad3h		;0cdc
 	bit 7,b			;0cdf
@@ -2269,6 +2274,7 @@ REAL_LN:  ; 0D67h
 	ld h,000h		;0db3
 	jr nc,$+3		;0db5
 	dec h			;0db7
+; -> INT_TO_REAL
 	call 01044h		;0db8
 	exx			;0dbb
 	inc l			;0dbc
@@ -2326,6 +2332,7 @@ REAL_LN:  ; 0D67h
 	push de			;0e06
 	push hl			;0e07
 	inc l			;0e08
+; -> REAL_ROUND
 	call 0100ch		;0e09
 	push hl			;0e0c
 	srl h			;0e0d
@@ -2333,6 +2340,7 @@ REAL_LN:  ; 0D67h
 	ld a,l			;0e11
 	pop hl			;0e12
 	push af			;0e13
+; -> INT_TO_REAL
 	call 01044h		;0e14
 	inc l			;0e17
 	dec l			;0e18
@@ -2671,6 +2679,7 @@ INT_TO_REAL:  ; 1044h
 	jp z,00baeh		;1046
 	bit 7,h			;1049
 	ex af,af'		;104b
+; -> INT_ABS
 	call 007bch		;104c
 	ld a,090h		;104f
 	add hl,hl		;1051
@@ -2808,6 +2817,7 @@ INT_TO_REAL:  ; 1044h
 	sbc a,a			;1143
 	ld h,a			;1144
 	ld de,0004dh		;1145
+; -> INT_MUL
 	call 00734h		;1148
 	ld de,00005h		;114b
 	add hl,de		;114e
@@ -2929,7 +2939,9 @@ INT_TO_REAL:  ; 1044h
 	push bc			;120d
 	ld l,a			;120e
 	ld h,000h		;120f
+; -> INT_TO_REAL
 	call 01044h		;1211
+; -> REAL_ADD
 	call 00a25h		;1214
 	exx			;1217
 	pop bc			;1218
@@ -3208,6 +3220,7 @@ ASSIGN_EMBEDDED:  ; 13B0h
 	pop iy			;13b5
 	ld hl,(000e2h)		;13b7
 	ld b,010h		;13ba
+; -> STR_LIT_COPY
 	call 00621h		;13bc
 	xor a			;13bf
 	ld (de),a		;13c0
@@ -3294,6 +3307,7 @@ ASSIGN_EMBEDDED:  ; 13B0h
 REWRITE_TEXT:  ; 143Fh
 	ld a,0afh		;143f
 	ld (000f6h),a		;1441
+; -> CLOSE_FILE
 	call 014aah		;1444
 	ld a,(000e0h)		;1447
 	or a			;144a
@@ -3658,6 +3672,7 @@ READ_REAL:  ; 16A2h
 	exx			;16b6
 	call z,00acbh		;16b7
 	exx			;16ba
+; -> REAL_STORE
 	jp 00610h		;16bb
 READ_STRING:  ; 16BEh
 	push hl			;16be
@@ -3905,6 +3920,7 @@ TYPED_REWRITE:  ; 1840h
 	ld a,0afh		;1840
 	ld (000f6h),a		;1842
 	ld (000f4h),de		;1845
+; -> TYPED_CLOSE
 	call 018aah		;1849
 	ld a,(000e0h)		;184c
 	or a			;184f
@@ -4251,6 +4267,7 @@ SEEK_TYPED:  ; 1A05h
 	jr nz,$-15		;1a76
 	ret			;1a78
 EOF_TYPED:  ; 1A79h
+; -> FILE_LENGTH
 	call 01a8dh		;1a79
 	or a			;1a7c
 	sbc hl,de		;1a7d
@@ -4258,6 +4275,7 @@ EOF_TYPED:  ; 1A79h
 	ret nz			;1a82
 	inc hl			;1a83
 	ret			;1a84
+; -> FILE_LENGTH
 	call 01a8dh		;1a85
 	ex de,hl		;1a88
 	ret			;1a89
@@ -4282,6 +4300,7 @@ FILE_LENGTH:  ; 1A8Dh
 REWRITE_UNTYPED:  ; 1A9Fh
 	ld a,0afh		;1a9f
 	ld (000f6h),a		;1aa1
+; -> UNTYPED_CLOSE
 	call 01ae0h		;1aa4
 	ld a,(000e0h)		;1aa7
 	or a			;1aaa
@@ -4447,6 +4466,7 @@ RENAME:  ; 1B9Fh
 	pop iy			;1b9f
 	ld hl,(000e2h)		;1ba1
 	ld b,010h		;1ba4
+; -> STR_LIT_COPY
 	call 00621h		;1ba6
 	xor a			;1ba9
 	ld (de),a		;1baa
@@ -4510,6 +4530,7 @@ RENAME:  ; 1B9Fh
 	jr nz,$+6		;1c21
 	ld de,(00101h)		;1c23
 	ld sp,00100h		;1c27
+; -> KEYPRESS
 	jp 000b0h		;1c2a
 	push de			;1c2d
 	ld c,01ah		;1c2e
@@ -4665,8 +4686,10 @@ STR_REAL:  ; 1D21h
 	inc c			;1d41
 	dec c			;1d42
 	jr nz,$+7		;1d43
+; -> WRITE_INTEGER
 	call 01756h		;1d45
 	jr $+5			;1d48
+; -> WRITE_REAL
 	call 017a9h		;1d4a
 	ld hl,(000fbh)		;1d4d
 	ld (000f0h),hl		;1d50
@@ -4686,6 +4709,7 @@ VAL_REAL:  ; 1D57h
 	ld (000f8h),hl		;1d70
 	ld hl,0005ch		;1d73
 	ld b,01eh		;1d76
+; -> STR_LIT_COPY
 	call 00621h		;1d78
 	xor a			;1d7b
 	ld (de),a		;1d7c
@@ -4693,8 +4717,10 @@ VAL_REAL:  ; 1D57h
 	ld a,(000fah)		;1d80
 	or a			;1d83
 	jr nz,$+7		;1d84
+; -> READ_INTEGER
 	call 0167eh		;1d86
 	jr $+5			;1d89
+; -> READ_REAL
 	call 016a2h		;1d8b
 	ld hl,000e0h		;1d8e
 	ld a,(hl)		;1d91
@@ -4955,4 +4981,5 @@ EXIT_STUB:  ; 1EEBh
 	ld sp,00100h		;1f01
 	ld hl,0fc80h		;1f04
 	ld bc,0ff00h		;1f07
+; -> ENTRY_INIT1
 	call 00325h		;1f0a

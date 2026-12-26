@@ -19,6 +19,13 @@
 ; entry_init; 1E04h RST 38h handler ({$U+}).
 ; Uncharacterised: 0264h..0324h (BDOS dispatch helpers,
 ; decodable but not yet contracted).
+; Labels: vendor names from symbols/PPAS.SYM (e.g.
+; WRITE_INTEGER, EXIT_STUB) where known -- SHL_/SHR_ are
+; the PPAS.SYM names SHL/SHR with a trailing underscore
+; because pasmo parses those two as expression operators.
+; r_XXXX marks unnamed catalogue routines; L_XXXX marks
+; relative-jump targets (named by the vendor when the
+; target is itself a named entry).
 
 	org	0100h
 
@@ -167,7 +174,7 @@ L_0320:
 	add hl,de
 	jp (hl)
 ; 0325h: init; HL=0FC80h, BC=0FF00h (entry stub)
-r_0325:
+ENTRY_INIT1:
 	ld (000e2h),hl
 	ld a,b
 	ld (000efh),a
@@ -479,7 +486,7 @@ L_0500:
 	ld a,0ffh
 	ret
 ; 0515h: init; HL=code end, DE=data start, BC=0FD00h, A=1 (entry stub)
-r_0515:
+ENTRY_INIT2:
 	ld (000d4h),hl
 	ld (000e8h),a
 	ld hl,(00006h)
@@ -505,7 +512,7 @@ r_0515:
 	ld (000dch),hl
 	jp (hl)
 ; 0547h: save work area; BC=size, HL=data start (procedure entry (`{$A-}`))
-r_0547:
+SAVE_WORK_AREA:
 	push hl
 	ld hl,(000d6h)
 	or a
@@ -521,14 +528,14 @@ r_0547:
 	ldir
 	ret
 ; 0561h: restore work area + return; BC=size, DE=data start (procedure exit (`{$A-}`))
-r_0561:
+RESTORE_WORK:
 	ld hl,(000d6h)
 	ldir
 	ld (000d6h),hl
 	exx
 	ret
 ; 056Bh: load real into alternate bank (`REAL` load)
-r_056B:
+REAL_LOAD:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
@@ -544,7 +551,7 @@ r_056B:
 	pop hl
 	ret
 ; 0579h: set current string from HL (string assignment / `FIO` readln)
-r_0579:
+SET_CUR_STRING:
 	pop ix
 	ex de,hl
 	ld a,(de)
@@ -560,7 +567,7 @@ r_0579:
 	ldir
 	jp (ix)
 ; 058Ch: literal (length+chars) follows in code (string literal setup)
-r_058C:
+LITERAL_SETUP:
 	pop de
 	ld a,(de)
 	ld c,a
@@ -575,7 +582,7 @@ r_058C:
 	ldir
 	jp (hl)
 ; 059Ch: set_load — load set operand into 32-byte accumulator at SP-0x20 (BC = offset/count descriptor) (`SET`/`SETOPS`)
-r_059C:
+SET_LOAD:
 	pop ix
 	ex de,hl
 	ld hl,0ffe0h
@@ -607,7 +614,7 @@ L_05BA:
 L_05BE:
 	jp (ix)
 ; 05C0h: set_clear_acc — clear set accumulator (`SET`/`SETOPS`)
-r_05C0:
+SET_CLEAR_ACC:
 	pop ix
 	ld hl,0ffe0h
 	add hl,sp
@@ -620,7 +627,7 @@ L_05CA:
 	djnz L_05CA
 	jp (ix)
 ; 05D0h: set one bit (`SET` assignment)
-r_05D0:
+SET_ADD_ELEM:
 	pop ix
 	ld b,l
 	call 005f9h
@@ -630,7 +637,7 @@ L_05D6:
 L_05D8:
 	jp (ix)
 ; 05DAh: set_fill_range — fill accumulator from low (HL) to high (HL) bound (`SETOPS` `[1..3]`)
-r_05DA:
+SET_FILL_RANGE:
 	pop ix
 	pop de
 	ld a,l
@@ -675,7 +682,7 @@ L_060C:
 	djnz L_060C
 	ret
 ; 0610h: store alternate bank into variable (`REAL` store)
-r_0610:
+REAL_STORE:
 	push hl
 	exx
 	ex de,hl
@@ -694,7 +701,7 @@ r_0610:
 	ld (hl),b
 	ret
 ; 0621h: copy literal into variable; B=max length (string assignment)
-r_0621:
+STR_LIT_COPY:
 	pop ix
 	ld a,b
 	ex de,hl
@@ -723,7 +730,7 @@ L_063C:
 	ld sp,hl
 	jp (ix)
 ; 0640h: fill — current-string form: CALL 00579h then LD B,32h, fills with spaces (`CROSSREF` `fill` (record field))
-r_0640:
+FILL_CUR:
 	pop ix
 	ld a,b
 	ld hl,00000h
@@ -738,7 +745,7 @@ r_0640:
 	ld d,(hl)
 	jr L_062D
 ; 0651h: set_store — store accumulator into variable (`SET`/`SETOPS`)
-r_0651:
+SET_STORE:
 	pop ix
 	ex de,hl
 	ld l,b
@@ -765,7 +772,7 @@ L_065E:
 	ld hl,00022h
 	jr L_065E
 ; 0677h: current-string set from (HL, B): HL = field address, B = length; then 017DAh prints it (`INSTALL`)
-r_0677:
+SET_CUR_STR:
 	pop ix
 	ex de,hl
 	ld a,b
@@ -782,7 +789,7 @@ r_0677:
 	ldir
 	jp (ix)
 ; 068Bh: index in HL, upper bound in DE (array index range check)
-r_068B:
+ARR_RANGE_CHECK:
 	or a
 	sbc hl,de
 	add hl,de
@@ -790,7 +797,7 @@ r_068B:
 	ld a,008h
 	jp 01e36h
 ; 0695h: range check; value in HL, bound in BC (`BYTECHAR` assignments)
-r_0695:
+VAL_RANGE_CHECK:
 	or a
 	sbc hl,de
 	or a
@@ -803,7 +810,7 @@ L_06A0:
 	ld a,009h
 	jp 01e36h
 ; 06A5h: HL := start, DE := end - start (`FOR` setup (`to`))
-r_06A5:
+FOR_TO_SETUP:
 	or a
 	sbc hl,de
 	ex de,hl
@@ -817,7 +824,7 @@ L_06B1:
 	ld de,00000h
 	ret
 ; 06B5h: HL := start, DE := start - end (`FOR` setup (`downto`))
-r_06B5:
+FOR_DOWNTO_SETUP:
 	push de
 	ex de,hl
 	or a
@@ -826,7 +833,7 @@ r_06B5:
 	pop hl
 	jr L_06A9
 ; 06BEh: boolean in bit 0 of L (`COMPARE` `=`)
-r_06BE:
+INT_EQ:
 	or a
 	sbc hl,de
 L_06C1:
@@ -835,15 +842,15 @@ L_06C1:
 	dec hl
 	ret
 ; 06C7h: real_eq — result in bit 0 of L (`REALIO` `x = y`)
-r_06C7:
+REAL_EQ:
 	call 00c1bh
 	jr L_06C1
 ; 06CCh: string_eq — result in bit 0 of L (`STREQ`/`STRCMP` `=`)
-r_06CC:
+STRING_EQ:
 	call 009ech
 	jr L_06C1
 ; 06D1h: boolean in bit 0 of L (`COMPARE` `<>`)
-r_06D1:
+INT_NE:
 	or a
 	sbc hl,de
 L_06D4:
@@ -852,15 +859,15 @@ L_06D4:
 	dec hl
 	ret
 ; 06DAh: real_ne — result in bit 0 of L (`REALCMP` `<>`)
-r_06DA:
+REAL_NE:
 	call 00c1bh
 	jr L_06D4
 ; 06DFh: string_ne — result in bit 0 of L (`STRCMP`/`STREQ` `<>`)
-r_06DF:
+STRING_NE:
 	call 009ech
 	jr L_06D4
 ; 06E4h: boolean in bit 0 of L (`COMPARE` `>=`)
-r_06E4:
+INT_GE:
 	call 007aeh
 L_06E7:
 	ld hl,00001h
@@ -868,15 +875,15 @@ L_06E7:
 	dec hl
 	ret
 ; 06EDh: real_ge — result in bit 0 of L (`REALCMP` `>=`)
-r_06ED:
+REAL_GE:
 	call 00c1bh
 	jr L_06E7
 ; 06F2h: string_ge — result in bit 0 of L (`STRCMP` `>=`)
-r_06F2:
+STRING_GE:
 	call 009ech
 	jr L_06E7
 ; 06F7h: boolean in bit 0 of L (`COMPARE` `<=`)
-r_06F7:
+INT_LE:
 	call 007aeh
 L_06FA:
 	ld hl,00001h
@@ -885,15 +892,15 @@ L_06FA:
 	dec hl
 	ret
 ; 0701h: real_le — result in bit 0 of L (`REALCMP` `<=`)
-r_0701:
+REAL_LE:
 	call 00c1bh
 	jr L_06FA
 ; 0706h: string_le — result in bit 0 of L (`STRCMP` `<=`)
-r_0706:
+STRING_LE:
 	call 009ech
 	jr L_06FA
 ; 070Bh: boolean in bit 0 of L (`COMPARE` `>`)
-r_070B:
+INT_GT:
 	call 007aeh
 L_070E:
 	ld hl,00000h
@@ -902,15 +909,15 @@ L_070E:
 	inc hl
 	ret
 ; 0715h: real_gt — result in bit 0 of L (`REALIO` `x > y`)
-r_0715:
+REAL_GT:
 	call 00c1bh
 	jr L_070E
 ; 071Ah: string_gt — result in bit 0 of L (`STRCMP` `>`)
-r_071A:
+STRING_GT:
 	call 009ech
 	jr L_070E
 ; 071Fh: boolean in bit 0 of L (`COMPARE` `<`)
-r_071F:
+INT_LT:
 	call 007aeh
 L_0722:
 	ld hl,00001h
@@ -918,19 +925,19 @@ L_0722:
 	dec hl
 	ret
 ; 0728h: real_lt — result in bit 0 of L (`REALCMP` `<`)
-r_0728:
+REAL_LT:
 	call 00c1bh
 	jr L_0722
 ; 072Dh: string_lt — result in bit 0 of L (`STRCMP` `<`)
-r_072D:
+STRING_LT:
 	call 009ech
 	jr L_0722
 ; 0732h: sqr (integer, arg in HL) (`SCALAR` `sqr(5)`)
-r_0732:
+INT_SQR:
 	ld d,h
 	ld e,l
 ; 0734h: integer multiply (DE = left, HL = right) (`ARITH`)
-r_0734:
+INT_MUL:
 	ld c,e
 	ld b,d
 	ex de,hl
@@ -953,13 +960,13 @@ L_074A:
 	jr nz, L_0743
 	ret
 ; 074Eh: integer divide (`ARITH`)
-r_074E:
+INT_DIV:
 	ld a,h
 	xor d
 	push af
-	call 007bch
+	call INT_ABS
 	ex de,hl
-	call 007bch
+	call INT_ABS
 	ex de,hl
 	ld b,h
 	ld c,l
@@ -984,7 +991,7 @@ L_0768:
 	ret p
 	jr L_07BF
 ; 0775h: random — seed/arg in HL, result in DE (`QSORT` `random(30000)`)
-r_0775:
+RANDOM_INT:
 	push hl
 	call 007ceh
 	srl h
@@ -992,16 +999,16 @@ r_0775:
 	pop de
 	ex de,hl
 ; 077Fh: integer mod (`ARITH`)
-r_077F:
+INT_MOD:
 	push de
-	call 0074eh
+	call INT_DIV
 	ex de,hl
 	pop de
 	bit 7,d
 	ret z
 	jr L_07BF
 ; 078Ah: left shift (`BITS` `shl`)
-r_078A:
+SHL_:
 	call 0079dh
 	ret z
 L_078E:
@@ -1009,7 +1016,7 @@ L_078E:
 	djnz L_078E
 	ret
 ; 0792h: right shift (`BITS` `shr`)
-r_0792:
+SHR_:
 	call 0079dh
 	ret z
 L_0796:
@@ -1045,7 +1052,7 @@ L_07AA:
 	rla
 	ret
 ; 07BCh: abs (integer, arg in HL) (`SCALAR` `abs(-5)`)
-r_07BC:
+INT_ABS:
 	bit 7,h
 	ret z
 L_07BF:
@@ -1058,7 +1065,7 @@ L_07BF:
 	inc hl
 	ret
 ; 07C7h: result in HL (0/1) (`BITS` `odd`)
-r_07C7:
+ODD:
 	ld a,l
 	and 001h
 	ld l,a
@@ -1174,7 +1181,7 @@ L_0873:
 	add a,a
 	ret
 ; 0879h: str_concat (`STRBUILT` `+` (concat))
-r_0879:
+STR_CONCAT:
 	pop ix
 	pop hl
 	push hl
@@ -1211,7 +1218,7 @@ L_08A2:
 	ld a,001h
 	jp 01e38h
 ; 08A7h: str_copy (`STRBUILT` `copy`)
-r_08A7:
+STR_COPY:
 	pop ix
 	call 00509h
 	ld d,a
@@ -1259,7 +1266,7 @@ L_08DB:
 	ld sp,hl
 	jp (ix)
 ; 08DFh: str_len — result in HL (`STRBUILT` `len`)
-r_08DF:
+STR_LEN:
 	pop ix
 	pop hl
 	push hl
@@ -1272,7 +1279,7 @@ r_08DF:
 	ld h,000h
 	jp (ix)
 ; 08EEh: str_pos — result in HL (`STRBUILT` `pos`)
-r_08EE:
+STR_POS:
 	pop ix
 	ld hl,00000h
 	ld d,h
@@ -1328,7 +1335,7 @@ L_092B:
 	ld sp,iy
 	jp (ix)
 ; 092Fh: str_delete (`STRBUILT` `delete`)
-r_092F:
+STR_DELETE:
 	pop ix
 	call 00509h
 	ld c,a
@@ -1365,7 +1372,7 @@ L_0958:
 L_095A:
 	jp (ix)
 ; 095Ch: str_insert (`STRBUILT` `insert`)
-r_095C:
+STR_INSERT:
 	pop ix
 	call 00a19h
 	ld c,a
@@ -1467,7 +1474,7 @@ L_09C7:
 	ld h,000h
 	jp (ix)
 ; 09DEh: char-to-string conversion before + (00879h) (`CHARCAT` `s := 'x' + c`)
-r_09DE:
+CHAR_TO_STRING:
 	ld hl,00002h
 	ld d,h
 	add hl,sp
@@ -1530,25 +1537,25 @@ L_0A20:
 	ld a,002h
 	jp 01e38h
 ; 0A25h: real add (`REAL` `+`)
-r_0A25:
+REAL_ADD:
 	call 00a49h
 L_0A28:
 	ret nc
 	ld a,003h
 	jp 01e36h
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
-r_0A2E:
+REAL_ABS:
 	call 00abdh
 	jr L_0A28
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
-r_0A33:
+REAL_SQR:
 	call 00fe8h
 ; 0A36h: real multiply (`REAL` `*`)
-r_0A36:
+REAL_MUL:
 	call 00ad3h
 	jr L_0A28
 ; 0A3Bh: real divide (`REAL` `/`)
-r_0A3B:
+REAL_DIV:
 	exx
 	ld a,l
 	or a
@@ -1936,7 +1943,7 @@ L_0C2F:
 	ret z
 	jp 00c02h
 ; 0C39h: real_int — returns real (`MATHFN` `int`)
-r_0C39:
+REAL_INT:
 	ld a,l
 	sub 081h
 	jp c,00baeh
@@ -1984,7 +1991,7 @@ L_0C4C:
 L_0C6D:
 	jp 00ab7h
 ; 0C70h: real_frac — returns real (`MATHFN` `frac`)
-r_0C70:
+REAL_FRAC:
 	exx
 	push bc
 	push de
@@ -1992,12 +1999,12 @@ r_0C70:
 	exx
 	call 00fe8h
 	exx
-	call 00c39h
+	call REAL_INT
 	exx
 	call 00abdh
 	jr L_0C6D
 ; 0C82h: real_sqrt (`MATHFN` `sqrt`)
-r_0C82:
+REAL_SQRT:
 	ld a,l
 	or a
 	ret z
@@ -2040,13 +2047,13 @@ L_0C9B:
 	exx
 	ret
 ; 0CBBh: real_cos (`REALIO` `cos(x)`)
-r_0CBB:
+REAL_COS:
 	exx
 	call 00fcah
 	dec l
 	call 00abdh
 ; 0CC3h: real_sin (`REALIO` `sin(x)`)
-r_0CC3:
+REAL_SIN:
 	exx
 	call 00fcah
 	inc l
@@ -2060,7 +2067,7 @@ r_0CC3:
 	pop bc
 	jr c, L_0CDF
 	call 00b31h
-	call 00c70h
+	call REAL_FRAC
 	call 00ad3h
 L_0CDF:
 	bit 7,b
@@ -2154,7 +2161,7 @@ L_0D3F:
 	xor d
 	xor d
 ; 0D67h: real_ln (`REALIO` `ln(x)`)
-r_0D67:
+REAL_LN:
 	inc l
 	dec l
 	ld a,006h
@@ -2204,7 +2211,7 @@ r_0D67:
 	jr nc, L_0DB8
 	dec h
 L_0DB8:
-	call 01044h
+	call INT_TO_REAL
 	exx
 	inc l
 	call 00ad3h
@@ -2237,14 +2244,14 @@ L_0DCA:
 	push de
 	push hl
 	inc l
-	call 0100ch
+	call REAL_ROUND
 	push hl
 	srl h
 	rr l
 	ld a,l
 	pop hl
 	push af
-	call 01044h
+	call INT_TO_REAL
 	inc l
 	dec l
 	jr z, L_0E1C
@@ -2486,7 +2493,7 @@ L_0F9C:
 	pop bc
 	ret
 ; 0FF0h: random (real, result in alternate bank) (`MISC1` `random`)
-r_0FF0:
+RANDOM_REAL:
 	call 007ceh
 	ld hl,00080h
 	ld a,020h
@@ -2505,7 +2512,7 @@ L_1009:
 	res 7,b
 	ret
 ; 100Ch: real_round — returns integer (`MATHFN` `round`)
-r_100C:
+REAL_ROUND:
 	bit 7,b
 	exx
 	call 00fc2h
@@ -2515,7 +2522,7 @@ L_1016:
 	dec l
 	call 00a49h
 ; 101Ah: real_trunc — returns integer (`MATHFN` `trunc`)
-r_101A:
+REAL_TRUNC:
 	or a
 	bit 7,l
 	jr z, L_103B
@@ -2544,13 +2551,13 @@ L_103F:
 	ld a,007h
 	jp 01e36h
 ; 1044h: int_to_real — integer in HL -> real in alternate bank (`REALINT` int constant in real expr)
-r_1044:
+INT_TO_REAL:
 	ld a,h
 	or l
 	jp z,00baeh
 	bit 7,h
 	ex af,af'
-	call 007bch
+	call INT_ABS
 	ld a,090h
 L_1051:
 	add hl,hl
@@ -2707,7 +2714,7 @@ L_113B:
 	sbc a,a
 	ld h,a
 	ld de,0004dh
-	call 00734h
+	call INT_MUL
 	ld de,00005h
 	add hl,de
 	ld a,h
@@ -2837,8 +2844,8 @@ L_11FD:
 	push bc
 	ld l,a
 	ld h,000h
-	call 01044h
-	call 00a25h
+	call INT_TO_REAL
+	call REAL_ADD
 	exx
 	pop bc
 	ret c
@@ -2912,7 +2919,7 @@ L_125A:
 	cp 00ah
 	ret
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
-r_127C:
+PWRTEN:
 	ld a,l
 	call 00fc2h
 	exx
@@ -3029,7 +3036,7 @@ L_134C:
 	ld c,001h
 	jr L_1333
 ; 1359h: set_union (`SETOPS` `a + b`)
-r_1359:
+SET_UNION:
 	call 01380h
 L_135C:
 	ld a,(de)
@@ -3043,7 +3050,7 @@ L_1363:
 	ld sp,hl
 	jp (ix)
 ; 1367h: set_difference (`SETOPS` `a - b`)
-r_1367:
+SET_DIFFERENCE:
 	call 01380h
 L_136A:
 	ld a,(de)
@@ -3055,7 +3062,7 @@ L_136A:
 	djnz L_136A
 	jr L_1363
 ; 1374h: set_intersection (`SETOPS` `a * b`)
-r_1374:
+SET_INTERSECTION:
 	call 01380h
 L_1377:
 	ld a,(de)
@@ -3075,7 +3082,7 @@ L_1377:
 	add hl,sp
 	jp (iy)
 ; 1390h: set_test_result — result -> boolean in bit 0 of L (`SET`/`SETOPS`)
-r_1390:
+SET_TEST_RESULT:
 	pop ix
 	ld hl,00021h
 	add hl,sp
@@ -3099,13 +3106,13 @@ L_13A3:
 L_13AE:
 	jp (ix)
 ; 13B0h: assign with embedded name literal (`FIOW` `assign(f, name)`)
-r_13B0:
+ASSIGN_EMBEDDED:
 	ld a,0afh
 	ld (000f6h),a
 	pop iy
 	ld hl,(000e2h)
 	ld b,010h
-	call 00621h
+	call STR_LIT_COPY
 	xor a
 	ld (de),a
 	pop hl
@@ -3195,10 +3202,10 @@ L_141B:
 	ld d,d
 	push bc
 ; 143Fh: rewrite text file (`FIOW` `rewrite(f)`)
-r_143F:
+REWRITE_TEXT:
 	ld a,0afh
 	ld (000f6h),a
-	call 014aah
+	call CLOSE_FILE
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3256,7 +3263,7 @@ L_14A4:
 	djnz L_14A4
 	ret
 ; 14AAh: close file (`FIOW`/`FIO` `close(f)`)
-r_14AA:
+CLOSE_FILE:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 00fh
@@ -3287,7 +3294,7 @@ L_14D9:
 	ld (hl),000h
 	ret
 ; 14DCh: writeln prologue (all scalar types) (`ARITH`/`BYTECHAR`)
-r_14DC:
+WRITELN_PROLOGUE:
 	ex (sp),hl
 	ld (000f2h),hl
 	ex (sp),hl
@@ -3297,7 +3304,7 @@ r_14DC:
 	pop hl
 	ret
 ; 14EAh: select input file (`FIO` `readln(f, v)`)
-r_14EA:
+SELECT_INPUT:
 	ex (sp),hl
 	ld (000f2h),hl
 	ex (sp),hl
@@ -3308,7 +3315,7 @@ r_14EA:
 	ld (000e0h),a
 	ret
 ; 14FBh: select output file (`FIOW` `writeln(f, v)`)
-r_14FB:
+SELECT_OUTPUT:
 	ex (sp),hl
 	ld (000f2h),hl
 	ex (sp),hl
@@ -3319,7 +3326,7 @@ r_14FB:
 	ld (000e0h),a
 	ret
 ; 150Ch: select_input — HL = variable address (`REALIO` `readln(real)`)
-r_150C:
+INPUT_SELECT:
 	ld a,0afh
 	ex (sp),hl
 	ld (000f2h),hl
@@ -3551,7 +3558,7 @@ L_166D:
 	scf
 	ret
 ; 1674h: read (char) — HL = address of destination (`READBYT` `read(c)`)
-r_1674:
+READ_CHAR:
 	push hl
 	call 0159bh
 	res 5,(hl)
@@ -3585,7 +3592,7 @@ L_16A0:
 	ex de,hl
 	ret
 ; 16A2h: read_real (`REALIO` `readln(real)`)
-r_16A2:
+READ_REAL:
 	call 01620h
 	call 01654h
 	ret z
@@ -3601,9 +3608,9 @@ r_16A2:
 	exx
 	call z,00acbh
 	exx
-	jp 00610h
+	jp REAL_STORE
 ; 16BEh: read string; B=max length (`FIO` `readln(f, s)`)
-r_16BE:
+READ_STRING:
 	push hl
 	ex de,hl
 	ld c,000h
@@ -3627,8 +3634,7 @@ L_16D8:
 	ld (hl),c
 	ret
 ; 16DBh: skip to end of line (`FIO` `readln`)
-r_16DB:
-L_16DB:
+READLN_SKIP:
 	call 0159bh
 	cp 01ah
 	jr z, L_16F5
@@ -3636,7 +3642,7 @@ L_16DB:
 	cp 00ah
 	jr z, L_16F5
 	cp 00dh
-	jr nz, L_16DB
+	jr nz, READLN_SKIP
 	call 0159bh
 	cp 00ah
 	jr nz, L_16F5
@@ -3705,11 +3711,11 @@ L_173C:
 	ld (000e0h),a
 	ret
 ; 1752h: write char (`BYTECHAR` `writeln(c)`)
-r_1752:
+WRITE_CHAR:
 	ld a,l
 	jp 016f6h
 ; 1756h: write integer (`ARITH` after `PUSH HL; LD HL,0`)
-r_1756:
+WRITE_INTEGER:
 	pop bc
 	pop de
 	push bc
@@ -3767,7 +3773,7 @@ L_179C:
 	inc hl
 	jr L_179C
 ; 17A9h: write real; width/precision on stack (`REAL` `writeln`)
-r_17A9:
+WRITE_REAL:
 	pop bc
 	pop de
 	exx
@@ -3781,7 +3787,7 @@ r_17A9:
 	call 01063h
 	jr L_1779
 ; 17BBh: write boolean (`BYTECHAR` `writeln(f)`)
-r_17BB:
+WRITE_BOOLEAN:
 	pop bc
 	pop de
 	push bc
@@ -3803,7 +3809,7 @@ r_17BB:
 	ld d,e
 	ld b,l
 ; 17DAh: write string variable (`writeln(s)`)
-r_17DA:
+WRITE_STRING:
 	call 00509h
 	ld hl,00002h
 	add hl,sp
@@ -3815,7 +3821,7 @@ r_17DA:
 	push de
 	ret
 ; 17EAh: print embedded literal (`writeln('lit')`)
-r_17EA:
+PRINT_LITERAL:
 	pop hl
 	ld a,(hl)
 	inc hl
@@ -3834,7 +3840,7 @@ L_17F1:
 L_17FC:
 	jp (hl)
 ; 17FDh: shared suffix, before 01E2Ah (all scalar `writeln`)
-r_17FD:
+WRITE_SUFFIX:
 	ld a,00dh
 	call 016f6h
 	ld a,00ah
@@ -3842,13 +3848,13 @@ r_17FD:
 	ld de,0010dh
 	jr L_1819
 ; 180Ch: eoln — result in bit 0 of L (`EOLN1` `eoln(f)`)
-r_180C:
+EOLN:
 	ld de,0000dh
 	jr L_1819
 	ld de,0011ah
 	jr L_1819
 ; 1816h: text_eof — result in bit 0 of L (`EOFDBG` `eof(f)`)
-r_1816:
+TEXT_EOF:
 	ld de,0001ah
 L_1819:
 	ld (000f0h),hl
@@ -3876,11 +3882,11 @@ L_183C:
 	ld hl,00000h
 	ret
 ; 1840h: typed_rewrite — HL=f, DE=record size (`TYPEDF` `rewrite(f)`)
-r_1840:
+TYPED_REWRITE:
 	ld a,0afh
 	ld (000f6h),a
 	ld (000f4h),de
-	call 018aah
+	call TYPED_CLOSE
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3941,7 +3947,7 @@ L_1894:
 	ld a,003h
 	jp 01939h
 ; 18AAh: typed_close — HL=f (`TYPEDF` `close(f)`)
-r_18AA:
+TYPED_CLOSE:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 0c0h
@@ -3965,7 +3971,7 @@ r_18AA:
 	call 019deh
 	jp 014c2h
 ; 18D4h: typed_select — HL=f, before element read/write (`TYPEDF` `read`/`write`)
-r_18D4:
+TYPED_SELECT:
 	ex (sp),hl
 	ld (000f2h),hl
 	ex (sp),hl
@@ -3977,7 +3983,7 @@ r_18D4:
 	ld (000e0h),a
 	ret
 ; 18E6h: typed_read_int — HL=addr of destination (`TYPEDF` `read(f, x)`)
-r_18E6:
+TYPED_READ_INT:
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -4004,7 +4010,7 @@ L_1906:
 	ld (000e0h),a
 	ret
 ; 190Ch: typed_write_int — HL=addr of source (`TYPEDF` `write(f, x)`)
-r_190C:
+TYPED_WRITE_INT:
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -4134,7 +4140,7 @@ L_19D3:
 	pop af
 	ret
 ; 19D5h: flush (typed file) (`FLUSH1` `flush(f)`)
-r_19D5:
+FLUSH:
 	ld (000f0h),hl
 	call 019deh
 	ret z
@@ -4163,7 +4169,7 @@ r_19D5:
 	or a
 	ret
 ; 1A05h: seek — f address on stack, element index in HL (`FILEOPS` `seek(f, 1)`)
-r_1A05:
+SEEK_TYPED:
 	pop bc
 	pop de
 	ld (000f0h),de
@@ -4250,20 +4256,20 @@ L_1A75:
 	jr nz, L_1A67
 	ret
 ; 1A79h: eof — HL=f, result in bit 0 of L (`TYPEDF` `eof(f)`)
-r_1A79:
-	call 01a8dh
+EOF_TYPED:
+	call FILE_LENGTH
 	or a
 	sbc hl,de
 	ld hl,00000h
 	ret nz
 	inc hl
 	ret
-	call 01a8dh
+	call FILE_LENGTH
 	ex de,hl
 	ret
 	ld hl,(000f0h)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
-r_1A8D:
+FILE_LENGTH:
 	ld de,00004h
 	add hl,de
 	ld e,(hl)
@@ -4281,10 +4287,10 @@ r_1A8D:
 	pop hl
 	ret
 ; 1A9Fh: rewrite (untyped file) (`BLKWRT` `rewrite(f)` (untyped))
-r_1A9F:
+REWRITE_UNTYPED:
 	ld a,0afh
 	ld (000f6h),a
-	call 01ae0h
+	call UNTYPED_CLOSE
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -4324,18 +4330,18 @@ r_1A9F:
 	ld (hl),a
 	ret
 ; 1AE0h: untyped_close (`HEXDUMP` `close` (untyped `FILE`))
-r_1AE0:
+UNTYPED_CLOSE:
 	ld (000f0h),hl
 	ld a,(hl)
 	and 0c0h
 	ret z
 	jp 014c2h
 ; 1AEAh: blockwrite (untyped file) (`BLKWRT` `blockwrite(f, buf, 4, n)`)
-r_1AEA:
+BLOCKWRITE:
 	ld a,022h
 	jr L_1AF0
 ; 1AEEh: blockread — count and result address on stack (`HEXDUMP` `blockread(f, buf, 1, n)`)
-r_1AEE:
+BLOCKREAD:
 	ld a,021h
 L_1AF0:
 	ld (000f7h),a
@@ -4420,7 +4426,7 @@ L_1B47:
 	ld (hl),b
 	ret
 ; 1B69h: seek (untyped file) — f address on stack, element index in HL (`UNTSEEK` `seek(f, 1)`)
-r_1B69:
+SEEK_UNTYPED:
 	pop bc
 	pop de
 	ld (000f0h),de
@@ -4444,7 +4450,7 @@ r_1B69:
 	ld (hl),d
 	ret
 ; 1B8Dh: erase — HL = f (`FILEOPS` `erase(f)`)
-r_1B8D:
+ERASE:
 	call 01c46h
 	ret nz
 	ld de,0000ch
@@ -4456,11 +4462,11 @@ r_1B8D:
 	ret nz
 	jr L_1BDE
 ; 1B9Fh: rename — f address on stack, name embedded (`REN1` `rename(f, 'fl2.txt')`)
-r_1B9F:
+RENAME:
 	pop iy
 	ld hl,(000e2h)
 	ld b,010h
-	call 00621h
+	call STR_LIT_COPY
 	xor a
 	ld (de),a
 	pop hl
@@ -4549,7 +4555,7 @@ L_1C2D:
 	ld (000e0h),a
 	ret
 ; 1C53h: overlay_load — HL=overlay index, DE=file number; builds BDOS FCB at FC5Ch (`OVL` overlay call (via `01F1Eh` trampoline))
-r_1C53:
+OVERLAY_LOAD:
 	ld (000f4h),hl
 	ld (000f6h),de
 	ex de,hl
@@ -4624,14 +4630,14 @@ L_1CCC:
 	ld a,00bh
 	jp 01e38h
 ; 1CD5h: ovdrive (drive in HL) (`OVD1` `ovdrive(1)`)
-r_1CD5:
+OVDRIVE:
 	call 00509h
 	cp 011h
 	ret nc
 	ld (000ech),a
 	ret
 ; 1CDFh: heap_alloc — HL=addr of pointer var, DE=byte count (`PTR`/`ALLOC` `new`/`allocate`)
-r_1CDF:
+HEAP_ALLOC:
 	push hl
 	ld hl,(000d4h)
 	push hl
@@ -4652,18 +4658,18 @@ L_1CF7:
 	ld a,00ah
 	jp 01e36h
 ; 1CFCh: save heap pointer (`PTR` `mark(m)`)
-r_1CFC:
+SAVE_HEAP:
 	ld de,(000d4h)
 	jr L_1CF3
 ; 1D02h: restore heap pointer (`PTR` `release(m)`)
-r_1D02:
+RESTORE_HEAP:
 	ld e,(hl)
 	inc hl
 	ld d,(hl)
 	ld (000d4h),de
 	ret
 ; 1D0Ah: memavail — free bytes in HL (signed) (`CROSSREF` `freemem`)
-r_1D0A:
+MEMAVAIL:
 	ld hl,00000h
 	add hl,sp
 	ld de,(000d6h)
@@ -4678,7 +4684,7 @@ L_1D19:
 	sbc hl,de
 	ret
 ; 1D21h: str_real — width 18, precision 0FFFFh on stack (`STRCONV` `str`)
-r_1D21:
+STR_REAL:
 	ld a,0afh
 	ld c,a
 	ld (000f6h),hl
@@ -4697,17 +4703,17 @@ r_1D21:
 	inc c
 	dec c
 	jr nz, L_1D4A
-	call 01756h
+	call WRITE_INTEGER
 	jr L_1D4D
 L_1D4A:
-	call 017a9h
+	call WRITE_REAL
 L_1D4D:
 	ld hl,(000fbh)
 	ld (000f0h),hl
 	ld hl,(000f2h)
 	jp (hl)
 ; 1D57h: val_real (`VALREAL` `val` (real target))
-r_1D57:
+VAL_REAL:
 	ld a,0afh
 	ld (000fah),a
 	ld (000f6h),hl
@@ -4721,7 +4727,7 @@ r_1D57:
 	ld (000f8h),hl
 	ld hl,0005ch
 	ld b,01eh
-	call 00621h
+	call STR_LIT_COPY
 	xor a
 	ld (de),a
 	ld hl,(000f8h)
@@ -4731,7 +4737,7 @@ r_1D57:
 	call 0167eh
 	jr L_1D8E
 L_1D8B:
-	call 016a2h
+	call READ_REAL
 L_1D8E:
 	ld hl,000e0h
 	ld a,(hl)
@@ -4753,12 +4759,12 @@ L_1DA1:
 	jr L_1D4D
 	add a,000h
 ; 1DACh: randomize (no arguments) (`MISC1` `randomize`)
-r_1DAC:
+RANDOMIZE:
 	ld a,r
 	ld (000dbh),a
 	ret
 ; 1DB2h: fill — dest address and length on stack, data char in HL (`FILLT` `fill(s, 5, 'X')`)
-r_1DB2:
+FILL_DEST:
 	ex de,hl
 	pop ix
 	pop bc
@@ -4779,7 +4785,7 @@ L_1DC4:
 L_1DC6:
 	jp (ix)
 ; 1DC8h: move — dest and source addresses on stack, length in HL (`MISC1` `move`)
-r_1DC8:
+MOVE:
 	ld b,h
 	ld c,l
 	pop ix
@@ -4800,7 +4806,7 @@ r_1DC8:
 	lddr
 	jp (ix)
 ; 1DE1h: gotoxy (x, y in HL on stack) (`CRT1` `gotoxy(10, 5)`)
-r_1DE1:
+GOTOXY:
 	pop bc
 	pop de
 	push bc
@@ -4814,14 +4820,14 @@ r_1DE1:
 	ld d,b
 	jp 0049fh
 ; 1DF3h: bios_call — jump-table dispatch from (0001h), function number in DE (`BIOSIO` `bios`/`biosb`)
-r_1DF3:
+BIOS_CALL:
 	ld hl,(00001h)
 	add hl,de
 	add hl,de
 	add hl,de
 	jp (hl)
 ; 1DFAh: iores — error code in HL (0 = ok) (`IORES` `iores`)
-r_1DFA:
+IORES:
 	ld hl,000e0h
 	ld a,(hl)
 	ld (hl),000h
@@ -4849,7 +4855,7 @@ L_1E25:
 	ld de,00001h
 	jr L_1E3B
 ; 1E2Ah: shared suffix (newline?) (all scalar `writeln`)
-r_1E2A:
+IORES_CHECK:
 	ld a,(000e0h)
 	or a
 	ret z
@@ -4945,7 +4951,7 @@ L_1ED1:
 	db	065h,064h,00Dh,00Ah,000h
 ; --- end of data span ---
 ; 1EEBh: exit (entry stub (JP))
-r_1EEB:
+EXIT_STUB:
 	ld hl,(001e6h)
 	ld a,h
 	or l
@@ -4961,6 +4967,6 @@ r_1EEB:
 	ld sp,00100h
 	ld hl,0fc80h
 	ld bc,0ff00h
-	call 00325h
+	call ENTRY_INIT1
 ; 1F0Dh: shared opcode byte of the patched entry (operands patched per program)
 	db	021h

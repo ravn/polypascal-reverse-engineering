@@ -1446,7 +1446,7 @@ STR_COPY:
 	call HL_TO_A
 	ld d,a
 	pop hl
-	call TEST_POS_ZERO
+	call STRPOS_HL_TO_A
 	ld e,a
 	pop hl
 	push hl
@@ -1565,7 +1565,7 @@ STR_DELETE:
 	call HL_TO_A
 	ld c,a
 	pop hl
-	call TEST_POS_ZERO
+	call STRPOS_HL_TO_A
 	ld e,a
 	pop hl
 	ld a,(hl)
@@ -1599,33 +1599,33 @@ _skip2:			; 095Ah
 
 ; 095Ch: str_insert (`STRBUILT` `insert`)
 STR_INSERT:
-	pop ix
-	call TEST_POS_ZERO
-	ld c,a
-	pop de
-	ld (000f6h),de
-	ld hl,00000h
+	pop ix			; (* STR_INSERT (PPAS.SYM; STRBUILT INSERT(src,dest,
+	call STRPOS_HL_TO_A	;    pos) e.g. insert('X', s, 1)): STRPOS_HL_TO_A gives
+	ld c,a			;    A := pos (-> C; 0 or >255 -> error 02). dest is
+	pop de			;    passed BY REFERENCE: its [len][body] frame pointer
+	ld (000f6h),de		;    is popped here and stashed in scratch cell $F6h;
+	ld hl,00000h		;    src is the inline frame left at (SP); B := string
 	add hl,sp
 	ld a,(de)
 	push af
 	add a,(hl)
-	jr c, _skip1
+	jr c, _skip1		;    capacity (set by caller; HYPOTHESIS: string[N] N)
 	cp b
 	jr c, _skip2
 _skip1:			; 0973h
 	ld a,b
 _skip2:			; 0974h
-	ld (de),a
-	pop af
+	ld (de),a		;    (* new dest len := min(len src + len dest, B) ->
+	pop af			;       dest len byte (de); old len kept D, src len E *)
 	ld d,a
 	ld e,(hl)
 	sub c
-	jr c, _skip5
+	jr c, _skip5		;    (* pos past dest end -> _skip5: append at end
 	inc a
 	ld l,a
 	ld a,d
 	add a,e
-	jr c, _skip3
+	jr c, _skip3		;       (C := D+1) or no-op; counts clamped vs B *)
 	cp b
 	ld a,l
 	jr c, _skip4
@@ -1639,7 +1639,7 @@ _skip3:			; 0985h
 _skip4:			; 098Dh
 	or a
 	jr z, _skip6
-	push bc
+	push bc			;    (* shift dest tail right by src bytes (lddr),
 	push de
 	ld hl,(000f6h)
 	ld e,a
@@ -1666,14 +1666,14 @@ _skip5:			; 09AAh
 	jr z, _skip8
 	ld c,a
 _skip6:			; 09AFh
-	ld a,b
+	ld a,b			;       room first; then bytes to copy := min(B-pos+1,
 	sub c
 	inc a
 	cp e
 	jr c, _skip7
 	ld a,e
 _skip7:			; 09B6h
-	or a
+	or a			;       len src); LDIR src body (SP+1) -> dest at pos *)
 	jr z, _skip8
 	ld hl,(000f6h)
 	ld b,000h
@@ -1684,8 +1684,8 @@ _skip7:			; 09B6h
 	ld c,a
 	ldir
 _skip8:			; 09C7h
-	ld hl,00000h
-	ld d,h
+	ld hl,00000h		; (* _skip8: SP := past src frame (both args popped)
+	ld d,h			;    via len byte; jp (ix) returns; $F6 free again *)
 	add hl,sp
 	ld e,(hl)
 	inc de
@@ -1758,8 +1758,8 @@ _skip2:			; 0A0Fh
 	dec b
 	dec c
 	jr _loop1
-; reject string position 0: HL == 0 test for copy/delete/insert (error 02 path; VERIFIED-BINARY body) [3 caller site(s): STR_COPY x1, STR_DELETE x1, STR_INSERT x1]
-TEST_POS_ZERO:
+; string position in HL -> A (owner name): A := L, but HL == 0 OR H != 0 (pos > 255) -> error 02 (Streng-position; used by copy/delete/insert; VERIFIED-BINARY: raw jr disp +3 -> 0A20h) [3 caller site(s): STR_COPY x1, STR_DELETE x1, STR_INSERT x1]
+STRPOS_HL_TO_A:
 	ld a,h
 	or a
 	jr nz, _skip

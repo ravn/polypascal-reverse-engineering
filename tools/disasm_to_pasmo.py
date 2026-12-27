@@ -512,10 +512,11 @@ def convert():
                  "; extract decimal digits via DIVMOD_BYTE chain"
                  " 10000/1000/100/10, emit from L_082B (WRITE_INTEGER"
                  " core; decimal constants VERIFIED-BINARY)"),
-        0x0A19: ("TEST_POS_ZERO",
-                 "; reject string position 0: HL == 0 test for"
-                 " copy/delete/insert (error 02 path; VERIFIED-BINARY"
-                 " body)"),
+        0x0A19: ("STRPOS_HL_TO_A",
+                 "; string position in HL -> A (owner name): A := L,"
+                 " but HL == 0 OR H != 0 (pos > 255) -> error 02"
+                 " (Streng-position; used by copy/delete/insert;"
+                 " VERIFIED-BINARY: raw jr disp +3 -> 0A20h)"),
         0x08A2: ("RAISE_STR_OVERFLOW",
                  "; ld a,01h; jp EXEC_ERROR (appendix G 01,"
                  " Streng-overloeb; VERIFIED-BINARY)"),
@@ -1010,6 +1011,26 @@ def convert():
         0x0927: "   HL,DE (stack addresses = offsets), then",
         0x092B: "   SP := IY pops both frames. pos = 1-based, 0 = not",
         0x092D: "   found (value oracle: samples/source/POSN.PAS) *)",
+        # STR_INSERT (vendor name PPAS.SYM 095C). Frame: caller pushes
+        # src [len][body] inline, then &dest word, then pos word (top).
+        # $F6 scratch cell holds the popped &dest (both ldir blocks
+        # re-read it at 0992h/09BBh after DE is juggled).
+        0x095C: "(* STR_INSERT (PPAS.SYM; STRBUILT INSERT(src,dest,",
+        0x095E: "   pos) e.g. insert('X', s, 1)): STRPOS_HL_TO_A gives",
+        0x0961: "   A := pos (-> C; 0 or >255 -> error 02). dest is",
+        0x0962: "   passed BY REFERENCE: its [len][body] frame pointer",
+        0x0963: "   is popped here and stashed in scratch cell $F6h;",
+        0x0967: "   src is the inline frame left at (SP); B := string",
+        0x096E: "   capacity (set by caller; HYPOTHESIS: string[N] N)",
+        0x0974: "   (* new dest len := min(len src + len dest, B) ->",
+        0x0975: "      dest len byte (de); old len kept D, src len E *)",
+        0x0979: "   (* pos past dest end -> _skip5: append at end",
+        0x097F: "      (C := D+1) or no-op; counts clamped vs B *)",
+        0x0990: "   (* shift dest tail right by src bytes (lddr),",
+        0x09AF: "      room first; then bytes to copy := min(B-pos+1,",
+        0x09B6: "      len src); LDIR src body (SP+1) -> dest at pos *)",
+        0x09C7: "(* _skip8: SP := past src frame (both args popped)",
+        0x09CA: "   via len byte; jp (ix) returns; $F6 free again *)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
         0x166D: "   arm iores := 09h (appendix F: numeric read error)",
         0x1672: "   and set carry (error return) *)",

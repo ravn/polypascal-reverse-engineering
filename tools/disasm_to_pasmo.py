@@ -476,10 +476,11 @@ def convert():
                  "; Math48 ZERO (VERIFIED-BINARY seq-match vs pasta80"
                  " rtl/math48.asm): real := 0, zero the 6 real bytes"
                  " (L,B,C,D,E,H) via xor a. Earlier name CLEAR_REAL."),
-        0x0AB7: ("POP_REAL_SHADOW",
+        0x0AB7: ("ADD10",
                  "; pop 6-byte real off the stack into the shadow"
                  " bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY;"
-                 " = Math48 ADD10 pop tail)"),
+                 " = Math48 ADD10 pop tail; label from ppmath48.asm;"
+                 " earlier name POP_REAL_SHADOW)"),
         0x0BB6: ("SRIGHT",
                  "; Math48 SRIGHT (VERIFIED-BINARY seq-match): mantissa"
                  " >> 1 shifting in 0: or a (clears carry) then fall"
@@ -673,8 +674,8 @@ def convert():
                  " exponent-diff alignment loop (call SRIGHT), add or"
                  " subtract branch via ADDAC/SUBAC with CMPAC,"
                  " renormalise loop (SLEFT), zero underflow, sign from"
-                 " saved flags; falls through to POP_REAL_SHADOW"
-                 " (= ADD10). Earlier name r_0A50."),
+                 " saved flags; falls through to ADD10. Earlier"
+                 " name r_0A50."),
         0x0ABD: ("FPADD",
                  "; Math48 FPADD head (VERIFIED-BINARY seq-match):"
                  " exx/bit 7,b/exx/jp nz,ADD1 -- in the vendor build"
@@ -923,7 +924,7 @@ def convert():
         0x05F9: "(* set-op helper: addr := SP + ((B and 0F8h) shr 3) + 2;",
         0x0605: "   bit := (B and 7) + 1;  { consumed by caller }",
         0x060A: "   A := 1 shl ((B and 7) - 1) via rla; { bit mask } *)",
-        # POP_REAL_SHADOW: load shadow bank from stack.
+        # ADD10 (earlier POP_REAL_SHADOW): load shadow bank from stack.
         0x0AB7: "(* pop HL, DE, BC into the SHADOW bank (2nd operand)",
         0x0ABA: "   of a real value; exx brackets the bank switch *)",
         # SRIGHT/RIGHT + SLEFT/LEFT (Math48): 40-bit mantissa shifts

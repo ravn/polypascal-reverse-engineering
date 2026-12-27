@@ -534,6 +534,10 @@ zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.
 
 ## Batch 37 (2026-12-28): Math48 FP core as include file (owner task)
 
+SUPERSEDED by batch 38: owner rejected the body (generated vendor
+text, not diffable vs math48.asm). The include directive/FP_SPAN
+mechanics below remain valid.
+
 - Owner: pull pasta80 math48 files into the project; a copy
   `samples/source/ppmath48.asm` must compile as an INCLUDE from
   RUNTIME.ASM yielding byte-1-1; adaptation minimal; separate
@@ -558,3 +562,30 @@ zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.
   pasmo --alocal /work/samples/source/RUNTIME.ASM work/runtime.bin`.
   Without -w the build fails "File 'ppmath48.asm' not found".
 - Gate: IDENTICAL 7694 B (first try). Fixtures OK.
+
+## Batch 38 (2026-12-28): ppmath48.asm rebuilt as literal math48 copy
+
+- Owner: ppmath48.asm must be a DIRECT copy of pasta80 math48.asm
+  with only the absolute minimal edits, so `diff math48.asm
+  ppmath48.asm` shows every adaptation. (Batch-37 body was generated
+  vendor text -> not diffable; replaced.)
+- Now: original header/EQU/routine text verbatim (lines 1..494 of
+  math48.asm), routines reordered to vendor memory layout, everything
+  from INT onwards cut (outside vendor span). All deliberate
+  instruction changes carry `;VENDOR:` markers:
+  ADD1 loop (INC L / JR Z,ADDZ / second DEC L dropped; JR NZ,ADD7),
+  SUB1 + RET C, FPNEG drops 2x EX AF,AF', FPDIV prologue (shadow-zero
+  test) dropped (label onto LD A,L), DIVI6 DEC L dropped, MUL11
+  EX AF,AF' moved after CALL Z,ZERO; FPADD/FPSUB header labels swap
+  (vendor sign-entry = FPSUB).
+- Generator: DESCRIPTIVE[0AB7] POP_REAL_SHADOW -> ADD10 (owner: use
+  math48 labels in RUNTIME.ASM; include defines them).
+- TRAPS learned: (a) a raw xxd slice starting mid-instruction can
+  show a jr DISPLACEMENT (E1) as POP HL -- I added a phantom POP HL,
+  caught by per-block instruction counts vs disasm (vendor block
+  counts: A4 B73 C4 D3 E7 F63 G53 H23 I8 J7 K7 L26 M26 N25 O8 P6 Q8);
+  (b) z80dasm `$+NN` is HEX: JR Z,$+18 -> 0AAE = CALL ZERO = ADDZ,
+  so the listing's JR Z,ADDZ stands (a decimal misread had retargeted
+  it to ADD9A).
+- Gate: IDENTICAL 7694 B; diff vs math48.asm = 95+/1516- (mostly the
+  INT-onwards cut + block reorder). Fixtures OK.

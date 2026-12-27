@@ -1865,7 +1865,7 @@ _loop:			; 0C4Ch
 	exx
 	ld b,a
 L_0C6D:
-	jp POP_REAL_SHADOW
+	jp ADD10
 ; 0C70h: real_frac — returns real (`MATHFN` `frac`)
 REAL_FRAC:
 	exx

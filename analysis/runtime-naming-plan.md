@@ -434,3 +434,22 @@ Gate green.
 body popped via SP := SP + len + 1; len comes from the arg word low
 byte (passed by value, length byte itself never read); result in
 A := HL := len. Gate green.
+
+## Batch 29 (2026-12-28): HL_TO_A rename + STR_POS deep comment + POSN value oracle
+
+- CLAMP_BYTE -> **HL_TO_A** (owner: "CLAMP_BYTE er HL_TO_A"). Body
+  0509h verified: saturating clamp HL->A (HL<0 -> A=0 CF set; H=0 ->
+  A=L; else A=FFh). No PPAS.SYM entry; owner-chosen name.
+- STR_POS got the requested thorough comment (08EEh..092Dh). Key
+  insight from re-trace: the PUSH BC/DE/HL at 090Ah is a REGISTER
+  BANK - the mismatch path's POPs restore B (len sub) per window, so
+  there is NO cumulative-budget bug (an earlier hand-trace model
+  claimed one; falsified by the oracle below).
+- **POSN.PAS value oracle** (10 pos() cases, run on cpmemu):
+  pos('BC','ABCD')=2, pos('BD','ABCD')=0, pos('AB','AA')=0,
+  pos('AB','AAB')=2, pos('BC','AAB')=0, pos('AB','XABY')=2,
+  pos('A','A')=1, pos('AB','ABC')=1, pos('ABC','ABCABC')=1,
+  pos('WORLD','HELLO WORLD')=7 - pos() is CORRECT (1-based, 0 = not
+  found). PolyPascal-80 string type syntax learned: string[20]
+  fixed-capacity; string NOT allowed as value-parameter type
+  (Error 6); literals allowed directly in pos().

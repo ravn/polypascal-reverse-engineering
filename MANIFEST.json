@@ -1,5 +1,5 @@
 {
- "generated": "update-tp3-decompiler-4",
+ "generated": "update-tp3-decompiler-5",
  "count": 19260,
  "files": [
   {
@@ -96229,18 +96229,18 @@
   },
   {
    "path": "tp3-decompiler/tpdecomp/main.py",
-   "sha256": "ed9eceb891f7e14745068b034daa513579cef93025d8d1a6616b1dd6fd478843",
-   "size": 69960
+   "sha256": "ff8881cab95bfbb945e1737b1f0a46a141f553e3ec8e274ddee78e1b202f6179",
+   "size": 70083
   },
   {
    "path": "tp3-decompiler/tpdecomp/pasgen.py",
-   "sha256": "643f67fb987f9350cae6e86ba71c26252e74936e423581f598966bc13b39e6cb",
-   "size": 83281
+   "sha256": "3e1cd450617ecc25192aa38e1268749989bb302deea5efc9b7b161efc29b0f14",
+   "size": 84111
   },
   {
    "path": "tp3-decompiler/tpdecomp/pasgen_stmts.py",
-   "sha256": "dc64846c9b3a1159db311be9db8f9e9661dc6dd92df4ed663e7ee2296e207762",
-   "size": 55078
+   "sha256": "d91061509aa6237446729dc2cff8360a9a2ace3b326860c827fc94bee3f4ad02",
+   "size": 55530
   },
   {
    "path": "tp3-decompiler/tpdecomp/ptrs.py",

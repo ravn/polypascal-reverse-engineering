@@ -7,7 +7,11 @@ Software (later Borland), 1980, v1.1. Reference listing (Thorleif
 Bundgaard translation) fetched by owner from
 <https://github.com/pleumann/pasta80/blob/master/rtl/math48.asm>
 (and `math48.txt`); cached with provenance in
-`archive_cache/pasta80/` (sha256 there).
+`archive_cache/pasta80/` (sha256 there). The original Danish manual
+(MATH48DK.TXT, pasta80's math48.txt is Bundgaard's English
+translation of it) fetched by owner from
+<https://www.jbox.dk/rc702/manuals/MATH48DK.TXT>; cached in
+`archive_cache/jbox/` (sha256 + curl -k note in PROVENANCE.md there).
 
 Method: instruction-sequence comparison (mnemonics+operands,
 comments/labels stripped) of each Math48 routine against the
@@ -21,10 +25,10 @@ vendor glue (error epilogue, branch reorganisation, missing
 
 | Address | Old name (this repo) | Math48 | Notes |
 |---|---|---|---|
-| 0A49 | REAL_ADD_WORK (owner b35) | FPSUB head | `exx/bit 7,b/exx/jp nz,SUB1` |
-| 0A50 | r_0A50 | FPADD body ADD1..ADD10 | full add/align/sub core incl. ADD2-ADD9A branches |
+| 0A49 | REAL_ADD_WORK (owner b35) | FPADD head | `exx/bit 7,b/exx/jp nz,SUB1`; manual: AC=AC+AC' (label fixed b39, was mis-tagged FPSUB) |
+| 0A50 | r_0A50 | ADD1 core, ADD1..ADD10 | full add/align/sub core incl. ADD2-ADD9A branches |
 | 0AB7 | POP_REAL_SHADOW | ADD10 | shared pop tail |
-| 0ABD | REAL_ABS_WORK (owner b35) | FPADD head | vendor: both signs reach ADD1 |
+| 0ABD | REAL_ABS_WORK (owner b35) | FPSUB head | `jp nz,ADD1`, positive via SUB1; manual: AC=AC-AC' (fixed b39) |
 | 0AC4 | r_0AC4 | SUB1 | + `ret c` borrow; only caller FPDIV |
 | 0ACB | REAL_SET_SIGN_IF_EXP0 | FPNEG | vendor omits EX AF,AF' pairs |
 | 0AD3 | REAL_MUL_WORK (owner b35) | FPMUL | MUL1..MUL5 |

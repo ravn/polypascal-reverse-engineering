@@ -534,7 +534,7 @@ def convert():
                  "; shared REAL epilogue (owner name): no CF -> RET"
                  " to the ORIGINAL caller (tail-jr'd from REAL_ABS/"
                  " MUL/DIV after their core call); CF -> error 03"
-                 " FP overflow (REAL_ADD falls through after FPSUB)"),
+                 " FP overflow (REAL_ADD falls through after FPADD)"),
         0x08A2: ("RAISE_STR_OVERFLOW",
                  "; ld a,01h; jp EXEC_ERROR (appendix G 01,"
                  " Streng-overloeb; VERIFIED-BINARY)"),
@@ -662,26 +662,26 @@ def convert():
         # (VERIFIED-BINARY, from these bodies + constants): mantissa in
         # B'..E' (+ guard byte H, sign = bit 7 of B), exponent byte L;
         # operands passed in the shadow register set (exx).
-        0x0A49: ("FPSUB",
-                 "; Math48 FPSUB head (VERIFIED-BINARY seq-match):"
+        0x0A49: ("FPADD",
+                 "; Math48 FPADD head (VERIFIED-BINARY seq-match):"
                  " exx/bit 7,b/exx/jp nz,SUB1 -- negative operand goes"
                  " the negate path, else falls through into ADD1."
                  " Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. Earlier"
                  " name REAL_ADD_WORK (owner b35)."),
         0x0A50: ("ADD1",
-                 "; Math48 FPADD body ADD1..ADD10 (VERIFIED-BINARY"
+                 "; Math48 ADD1 core, ADD1..ADD10 (VERIFIED-BINARY"
                  " seq-match): shadow-zero tests, sign save + force,"
                  " exponent-diff alignment loop (call SRIGHT), add or"
                  " subtract branch via ADDAC/SUBAC with CMPAC,"
                  " renormalise loop (SLEFT), zero underflow, sign from"
                  " saved flags; falls through to ADD10. Earlier"
                  " name r_0A50."),
-        0x0ABD: ("FPADD",
-                 "; Math48 FPADD head (VERIFIED-BINARY seq-match):"
+        0x0ABD: ("FPSUB",
+                 "; Math48 FPSUB head (VERIFIED-BINARY seq-match):"
                  " exx/bit 7,b/exx/jp nz,ADD1 -- in the vendor build"
-                 " both sign cases reach ADD1 (Math48 branches"
-                 " negative to SUB1). Callers SIN x3/ABS/FRAC/SQRT/"
-                 "COS/LN/EXP/ARCTAN. Earlier name REAL_ABS_WORK"
+                 " both sign cases reach ADD1 (negative directly,"
+                 " positive via SUB1 negate). Callers SIN x3/ABS/"
+                 "FRAC/SQRT/COS/LN/EXP/ARCTAN. Earlier name REAL_ABS_WORK"
                  " (owner b35)."),
         0x0AC4: ("SUB1",
                  "; Math48 SUB1 (VERIFIED-BINARY seq-match, FPDIV"
@@ -726,7 +726,7 @@ def convert():
         0x0F85: ("CALCS",
                  "; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match,"
                  " loop rotated): A-count series accumulation -- fetch"
-                 " next coefficient (GTNCIX), add via FPSUB/ADD1,"
+                 " next coefficient (GTNCIX), add via FPADD/ADD1,"
                  " multiply via FPMUL; starts with REAL_LOAD_ZERO."
                  " Callers REAL_EXP, REAL_ARCTAN. Earlier name"
                  " REAL_SERIES_LOOP."),

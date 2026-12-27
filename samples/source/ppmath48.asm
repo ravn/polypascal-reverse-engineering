@@ -10,8 +10,12 @@
 ;   onwards sits outside the vendor span and is cut;
 ; - lines marked VENDOR: replace or add instructions at the (byte-
 ;   verified) places where the vendor glue differs from the listing;
-; - the FPADD/FPSUB sign-check headers swap entry names (vendor
-;   sign-entry = FPSUB, exponent-zero entry = FPADD).
+; - FPMUL is placed before FPDIV (vendor memory layout: MUL at
+;   0AD3h, DIV at 0B31h; the listing prints them in reverse order).
+;   FPADD/FPSUB keep their listing labels (vendor layout matches the
+;   listing there; a batch-38 label swap was reversed after
+;   re-checking branch targets: 0A49 neg->SUB1 = add, 0ABD neg->ADD1
+;   = subtract).
 ;The original package header follows unchanged.
 ;       Math48 Floating Point Package
 ;       Version 1.1 Revision 1
@@ -59,7 +63,7 @@ FWIDTH: EQU  0FH
 
 ;FLOATING POINT ADDITION.
 
-FPSUB:  EXX             ;Er AC negativ? (VENDOR: vendor FPADD-header = indlaesnings-retning)
+FPADD:  EXX             ;Er AC negativ?
         BIT  7,B
         EXX
         JP   NZ,SUB1    ;Ja => SUB1
@@ -156,7 +160,7 @@ ADD10:  EXX             ;Hent AC'
 
 ;FLOATING POINT SUBTRAKTION
 
-FPADD:  EXX             ;Er AC negativ? (VENDOR: vendor FPSUB-header)
+FPSUB:  EXX             ;Er AC negativ?
         BIT  7,B
         EXX
         JP   NZ,ADD1    ;Ja => ADD1

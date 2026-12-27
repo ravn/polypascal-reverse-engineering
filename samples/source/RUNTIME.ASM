@@ -1786,15 +1786,15 @@ _skip:			; 0A20h
 	jp EXEC_ERROR
 ; 0A25h: real add (`REAL` `+`)
 REAL_ADD:
-	call FPSUB
-; shared REAL epilogue (owner name): no CF -> RET to the ORIGINAL caller (tail-jr'd from REAL_ABS/ MUL/DIV after their core call); CF -> error 03 FP overflow (REAL_ADD falls through after FPSUB)
+	call FPADD
+; shared REAL epilogue (owner name): no CF -> RET to the ORIGINAL caller (tail-jr'd from REAL_ABS/ MUL/DIV after their core call); CF -> error 03 FP overflow (REAL_ADD falls through after FPADD)
 RETURN_OR_OVERFLOW_ERR:
 	ret nc
 	ld a,003h		; EXECUTION ERROR 03: floating-point overflow (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
 REAL_ABS:
-	call FPADD
+	call FPSUB
 	jr RETURN_OR_OVERFLOW_ERR
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
@@ -1877,7 +1877,7 @@ REAL_FRAC:
 	exx
 	call REAL_INT
 	exx
-	call FPADD
+	call FPSUB
 	jr L_0C6D
 ; 0C82h: real_sqrt (`MATHFN` `sqrt`)
 REAL_SQRT:
@@ -1901,12 +1901,12 @@ _loop:			; 0C9Bh
 	push de
 	push hl
 	call FPDIV
-	call FPSUB
+	call FPADD
 	dec l
 	push bc
 	push de
 	push hl
-	call FPADD
+	call FPSUB
 	ld a,l
 	pop hl
 	pop de
@@ -1928,7 +1928,7 @@ REAL_COS:
 	exx
 	call REAL_CONST_PI
 	dec l
-	call FPADD
+	call FPSUB
 ; 0CC3h: real_sin (`REALIO` `sin(x)`)
 REAL_SIN:
 	exx
@@ -1949,7 +1949,7 @@ REAL_SIN:
 _skip1:			; 0CDFh
 	bit 7,b
 	jr z, _skip2
-	call FPSUB
+	call FPADD
 _skip2:			; 0CE6h
 	exx
 	dec l
@@ -1957,7 +1957,7 @@ _skip2:			; 0CE6h
 	call CMP
 	push af
 	jr c, _skip3
-	call FPADD
+	call FPSUB
 _skip3:			; 0CF2h
 	exx
 	dec l
@@ -1966,7 +1966,7 @@ _skip3:			; 0CF2h
 	jr c, _skip4
 	exx
 	inc l
-	call FPADD
+	call FPSUB
 _skip4:			; 0CFFh
 	ld a,l
 	cp 06ch
@@ -1993,13 +1993,13 @@ _skip4:			; 0CFFh
 	dec l
 	exx
 	dec l
-	call FPSUB
+	call FPADD
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
-	call FPADD
+	call FPSUB
 	inc l
 	inc l
 _skip5:			; 0D3Fh
@@ -2057,13 +2057,13 @@ REAL_LN:
 	exx
 	call REAL_LOAD_ZERO
 	exx
-	call FPADD
+	call FPSUB
 	push bc
 	push de
 	push hl
 	exx
 	inc l
-	call FPSUB
+	call FPADD
 	exx
 	pop hl
 	pop de
@@ -2079,7 +2079,7 @@ REAL_LN:
 	call REAL_CONST_LN2
 	dec l
 	exx
-	call FPSUB
+	call FPADD
 	pop af
 	push bc
 	push de
@@ -2097,7 +2097,7 @@ _skip:			; 0DB8h
 	pop hl
 	pop de
 	pop bc
-	call FPSUB
+	call FPADD
 	ld a,l
 	cp 067h
 L_0DCA:
@@ -2143,7 +2143,7 @@ _skip1:			; 0E1Ch
 	pop de
 	pop bc
 	push af
-	call FPADD
+	call FPSUB
 	push ix
 	ld ix,00e4ch
 	ld a,008h
@@ -2256,7 +2256,7 @@ _skip7:			; 0ED8h
 	exx
 	call GTNCIX
 	set 7,b
-	call FPSUB
+	call FPADD
 	push bc
 	push de
 	push hl
@@ -2264,7 +2264,7 @@ _skip7:			; 0ED8h
 	call FPMUL
 	exx
 	call REAL_LOAD_ZERO
-	call FPSUB
+	call FPADD
 	exx
 	pop hl
 	pop de
@@ -2275,7 +2275,7 @@ _skip7:			; 0ED8h
 	pop ix
 	exx
 	call GTNCIX
-	call FPSUB
+	call FPADD
 _exit:			; 0F06h
 	pop af
 	rla
@@ -2284,7 +2284,7 @@ _exit:			; 0F06h
 	exx
 	call REAL_CONST_PI
 	dec l
-	call FPADD
+	call FPSUB
 	pop af
 _skip8:			; 0F14h
 	pop ix
@@ -2320,7 +2320,7 @@ COMSER:
 	pop de
 	pop bc
 	jp FPMUL
-; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match, loop rotated): A-count series accumulation -- fetch next coefficient (GTNCIX), add via FPSUB/ADD1, multiply via FPMUL; starts with REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN. Earlier name REAL_SERIES_LOOP. [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
+; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match, loop rotated): A-count series accumulation -- fetch next coefficient (GTNCIX), add via FPADD/ADD1, multiply via FPMUL; starts with REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN. Earlier name REAL_SERIES_LOOP. [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
 CALCS:
 	push af
 	exx
@@ -2334,7 +2334,7 @@ _loop:			; 0F8Ch
 	push de
 	push hl
 	call GTNCIX
-	call FPSUB
+	call FPADD
 	exx
 	pop hl
 	pop de
@@ -2347,7 +2347,7 @@ _exit:			; 0F9Ch
 	jr nz, _loop
 	exx
 	call REAL_LOAD_ZERO
-	jp FPSUB
+	jp FPADD
 ; Math48 GTNCIX (VERIFIED-BINARY seq-match): advance IX work window 6 bytes (ld de,6/add ix,de) then fall through into GETCIX. Earlier name REAL_FETCH_NEXT. [4 caller site(s): REAL_ARCTAN x4]
 GTNCIX:
 	ld de,00006h
@@ -2433,7 +2433,7 @@ REAL_ROUND:
 	set 7,b
 _skip:			; 1016h
 	dec l
-	call FPSUB
+	call FPADD
 ; 101Ah: real_trunc — returns integer (`MATHFN` `trunc`)
 REAL_TRUNC:
 	or a

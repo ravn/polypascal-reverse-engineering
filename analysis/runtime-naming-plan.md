@@ -589,3 +589,22 @@ mechanics below remain valid.
   it to ADD9A).
 - Gate: IDENTICAL 7694 B; diff vs math48.asm = 95+/1516- (mostly the
   INT-onwards cut + block reorder). Fixtures OK.
+
+## Batch 39 (2026-12-28): FPADD/FPSUB swap REVERSED (owner question)
+
+- Owner asked whether the batch-38 header swap was certain. Re-check
+  of branch targets: 0A49 `jp nz,0AC4` (SUB1 negate path) else fall
+  through to ADD1@0A50 => computes AC+AC' on both paths = FPADD;
+  0ABD `jp nz,0A50`(ADD1) else SUB1 => AC-AC' on both paths = FPSUB.
+  Batch-36 mapping tag was wrong (its own quoted disasm contradicted
+  it); batch 38 followed the doc without checking targets. Lesson:
+  verify names against branch structure, not the mapping doc.
+- CONFIRMED-DOCUMENTED: official Danish manual cached
+  archive_cache/jbox/MATH48DK.TXT (sha256 8bdeb5..., ISO-8859-1,
+  curl -k due to expired cert) states FPADD: AC=AC+AC' (entry +00),
+  FPSUB: AC=AC-AC' (entry +03). pasta80 math48.txt = Bundgaard
+  English translation of the same manual.
+- Fixed: ppmath48.asm labels back to FPADD@0A49/FPSUB@0ABD (+ header
+  note), generator DESCRIPTIVE names + plate texts (0A28 "after
+  FPADD", CALCS "add via FPADD/ADD1" -- CALCS calls 0A49 at 0F94/
+  0FA7 VERIFIED-BINARY), mapping doc table rows.

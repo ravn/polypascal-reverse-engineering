@@ -341,8 +341,10 @@ Bootstrap, in order:
   `ld a,$8`, `call`, `ret c`. Right choice for ELF/clang-z80
   objects; not a replacement for z80dasm on raw .COM prefixes
   (unverified here). The runtime prefix is now a byte-identical
-  annotated pasmo source: `samples/source/RUNTIME.ASM` via
-  `tools/disasm_to_pasmo.py` — see `analysis/runtime-asm.md`.
+  annotated pasmo source: `samples/source/RUNTIME.ASM` (canonical
+  hand-maintained source; `tools/disasm_to_pasmo.py` retired
+  2026-12-27; verified via `tools/verify_runtime.sh`) — see
+  `analysis/runtime-asm.md`.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

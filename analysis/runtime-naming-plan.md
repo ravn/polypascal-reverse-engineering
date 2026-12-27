@@ -257,12 +257,11 @@ true byte boundary, check reg contract, then name):
    entry, flags/regs on exit) with a worked example per the
    comment style rule.
 3. Pick name from verified behaviour; tag the comment with its
-   evidence tier. Update `COMMENTS` in `tools/disasm_prefix.py`
-   (and naming policy in `tools/disasm_to_pasmo.py`) — never edit
-   generated files by hand.
-4. Regenerate disasm + RUNTIME.ASM, assemble via pasmo (Docker),
-   assert byte-identity; grep-assert every numeric ref still
-   commented.
+   evidence tier. *(Note 2026-12-27: `tools/disasm_to_pasmo.py` was
+   retired — naming and comment edits now go directly into
+   `samples/source/RUNTIME.ASM`.)*
+4. Assemble via `./tools/verify_runtime.sh` (pasmo in Docker + byte
+   compare against `work/program.com[:0x1E0E]`), assert byte-identity.
 5. Commit 5–10 names per batch (branch → merge --no-ff → push),
    report metric: named refs / remaining r_XXXX.
 

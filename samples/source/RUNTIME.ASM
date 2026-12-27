@@ -671,7 +671,7 @@ RESTORE_WORK:
 
 ; 056Bh: load real into alternate bank (`REAL` load)
 REAL_LOAD:
-; load 6-byte real: (HL) -> (HL,DE,BC) as three little-endian words (owner-confirmed; catalogue 'alternate bank' note superseded)
+; load 6-byte real: (HL) -> (HL,DE,BC) as three little-endian words (owner-confirmed; catalogue 'alternate bank' note superseded). Format: manual ch. 23.1.2 = patterns.md P4 (exp bias $80, 40-bit mantissa LSB-first, sign @+5 bit7)
 	ld e,(hl)		; (* REAL_LOAD: (L,H) := (P^, P[1]); P := P+2 { b0,b1 }
 	inc hl
 	ld d,(hl)
@@ -1786,7 +1786,7 @@ _skip:			; 0A20h
 	jp EXEC_ERROR
 ; 0A25h: real add (`REAL` `+`)
 REAL_ADD:
-	call r_0A49
+	call REAL_ADD_WORK
 ; shared REAL epilogue (owner name): no CF -> RET to the ORIGINAL caller (tail-jr'd from REAL_ABS/ MUL/DIV after their core call); CF -> error 03 FP overflow (REAL_ADD falls through after r_0A49)
 RETURN_OR_OVERFLOW_ERR:
 	ret nc
@@ -1794,14 +1794,14 @@ RETURN_OR_OVERFLOW_ERR:
 	jp EXEC_ERROR_PC
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
 REAL_ABS:
-	call r_0ABD
+	call REAL_ABS_WORK
 	jr RETURN_OR_OVERFLOW_ERR
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
 	call REAL_SWAP_SHADOW
 ; 0A36h: real multiply (`REAL` `*`)
 REAL_MUL:
-	call r_0AD3
+	call REAL_MUL_WORK
 	jr RETURN_OR_OVERFLOW_ERR
 ; 0A3Bh: real divide (`REAL` `/`)
 REAL_DIV:
@@ -1811,10 +1811,10 @@ REAL_DIV:
 	exx			;    bank but Z flag survives (exx leaves flags) *)
 	ld a,004h		; (* error code preloaded; jp z raises 04 (div by 0)
 	jp z,EXEC_ERROR_PC
-	call r_0B31
+	call REAL_DIV_WORK
 	jr RETURN_OR_OVERFLOW_ERR
 ; REAL add/align core (VERIFIED-BINARY): sign handling via set/res 7 on B', mantissa alignment loop calling r_0BB6 (dec A / jr nz repeat); C=carry on exit (REAL_ADD raises App.G error 03 on it). Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. [13 caller site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1]
-r_0A49:
+REAL_ADD_WORK:
 	exx			; (* if SHADOW sign (B.7) set then negate via
 	bit 7,b
 	exx
@@ -1910,7 +1910,7 @@ POP_REAL_SHADOW:
 	ret
 
 ; REAL abs/normalise helper (VERIFIED-BINARY): tests bit 7 of B' (sign), clears sign via ld a,b / xor 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/ARCTAN. [10 caller site(s): REAL_SIN x3, REAL_ABS x1, REAL_FRAC x1, REAL_SQRT x1, REAL_COS x1, REAL_LN x1, REAL_EXP x1, REAL_ARCTAN x1]
-r_0ABD:
+REAL_ABS_WORK:
 	exx			; (* SHADOW sign test: bit 7 of shadow B; negative ->
 	bit 7,b
 	exx
@@ -1931,7 +1931,7 @@ REAL_SET_SIGN_IF_EXP0:
 	ret
 
 ; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter inner loop driving shift helper r_0B89, IX work pointer via add ix,sp; guard-byte load ld l,(ix+0), res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/PWRTEN. [12 caller site(s): REAL_SIN x4, REAL_ARCTAN x4, REAL_MUL x1, REAL_LN x1, REAL_EXP x1, PWRTEN x1]
-r_0AD3:
+REAL_MUL_WORK:
 	exx			; (* series alignment: if SHADOW exp = 0 -> CLEAR_REAL;
 	ld a,l
 	or a
@@ -2003,7 +2003,7 @@ L_0B1E:
 	ret
 
 ; REAL restoring division loop (VERIFIED-BINARY): 8-iter rl l shift + subtract via r_0BE8 / compare r_0C02 with ccf restore; IX operand window via 3x push hl + add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/PWRTEN. [10 caller site(s): REAL_LN x2, REAL_EXP x2, REAL_ARCTAN x2, REAL_DIV x1, REAL_SQRT x1, REAL_SIN x1, PWRTEN x1]
-r_0B31:
+REAL_DIV_WORK:
 	ld a,l			; (* exponent difference: if own exp = 0 then ret;
 	or a
 	ret z
@@ -2305,7 +2305,7 @@ REAL_FRAC:
 	exx
 	call REAL_INT
 	exx
-	call r_0ABD
+	call REAL_ABS_WORK
 	jr L_0C6D
 ; 0C82h: real_sqrt (`MATHFN` `sqrt`)
 REAL_SQRT:
@@ -2328,13 +2328,13 @@ _loop:			; 0C9Bh
 	push bc
 	push de
 	push hl
-	call r_0B31
-	call r_0A49
+	call REAL_DIV_WORK
+	call REAL_ADD_WORK
 	dec l
 	push bc
 	push de
 	push hl
-	call r_0ABD
+	call REAL_ABS_WORK
 	ld a,l
 	pop hl
 	pop de
@@ -2356,7 +2356,7 @@ REAL_COS:
 	exx
 	call REAL_CONST_PI
 	dec l
-	call r_0ABD
+	call REAL_ABS_WORK
 ; 0CC3h: real_sin (`REALIO` `sin(x)`)
 REAL_SIN:
 	exx
@@ -2371,13 +2371,13 @@ REAL_SIN:
 	call REAL_CMP_EXP
 	pop bc
 	jr c, _skip1
-	call r_0B31
+	call REAL_DIV_WORK
 	call REAL_FRAC
-	call r_0AD3
+	call REAL_MUL_WORK
 _skip1:			; 0CDFh
 	bit 7,b
 	jr z, _skip2
-	call r_0A49
+	call REAL_ADD_WORK
 _skip2:			; 0CE6h
 	exx
 	dec l
@@ -2385,7 +2385,7 @@ _skip2:			; 0CE6h
 	call REAL_CMP_EXP
 	push af
 	jr c, _skip3
-	call r_0ABD
+	call REAL_ABS_WORK
 _skip3:			; 0CF2h
 	exx
 	dec l
@@ -2394,7 +2394,7 @@ _skip3:			; 0CF2h
 	jr c, _skip4
 	exx
 	inc l
-	call r_0ABD
+	call REAL_ABS_WORK
 _skip4:			; 0CFFh
 	ld a,l
 	cp 06ch
@@ -2403,15 +2403,15 @@ _skip4:			; 0CFFh
 	ld bc,02aaah
 	ld de,0aaaah
 	ld hl,0aa7fh
-	call r_0AD3
+	call REAL_MUL_WORK
 	push ix
 	ld ix,00d43h
 	ld a,005h
 	call r_0F70
 	pop ix
 	call REAL_SWAP_SHADOW
-	call r_0AD3
-	call r_0AD3
+	call REAL_MUL_WORK
+	call REAL_MUL_WORK
 	push bc
 	push de
 	push hl
@@ -2421,13 +2421,13 @@ _skip4:			; 0CFFh
 	dec l
 	exx
 	dec l
-	call r_0A49
+	call REAL_ADD_WORK
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
-	call r_0ABD
+	call REAL_ABS_WORK
 	inc l
 	inc l
 _skip5:			; 0D3Fh
@@ -2481,22 +2481,22 @@ REAL_LN:
 	ld l,081h
 	sub l
 	push af
-	call r_0B31
+	call REAL_DIV_WORK
 	exx
 	call REAL_LOAD_ZERO
 	exx
-	call r_0ABD
+	call REAL_ABS_WORK
 	push bc
 	push de
 	push hl
 	exx
 	inc l
-	call r_0A49
+	call REAL_ADD_WORK
 	exx
 	pop hl
 	pop de
 	pop bc
-	call r_0B31
+	call REAL_DIV_WORK
 	push ix
 	ld ix,00dc8h
 	ld a,006h
@@ -2507,7 +2507,7 @@ REAL_LN:
 	call REAL_CONST_LN2
 	dec l
 	exx
-	call r_0A49
+	call REAL_ADD_WORK
 	pop af
 	push bc
 	push de
@@ -2520,12 +2520,12 @@ _skip:			; 0DB8h
 	call INT_TO_REAL
 	exx
 	inc l
-	call r_0AD3
+	call REAL_MUL_WORK
 	exx
 	pop hl
 	pop de
 	pop bc
-	call r_0A49
+	call REAL_ADD_WORK
 	ld a,l
 	cp 067h
 L_0DCA:
@@ -2544,7 +2544,7 @@ L_0DCA:
 	bit 7,b
 	push af
 	res 7,b
-	call r_0B31
+	call REAL_DIV_WORK
 	ld a,l
 	cp 088h
 	jr nc, _skip3
@@ -2571,7 +2571,7 @@ _skip1:			; 0E1Ch
 	pop de
 	pop bc
 	push af
-	call r_0ABD
+	call REAL_ABS_WORK
 	push ix
 	ld ix,00e4ch
 	ld a,008h
@@ -2583,7 +2583,7 @@ _skip1:			; 0E1Ch
 	exx
 	call REAL_CONST_SQRT2
 	exx
-	call r_0AD3
+	call REAL_MUL_WORK
 	pop af
 _skip2:			; 0E3Fh
 	add a,l
@@ -2593,7 +2593,7 @@ _skip2:			; 0E3Fh
 	ret z
 	exx
 	call REAL_LOAD_ZERO
-	jp r_0B31
+	jp REAL_DIV_WORK
 
 _skip3:			; 0E4Ch
 	pop hl
@@ -2646,7 +2646,7 @@ _skip4:			; 0E94h
 	call REAL_CMP_EXP
 	jr c, _skip5
 	exx
-	call r_0B31
+	call REAL_DIV_WORK
 	pop af
 	set 7,a
 	push af
@@ -2684,26 +2684,26 @@ _skip7:			; 0ED8h
 	exx
 	call REAL_FETCH_NEXT
 	set 7,b
-	call r_0A49
+	call REAL_ADD_WORK
 	push bc
 	push de
 	push hl
 	call LOAD_REAL_IX
-	call r_0AD3
+	call REAL_MUL_WORK
 	exx
 	call REAL_LOAD_ZERO
-	call r_0A49
+	call REAL_ADD_WORK
 	exx
 	pop hl
 	pop de
 	pop bc
-	call r_0B31
+	call REAL_DIV_WORK
 	push ix
 	call REAL_POLY5_0F46
 	pop ix
 	exx
 	call REAL_FETCH_NEXT
-	call r_0A49
+	call REAL_ADD_WORK
 _exit:			; 0F06h
 	pop af
 	rla
@@ -2712,7 +2712,7 @@ _exit:			; 0F06h
 	exx
 	call REAL_CONST_PI
 	dec l
-	call r_0ABD
+	call REAL_ABS_WORK
 	pop af
 _skip8:			; 0F14h
 	pop ix
@@ -2740,14 +2740,14 @@ r_0F70:
 	push hl
 	push af
 	call REAL_SWAP_SHADOW	;    align (0AD3h); REAL_SERIES_LOOP (0F85h); restore
-	call r_0AD3
+	call REAL_MUL_WORK
 	pop af
 	call REAL_SERIES_LOOP
 	exx			;    shadow bank + registers *)
 	pop hl
 	pop de
 	pop bc
-	jp r_0AD3
+	jp REAL_MUL_WORK
 ; A-count series accumulation (VERIFIED-BINARY): loop fetch next coefficient (REAL_FETCH_NEXT) -> add via r_0A49 -> multiply via r_0AD3, A times; starts with REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN. [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
 REAL_SERIES_LOOP:
 	push af
@@ -2762,20 +2762,20 @@ _loop:			; 0F8Ch
 	push de
 	push hl
 	call REAL_FETCH_NEXT
-	call r_0A49
+	call REAL_ADD_WORK
 	exx
 	pop hl
 	pop de
 	pop bc
 	exx
 _exit:			; 0F9Ch
-	call r_0AD3
+	call REAL_MUL_WORK
 	pop af
 	dec a
 	jr nz, _loop
 	exx
 	call REAL_LOAD_ZERO
-	jp r_0A49
+	jp REAL_ADD_WORK
 ; advance IX work window 6 bytes and load next REAL record: L=(ix),H=(ix+1),DE=(ix+2),BC=(ix+4) (VERIFIED-BINARY); tail at +18h loads REAL 0.0. [4 caller site(s): REAL_ARCTAN x4]
 REAL_FETCH_NEXT:
 	ld de,00006h
@@ -2861,7 +2861,7 @@ REAL_ROUND:
 	set 7,b
 _skip:			; 1016h
 	dec l
-	call r_0A49
+	call REAL_ADD_WORK
 ; 101Ah: real_trunc — returns integer (`MATHFN` `trunc`)
 REAL_TRUNC:
 	or a
@@ -3336,9 +3336,9 @@ _loop2:			; 12A7h
 _skip:			; 12AFh
 	pop af
 	or a
-	jp p,r_0AD3
+	jp p,REAL_MUL_WORK
 	exx
-	jp r_0B31
+	jp REAL_DIV_WORK
 ; --- data span 12B8h..12F3h: data, not code ---
 	db	081h,000h,000h,000h,000h,000h,08Eh,000h,000h,000h,040h,01Ch,09Bh,000h,000h,020h
 	db	0BCh,03Eh,0A8h,000h,010h,0A5h,0D4h,068h,0B6h,004h,0BFh,0C9h,01Bh,00Eh,0C3h,0ACh

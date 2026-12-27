@@ -590,7 +590,9 @@ def convert():
         0x056B: (None,
                  "; load 6-byte real: (HL) -> (HL,DE,BC) as three"
                  " little-endian words (owner-confirmed; catalogue"
-                 " 'alternate bank' note superseded)"),
+                 " 'alternate bank' note superseded). Format:"
+                 " manual ch. 23.1.2 = patterns.md P4 (exp bias"
+                 " $80, 40-bit mantissa LSB-first, sign @+5 bit7)"),
         0x047D: ("UPPERCASE",
                  "; UPPERCASE(A): A := A - 20h if 61h <= A <= 7Ah"
                  " (a-z -> A-Z, ASCII bounds VERIFIED-BINARY; owner"
@@ -628,25 +630,25 @@ def convert():
         # (VERIFIED-BINARY, from these bodies + constants): mantissa in
         # B'..E' (+ guard byte H, sign = bit 7 of B), exponent byte L;
         # operands passed in the shadow register set (exx).
-        0x0A49: (None,
+        0x0A49: ("REAL_ADD_WORK",
                  "; REAL add/align core (VERIFIED-BINARY): sign handling"
                  " via set/res 7 on B', mantissa alignment loop calling"
                  " r_0BB6 (dec A / jr nz repeat); C=carry on exit"
                  " (REAL_ADD raises App.G error 03 on it). Callers"
                  " ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND."),
-        0x0ABD: (None,
+        0x0ABD: ("REAL_ABS_WORK",
                  "; REAL abs/normalise helper (VERIFIED-BINARY): tests"
                  " bit 7 of B' (sign), clears sign via ld a,b / xor"
                  " 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit"
                  " = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/"
                  "ARCTAN."),
-        0x0AD3: (None,
+        0x0AD3: ("REAL_MUL_WORK",
                  "; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter"
                  " inner loop driving shift helper r_0B89, IX work"
                  " pointer via add ix,sp; guard-byte load ld l,(ix+0),"
                  " res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/"
                  "PWRTEN."),
-        0x0B31: (None,
+        0x0B31: ("REAL_DIV_WORK",
                  "; REAL restoring division loop (VERIFIED-BINARY): 8-iter"
                  " rl l shift + subtract via r_0BE8 / compare r_0C02"
                  " with ccf restore; IX operand window via 3x push hl +"

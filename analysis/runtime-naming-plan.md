@@ -495,3 +495,19 @@ Owner reading: exx/ld a,l/or a/exx tests the SHADOW bank's exponent
 byte (divisor lives in the shadow real); exponent 0 -> divisor 0.0
 -> jp z raises error 04 (A preloaded, Z survives exx). Same
 zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.
+
+## Batch 35 (2026-12-28): REAL *_WORK names + real-format cross-check
+
+- Owner names: r_0ABD -> REAL_ABS_WORK, r_0AD3 -> REAL_MUL_WORK,
+  r_0B31 -> REAL_DIV_WORK; matching pattern (entry -> call WORK ->
+  shared epilogue): r_0A49 -> REAL_ADD_WORK. (REAL_SQR reuses MUL
+  core via REAL_SWAP_SHADOW 0FE8h; SIN/COS/LN use r_0FCA argument
+  handling -- no single WORK core, left unnamed.)
+- REAL format question answered from manual ch. 23.1.2 (DOCUMENTED,
+  docs/manuals/manual_ocr.txt ~8696): 6 bytes, @+0 exponent bias
+  $80 ($00 => value 0), @+1..@+5 = 40-bit unsigned mantissa
+  LSB-first, value = mantissa/2^40 * 2^(E-$80), normalised with
+  hidden MSB, sign = bit 7 of @+5. NOT the ZX Spectrum 5-byte
+  format. Runtime corroboration (VERIFIED-BINARY) added to
+  patterns.md P4; REAL_LOAD plate cites it. z88dk math48 comparison
+  dropped by owner.

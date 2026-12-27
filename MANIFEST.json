@@ -1,5 +1,5 @@
 {
- "generated": "ppmath48 include batch 37",
+ "generated": "ppmath48 literal copy batch 38",
  "count": 19256,
  "files": [
   {
@@ -344,8 +344,8 @@
   },
   {
    "path": "analysis/runtime-naming-plan.md",
-   "sha256": "3390d00263f638eb8cd2aae5b3d931c517b2c995c61ebdba8de1639d7a4cfc18",
-   "size": 30022
+   "sha256": "c74b8070cdc018a511f38a1d93faa25d0b5f1c41101016adec1e88496e5651e8",
+   "size": 31703
   },
   {
    "path": "analysis/runtime-routines.json",
@@ -95439,8 +95439,8 @@
   },
   {
    "path": "samples/source/RUNTIME.ASM",
-   "sha256": "0af864e5ce6a3f967541c3a747a699ff7b4d4cc882f9a8b65e7941d8e27288d1",
-   "size": 99100
+   "sha256": "dce4c3764daa951a463c0ebad9a5fd49f7fd370a7fb55a3e2048ccfc1f2069f5",
+   "size": 99090
   },
   {
    "path": "samples/source/S3DM.PAS",
@@ -95694,8 +95694,8 @@
   },
   {
    "path": "samples/source/ppmath48.asm",
-   "sha256": "9db3107771b1562f97511ea14745df4039863f932449cd388838639e4c9e0ca1",
-   "size": 11170
+   "sha256": "b34e7c229c34f42f3db4f7e6018970952ad5f7b93d8a59d5b2cd841d77c92955",
+   "size": 11551
   },
   {
    "path": "samples/wip/INSTLDEC_wip.PAS",
@@ -95749,8 +95749,8 @@
   },
   {
    "path": "tools/disasm_to_pasmo.py",
-   "sha256": "9dfcd57375f4319c8e098957a5aea2212a82178210f466c3134e4c3bd844982d",
-   "size": 83882
+   "sha256": "def1aa39073767ff72f7b48196a65b69d649b7d2b9ab52f4ae0a58c6d5f3fda4",
+   "size": 83943
   },
   {
    "path": "tools/export_catalogue.py",

@@ -82,6 +82,14 @@ PREFIX_END_FILE = 0x1E0D
 # (" ERROR \0"?) is deliberately left decoded as code: its first
 # byte is the displacement of the `jr nz` at 1E9Bh, so whether it
 # is a string or a jump is not decidable from the bytes alone.
+# Math48 FP core: this half-open address span is emitted as a single
+# INCLUDE of samples/source/ppmath48.asm (canonical vendor-byte source
+# for the region; batch 37). The generator emits NOTHING else inside
+# it -- label names stay in DESCRIPTIVE purely so target_label() can
+# name cross-boundary jumps; plate text for the region now lives in
+# the include. pasmo must run with cwd = samples/source for the
+# include to resolve (docker -w /work/samples/source).
+FP_SPAN = (0x0A49, 0x0C39)
 DATA_SPANS = [(0x0103, 0x0263), (0x0DCE, 0x0DF3), (0x0F1C, 0x0F69),
               (0x12B8, 0x12F3),
               # Error-handler tail: NUL-terminated strings printed
@@ -1329,6 +1337,17 @@ def convert():
             span_idx += 1
             continue
         if in_data(addr):
+            continue
+        # FP core region: one INCLUDE line replaces all emission from
+        # 0A49h up to (not incl.) 0C39h; see FP_SPAN note above.
+        if addr == FP_SPAN[0]:
+            out.append("; --- Math48 FP core 0A49h..0C38h (496 B): canonical")
+            out.append("; source samples/source/ppmath48.asm -- must stay")
+            out.append("; byte-1-1 with work/program.com (pasmo gate); map")
+            out.append("; in analysis/math48-mapping.md ---")
+            out.append('\tINCLUDE "ppmath48.asm"')
+            continue
+        if FP_SPAN[0] < addr < FP_SPAN[1]:
             continue
         emitted_labels = set()
         if addr in routines:

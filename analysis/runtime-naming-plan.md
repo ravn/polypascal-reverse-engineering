@@ -531,3 +531,30 @@ zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.
   Kept vendor-descriptive: POP_REAL_SHADOW (=ADD10), REAL_SWAP_SHADOW
   (replaces EQUAL), REAL_LOAD_ZERO. All REAL-region r_ labels now
   named; comment cross-refs updated. Gate: IDENTICAL 7694 B.
+
+## Batch 37 (2026-12-28): Math48 FP core as include file (owner task)
+
+- Owner: pull pasta80 math48 files into the project; a copy
+  `samples/source/ppmath48.asm` must compile as an INCLUDE from
+  RUNTIME.ASM yielding byte-1-1; adaptation minimal; separate
+  linker modules? NO -- pasmo is absolute single-target (no
+  relocatable objects), CP/M .COM has nothing to relocate; ORG +
+  INCLUDE is the module mechanism.
+- pasta80 sources already in-project: archive_cache/pasta80/
+  (git-tracked since batch 36, sha256 in PROVENANCE.md).
+- ppmath48.asm = vendor memory span [0A49h,0C39h) (496 B) as
+  canonical source: instruction lines VERBATIM from the gate-verified
+  RUNTIME.ASM (pasta80 text cannot be literal body -- vendor glue
+  differs, would break 1-1); header = provenance + Math48 lineage +
+  register model; plates/comments already carried the Math48 names.
+  Routine order = vendor memory order (listing order differs).
+- Generator: FP_SPAN=(0x0A49,0x0C39); emits banner + `INCLUDE
+  "ppmath48.asm"` at 0A49h and NOTHING else in the span. DESCRIPTIVE
+  entries stay (sole purpose: target_label() naming of cross-boundary
+  jumps); span plate/INLINE_COM now only documentation of no effect.
+- TRAP: pasmo 0.6 resolves INCLUDE relative to CWD (not the
+  including file). Gate command must add `-w /work/samples/source`:
+  `docker run --rm -w /work/samples/source -v "$PWD":/work pasmo
+  pasmo --alocal /work/samples/source/RUNTIME.ASM work/runtime.bin`.
+  Without -w the build fails "File 'ppmath48.asm' not found".
+- Gate: IDENTICAL 7694 B (first try). Fixtures OK.

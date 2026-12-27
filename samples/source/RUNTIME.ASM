@@ -1787,21 +1787,22 @@ _skip:			; 0A20h
 ; 0A25h: real add (`REAL` `+`)
 REAL_ADD:
 	call r_0A49
-L_0A28:
+; shared REAL epilogue (owner name): no CF -> RET to the ORIGINAL caller (tail-jr'd from REAL_ABS/ MUL/DIV after their core call); CF -> error 03 FP overflow (REAL_ADD falls through after r_0A49)
+RETURN_OR_OVERFLOW_ERR:
 	ret nc
 	ld a,003h		; EXECUTION ERROR 03: floating-point overflow (manual appendix G)
 	jp EXEC_ERROR_PC
 ; 0A2Eh: real_sub — real subtraction; abs is this call followed by res 7,b (clear sign bit), not a separate routine (`OPSREAL` `x - y`, `MATHFN` `abs(x - 3.0)`)
 REAL_ABS:
 	call r_0ABD
-	jr L_0A28
+	jr RETURN_OR_OVERFLOW_ERR
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
 	call REAL_SWAP_SHADOW
 ; 0A36h: real multiply (`REAL` `*`)
 REAL_MUL:
 	call r_0AD3
-	jr L_0A28
+	jr RETURN_OR_OVERFLOW_ERR
 ; 0A3Bh: real divide (`REAL` `/`)
 REAL_DIV:
 	exx
@@ -1811,7 +1812,7 @@ REAL_DIV:
 	ld a,004h		; EXECUTION ERROR 04: division by zero (manual appendix G)
 	jp z,EXEC_ERROR_PC
 	call r_0B31
-	jr L_0A28
+	jr RETURN_OR_OVERFLOW_ERR
 ; REAL add/align core (VERIFIED-BINARY): sign handling via set/res 7 on B', mantissa alignment loop calling r_0BB6 (dec A / jr nz repeat); C=carry on exit (REAL_ADD raises App.G error 03 on it). Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. [13 caller site(s): REAL_ARCTAN x5, REAL_LN x3, REAL_SIN x2, REAL_ADD x1, REAL_SQRT x1, REAL_ROUND x1]
 r_0A49:
 	exx			; (* if SHADOW sign (B.7) set then negate via

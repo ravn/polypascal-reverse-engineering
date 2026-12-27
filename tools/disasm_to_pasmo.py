@@ -1427,12 +1427,24 @@ def convert():
 
     # Routine-block separation (owner requests 2026-12-26/28): blank
     # line after every unconditional `ret` AND after `jp (ix)` (the
-    # popped-IX return also ends a block, like RET). Blank lines are
-    # inert to pasmo; byte identity unaffected.
+    # popped-IX return also ends a block, like RET). An unconditional
+    # `jr`/`jp` counts as a clean block end only when the next line
+    # starts a new block (a label). Blank lines are inert to pasmo;
+    # byte identity unaffected.
+    def _is_end(line):
+        s = line.strip()
+        return s == "ret" or s == "jp (ix)" or (
+            s.startswith(("jp ", "jr ")) and "," not in s.split(";")[0])
+    def _is_label(line):
+        return bool(re.match(r"[A-Za-z_][A-Za-z0-9_]*:", line))
     spaced = []
     for i, line in enumerate(out):
         spaced.append(line)
-        if line in ("\tret", "\tjp (ix)") and (i + 1 >= len(out) or out[i + 1] != ""):
+        if i + 1 >= len(out) or out[i + 1] == "" or not _is_end(line):
+            continue
+        # ret / jp (ix) always end a block; jr/jp only before a label.
+        s = line.strip()
+        if s in ("ret", "jp (ix)") or _is_label(out[i + 1]):
             spaced.append("")
     OUT.write_text("\n".join(spaced) + "\n")
     print(f"wrote {OUT} ({len(out)} lines, {len(instrs)} instructions)")

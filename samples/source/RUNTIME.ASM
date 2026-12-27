@@ -136,6 +136,7 @@ DRIVER_CONSTAT:
 	jr z, _skip1
 	call JP_HL
 	jr _exit
+
 _skip1:			; 0280h
 	ld de,00003h
 	call BDOS_ENTRY
@@ -159,6 +160,7 @@ DRIVER_CONIN:
 	jr z, _skip1
 	call JP_HL
 	jr _skip2
+
 _skip1:			; 02A1h
 	ld de,00006h
 	call BDOS_ENTRY
@@ -183,6 +185,7 @@ DRIVER_CONOUT:
 	jr z, _skip
 	call JP_HL
 	jr _exit
+
 _skip:			; 02C5h
 	ld de,00009h
 	call BDOS_ENTRY
@@ -236,6 +239,7 @@ DRIVER_AUXIN:
 	jr z, _skip
 	call JP_HL
 	jr _exit
+
 _skip:			; 0316h
 	ld de,00012h
 	call BDOS_ENTRY
@@ -343,6 +347,7 @@ _loop:			; 03B0h
 	jr z, _skip
 	call CONOUT
 	jr _loop
+
 _skip:			; 03BAh
 	ex (sp),hl
 	ret
@@ -387,6 +392,7 @@ L_03D3:
 	sub 040h
 	inc de
 	jr _exit
+
 _skip1:			; 03F6h
 	dec de
 _skip2:			; 03F7h
@@ -410,6 +416,7 @@ _exit:			; 03F8h
 	ld b,00bh
 	call FILL_QUEST
 	jr _skip4
+
 _skip3:			; 041Ah
 	ld b,008h
 	call r_0435
@@ -532,6 +539,7 @@ r_049F:
 	jr z, _skip1
 	call JP_HL
 	jr _exit
+
 _skip1:			; 04AEh
 	ld hl,00142h
 	call WRITE_STRING_LEN
@@ -1394,6 +1402,7 @@ _skip3:			; 0868h
 	add hl,de
 	ret c
 	jr _loop
+
 _skip4:			; 0873h
 	ld a,c
 	or a
@@ -1474,9 +1483,11 @@ STR_COPY:
 	lddr
 	ex de,hl
 	jr _exit2
+
 _skip1:			; 08D2h
 	xor a
 	jr _exit1
+
 _skip2:			; 08D5h
 	inc a
 	ld l,e
@@ -1545,6 +1556,7 @@ _loop2:			; 090Dh
 _skip1:			; 0918h
 	ld hl,00000h
 	jr _exit
+
 _skip2:			; 091Dh
 	inc hl			; (* match: INC both pointers, djnz B; B = 0 means
 	inc de
@@ -1591,6 +1603,7 @@ STR_DELETE:
 	ld c,a
 	ldir
 	jr _skip2
+
 _skip1:			; 0958h
 	dec e
 	ld (hl),e
@@ -1660,6 +1673,7 @@ _skip4:			; 098Dh
 	pop de
 	pop bc
 	jr _skip6
+
 _skip5:			; 09AAh
 	ld a,d
 	inc a
@@ -1749,6 +1763,7 @@ _loop2:			; 0A09h
 	ld sp,iy
 	push de
 	jp (hl)
+
 _skip2:			; 0A0Fh
 	ld a,(de)
 	cp (hl)
@@ -1821,6 +1836,7 @@ r_0A50:
 	exx
 	res 7,b
 	jr POP_REAL_SHADOW
+
 _skip1:			; 0A63h
 	push bc
 	set 7,b
@@ -1858,6 +1874,7 @@ _skip2:			; 0A83h
 	jr nz, _skip7
 	scf
 	jr POP_REAL_SHADOW
+
 _skip3:			; 0A97h
 	call REAL_CMP_MANT
 	ccf
@@ -2027,6 +2044,7 @@ _skip1:			; 0B62h
 	call REAL_SUB_SHADOW
 	or a
 	jr _loop2
+
 _skip2:			; 0B6Eh
 	call SHL_REAL_0
 	jr c, _skip3
@@ -2040,6 +2058,7 @@ _skip3:			; 0B77h
 	jr nz, _skip4
 	call SHL_REAL
 	jr L_0B1D
+
 _skip4:			; 0B83h
 	inc l
 	jr nz, L_0B1D
@@ -2051,6 +2070,7 @@ REAL_ADJ_EXP:
 	add a,080h		;    carry (overflow-guarded); fallthrough stores L *)
 	jr c, _skip2
 	jr _skip3
+
 _skip1:			; 0B91h
 	add a,080h
 	jr c, _skip3
@@ -2573,6 +2593,7 @@ _skip2:			; 0E3Fh
 	exx
 	call REAL_LOAD_ZERO
 	jp r_0B31
+
 _skip3:			; 0E4Ch
 	pop hl
 	ld a,003h		; EXECUTION ERROR 03: floating-point overflow (manual appendix G)
@@ -2638,6 +2659,7 @@ _skip5:			; 0EA2h
 	jr nc, _skip6
 	call REAL_POLY5_0F46
 	jr _exit
+
 _skip6:			; 0EB7h
 	ld ix,00f0ah
 	ld a,002h
@@ -2731,6 +2753,7 @@ REAL_SERIES_LOOP:
 	exx
 	call REAL_FETCH_NEXT
 	jr _exit
+
 _loop:			; 0F8Ch
 	push af
 	exx
@@ -2854,6 +2877,7 @@ _loop:			; 1024h
 	call SHR_REAL_0
 	inc l
 	jr _loop
+
 _skip1:			; 1031h
 	call SHR_REAL_0
 	ex af,af'
@@ -2861,6 +2885,7 @@ _skip1:			; 1031h
 	ld l,c
 	ret z
 	jp NEGATE_HL
+
 _skip2:			; 103Bh
 	ld hl,00000h
 	ret
@@ -3037,6 +3062,7 @@ _loop1:			; 112Fh
 	djnz _loop1
 	xor a
 	jp FORMAT_END
+
 _skip1:			; 113Bh
 	push bc
 	res 7,b
@@ -3174,6 +3200,7 @@ _loop1:			; 11E7h
 _loop2:			; 11F9h
 	inc ix
 	jr _loop1
+
 _skip1:			; 11FDh
 	cp 045h
 	jr z, _skip3
@@ -3198,6 +3225,7 @@ _skip1:			; 11FDh
 _skip2:			; 121Fh
 	exx
 	jr _loop2
+
 _skip3:			; 1222h
 	call r_125A
 	ret c
@@ -3453,6 +3481,7 @@ SET_TEST_RESULT:
 	jr z, _skip1
 	xor a
 	jr _exit
+
 _skip1:			; 139Dh
 	dec hl
 	ld b,(hl)
@@ -3651,6 +3680,7 @@ CLOSE_FILE:
 	call OUT_CHAR
 	call FLUSH_TEXT_BUF
 	jr FILE_CLOSE
+
 _skip:			; 14BFh
 	bit 7,(hl)
 	ret z
@@ -3772,6 +3802,7 @@ _loop1:			; 1540h
 	inc hl
 	call CONOUT
 	jr _loop1
+
 _loop2:			; 156Fh
 	dec d
 	jp m,r_153E
@@ -3783,12 +3814,14 @@ _loop2:			; 156Fh
 	dec e
 	jr z, _loop1
 	jr _loop2
+
 _skip1:			; 1580h
 	inc b
 	dec b
 _skip2:			; 1582h
 	jr z, _loop1
 	jr _exit1
+
 _skip3:			; 1586h
 	inc b
 	dec b
@@ -3796,6 +3829,7 @@ _skip3:			; 1586h
 _exit1:			; 158Ah
 	ld (hl),01ah
 	jr _exit2
+
 _skip4:			; 158Eh
 	call r_03BC
 	ld (hl),00dh
@@ -3850,6 +3884,7 @@ r_15C7:
 	inc hl
 	dec (hl)
 	jr L_1610
+
 L_15DB:
 	dec a			;    (retract); else continue per-record advance *)
 	jr nz, _skip2
@@ -3866,12 +3901,14 @@ _skip1:			; 15EFh
 	inc hl
 	ld (000e4h),hl
 	jr L_1610
+
 _skip2:			; 15F9h
 	dec a
 	jr nz, _skip3
 	call 000b3h		; target 00B3h outside shared prefix
 	ld a,l
 	jr L_1610
+
 _skip3:			; 1602h
 	dec a
 	dec a
@@ -3879,6 +3916,7 @@ _skip3:			; 1602h
 	call 000bfh		; target 00BFh outside shared prefix
 	ld a,l
 	jr L_1610
+
 _skip4:			; 160Ch
 	call 000c5h		; target 00C5h outside shared prefix
 	ld a,l
@@ -3916,6 +3954,7 @@ _loop1:			; 162Bh
 	jr z, _skip1
 	res 5,(hl)
 	jr _loop1
+
 _skip1:			; 163Ah
 	ld de,0005dh
 	ld b,01eh
@@ -4082,6 +4121,7 @@ OUT_CHAR:
 	inc (hl)
 	ret p
 	jr FLUSH_TEXT_BUF
+
 _skip1:			; 1714h
 	cp 006h
 	jr z, _skip2
@@ -4097,6 +4137,7 @@ _skip1:			; 1714h
 	dec a
 	jp z,000bch		; target 00BCh outside shared prefix
 	jp 000c2h		; target 00C2h outside shared prefix
+
 _skip2:			; 172Dh
 	ld hl,(000f6h)
 	ld a,(000f8h)
@@ -4140,6 +4181,7 @@ WRITE_INTEGER:
 	call NEGATE_HL
 	ex de,hl
 	jr _skip2
+
 _skip1:			; 1767h
 	ex de,hl
 	bit 7,h
@@ -4294,6 +4336,7 @@ _loop:			; 1820h
 	jr z, _skip2
 	res 5,(hl)
 	jr _loop
+
 _skip1:			; 1838h
 	ld hl,00001h
 	ret
@@ -4461,6 +4504,7 @@ _skip2:			; 192Ch
 	pop hl
 	call r_1939
 	jr L_18FA
+
 _skip3:			; 1932h
 	pop hl
 	ld a,00bh
@@ -4858,6 +4902,7 @@ _skip1:			; 1B36h
 _skip2:			; 1B44h
 	dec bc
 	jr _loop
+
 _skip3:			; 1B47h
 	ld hl,(000f0h)
 	ld de,0002dh
@@ -4996,6 +5041,7 @@ _loop1:			; 1BE0h
 _skip:			; 1C27h
 	ld sp,00100h
 	jp 000b0h		; SYM: KEYPRESS (not on a walk boundary)
+
 _loop2:			; 1C2Dh
 	push de
 	ld c,01ah
@@ -5091,6 +5137,7 @@ L_1CC4:
 	ld de,0000dh
 	add hl,de
 	jp (hl)
+
 L_1CCC:
 	ld ix,(000f0h)
 	ld a,00bh		; EXECUTION ERROR 0B: overlay file not found (manual appendix G)
@@ -5176,6 +5223,7 @@ STR_REAL:
 	jr nz, _skip
 	call WRITE_INTEGER
 	jr L_1D4D
+
 _skip:			; 1D4Ah
 	call WRITE_REAL
 L_1D4D:
@@ -5207,6 +5255,7 @@ VAL_REAL:
 	jr nz, _skip1
 	call 0167eh		; SYM: READ_INTEGER (not on a walk boundary)
 	jr _exit
+
 _skip1:			; 1D8Bh
 	call READ_REAL
 _exit:			; 1D8Eh
@@ -5384,6 +5433,7 @@ _skip1:			; 1E63h
 ; --- end of data span ---
 
 	jr _exit2
+
 _skip2:			; 1E7Fh
 	dec a
 	jr nz, _skip3
@@ -5393,6 +5443,7 @@ _skip2:			; 1E7Fh
 ; --- end of data span ---
 
 	jr _exit1
+
 _skip3:			; 1E8Bh
 	call WRITE_STRINGZ
 ; --- data span 1E8Eh..1E97h: data, not code ---

@@ -473,3 +473,10 @@ Gate IDENTICAL.
   HYPOTHESIS); new len = min(src+dest, B); lddr opens room, ldir
   copies src in; exit pops both args via the src len byte.
 - $F6h is a general scratch cell (also byte-stored at ~1674h region).
+
+## Batch 32 (2026-12-28): blank line after unconditional jr/jp block ends
+
+Owner: an unconditional `jr`/`jp` can also end a block. Spacing pass:
+`ret` and `jp (ix)` always get a blank after; unconditional `jr`/`jp`
+(no comma before any `;`) get one only when the next line is a label
+(clean block end). 51 blanks added; gate IDENTICAL.

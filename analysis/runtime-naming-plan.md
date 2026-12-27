@@ -666,3 +666,12 @@ mechanics below remain valid.
   literal bytes emitted by the generator (derivation documented in
   plate comments: mantissa/2^32 values).
 - Gate: IDENTICAL 7694 B.
+
+## Batch 42 (2026-12-28): AI handoff documentation (owner request)
+
+- Owner asked for all session knowledge stored in-project for the
+  next agent, esp. the workflow discussion (converter vs direct
+  source editing; is byte-identity a sufficient oracle?). Written
+  as "Workflow handoff (batches 13-41)" in analysis/runtime-asm.md
+  + pointer section in CLAUDE.md. Docs-only; gate unchanged
+  (IDENTICAL at b41).

@@ -428,3 +428,9 @@ addressed SP-relative; total length guard via 8-bit add -> error 01
 (>255 impossible); SP lowered to allocate the result right after the
 strings; ldir/lddr copy length byte + bodies back-to-back.
 Gate green.
+
+## Batch 28 (2026-12-27): STR_LEN pseudo-code (owner reading)
+08DFh..08ECh byte-verified: IX := ret addr (jp (ix) return); string
+body popped via SP := SP + len + 1; len comes from the arg word low
+byte (passed by value, length byte itself never read); result in
+A := HL := len. Gate green.

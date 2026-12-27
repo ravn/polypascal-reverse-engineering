@@ -694,6 +694,7 @@ SET_CUR_STRING:
 	inc bc
 	ldir
 	jp (ix)
+
 ; 058Ch: literal (length+chars) follows in code (string literal setup)
 LITERAL_SETUP:
 	pop de
@@ -741,6 +742,7 @@ _loop2:			; 05BAh
 	djnz _loop2
 _skip2:			; 05BEh
 	jp (ix)
+
 ; 05C0h: set_clear_acc — clear set accumulator (`SET`/`SETOPS`)
 SET_CLEAR_ACC:
 	pop ix
@@ -754,6 +756,7 @@ _loop:			; 05CAh
 	inc hl
 	djnz _loop
 	jp (ix)
+
 ; 05D0h: set one bit (`SET` assignment)
 SET_ADD_ELEM:
 	pop ix
@@ -764,6 +767,7 @@ L_05D6:
 	ld (hl),a
 L_05D8:
 	jp (ix)
+
 ; 05DAh: set_fill_range — fill accumulator from low (HL) to high (HL) bound (`SETOPS` `[1..3]`)
 SET_FILL_RANGE:
 	pop ix
@@ -861,6 +865,7 @@ _skip2:			; 063Ch
 	pop hl
 	ld sp,hl
 	jp (ix)
+
 ; 0640h: fill — current-string form: CALL 00579h then LD B,32h, fills with spaces (`CROSSREF` `fill` (record field))
 FILL_CUR:
 	pop ix
@@ -890,6 +895,7 @@ _loop:			; 065Eh
 	add hl,sp
 	ld sp,hl
 	jp (ix)
+
 	pop ix
 	ld hl,00020h
 	add hl,sp
@@ -920,6 +926,7 @@ SET_CUR_STR:
 	ex de,hl
 	ldir
 	jp (ix)
+
 ; 068Bh: index in HL, upper bound in DE (array index range check)
 ARR_RANGE_CHECK:
 	or a
@@ -1481,6 +1488,7 @@ _exit2:			; 08DBh
 	ld (hl),a
 	ld sp,hl
 	jp (ix)
+
 ; 08DFh: str_len — result in HL (`STRBUILT` `len`)
 STR_LEN:
 	pop ix			; (* STR_LEN (STRBUILT len): IX := return address (returned
@@ -1494,6 +1502,7 @@ STR_LEN:
 	ld l,a			;    result A := HL := len (owner reading, verified) *)
 	ld h,000h
 	jp (ix)
+
 ; 08EEh: str_pos — result in HL (`STRBUILT` `pos`)
 STR_POS:
 	pop ix			; (* STR_POS (STRBUILT pos(sub,str)): strings live on
@@ -1587,6 +1596,7 @@ _skip1:			; 0958h
 	ld (hl),e
 _skip2:			; 095Ah
 	jp (ix)
+
 ; 095Ch: str_insert (`STRBUILT` `insert`)
 STR_INSERT:
 	pop ix
@@ -1682,6 +1692,7 @@ _skip8:			; 09C7h
 	add hl,de
 	ld sp,hl
 	jp (ix)
+
 	pop ix
 	pop hl
 	dec l
@@ -1689,6 +1700,7 @@ _skip8:			; 09C7h
 	ld l,h
 	ld h,000h
 	jp (ix)
+
 ; 09DEh: char-to-string conversion before + (00879h) (`CHARCAT` `s := 'x' + c`)
 CHAR_TO_STRING:
 	ld hl,00002h
@@ -3361,6 +3373,7 @@ _loop2:			; 1333h
 	ld l,c
 	ld h,000h
 	jp (ix)
+
 	ld c,001h
 	jr _exit2
 	ld c,000h
@@ -3395,6 +3408,7 @@ L_1363:
 	ex de,hl
 	ld sp,hl
 	jp (ix)
+
 ; 1367h: set_difference (`SETOPS` `a - b`)
 SET_DIFFERENCE:
 	call r_1380
@@ -3453,6 +3467,7 @@ _exit:			; 13A3h
 	inc hl
 _skip2:			; 13AEh
 	jp (ix)
+
 ; 13B0h: assign with embedded name literal (`FIOW` `assign(f, name)`)
 ASSIGN_EMBEDDED:
 	ld a,0afh
@@ -5241,6 +5256,7 @@ L_1DC4:
 	ldir
 L_1DC6:
 	jp (ix)
+
 ; 1DC8h: move — dest and source addresses on stack, length in HL (`MISC1` `move`)
 MOVE:
 	ld b,h
@@ -5262,6 +5278,7 @@ MOVE:
 	inc bc
 	lddr
 	jp (ix)
+
 ; 1DE1h: gotoxy (x, y in HL on stack) (`CRT1` `gotoxy(10, 5)`)
 GOTOXY:
 	pop bc

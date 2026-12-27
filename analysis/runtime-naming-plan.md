@@ -453,3 +453,9 @@ A := HL := len. Gate green.
   found). PolyPascal-80 string type syntax learned: string[20]
   fixed-capacity; string NOT allowed as value-parameter type
   (Error 6); literals allowed directly in pos().
+
+## Batch 30 (2026-12-28): blank line after `jp (ix)`
+
+Owner: `jp (ix)` ends a block like RET -> blank line after it too
+(only when bare at line end, same "clean block end" rule as `ret`).
+Gate IDENTICAL.

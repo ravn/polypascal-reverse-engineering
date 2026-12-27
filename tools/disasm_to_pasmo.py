@@ -1404,13 +1404,14 @@ def convert():
     out = [l.replace("(000d8h)", "(rnd_seed_lo)")
             .replace("(000dah)", "(rnd_seed_hi)") for l in out]
 
-    # Routine-block separation (owner request 2026-12-26): blank line
-    # after every unconditional `ret` so subroutines read as blocks.
-    # Blank lines are inert to pasmo; byte identity unaffected.
+    # Routine-block separation (owner requests 2026-12-26/28): blank
+    # line after every unconditional `ret` AND after `jp (ix)` (the
+    # popped-IX return also ends a block, like RET). Blank lines are
+    # inert to pasmo; byte identity unaffected.
     spaced = []
     for i, line in enumerate(out):
         spaced.append(line)
-        if line == "\tret" and (i + 1 >= len(out) or out[i + 1] != ""):
+        if line in ("\tret", "\tjp (ix)") and (i + 1 >= len(out) or out[i + 1] != ""):
             spaced.append("")
     OUT.write_text("\n".join(spaced) + "\n")
     print(f"wrote {OUT} ({len(out)} lines, {len(instrs)} instructions)")

@@ -488,3 +488,10 @@ call r_0A49; REAL_ABS/MUL/DIV tail-jr to it. `ret nc` returns to the
 ORIGINAL caller (tail-jr semantics); CF -> error 03 (FP overflow,
 appendix G) via EXEC_ERROR_PC. Label + 3 jr refs renamed; gate
 IDENTICAL.
+
+## Batch 34 (2026-12-28): REAL_DIV div-by-zero prologue annotated
+
+Owner reading: exx/ld a,l/or a/exx tests the SHADOW bank's exponent
+byte (divisor lives in the shadow real); exponent 0 -> divisor 0.0
+-> jp z raises error 04 (A preloaded, Z survives exx). Same
+zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.

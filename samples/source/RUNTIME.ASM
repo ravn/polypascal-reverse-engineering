@@ -1805,11 +1805,11 @@ REAL_MUL:
 	jr RETURN_OR_OVERFLOW_ERR
 ; 0A3Bh: real divide (`REAL` `/`)
 REAL_DIV:
-	exx
-	ld a,l
-	or a
-	exx
-	ld a,004h		; EXECUTION ERROR 04: division by zero (manual appendix G)
+	exx			; (* REAL_DIV: exx -> test the SHADOW real's exponent
+	ld a,l			;    byte L (owner: shadow bank holds the divisor);
+	or a			;    exponent 0 => divisor = 0.0. exx restores the
+	exx			;    bank but Z flag survives (exx leaves flags) *)
+	ld a,004h		; (* error code preloaded; jp z raises 04 (div by 0)
 	jp z,EXEC_ERROR_PC
 	call r_0B31
 	jr RETURN_OR_OVERFLOW_ERR

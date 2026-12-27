@@ -1,5 +1,5 @@
 {
- "generated": "batch 41 ac1-plate",
+ "generated": "batch 42 ai-handoff",
  "count": 21012,
  "files": [
   {
@@ -79,8 +79,8 @@
   },
   {
    "path": "CLAUDE.md",
-   "sha256": "61d1b788a1cbc5efcbeb6c815498dd146f1f807b5284839faf451df9907a2cd6",
-   "size": 9135
+   "sha256": "f099263bc9aaddbfb31e640f83445185b8436ea28c1ac6e8434e1fc4a696909e",
+   "size": 9593
   },
   {
    "path": "PLAN.md",
@@ -324,8 +324,8 @@
   },
   {
    "path": "analysis/runtime-asm.md",
-   "sha256": "02de900520272d8265dc1143065ec76f767f89e8826c3faf88d692ec1cccab5e",
-   "size": 6353
+   "sha256": "af6cb5729704b97d3b09d08599abaf52022eba8f67c21bf4e0906bcde8507b2f",
+   "size": 12025
   },
   {
    "path": "analysis/runtime-disasm.asm",
@@ -344,8 +344,8 @@
   },
   {
    "path": "analysis/runtime-naming-plan.md",
-   "sha256": "eeebbe35d7598b9d70534a832c3bb1af52847d462557fef3e31f269c08148567",
-   "size": 36094
+   "sha256": "8592765bd24a5ce539186824d04dfbbe21c6b8326aca228cb28b8e62c3336322",
+   "size": 36508
   },
   {
    "path": "analysis/runtime-routines.json",

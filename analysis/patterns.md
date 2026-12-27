@@ -45,6 +45,15 @@ part 0; and its `cp 028h` bound = 40 = the 40-bit mantissa width
 (exp >= $A8 => value already an integer). Not the ZX Spectrum
 5-byte format (sign+exp byte first, explicit normalised mantissa).
 
+**Lineage (DOCUMENTED, 2026-12-28):** the FP core is Math48
+(Anders Hejlsberg / Blue Label Software, 1980) — seq-matched
+instruction-for-instruction incl. bias `EXPN EQU 80H`; see
+`analysis/math48-mapping.md` for the routine map (FPSUB/FPADD/
+ADD1/SUB1/FPNEG/FPMUL/FPDIV/EXPSGN/ZERO/SRIGHT/RIGHT/SLEFT/LEFT/
+ADDAC/SUBAC/CMPAC/CMP/CMP1/CMP2/COMSER/CALCS/GTNCIX/GETCIX).
+Math48's serialisation was adapted: GETCIX byte order reversed to
+PolyPascal's exponent-first layout.
+
 ## P5. FIB access (ch. 23.1.5, p. 153)
 
 File operations read/write the 176-byte FIB at +0 flag, +1 char

@@ -511,3 +511,23 @@ zero-exponent idiom as r_0A50 / r_0A49. Gate IDENTICAL.
   format. Runtime corroboration (VERIFIED-BINARY) added to
   patterns.md P4; REAL_LOAD plate cites it. z88dk math48 comparison
   dropped by owner.
+
+## Batch 36 (2026-12-28): Math48 lineage + routine renames (owner-sourced)
+
+- Owner supplied pasta80 rtl/math48 listing (Anders Hejlsberg /
+  Blue Label Software 1980) -> PolyPascal-80 FP core seq-matches
+  Math48 instruction-for-instruction. Directive: use Math48 names.
+- Full map in analysis/math48-mapping.md; cache + sha256 in
+  archive_cache/pasta80/ (PROVENANCE.md). patterns.md P4 extended.
+- Renames (earlier names kept in plates): r_0A49/REAL_ADD_WORK ->
+  FPSUB, r_0A50 -> ADD1, REAL_ABS_WORK -> FPADD, r_0AC4 -> SUB1,
+  REAL_SET_SIGN_IF_EXP0 -> FPNEG, REAL_MUL_WORK -> FPMUL,
+  REAL_DIV_WORK -> FPDIV, REAL_ADJ_EXP -> EXPSGN, CLEAR_REAL ->
+  ZERO, SHR_REAL_0/SHR_REAL -> SRIGHT/RIGHT, SHL_REAL_0/SHL_REAL ->
+  SLEFT/LEFT, REAL_ADD_SHADOW -> ADDAC, REAL_SUB_SHADOW -> SUBAC,
+  REAL_CMP_MANT -> CMPAC, REAL_CMP_EXP -> CMP, r_0C25/r_0C2F ->
+  CMP1/CMP2, r_0F70 -> COMSER, REAL_SERIES_LOOP -> CALCS,
+  REAL_FETCH_NEXT -> GTNCIX, LOAD_REAL_IX -> GETCIX.
+  Kept vendor-descriptive: POP_REAL_SHADOW (=ADD10), REAL_SWAP_SHADOW
+  (replaces EQUAL), REAL_LOAD_ZERO. All REAL-region r_ labels now
+  named; comment cross-refs updated. Gate: IDENTICAL 7694 B.

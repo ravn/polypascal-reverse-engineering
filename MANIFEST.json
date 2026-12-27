@@ -1,6 +1,6 @@
 {
- "generated": "tp-rtl-renames",
- "count": 19258,
+ "generated": "update-tp3-decompiler",
+ "count": 19260,
  "files": [
   {
    "path": ".DS_Store",
@@ -49,8 +49,8 @@
   },
   {
    "path": ".idea/workspace.xml",
-   "sha256": "edfc99f1886dfb37fc810309420f1cf95bd406d4ff604387d50a283440779770",
-   "size": 5317
+   "sha256": "14594d4b83d080df36b5a6a0369fe43fb6f077e385958cde427123a53d07bb2d",
+   "size": 7202
   },
   {
    "path": ".pytest_cache/.gitignore",
@@ -96004,8 +96004,8 @@
   },
   {
    "path": "tp3-decompiler/tools/gen_rtl.py",
-   "sha256": "8441ca437f31635f9551d291d7e213703f9f868b4e9424a921e1135d6bce3bfa",
-   "size": 1658
+   "sha256": "85aa7e9b93937030f79f7d9e9fc7890bca8a4c6e8729cbdf4a8c48c41570ce79",
+   "size": 5202
   },
   {
    "path": "tp3-decompiler/tools/index_patterns.json",
@@ -96084,8 +96084,8 @@
   },
   {
    "path": "tp3-decompiler/tools/tpver.py",
-   "sha256": "aa6fa8cae39e541f9cba8e23d1a56ba4b625de819ffa30576230861b326349ee",
-   "size": 1840
+   "sha256": "220f995ed7254be11dd686f190142b8485ef645ada61eea83fd82d2e721cc38d",
+   "size": 2088
   },
   {
    "path": "tp3-decompiler/tools/vcmp.py",
@@ -96101,6 +96101,16 @@
    "path": "tp3-decompiler/tools/z80dis.py",
    "sha256": "4a9ecfd81f1295c559857636df07755dbc40e2e0630aa91200d3c55d70a02297",
    "size": 6603
+  },
+  {
+   "path": "tp3-decompiler/tp versionen/ppas310/PPAS.COM",
+   "sha256": "5f5962397d663370e59e5670602a31e3626a0cd061dfdcb61f00bceaba1805f4",
+   "size": 28416
+  },
+  {
+   "path": "tp3-decompiler/tp versionen/ppas310/PPAS.ERM",
+   "sha256": "e71471ecdb59feb406ac75fa916b76df5072327bcfade967e9b5f0819140d665",
+   "size": 2432
   },
   {
    "path": "tp3-decompiler/tp versionen/tp-rtl_100.lst",
@@ -96199,8 +96209,8 @@
   },
   {
    "path": "tp3-decompiler/tpdecomp/decomp.py",
-   "sha256": "a6f30efb4510d18fb6944f0c40017c60f9af555983ae301651d837c1bbcbdb6f",
-   "size": 19542
+   "sha256": "da7a0a2935d3fd9f1a0aceb68cd65787447ef1c601905dc8ed10851ebd17983a",
+   "size": 20118
   },
   {
    "path": "tp3-decompiler/tpdecomp/emit.py",
@@ -96209,28 +96219,28 @@
   },
   {
    "path": "tp3-decompiler/tpdecomp/listing.py",
-   "sha256": "e71bb18dea9edcbbc88f83dfa39e3d7cc0f8b7b4d0f801d890bcbac30b2421b5",
-   "size": 8744
+   "sha256": "c5b32dc815ab7d5367d2a0f36f2efb9e250adbc2647161edb7ee6636283342b8",
+   "size": 8795
   },
   {
    "path": "tp3-decompiler/tpdecomp/machine.py",
-   "sha256": "4324a9068a451bcc5489d4d788863201b9dec992f260ecd9c088f4d577abf171",
-   "size": 29207
+   "sha256": "fe12b9853ce318596ce58564f9f9a7cdb22c92272063387679f93229e779ef60",
+   "size": 29240
   },
   {
    "path": "tp3-decompiler/tpdecomp/main.py",
-   "sha256": "6d91099497f8329a576b908b8284cc647d30494db9d85c74236f41c832ab8c26",
-   "size": 61824
+   "sha256": "e9c3e8aee39939117958a2c886bc3aadb1ec0b93e6dafe08d077a7ac9aa70578",
+   "size": 62643
   },
   {
    "path": "tp3-decompiler/tpdecomp/pasgen.py",
-   "sha256": "96efd24179258098861bcdbeeb254ab026cecfa7356d31132bf28e39963b36bf",
-   "size": 80150
+   "sha256": "8674800a7c170f75a088ca4f2dfb07b09ace075b3b491a0d29cdff6407f891e1",
+   "size": 80871
   },
   {
    "path": "tp3-decompiler/tpdecomp/pasgen_stmts.py",
-   "sha256": "7c81cee965cf3471fb480ba354f9aa69e807e1c27e5eca75644633084deda101",
-   "size": 53646
+   "sha256": "79b48832203a79627cf8df7b2f873f553cb647ab5eabace162141bffdee728d4",
+   "size": 54895
   },
   {
    "path": "tp3-decompiler/tpdecomp/ptrs.py",
@@ -96239,8 +96249,8 @@
   },
   {
    "path": "tp3-decompiler/tpdecomp/rtl_tables.py",
-   "sha256": "8fc9a60543ffd984bd95b6ca0b861ae7bd9c4ee2f8d75b2548d1ea83dd17390f",
-   "size": 72372
+   "sha256": "96d48423f1b2c778269f9373a54081869420c386fb34e8444ce23798aca330e9",
+   "size": 77577
   },
   {
    "path": "tp3-decompiler/tpdecomp/rtl_tp3.py",
@@ -96254,8 +96264,8 @@
   },
   {
    "path": "tp3-decompiler/tpdecomp/version.py",
-   "sha256": "a36b6a7300013f215f6d56baba21c05f5f0795bc4ac5da741a1149134d7c1432",
-   "size": 2329
+   "sha256": "7876872177705d9879344292385b77cc47c70f844fbee36822787dadf3e4d3eb",
+   "size": 2532
   },
   {
    "path": "tp3-decompiler/tpdecomp/z80dis.py",

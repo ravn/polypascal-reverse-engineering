@@ -1,5 +1,5 @@
 {
- "generated": "ppmath48 literal copy batch 38",
+ "generated": "batch 39 fpadd-fpsub fix",
  "count": 19256,
  "files": [
   {
@@ -9,8 +9,8 @@
   },
   {
    "path": ".gitattributes",
-   "sha256": "0e1bb8a1fad09eab37f60fd10d8a0ec88c8510e085eec551d6ac935cf29f99e3",
-   "size": 111
+   "sha256": "824ba720cbfcc8eac68a4431a79f48998653598181e9c63127137160950b64b1",
+   "size": 138
   },
   {
    "path": ".gitignore",
@@ -49,8 +49,8 @@
   },
   {
    "path": ".idea/workspace.xml",
-   "sha256": "edfc99f1886dfb37fc810309420f1cf95bd406d4ff604387d50a283440779770",
-   "size": 5317
+   "sha256": "8e971f491534827239ca8a258026263694e834c61ea42961b8ab410117da34a2",
+   "size": 5643
   },
   {
    "path": ".pytest_cache/.gitignore",
@@ -274,8 +274,8 @@
   },
   {
    "path": "analysis/math48-mapping.md",
-   "sha256": "80dfdb992b7c9d78135df2a60c590ab365e37588dd57c71b42a1eb6e9d150d12",
-   "size": 3318
+   "sha256": "06b781eb00dd99cf8942f184178b7b3753e0316de2d9665f663ec045a64dbfcf",
+   "size": 3667
   },
   {
    "path": "analysis/overlays.md",
@@ -344,8 +344,8 @@
   },
   {
    "path": "analysis/runtime-naming-plan.md",
-   "sha256": "c74b8070cdc018a511f38a1d93faa25d0b5f1c41101016adec1e88496e5651e8",
-   "size": 31703
+   "sha256": "89ffd92693d73bcab33fa3f62faf2681e84d4b570492bd99bcb9911164034a74",
+   "size": 32783
   },
   {
    "path": "analysis/runtime-routines.json",
@@ -95439,7 +95439,7 @@
   },
   {
    "path": "samples/source/RUNTIME.ASM",
-   "sha256": "dce4c3764daa951a463c0ebad9a5fd49f7fd370a7fb55a3e2048ccfc1f2069f5",
+   "sha256": "c827af4f79f67e0c2afaec92dc39b9879a79b1aceb6b6a6a7e9a4483ef294438",
    "size": 99090
   },
   {
@@ -95694,8 +95694,8 @@
   },
   {
    "path": "samples/source/ppmath48.asm",
-   "sha256": "b34e7c229c34f42f3db4f7e6018970952ad5f7b93d8a59d5b2cd841d77c92955",
-   "size": 11551
+   "sha256": "f0a2cb1f245cacf94faa928acdd8727188369f7396bfa120a4b2266f064d2e51",
+   "size": 11696
   },
   {
    "path": "samples/wip/INSTLDEC_wip.PAS",
@@ -95749,8 +95749,8 @@
   },
   {
    "path": "tools/disasm_to_pasmo.py",
-   "sha256": "def1aa39073767ff72f7b48196a65b69d649b7d2b9ab52f4ae0a58c6d5f3fda4",
-   "size": 83943
+   "sha256": "579b116d474402eafe185ce48d4584464a11804838e8f35767cef4e6eb55682d",
+   "size": 83954
   },
   {
    "path": "tools/export_catalogue.py",

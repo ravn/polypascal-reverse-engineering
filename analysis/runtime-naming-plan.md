@@ -480,3 +480,11 @@ Owner: an unconditional `jr`/`jp` can also end a block. Spacing pass:
 `ret` and `jp (ix)` always get a blank after; unconditional `jr`/`jp`
 (no comma before any `;`) get one only when the next line is a label
 (clean block end). 51 blanks added; gate IDENTICAL.
+
+## Batch 33 (2026-12-28): L_0A28 -> RETURN_OR_OVERFLOW_ERR
+
+Owner name. Shared REAL epilogue: REAL_ADD falls through after
+call r_0A49; REAL_ABS/MUL/DIV tail-jr to it. `ret nc` returns to the
+ORIGINAL caller (tail-jr semantics); CF -> error 03 (FP overflow,
+appendix G) via EXEC_ERROR_PC. Label + 3 jr refs renamed; gate
+IDENTICAL.

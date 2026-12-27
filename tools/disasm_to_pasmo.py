@@ -517,6 +517,11 @@ def convert():
                  " but HL == 0 OR H != 0 (pos > 255) -> error 02"
                  " (Streng-position; used by copy/delete/insert;"
                  " VERIFIED-BINARY: raw jr disp +3 -> 0A20h)"),
+        0x0A28: ("RETURN_OR_OVERFLOW_ERR",
+                 "; shared REAL epilogue (owner name): no CF -> RET"
+                 " to the ORIGINAL caller (tail-jr'd from REAL_ABS/"
+                 " MUL/DIV after their core call); CF -> error 03"
+                 " FP overflow (REAL_ADD falls through after r_0A49)"),
         0x08A2: ("RAISE_STR_OVERFLOW",
                  "; ld a,01h; jp EXEC_ERROR (appendix G 01,"
                  " Streng-overloeb; VERIFIED-BINARY)"),

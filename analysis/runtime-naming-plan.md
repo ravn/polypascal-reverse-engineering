@@ -584,9 +584,11 @@ mechanics below remain valid.
   show a jr DISPLACEMENT (E1) as POP HL -- I added a phantom POP HL,
   caught by per-block instruction counts vs disasm (vendor block
   counts: A4 B73 C4 D3 E7 F63 G53 H23 I8 J7 K7 L26 M26 N25 O8 P6 Q8);
-  (b) z80dasm `$+NN` is HEX: JR Z,$+18 -> 0AAE = CALL ZERO = ADDZ,
-  so the listing's JR Z,ADDZ stands (a decimal misread had retargeted
-  it to ADD9A).
+  (b) z80dasm `$+NN`/`$-NN` is DECIMAL from the JR instruction's own
+  address (corrected in b40; "HEX" here was wrong): JR Z,$+18 at 0A9C
+  -> 0A9C+18 = 0AAE = CALL ZERO = ADDZ, so the listing's JR Z,ADDZ
+  stands. Verified at 3 sites: 0F8A $+18 -> 0F9C (call FPMUL),
+  0FA1 $-21 -> 0F8C (loop head), 0A9C $+18 -> 0AAE.
 - Gate: IDENTICAL 7694 B; diff vs math48.asm = 95+/1516- (mostly the
   INT-onwards cut + block reorder). Fixtures OK.
 
@@ -608,3 +610,36 @@ mechanics below remain valid.
   note), generator DESCRIPTIVE names + plate texts (0A28 "after
   FPADD", CALCS "add via FPADD/ADD1" -- CALCS calls 0A49 at 0F94/
   0FA7 VERIFIED-BINARY), mapping doc table rows.
+
+## Batch 40 (2026-12-28): second Math48 include -- ppmath48b.asm
+
+- Owner asked whether the "in prefix but elsewhere" Math48 routines
+  (COMSER/CALCS/GTNCIX/GETCIX) could become an include too. Verdict
+  YES: span2 = [0F70h,0FC2h) (82 B) emitted as INCLUDE
+  "ppmath48b.asm"; generator FP_SPAN -> FP_SPANS list. Gate IDENTICAL
+  7694 B.
+- Source = math48.asm lines 1140..1199 verbatim + minimal
+  ;VENDOR:-marked edits (multiset diff 12 changed/removed, 11 added,
+  all marked or explained in the file header):
+  COMSER verbatim; GTNCIX verbatim; GETCIX load order L,H,E,D,C,B
+  (listing C,B,E,D,L,H -- VERIFIED-BINARY dd6e00/dd66 01...);
+  CALCS loop rotated: prologue PUSH AF/EXX/CALL GTNCIX/JR CALC2,
+  loop-start CALL FPMUL+POP AF+PUSH AF deleted, CALC2: CALL FPMUL at
+  loop bottom, exit CALL AC1 + JP FPADD (listing: CALL GETCIX, EXX,
+  JP FPDIV). CALC2 is a new label (name invented here).
+- Key discoveries (all VERIFIED-BINARY): 0FE8 "REAL_SWAP_SHADOW" IS
+  the listing EQUAL instruction-for-instruction (COMSER's CALL EQUAL
+  needs NO edit; earlier mapping row "EQUAL replaced by" was wrong);
+  0FC2 "REAL_LOAD_ZERO" is the listing AC1 value in compressed
+  encoding (ld hl,0081h + ld b/c/d/e,h -- identical register bytes);
+  0FCA = ACPI and 0FDE = ACLN2 constant loaders (values == listing
+  0490F/DAA2/2182 and 03172/017F7/D280); 0FD4 constant
+  03504/F333/FA81 is NOT in the listing (PolyPascal-own). DESCRIPTIVE
+  renamed REAL_LOAD_ZERO->AC1, REAL_SWAP_SHADOW->EQUAL (earlier names
+  kept in plates); plate texts updated.
+- Constant loaders stay generated (not in span2): they sit between
+  routines (0FD4 breaks ACPI/ACLN2 adjacency) and are 4-line
+  `ld xx,K` blocks -- minimal include value.
+- Corrected batch-38 lesson (b): z80dasm $+NN is DECIMAL from the
+  JR's own address, not HEX (proved vs raw displacements at 0F8A,
+  0FA1, 0A9C).

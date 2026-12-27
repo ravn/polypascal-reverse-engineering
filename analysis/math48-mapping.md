@@ -43,12 +43,21 @@ vendor glue (error epilogue, branch reorganisation, missing
 | 0C1B | REAL_CMP_EXP | CMP | sign-xor tail of CMPAC |
 | 0C25 | r_0C25 | CMP1 | |
 | 0C2F | r_0C2F | CMP2 | |
-| 0F70 | r_0F70 | COMSER | EQUAL replaced by REAL_SWAP_SHADOW |
-| 0F85 | REAL_SERIES_LOOP | CALCS/CALC1 | loop rotated (mul at tail) |
+| 0F70 | r_0F70 | COMSER | verbatim (b40; "REAL_SWAP_SHADOW" IS EQUAL) |
+| 0F85 | REAL_SERIES_LOOP | CALCS/CALC1 | loop rotated; AC1+JP FPADD at exit |
 | 0FAA | REAL_FETCH_NEXT | GTNCIX | |
 | 0FAF | LOAD_REAL_IX | GETCIX | byte order ADAPTED, see below |
-| 0FC2 | REAL_LOAD_ZERO | (vendor) | loads 0.0-style constant L=81h |
-| 0FE8 | REAL_SWAP_SHADOW | (vendor) | replaces Math48 EQUAL |
+| 0FC2 | REAL_LOAD_ZERO | AC1 | compressed encoding, identical register bytes |
+| 0FE8 | REAL_SWAP_SHADOW | EQUAL | = listing EQUAL verbatim (b40) |
+
+Since batch 40 rows 0F70..0FAF live in the second include
+`samples/source/ppmath48b.asm` (span [0F70h,0FC2h), listing lines
+1140..1199): COMSER and GTNCIX verbatim; CALCS rotated-loop edits and
+GETCIX load-order swap, all `;VENDOR:`-marked. The constant loaders
+stay generated: 0FC2h AC1 (compressed; value == listing AC1), 0FCAh
+ACPI and 0FDEh ACLN2 (values == listing ACPI 0490F/DAA2/2182 and
+ACLN2 03172/017F7/D280, VERIFIED-BINARY), 0FD4h a PolyPascal-own
+constant (03504/F333/FA81, not in the listing).
 
 Not Math48 (vendor/PolyPascal layer): the `REAL_*` builtin entries
 (REAL_ADD/ABS/SQR/MUL/DIV/...), RETURN_OR_OVERFLOW_ERR (App.G

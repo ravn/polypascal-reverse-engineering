@@ -398,10 +398,10 @@ def convert():
         # upgrades the comment.
         0x06FA: ("TRUE_IF_Z_OR_C",
                  "; compare tail: HL := 1 if Z or C else 0 (predicate"
-                 " r_0C1B, VERIFIED-BINARY)"),
+                 " CMP, VERIFIED-BINARY)"),
         0x070E: ("TRUE_IF_NZ_AND_NC",
                  "; compare tail: HL := 1 if NZ and NC else 0 (predicate"
-                 " r_0C1B, VERIFIED-BINARY)"),
+                 " CMP, VERIFIED-BINARY)"),
         0x079D: ("SHIFT_CLAMP16",
                  "; SHL/SHR shift-count check (VERIFIED-BINARY): DE in"
                  " 0..15 -> count in B; DE >= 16 -> HL=0."),
@@ -464,29 +464,33 @@ def convert():
                  " call r_19EA with C=15h; on failure set the iores"
                  " cell (00E0h) := 08h (VERIFIED-BINARY shape; role"
                  " name HYPOTHESIS)"),
-        0x0BAE: ("CLEAR_REAL",
-                 "; real := 0: zero the 6 real bytes (L,B,C,D,E,H)"
-                 " via xor a (VERIFIED-BINARY)"),
+        0x0BAE: ("ZERO",
+                 "; Math48 ZERO (VERIFIED-BINARY seq-match vs pasta80"
+                 " rtl/math48.asm): real := 0, zero the 6 real bytes"
+                 " (L,B,C,D,E,H) via xor a. Earlier name CLEAR_REAL."),
         0x0AB7: ("POP_REAL_SHADOW",
                  "; pop 6-byte real off the stack into the shadow"
-                 " bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY)"),
-        0x0BB6: ("SHR_REAL_0",
-                 "; mantissa >> 1 shifting in 0: or a (clears carry)"
-                 " then fall through into SHR_REAL (VERIFIED-BINARY;"
-                 " callers REAL_DIV, REAL_INT, PWRTEN)"),
-        0x0BB7: ("SHR_REAL",
-                 "; mantissa >> 1 (rr b,c,d,e,h) with carry-in from"
-                 " caller flags -- top bit of B gets the incoming"
-                 " carry (VERIFIED-BINARY; REAL_DIV uses this to"
-                 " shift in quotient bits)"),
-        0x0BC2: ("SHL_REAL_0",
-                 "; mantissa << 1 shifting in 0: or a then fall"
-                 " through into SHL_REAL (VERIFIED-BINARY; callers"
-                 " INT_TO_REAL, REAL_DIV)"),
-        0x0BC3: ("SHL_REAL",
-                 "; mantissa << 1 (rl h,e,d,c,b) with carry-in from"
-                 " caller flags; final carry = bit lost above B (the"
-                 " B.7 sticky/rounding bit, HYPOTHESIS)"),
+                 " bank: exx / pop hl,de,bc / exx (VERIFIED-BINARY;"
+                 " = Math48 ADD10 pop tail)"),
+        0x0BB6: ("SRIGHT",
+                 "; Math48 SRIGHT (VERIFIED-BINARY seq-match): mantissa"
+                 " >> 1 shifting in 0: or a (clears carry) then fall"
+                 " through into RIGHT. Earlier name SHR_REAL_0."),
+        0x0BB7: ("RIGHT",
+                 "; Math48 RIGHT (VERIFIED-BINARY seq-match): mantissa"
+                 " >> 1 (rr b,c,d,e,h) with carry-in from caller flags"
+                 " -- top bit of B gets the incoming carry"
+                 " (REAL_DIV shifts in quotient bits). Earlier name"
+                 " SHR_REAL."),
+        0x0BC2: ("SLEFT",
+                 "; Math48 SLEFT (VERIFIED-BINARY seq-match): mantissa"
+                 " << 1 shifting in 0: or a then fall through into"
+                 " LEFT. Earlier name SHL_REAL_0."),
+        0x0BC3: ("LEFT",
+                 "; Math48 LEFT (VERIFIED-BINARY seq-match): mantissa"
+                 " << 1 (rl h,e,d,c,b) with carry-in from caller flags;"
+                 " final carry = bit lost above B. Earlier name"
+                 " SHL_REAL."),
         # Promoted from analysis/runtime-helpers.md (VERIFIED-BINARY
         # bodies; owner asked for the survey 2026-12-26).
         0x0320: ("BDOS_ENTRY",
@@ -521,30 +525,39 @@ def convert():
                  "; shared REAL epilogue (owner name): no CF -> RET"
                  " to the ORIGINAL caller (tail-jr'd from REAL_ABS/"
                  " MUL/DIV after their core call); CF -> error 03"
-                 " FP overflow (REAL_ADD falls through after r_0A49)"),
+                 " FP overflow (REAL_ADD falls through after FPSUB)"),
         0x08A2: ("RAISE_STR_OVERFLOW",
                  "; ld a,01h; jp EXEC_ERROR (appendix G 01,"
                  " Streng-overloeb; VERIFIED-BINARY)"),
         0x1CF7: ("RAISE_HEAP_STACK",
                  "; ld a,0Ah; jp EXEC_ERROR_PC (appendix G 0A, heap/"
                  "stack collision; VERIFIED-BINARY)"),
-        0x0ACB: ("REAL_SET_SIGN_IF_EXP0",
-                 "; mark zero-exponent value: set B.7 (xor 080h) when"
-                 " L == 0 (VERIFIED-BINARY)"),
-        0x0B89: ("REAL_ADJ_EXP",
-                 "; exponent bias adjust: add/sub 080h selected by"
-                 " carry (VERIFIED-BINARY)"),
-        0x0BCE: ("REAL_ADD_SHADOW",
-                 "; add shadow real (H,E,D,...) into current byte-wise"
-                 " adc chain, exx-interleaved (VERIFIED-BINARY)"),
-        0x0BE8: ("REAL_SUB_SHADOW",
-                 "; subtract shadow real byte-wise sbc chain"
-                 " (VERIFIED-BINARY; REAL_DIV)"),
-        0x0C02: ("REAL_CMP_MANT",
-                 "; byte-wise cp chain shadow vs current mantissa"
-                 " (VERIFIED-BINARY; REAL_DIV x4)"),
-        0x0FAF: ("LOAD_REAL_IX",
-                 "; load 6 real bytes from (IX+0..5) (VERIFIED-BINARY)"),
+        0x0ACB: ("FPNEG",
+                 "; Math48 FPNEG (VERIFIED-BINARY seq-match; vendor"
+                 " omits the EX AF,AF' pairs): negate AC unless zero"
+                 " -- inc l/dec l tests L==0 (zero stays unsigned)."
+                 " Earlier name REAL_SET_SIGN_IF_EXP0."),
+        0x0B89: ("EXPSGN",
+                 "; Math48 EXPSGN+EXPS1..3 (VERIFIED-BINARY seq-match):"
+                 " exponent bias adjust + overflow handling + push of"
+                 " AC' workspace frame. Earlier name REAL_ADJ_EXP."),
+        0x0BCE: ("ADDAC",
+                 "; Math48 ADDAC (VERIFIED-BINARY seq-match): AC += AC'"
+                 " mantissa via byte-wise adc chain, exx-interleaved."
+                 " Earlier name REAL_ADD_SHADOW."),
+        0x0BE8: ("SUBAC",
+                 "; Math48 SUBAC (VERIFIED-BINARY seq-match): AC -= AC'"
+                 " byte-wise sbc chain. Earlier name REAL_SUB_SHADOW."),
+        0x0C02: ("CMPAC",
+                 "; Math48 CMPAC (VERIFIED-BINARY seq-match): byte-wise"
+                 " cp chain B,C,D,E,H vs shadow; first differing byte"
+                 " sets flags. Earlier name REAL_CMP_MANT."),
+        0x0FAF: ("GETCIX",
+                 "; Math48 GETCIX (VERIFIED-BINARY seq-match, byte"
+                 " order ADAPTED: vendor reads exponent at (IX+0) ->"
+                 " L, mantissa up to (IX+5) -> B; Math48 lists"
+                 " C,(IX+0)..H,(IX+5)). Loads AC from (IX). Earlier"
+                 " name LOAD_REAL_IX."),
         0x0FCA: ("REAL_CONST_PI",
                  "; pi constant: mantissa (B|80h)CDE = 0C90FDAA2h"
                  " /2^32 = 0.78539817 = pi/4, L=82h scales to pi"
@@ -608,10 +621,20 @@ def convert():
                  " both descriptors from the caller stack frame, length"
                  " tiebreak + char loop at 0A0Eh. Callers: the six STR"
                  " relational builtins."),
-        0x0C1B: ("REAL_CMP_EXP",
-                 "; REAL compare (VERIFIED-BINARY): exponent B vs shadow"
-                 " B' (exx), sign via bit 7, magnitude negate 07C2h,"
-                 " calls r_0C2F. Callers: six REAL relational builtins."),
+        0x0C1B: ("CMP",
+                 "; Math48 CMP (VERIFIED-BINARY seq-match, tail of"
+                 " CMPAC): equal mantissas -> compare exponents/signs"
+                 " (xor of B with shadow B', jp p to CMP1). Callers:"
+                 " six REAL relational builtins. Earlier name"
+                 " REAL_CMP_EXP."),
+        0x0C25: ("CMP1",
+                 "; Math48 CMP1 (VERIFIED-BINARY seq-match): opposite"
+                 " signs -> negative operand comparison via CMP2."
+                 " Earlier name r_0C25."),
+        0x0C2F: ("CMP2",
+                 "; Math48 CMP2 (VERIFIED-BINARY seq-match): equal"
+                 " signs -> compare exponents, then mantissas"
+                 " (jp CMPAC). Earlier name r_0C2F."),
         0x1E36: ("EXEC_ERROR_PC",
                  "; runtime error raise WITH PC report (VERIFIED-BINARY,"
                  " manual App. G): A=nn (observed 03 FP overflow,"
@@ -630,30 +653,44 @@ def convert():
         # (VERIFIED-BINARY, from these bodies + constants): mantissa in
         # B'..E' (+ guard byte H, sign = bit 7 of B), exponent byte L;
         # operands passed in the shadow register set (exx).
-        0x0A49: ("REAL_ADD_WORK",
-                 "; REAL add/align core (VERIFIED-BINARY): sign handling"
-                 " via set/res 7 on B', mantissa alignment loop calling"
-                 " r_0BB6 (dec A / jr nz repeat); C=carry on exit"
-                 " (REAL_ADD raises App.G error 03 on it). Callers"
-                 " ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND."),
-        0x0ABD: ("REAL_ABS_WORK",
-                 "; REAL abs/normalise helper (VERIFIED-BINARY): tests"
-                 " bit 7 of B' (sign), clears sign via ld a,b / xor"
-                 " 080h / ld b,a; compare calls r_0ACB + r_0A50 (C exit"
-                 " = less). Callers SIN x3/ABS/FRAC/SQRT/COS/LN/EXP/"
-                 "ARCTAN."),
-        0x0AD3: ("REAL_MUL_WORK",
-                 "; REAL shift/accumulate loop (VERIFIED-BINARY): 8-iter"
-                 " inner loop driving shift helper r_0B89, IX work"
-                 " pointer via add ix,sp; guard-byte load ld l,(ix+0),"
-                 " res/set 7 on B. Callers SIN x4/ARCTAN x4/MUL/LN/EXP/"
-                 "PWRTEN."),
-        0x0B31: ("REAL_DIV_WORK",
-                 "; REAL restoring division loop (VERIFIED-BINARY): 8-iter"
-                 " rl l shift + subtract via r_0BE8 / compare r_0C02"
-                 " with ccf restore; IX operand window via 3x push hl +"
-                 " add ix,sp. Callers LN/EXP/ARCTAN x2/DIV/SQRT/SIN/"
-                 "PWRTEN."),
+        0x0A49: ("FPSUB",
+                 "; Math48 FPSUB head (VERIFIED-BINARY seq-match):"
+                 " exx/bit 7,b/exx/jp nz,SUB1 -- negative operand goes"
+                 " the negate path, else falls through into ADD1."
+                 " Callers ARCTAN x5/LN x3/SIN/ADD/SQRT/ROUND. Earlier"
+                 " name REAL_ADD_WORK (owner b35)."),
+        0x0A50: ("ADD1",
+                 "; Math48 FPADD body ADD1..ADD10 (VERIFIED-BINARY"
+                 " seq-match): shadow-zero tests, sign save + force,"
+                 " exponent-diff alignment loop (call SRIGHT), add or"
+                 " subtract branch via ADDAC/SUBAC with CMPAC,"
+                 " renormalise loop (SLEFT), zero underflow, sign from"
+                 " saved flags; falls through to POP_REAL_SHADOW"
+                 " (= ADD10). Earlier name r_0A50."),
+        0x0ABD: ("FPADD",
+                 "; Math48 FPADD head (VERIFIED-BINARY seq-match):"
+                 " exx/bit 7,b/exx/jp nz,ADD1 -- in the vendor build"
+                 " both sign cases reach ADD1 (Math48 branches"
+                 " negative to SUB1). Callers SIN x3/ABS/FRAC/SQRT/"
+                 "COS/LN/EXP/ARCTAN. Earlier name REAL_ABS_WORK"
+                 " (owner b35)."),
+        0x0AC4: ("SUB1",
+                 "; Math48 SUB1 (VERIFIED-BINARY seq-match, FPDIV"
+                 " variant): call FPNEG then ADD1, ret c = borrow"
+                 "(main < shadow). Only caller FPDIV. Earlier name"
+                 " r_0AC4."),
+        0x0AD3: ("FPMUL",
+                 "; Math48 FPMUL (VERIFIED-BINARY seq-match): 8-iter"
+                 " inner loop (MUL1..MUL3) driving RIGHT/LEFT-style"
+                 " shifts; IX work pointer via add ix,sp. Callers"
+                 " SIN x4/ARCTAN x4/MUL/LN/EXP/PWRTEN. Earlier name"
+                 " REAL_MUL_WORK (owner b35)."),
+        0x0B31: ("FPDIV",
+                 "; Math48 FPDIV (VERIFIED-BINARY seq-match): exponent"
+                 " difference + DIVI1..DIVI6 restoring division loop"
+                 " (rl l quotient, SUBAC/CMPAC, IX window via 3x push"
+                 " hl + add ix,sp). Callers LN/EXP/ARCTAN x2/DIV/SQRT/"
+                 "SIN/PWRTEN. Earlier name REAL_DIV_WORK (owner b35)."),
         0x0FC2: ("REAL_LOAD_ZERO",
                  "; loads REAL 0.0 into shadow set (VERIFIED-BINARY):"
                  " BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h)."
@@ -668,21 +705,28 @@ def convert():
         # Batch 4 (2026-12-26): series-evaluation cluster. REAL work
         # records are 6 bytes: (IX+0)=exponent L, (IX+1)=guard H,
         # (IX+2..3)=DE, (IX+4..5)=BC (VERIFIED-BINARY via fetch body).
-        0x0FAA: ("REAL_FETCH_NEXT",
-                 "; advance IX work window 6 bytes and load next REAL"
-                 " record: L=(ix),H=(ix+1),DE=(ix+2),BC=(ix+4)"
-                 " (VERIFIED-BINARY); tail at +18h loads REAL 0.0."),
-        0x0F85: ("REAL_SERIES_LOOP",
-                 "; A-count series accumulation (VERIFIED-BINARY): loop"
-                 " fetch next coefficient (REAL_FETCH_NEXT) -> add via"
-                 " r_0A49 -> multiply via r_0AD3, A times; starts with"
-                 " REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN."),
+        0x0F70: ("COMSER",
+                 "; Math48 COMSER (VERIFIED-BINARY seq-match): series"
+                 " frame push bc/de/hl/af; EQUAL replaced by"
+                 " REAL_SWAP_SHADOW; call FPMUL; call CALCS; restore;"
+                 " tail jp FPMUL. Earlier name r_0F70."),
+        0x0FAA: ("GTNCIX",
+                 "; Math48 GTNCIX (VERIFIED-BINARY seq-match): advance"
+                 " IX work window 6 bytes (ld de,6/add ix,de) then fall"
+                 " through into GETCIX. Earlier name REAL_FETCH_NEXT."),
+        0x0F85: ("CALCS",
+                 "; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match,"
+                 " loop rotated): A-count series accumulation -- fetch"
+                 " next coefficient (GTNCIX), add via FPSUB/ADD1,"
+                 " multiply via FPMUL; starts with REAL_LOAD_ZERO."
+                 " Callers REAL_EXP, REAL_ARCTAN. Earlier name"
+                 " REAL_SERIES_LOOP."),
         0x0F6A: ("REAL_POLY5_0F46",
                  "; evaluate 5-term polynomial (VERIFIED-BINARY): IX="
                  "0F46h coefficient table (6-byte REAL records, small"
                  " rationals e.g. 2EBA2EBAh ~ 0.1825; identities"
-                 " HYPOTHESIS), A=5, swap+REAL_SERIES_LOOP then final"
-                 " REAL_FETCH_NEXT+r_0AD3. Caller REAL_ARCTAN x2."),
+                 " HYPOTHESIS), A=5, swap+CALCS then final"
+                 " GTNCIX+FPMUL. Caller REAL_ARCTAN x2."),
         0x159B: (None,
                  "; text-file buffer refill / EOF check (VERIFIED-"
                  "BINARY): descriptor ptr = (00F0h) (same cell the"
@@ -874,22 +918,23 @@ def convert():
         # POP_REAL_SHADOW: load shadow bank from stack.
         0x0AB7: "(* pop HL, DE, BC into the SHADOW bank (2nd operand)",
         0x0ABA: "   of a real value; exx brackets the bank switch *)",
-        # SHR/SHL_REAL: 40-bit mantissa shifts through cleared carry.
-        0x0BB6: "(* SHR_REAL: (B,C,D,E,H) := (B,C,D,E,H) shr 1, carry",
+        # SRIGHT/RIGHT + SLEFT/LEFT (Math48): 40-bit mantissa shifts
+        # through cleared carry (see DESCRIPTIVE for bias/rounding).
+        0x0BB6: "(* SRIGHT->RIGHT: (B,C,D,E,H) := (B,C,D,E,H) shr 1, carry",
         0x0BB7: "   in = 0 (or a clears it); rr-chain = mantissa div 2",
         0x0BB9: "   (quotient bit lands in B.7) *)",
-        0x0BC2: "(* SHL_REAL: (B,C,D,E,H) := (B,C,D,E,H) shl 1,",
+        0x0BC2: "(* SLEFT->LEFT: (B,C,D,E,H) := (B,C,D,E,H) shl 1,",
         0x0BC3: "   carry in = 0; rl-chain = times 2 *)",
-        # REAL_ADD_SHADOW / REAL_SUB_SHADOW / REAL_CMP_MANT: byte-wise
+        # ADDAC / SUBAC / CMPAC (Math48): byte-wise
         # chains against the exx shadow bank, LSB (H) first.
-        0x0BCE: "(* REAL += SHADOW (mantissa bytes, LSB first):",
+        0x0BCE: "(* ADDAC: REAL += SHADOW (mantissa bytes, LSB first):",
         0x0BCF: "   exx selects shadow bank for the addend *)",
         0x0BD2: "   H := H + Sh(H); ... same E,D,C,B with adc ... *)",
-        0x0BE8: "(* REAL -= SHADOW: H := H - Sh(H), then sbc chain *)",
-        0x0C02: "(* compare mantissas byte-wise MSB..LSB (B first):",
+        0x0BE8: "(* SUBAC: REAL -= SHADOW: H := H - Sh(H), then sbc chain *)",
+        0x0C02: "(* CMPAC: compare mantissas byte-wise MSB..LSB (B first):",
         0x0C06: "   first differing byte sets flags (ret nz); Z",
         0x0C0B: "   on entry to the H test => all 5 bytes equal *)",
-        # LOAD_REAL_IX: unpack 6-byte real record.
+        # GETCIX (Math48, byte order adapted): unpack 6-byte real.
         0x0FAF: "(* L,H,E,D,C,B := (IX+0..5): unpack 6-byte real",
         0x0FB2: "   record (exponent at IX+0) *)",
         # BDOS_ENTRY: BDOS jump-table entry.
@@ -955,7 +1000,7 @@ def convert():
         0x0ACA: "   ret c when less *)",
         0x0ACB: "(* if exponent L = 0 then set sign bit B.7 (mark",
         0x0ACE: "   zero as negative); inc/dec L only sets flags *)",
-        0x0AD3: "(* series alignment: if SHADOW exp = 0 -> CLEAR_REAL;",
+        0x0AD3: "(* series alignment: if SHADOW exp = 0 -> ZERO;",
         0x0ADA: "   if own exp = 0 then ret; own := own + shadow",
         0x0ADE: "   exponent (bias-adjust via 0B89h) *)",
         0x0B31: "(* exponent difference: if own exp = 0 then ret;",
@@ -964,10 +1009,10 @@ def convert():
         0x0B89: "(* exponent bias adjust: add/sub 080h selected by",
         0x0B8B: "   carry (overflow-guarded); fallthrough stores L *)",
         0x0F70: "(* series frame: save BC/DE/HL/AF; REAL_SWAP_SHADOW;",
-        0x0F74: "   align (0AD3h); REAL_SERIES_LOOP (0F85h); restore",
+        0x0F74: "   FPMUL (0AD3h); CALCS (0F85h); restore",
         0x0F7E: "   shadow bank + registers *)",
         0x12F4: "(* scale down: if exp = 0 then ret; set B.7; mantissa",
-        0x12FC: "   := mantissa shr 2 via two SHR_REAL_0 calls +",
+        0x12FC: "   := mantissa shr 2 via two SRIGHT calls +",
         0x1302: "   carry fold (add a,h) *)",
         # Hex output pair.
         0x0486: "(* WRITE_HEX_HL: write H then L as 4 hex chars *)",
@@ -1061,7 +1106,7 @@ def convert():
         0x112D: "   work buffer with 12 '0', terminate, FORMAT_END *)",
         0x11BC: "(* DIGIT_BUMP: slot := IY + A; old := slot^; slot",
         0x11C6: "   cleared; if old >= '5' carry into next digit up *)",
-        0x11DF: "(* REAL_ZERO_INIT: shadow BC := 0; CLEAR_REAL (0BAEh);",
+        0x11DF: "(* REAL_ZERO_INIT: shadow BC := 0; ZERO (0BAEh);",
         0x11E7: "   (IX)^ uppercased, '.' tested -> fraction parse *)",
         0x125A: "(* EXP_RANGE_CHECK: shadow C + 80h must lie inside",
         0x1261: "   [5Ah, 0A5h] window (bytes VERIFIED, numbers",

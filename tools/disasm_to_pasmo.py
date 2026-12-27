@@ -980,6 +980,13 @@ def convert():
         0x0892: "   strings; ldir copies len+1 (length byte + body) *)",
         0x089B: "(* lddr copies the 2nd string body back-to-back *)",
         0x08A0: "(* return via jp (ix) -- IX holds saved return addr *)",
+        0x08DF: "(* STR_LEN (STRBUILT len): IX := return address (returned",
+        0x08E1: "   via jp (ix) at 08ECh); arg word low byte = string",
+        0x08E3: "   length, passed by value (length byte NOT read) *)"
+        ,
+        0x08E7: "(* target = SP + len + 1 (the string's length-byte slot) *)",
+        0x08E8: "(* pop string: SP := target (body discarded); the",
+        0x08E9: "   result A := HL := len (owner reading, verified) *)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
         0x166D: "   arm iores := 09h (appendix F: numeric read error)",
         0x1672: "   and set carry (error return) *)",

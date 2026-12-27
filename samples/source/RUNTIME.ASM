@@ -1483,15 +1483,15 @@ _exit2:			; 08DBh
 	jp (ix)
 ; 08DFh: str_len — result in HL (`STRBUILT` `len`)
 STR_LEN:
-	pop ix
-	pop hl
+	pop ix			; (* STR_LEN (STRBUILT len): IX := return address (returned
+	pop hl			;    via jp (ix) at 08ECh); arg word low byte = string
 	push hl
-	ld a,l
+	ld a,l			;    length, passed by value (length byte NOT read) *)
 	ld h,000h
 	inc hl
-	add hl,sp
-	ld sp,hl
-	ld l,a
+	add hl,sp		; (* target = SP + len + 1 (the string's length-byte slot) *)
+	ld sp,hl		; (* pop string: SP := target (body discarded); the
+	ld l,a			;    result A := HL := len (owner reading, verified) *)
 	ld h,000h
 	jp (ix)
 ; 08EEh: str_pos — result in HL (`STRBUILT` `pos`)

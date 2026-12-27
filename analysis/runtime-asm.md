@@ -13,16 +13,17 @@ default flags (first per-program difference at file offset `0x1E0E`).
    default flags) with z80dasm via `tools/disasm_prefix.py`
    (file-offset end `0x1E0D`, i.e. through the startup stub at
    `1F01h..1F0Ch`).
-2. Convert `analysis/runtime-disasm.asm` to pasmo source with
-   `tools/disasm_to_pasmo.py`: `org 0100h`, config head emitted as
-   `db`, relative jumps rewritten to `L_XXXX` labels, routine
-   labels (`r_XXXX`) and comments from
-   `analysis/runtime-routines.json`, and a trailing `db 021h` for
-   the shared `ld hl` opcode at `1F0Dh` (its operands are patched
-   per program, first diff at file `0x1E0E`).
+2. Bootstrapped from `analysis/runtime-disasm.asm` with
+   `tools/disasm_to_pasmo.py` (retired 2026-12-27, preserved in git
+   history): `org 0100h`, config head emitted as `db`, relative
+   jumps rewritten to `L_XXXX` / `--alocal` labels, routine labels
+   (`r_XXXX`) and comments from `analysis/runtime-routines.json`,
+   and a trailing `db 021h` for the shared `ld hl` opcode at
+   `1F0Dh` (its operands are patched per program, first diff at file
+   `0x1E0E`). `samples/source/RUNTIME.ASM` is now edited directly as
+   canonical source.
 3. Assemble with pasmo in Docker and byte-compare against
-   `work/program.com[:0x1E0E]`:
-   `docker run --rm -v "$PWD":/work pasmo pasmo --alocal /work/samples/source/RUNTIME.ASM /work/work/runtime.bin`.
+   `work/program.com[:0x1E0E]` via `./tools/verify_runtime.sh`.
    **`--alocal` is REQUIRED**: `_LXXXX` intra-block jump targets are
    pasmo local labels (underscore-prefixed names become local,
    scoped between global labels). Without the flag those labels are
@@ -107,15 +108,7 @@ probe file):
 ## Verification command
 
 ```sh
-python3 tools/disasm_prefix.py work/program.com 0x1E0D
-python3 tools/disasm_to_pasmo.py
-rm -f work/runtime.bin
-docker run --rm -v "$PWD":/work pasmo pasmo \
-    /work/samples/source/RUNTIME.ASM /work/work/runtime.bin
-python3 -c "
-a=open('work/runtime.bin','rb').read()
-b=open('work/program.com','rb').read()[:0x1E0E]
-print('IDENTICAL' if a==b else 'MISMATCH', len(a))"
+./tools/verify_runtime.sh
 ```
 
 Assembling takes the `pasmo` Docker image (`tools/pasmo.Dockerfile`).
@@ -135,37 +128,22 @@ Assembling takes the `pasmo` Docker image (`tools/pasmo.Dockerfile`).
 
 ## Workflow handoff (2026-12-27/28, batches 13-41) -- for the next agent
 
-### The model (and why)
+### The model (source-first, switched 2026-12-27)
 
-- `samples/source/RUNTIME.ASM` is a BUILD ARTEFACT:
-  `tools/disasm_to_pasmo.py` regenerates the ENTIRE file from
-  `work/program.com` (byte oracle) + script tables (DESCRIPTIVE
-  names/plates ~lines 586-735, DATA_SPANS, FP_SPANS). NEVER
-  hand-edit RUNTIME.ASM -- edits are lost on every regeneration.
-  Knowledge goes into the script or the two include files.
-- Hybrid design: mechanical byte-emission is generated; text that
-  carries meaning lives in hand-written gated sources --
-  `samples/source/ppmath48.asm` (Math48 FP core, verbatim listing
-  copy, `;VENDOR:`-marked edits) and `ppmath48b.asm` (series
-  evaluators, span [0F70h,0FC2h)). Completeness invariants:
-  multiset line-diff ppmath48.asm vs archive_cache/pasta80/
-  math48.asm lines 1..494 must stay EXACTLY 16 removed/7 added
-  (the VENDOR glue sites); ppmath48b.asm vs lines 1140..1199:
+- `samples/source/RUNTIME.ASM` (alongside `samples/source/ppmath48.asm`
+  and `ppmath48b.asm`) is the **canonical hand-maintained source**.
+  `tools/disasm_to_pasmo.py` was used to bootstrap batches 1–41 and
+  retired on 2026-12-27 (preserved in git history) so all semantic
+  names, comments, and `INCLUDE` splits can be edited directly in
+  assembler without Python dict indirection.
+- `work/program.com[:0x1E0E]` (7,694 bytes) remains the hard byte
+  oracle, enforced by `./tools/verify_runtime.sh` (`pasmo --alocal`
+  + `cmp`).
+- Completeness invariants for the two Math48 includes:
+  multiset line-diff `ppmath48.asm` vs `archive_cache/pasta80/
+  math48.asm` lines 1..494 must stay EXACTLY 16 removed/7 added
+  (the VENDOR glue sites); `ppmath48b.asm` vs lines 1140..1199:
   12 removed/changed + 11 added.
-- Why a converter instead of hand-editing the source (owner
-  discussion 2026-12-27, summarised for continuity):
-  (1) the first ~5000 lines were transcribed from the binary
-  deterministically by the script -- hand transcription is where
-  errors breed; (2) the recurring knowledge-edits are global
-  mechanical ops (41 batches of renames/reformatting: one rename =
-  one DESCRIPTIVE entry, vs sed across 5000 lines touching DEFB
-  and mid-instruction db's); (3) raw DEFB data spans (350+ B
-  tables) are unmaintainable by hand; (4) git diff of the script =
-  pure knowledge delta, reviewable. HONEST FLAG: this decision is
-  from the batch-13 era and has NOT been re-evaluated; switching
-  to source-first (edit RUNTIME.ASM directly, gate as judge,
-  script demoted to bootstrap) is a legitimate owner call if the
-  owner prefers it.
 - Oracle layering: byte identity (cmp) is the HARD gate and fully
   sufficient FOR THE BYTE LAYER, but silent on labels/comments/
   semantics. Case study: the batch-38 FPADD/FPSUB label swap
@@ -173,23 +151,16 @@ Assembling takes the `pasmo` Docker image (`tools/pasmo.Dockerfile`).
   branch-target analysis + the official Danish manual (non-byte
   oracles). Semantic claims need independent ground truth:
   archive_cache/jbox/MATH48DK.TXT (official Math48 manual), owner
-  readings (drive DESCRIPTIVE pseudo-code), independent value
+  readings (drive pseudo-code comments), independent value
   recomputation (VERIFIED-VALUE mantissas). Never "N builds agree"
   (equivalence oracle, not correctness).
 
-### The gate (verbatim; run after EVERY generator/include change)
+### The gate (verbatim; run after EVERY edit to RUNTIME.ASM or ppmath48*.asm)
 
-    cd /Users/ravn/work/polypascal80-ghidra && rm -f work/runtime.bin \
-      && python3 tools/disasm_to_pasmo.py >/dev/null 2>/tmp/gen.err \
-      || echo GEN_FAIL; grep -v "^note:" /tmp/gen.err; \
-      docker run --rm -w /work/samples/source -v "$PWD":/work pasmo \
-      pasmo --alocal /work/samples/source/RUNTIME.ASM \
-      /work/work/runtime.bin 2>&1 | grep -v "WARNING: Var"; \
-      cmp <(head -c 7694 work/program.com) work/runtime.bin && echo IDENTICAL
+    ./tools/verify_runtime.sh
 
-- `-w /work/samples/source` MANDATORY (pasmo resolves INCLUDE from
-  CWD only). `rm -f` + GEN_FAIL guard against stale-bin false pass.
-  The four "note: mid-instruction entry" lines are expected.
+- Runs `docker run --rm -w /work/samples/source -v "$PWD":/work pasmo pasmo --alocal /work/samples/source/RUNTIME.ASM /work/work/runtime.bin`, filters harmless `WARNING: Var ... is never used`, and byte-compares against `work/program.com[:0x1E0E]`.
+- `-w /work/samples/source` is MANDATORY inside Docker (pasmo resolves `INCLUDE` from CWD only). `rm -f` guards against stale-bin false pass.
 
 ### pasmo 0.6.0 verified limits (probed 2026-12-27)
 

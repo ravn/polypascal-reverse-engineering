@@ -2310,7 +2310,7 @@ REAL_POLY5_0F46:
 ; GTNCIX/GETCIX) -- byte-1-1 gate; map in
 ; analysis/math48-mapping.md ---
 	INCLUDE "ppmath48b.asm"
-; Math48 AC1 in PolyPascal's compressed encoding (VERIFIED-BINARY): ld hl,0081h + ld b/c/d/e,h -> register bytes identical to listing AC1 (BC=DE=0, HL=0081h); = REAL 0.0 in PP format, = 1.0 in Math48 format (L is exponent). CALCS tail calls it; callers 0D81/0E46/0E88/0EEB/100F/127D. Constant loaders follow: 0FCAh = ACPI (2pi, VERIFIED-BINARY = listing ACPI 0490F/DAA2/2182), 0FD4h = PolyPascal-own constant (03504/F333/FA81, not in listing), 0FDEh = ACLN2 (VERIFIED-BINARY = listing ln2 03172/017F7/D280). Earlier name REAL_LOAD_ZERO. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
+; Math48 AC1 in PolyPascal's compressed encoding (VERIFIED-BINARY): ld hl,0081h + ld b/c/d/e,h -> register bytes identical to listing AC1 (BC=DE=0, HL=0081h) = 1.0 under the shared hidden-bit model (patterns.md P4: L=exp, mantissa (B|80h).CDE.H); NOT zero -- zero is exponent 00h (P4 corollary), so the earlier name REAL_LOAD_ZERO was wrong. CALCS tail calls it; callers 0D81/0E46/0E88/0EEB/100F/127D. Constant loaders follow: 0FCAh = ACPI (2pi, VERIFIED-BINARY = listing ACPI 0490F/DAA2/2182), 0FD4h = PolyPascal-own constant (03504/F333/FA81, not in listing), 0FDEh = ACLN2 (VERIFIED-BINARY = listing ln2 03172/017F7/D280). Earlier name REAL_LOAD_ZERO. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
 AC1:
 	ld hl,00081h
 	ld b,h

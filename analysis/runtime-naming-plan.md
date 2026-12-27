@@ -643,3 +643,26 @@ mechanics below remain valid.
 - Corrected batch-38 lesson (b): z80dasm $+NN is DECIMAL from the
   JR's own address, not HEX (proved vs raw displacements at 0F8A,
   0FA1, 0A9C).
+
+## Batch 41 (2026-12-28): AC1 = 1.0 not 0.0; pasmo expression limits
+
+- Owner challenged "real format differs between Math48 and
+  PolyPascal". It does NOT at register level: both use the Math48
+  accumulator (L=exponent, mantissa (B|80h).CDE.H hidden-bit, B.7
+  sign, H guard -- patterns.md P4, VERIFIED-BINARY + manual
+  23.1.2). Only the 6-byte MEMORY serialisation differs (GETCIX
+  vendor L,H,E,D,C,B <- IX+0..5 = exp-first/LSB-first per the
+  manual, vs listing C,B,E,D,L,H). My earlier chat wording
+  "exponent in B" was wrong and is retracted; the generator AC1
+  plate (b40) inherited it: "= 0.0 in PP format" -> wrong: mantissa
+  0 with hidden bit + L=81h = 1.0; zero is exponent 00h (P4
+  corollary). REAL_LOAD_ZERO was therefore a doubly wrong name.
+- pasmo 0.6.0 expression engine (VERIFIED by probe, pasmo docker):
+  integer-only, values held 16-bit -> `EQU 12345678h` then `X>>8`
+  yields 0x0056 (truncates BEFORE shifting); 40/48-bit literals
+  silently give garbage; floats rejected (`1.5` parse error); no
+  `>`/`<` byte operators, no `&`/`AND`. => Constant loaders'
+  16-bit halves cannot be computed in pasmo source; they stay as
+  literal bytes emitted by the generator (derivation documented in
+  plate comments: mantissa/2^32 values).
+- Gate: IDENTICAL 7694 B.

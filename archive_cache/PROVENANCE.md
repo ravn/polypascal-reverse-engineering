@@ -51,3 +51,5 @@ Source URLs (fetched 2026-12-24):
 - `archive_cache/ppas_variants/PPAS_30005922_7d4890f57.COM` — 28416 B — sha256 `7d4890f578df8aa7d8983705a61a3b56efac287968705c9b9e563b92c3c28f56`
 - `archive_cache/ppas_variants/PROVENANCE_ppas_variants.json` — 1054 B — sha256 `efc4f82a24026879d85896c7314213fb73d800506c418edd3bbee6788a7bccb9`
 - `archive_cache/pasmo_0.6.0_pasmodoc.html` — 40214 B — sha256 `9939906e6b88bddd9345db8ba20daa06c85dc5899a7f56bda31aa0857b07e3e4` — https://raw.githubusercontent.com/compilersoftware/pasmo/HEAD/pasmodoc.html (official pasmo 0.6.0 manual, "Last revision date: 05-mar-2022", (C) 2004-2022 Julián Albo, GPL; fetched 2026-12-26 to verify LOCAL/macro/proc/--alocal semantics used by RUNTIME.ASM tooling)
+
+- `archive_cache/oppmann_tpsource/TPSource.zip` — 154478 B — sha256 `e9b9c6da3279d4ecee607efd1d2db0411fc4ab01c8d3a8ada713f54c2e4fa2ef` — https://www.memotech.franken.de/CPM80/TPSource.zip (Herbert Oppmann Z80 CP/M Turbo Pascal disassembly, internal timestamps 1999-07-30..2001-03-27, HTTP Last-Modified 2012-01-16; fetched 2026-12-27)

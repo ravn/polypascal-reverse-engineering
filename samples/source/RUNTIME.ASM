@@ -352,7 +352,8 @@ _skip:			; 03BAh
 	ret
 
 ; helper: contract not yet characterised [2 caller site(s): INPUT_SELECT x2]
-r_03BC:
+; TP-RTL300: NewLine @ 01E1h (VERIFIED-BINARY opcode-match; formerly r_03BC)
+NEWLINE:
 	call WRITE_STRINGZ	; (* WRITE_STRINGZ (inline literal follows the call);
 	dec c
 	ld a,(bc)		;    then C := C-1, A := (BC) for the caller *)
@@ -404,7 +405,7 @@ _exit:			; 03F8h
 	dec c
 	jr z, _skip3
 	ld a,(de)
-	call r_0459
+	call IS_SEPAR
 	jr nz, _skip3
 	cp 03fh
 	jr z, _skip3
@@ -418,13 +419,13 @@ _exit:			; 03F8h
 
 _skip3:			; 041Ah
 	ld b,008h
-	call r_0435
+	call PARSE_FIELD
 	ld a,(de)
 	cp 02eh
 	jr nz, _skip4
 	inc de
 	ld b,003h
-	call r_0435
+	call PARSE_FIELD
 _skip4:			; 042Ah
 	ld hl,00068h
 	ld b,018h
@@ -435,7 +436,8 @@ _loop:			; 042Fh
 	ret
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
-r_0435:
+; TP-RTL300: ParseField @ 045Eh (VERIFIED-BINARY opcode-match; formerly r_0435)
+PARSE_FIELD:
 	ld a,(de)		; (* wildcard gate: if C <> 0 and (DE)^ not in {'?',
 	inc c
 	dec c
@@ -445,13 +447,13 @@ r_0435:
 	cp 02ah
 	jr z, _skip3
 _skip1:			; 0442h
-	call r_0459		;    '*'} then fall through to keyword match *)
+	call IS_SEPAR		;    '*'} then fall through to keyword match *)
 	jr z, FILL_SPACE
 _skip2:			; 0447h
 	ld (hl),a
 	inc hl
 	inc de
-	djnz r_0435
+	djnz PARSE_FIELD
 	ret
 
 _skip3:			; 044Dh
@@ -471,7 +473,8 @@ FILL:
 	ret
 
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x2]
-r_0459:
+; TP-RTL300: IsSepar @ 0482h (VERIFIED-BINARY opcode-match; formerly r_0459)
+IS_SEPAR:
 	call UPPERCASE		; (* MATCH_KEYWORD: uppercase A; blanks pass; cpir over
 	cp 020h
 	jr c, _skip
@@ -506,12 +509,14 @@ UPPERCASE:
 	ret
 
 ; helper: contract not yet characterised [1 caller site(s): IORES_CHECK x1]
-r_0486:
+; TP-RTL300: HexW @ 04AFh (VERIFIED-BINARY opcode-match; formerly r_0486)
+HEX_WORD:
 	ld a,h			; (* WRITE_HEX_HL: write H then L as 4 hex chars *)
-	call r_048B
+	call HEX_BYTE
 	ld a,l
 ; helper: contract not yet characterised [2 caller site(s): ENTRY_INIT1 x1, IORES_CHECK x1]
-r_048B:
+; TP-RTL300: HexB @ 04B4h (VERIFIED-BINARY opcode-match; formerly r_048B)
+HEX_BYTE:
 	push af			; (* WRITE_HEX_BYTE: high nibble (rra x4) then low
 	rra
 	rra
@@ -2489,7 +2494,7 @@ r_10A7:
 	ld a,00bh
 L_10AD:
 	push de
-	call r_11BC		;    rounding via DIGIT_BUMP (11BCh); '-' emitted when
+	call ROUND_DEC		;    rounding via DIGIT_BUMP (11BCh); '-' emitted when
 	pop de
 L_10B2:
 	bit 7,b
@@ -2514,7 +2519,7 @@ r_10CB:
 L_10D2:
 	ld a,d			;    if D <> 0 then emit '.' (fraction follows) *)
 	or a
-	jr z, r_10ED
+	jr z, RTOA_EXP
 	ld a,02eh
 	call EMIT_CHAR
 _loop1:			; 10DBh
@@ -2525,11 +2530,12 @@ _loop1:			; 10DBh
 	jr nz, _loop1
 _loop2:			; 10E4h
 	dec d
-	jp m,r_10ED
+	jp m,RTOA_EXP
 	call FETCH_WORK_CHAR
 	jr _loop2
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
-r_10ED:
+; TP-RTL300: RtoA15 @ 10B1h (VERIFIED-BINARY opcode-match; formerly r_10ED)
+RTOA_EXP:
 	bit 7,e			; (* EXP_SIGN_EMIT: if E.7 then emit 'E'; default '+';
 	ret z
 	ld a,045h
@@ -2603,11 +2609,11 @@ _skip1:			; 113Bh
 _skip2:			; 1155h
 	ld (iy+000h),a
 	neg
-	call r_1281
+	call EXP10
 	ld a,l
 	cp 081h
 	jr nc, _skip3
-	call r_12F4
+	call MULT10
 	dec (iy+000h)
 _skip3:			; 1168h
 	set 7,b
@@ -2671,7 +2677,8 @@ FORMAT_END:
 	ret
 
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
-r_11BC:
+; TP-RTL300: RoundDez @ 1180h (VERIFIED-BINARY opcode-match; formerly r_11BC)
+ROUND_DEC:
 	push iy			; (* DIGIT_BUMP: slot := IY + A; old := slot^; slot
 	pop hl
 	ld e,a
@@ -2724,10 +2731,10 @@ _loop2:			; 11F9h
 _skip1:			; 11FDh
 	cp 045h
 	jr z, _skip3
-	call r_1275
-	jr nc, r_125A
+	call CHECK_DIGIT
+	jr nc, SCALE_EXP10
 	ex af,af'
-	call r_12F4
+	call MULT10
 	ret c
 	ex af,af'
 	exx
@@ -2747,7 +2754,7 @@ _skip2:			; 121Fh
 	jr _loop2
 
 _skip3:			; 1222h
-	call r_125A
+	call SCALE_EXP10
 	ret c
 	exx
 	set 4,b
@@ -2786,7 +2793,8 @@ _skip6:			; 1251h
 _skip7:			; 1259h
 	exx
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
-r_125A:
+; TP-RTL300: SExp10 @ 121Eh (VERIFIED-BINARY opcode-match; formerly r_125A)
+SCALE_EXP10:
 	exx			; (* EXP_RANGE_CHECK: shadow C + 80h must lie inside
 	ld a,c
 	add a,080h
@@ -2798,7 +2806,7 @@ r_125A:
 	push bc
 	push ix
 	ld a,c
-	call r_1281
+	call EXP10
 	pop ix
 	exx
 	pop bc
@@ -2809,7 +2817,8 @@ r_125A:
 r_1272:
 	ld a,(ix+000h)		; (* FETCH_DIGIT: A := (IX)^ - '0'; carry set unless
 ; helper: contract not yet characterised [1 caller site(s): INT_TO_REAL x1]
-r_1275:
+; TP-RTL300: CheckDecim @ 1239h (VERIFIED-BINARY opcode-match; formerly r_1275)
+CHECK_DIGIT:
 	sub 030h
 	ccf
 	ret nc
@@ -2822,7 +2831,8 @@ PWRTEN:
 	call AC1
 	exx
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
-r_1281:
+; TP-RTL300: Exp10 @ 1240h (VERIFIED-BINARY opcode-match; formerly r_1281)
+EXP10:
 	push af			; (* DEC_EXPAND (PWRTEN): n := abs(L); index := 
 	or a
 	jp p,r_1288
@@ -2848,7 +2858,7 @@ _loop1:			; 1294h
 	jr z, _skip
 _loop2:			; 12A7h
 	push af
-	call r_12F4
+	call MULT10
 	pop af
 	dec a
 	jr nz, _loop2
@@ -2866,7 +2876,8 @@ _skip:			; 12AFh
 ; --- end of data span ---
 
 ; helper: contract not yet characterised [3 caller site(s): INT_TO_REAL x2, PWRTEN x1]
-r_12F4:
+; TP-RTL300: Mult10 @ 12B3h (VERIFIED-BINARY opcode-match; formerly r_12F4)
+MULT10:
 	ld a,l			; (* scale down: if exp = 0 then ret; set B.7; mantissa
 	or a
 	ret z
@@ -2903,7 +2914,7 @@ _skip1:			; 1317h
 	jr _exit1
 	ld c,000h
 _exit1:			; 1324h
-	call r_1380
+	call GET_SET_PTR
 _loop1:			; 1327h
 	ld a,(de)
 	cp (hl)
@@ -2926,7 +2937,7 @@ _loop2:			; 1333h
 	jr _exit2
 	ld c,000h
 _exit2:			; 1343h
-	call r_1380
+	call GET_SET_PTR
 	dec c
 	jr nz, _skip2
 	ex de,hl
@@ -2944,7 +2955,7 @@ _loop3:			; 134Ch
 	jr _loop2
 ; 1359h: set_union (`SETOPS` `a + b`)
 SET_UNION:
-	call r_1380
+	call GET_SET_PTR
 _loop:			; 135Ch
 	ld a,(de)
 	or (hl)
@@ -2959,7 +2970,7 @@ L_1363:
 
 ; 1367h: set_difference (`SETOPS` `a - b`)
 SET_DIFFERENCE:
-	call r_1380
+	call GET_SET_PTR
 _loop:			; 136Ah
 	ld a,(de)
 	cpl
@@ -2971,7 +2982,7 @@ _loop:			; 136Ah
 	jr L_1363
 ; 1374h: set_intersection (`SETOPS` `a * b`)
 SET_INTERSECTION:
-	call r_1380
+	call GET_SET_PTR
 _loop:			; 1377h
 	ld a,(de)
 	and (hl)
@@ -2981,7 +2992,8 @@ _loop:			; 1377h
 	djnz _loop
 	jr L_1363
 ; helper: contract not yet characterised [5 caller site(s): PWRTEN x2, SET_UNION x1, SET_DIFFERENCE x1, SET_INTERSECTION x1]
-r_1380:
+; TP-RTL300: GetSetPtr @ 133Fh (VERIFIED-BINARY opcode-match; formerly r_1380)
+GET_SET_PTR:
 	pop iy			; (* frame-rebase tail: pop IY/IX; DE := SP; B := 0;
 	pop ix
 	ld hl,00000h
@@ -3133,7 +3145,7 @@ REWRITE_TEXT:
 	ld a,(hl)
 	and 00fh
 	ret nz
-	call r_1471
+	call FILE_OPEN
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3151,7 +3163,8 @@ _skip:			; 146Ch
 	ret
 
 ; reset prelude (VERIFIED-BINARY): r_149B, then DE = (00F0h)+0Ch (descriptor FCB, DOCUMENTED offset), BDOS 13h / 16h selected by (00F6h); on BDOS error sets (00E0h)=B error class. Callers: all three RESET entry points. [3 caller site(s): RESET_TEXT x1, TYPED_RESET x1, UNTYPED_RESET x1]
-r_1471:
+; TP-RTL300: FOpen @ 1430h (VERIFIED-BINARY opcode-match; formerly r_1471)
+FILE_OPEN:
 	call FILE_FCB_ZERO	; (* reset prelude: r_149B; DE := desc+0Ch (CP/M FCB);
 	ld hl,(000f0h)
 	ld de,0000ch
@@ -3272,7 +3285,7 @@ INPUT_SELECT:
 	pop af
 	or a
 	jr z, _skip
-	call r_03BC
+	call NEWLINE
 _skip:			; 1527h
 	pop hl
 	ret
@@ -3351,7 +3364,7 @@ _exit1:			; 158Ah
 	jr _exit2
 
 _skip4:			; 158Eh
-	call r_03BC
+	call NEWLINE
 	ld (hl),00dh
 	inc hl
 	ld (hl),00ah
@@ -3360,8 +3373,9 @@ _exit2:			; 1596h
 	ld (000e6h),hl
 	ret
 
-; text-file buffer refill / EOF check (VERIFIED-BINARY): descriptor ptr = (00F0h) (same cell the RENAME/ERASE gate stores); flag byte +0 bit 5 test, (00E0h) mode gate (cell set by that gate / cleared by the EXEC_ERROR stub installer), record count word +2 (sign tested, dec on reread), record buffer at +2Eh with 1Ah EOF sentinel (written+checked inline), r_19EA called with C=14h. Callers INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/TEXT_EOF; exact role (refill vs eof test) not yet pinned. [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
-r_159B:
+; text-file buffer refill / EOF check (VERIFIED-BINARY): descriptor ptr = (00F0h) (same cell the RENAME/ERASE gate stores); flag byte +0 bit 5 test, (00E0h) mode gate (cell set by that gate / cleared by the EXEC_ERROR stub installer), record count word +2 (sign tested, dec on reread), record buffer at +2Eh with 1Ah EOF sentinel (written+checked inline), FILE_BDOS called with C=14h. Callers INPUT_SELECT/READLN_SKIP/READ_CHAR/READ_STRING/TEXT_EOF; exact role (refill vs eof test) not yet pinned. [7 caller site(s): INPUT_SELECT x2, READLN_SKIP x2, READ_CHAR x1, READ_STRING x1, TEXT_EOF x1]
+; TP-RTL300: ReadText @ 156Bh (VERIFIED-BINARY opcode-match; formerly r_159B)
+READ_TEXT:
 	ld hl,(000f0h)		; (* text input refill: desc := (00F0h); if (00E0h) <> 0
 	ld a,(000e0h)
 	or a
@@ -3375,10 +3389,10 @@ r_159B:
 	inc hl
 	ld a,(hl)		;    count := (desc+2): count >= 0 -> record already
 	or a
-	jp p,r_15C7
+	jp p,READ_TEXT_SEC
 	ld c,014h		;    buffered (NEXT_RECORD); else C := 14h, BDOS_REC_IO *)
 	push hl
-	call r_19EA
+	call FILE_BDOS
 	pop hl
 	jr z, _skip
 	push hl
@@ -3390,7 +3404,8 @@ _skip:			; 15C5h
 	xor a
 	ld (hl),a
 ; helper: contract not yet characterised [1 caller site(s): INPUT_SELECT x1]
-r_15C7:
+; TP-RTL300: ReadTxt2 @ 1597h (VERIFIED-BINARY opcode-match; formerly r_15C7)
+READ_TEXT_SEC:
 	inc (hl)		; (* NEXT_RECORD: inc (desc+2); P := desc + 2Eh + count;
 	add a,02eh
 	ld e,a
@@ -3458,7 +3473,7 @@ L_161D:
 	ld a,01ah
 	ret
 
-; read next token from the text stream into the 30-byte work buffer at 005Dh, NUL-terminated (VERIFIED-BINARY): skips chars < 21h and the 1Ah EOF marker via r_159B, stops at whitespace. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
+; read next token from the text stream into the 30-byte work buffer at 005Dh, NUL-terminated (VERIFIED-BINARY): skips chars < 21h and the 1Ah EOF marker via READ_TEXT, stops at whitespace. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 READ_TOKEN_005D:
 	push hl
 	ld hl,(000f0h)
@@ -3467,7 +3482,7 @@ READ_TOKEN_005D:
 	cp 006h
 	jr z, _skip3
 _loop1:			; 162Bh
-	call r_159B
+	call READ_TEXT
 	cp 021h
 	jr nc, _skip1
 	cp 01ah
@@ -3481,7 +3496,7 @@ _skip1:			; 163Ah
 _loop2:			; 163Fh
 	push bc
 	push de
-	call r_159B
+	call READ_TEXT
 	pop de
 	pop bc
 	cp 021h
@@ -3510,7 +3525,7 @@ TOKEN_CHECK_SIGN:
 	inc ix
 	ret
 
-; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via r_159B. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
+; post-parse token check (VERIFIED-BINARY): if the buffer at 005Dh is empty -> iores (00E0h)=09h ('Fejl i numerisk værdi', manual App. F) + scf; +10 fetches the next token via READ_TEXT. Callers READ_INTEGER, READ_REAL. [2 caller site(s): READ_INTEGER x1, READ_REAL x1]
 r_1666:
 	jr c, _skip		; (* numeric-read EOF gate: at end of input (IX)^ = 0
 	ld a,(ix+000h)
@@ -3525,7 +3540,7 @@ _skip:			; 166Dh
 ; 1674h: read (char) — HL = address of destination (`READBYT` `read(c)`)
 READ_CHAR:
 	push hl
-	call r_159B
+	call READ_TEXT
 	res 5,(hl)
 	pop hl
 	ld (hl),a
@@ -3584,7 +3599,7 @@ READ_STRING:
 _loop:			; 16C2h
 	push bc
 	push de
-	call r_159B
+	call READ_TEXT
 	pop de
 	pop bc
 	cp 00dh
@@ -3603,7 +3618,7 @@ _skip:			; 16D8h
 
 ; 16DBh: skip to end of line (`FIO` `readln`)
 READLN_SKIP:
-	call r_159B
+	call READ_TEXT
 	cp 01ah
 	jr z, _skip
 	res 5,(hl)
@@ -3611,7 +3626,7 @@ READLN_SKIP:
 	jr z, _skip
 	cp 00dh
 	jr nz, READLN_SKIP
-	call r_159B
+	call READ_TEXT
 	cp 00ah
 	jr nz, _skip
 	res 5,(hl)
@@ -3670,7 +3685,7 @@ _skip2:			; 172Dh
 	ld (hl),c
 	ret
 
-; flush pending text record: desc ptr (00F0h), if the count byte (desc+4) is nonzero clear it and call r_19EA with C=15h; on failure set the iores cell (00E0h) := 08h (VERIFIED-BINARY shape; role name HYPOTHESIS) [1 caller site(s): CLOSE_FILE x1]
+; flush pending text record: desc ptr (00F0h), if the count byte (desc+4) is nonzero clear it and call FILE_BDOS with C=15h; on failure set the iores cell (00E0h) := 08h (VERIFIED-BINARY shape; role name HYPOTHESIS) [1 caller site(s): CLOSE_FILE x1]
 FLUSH_TEXT_BUF:
 	ld hl,(000f0h)
 	inc hl
@@ -3680,7 +3695,7 @@ FLUSH_TEXT_BUF:
 	ret z
 	ld (hl),000h
 	ld c,015h
-	call r_19EA
+	call FILE_BDOS
 	ret z
 	ld a,008h
 	ld (000e0h),a
@@ -3843,7 +3858,7 @@ L_1819:
 	jr z, _skip2
 _loop:			; 1820h
 	push de
-	call r_159B
+	call READ_TEXT
 	pop de
 	cp e
 	jr z, _skip1
@@ -3874,7 +3889,7 @@ TYPED_REWRITE:
 	ld a,(000e0h)
 	or a
 	ret nz
-	call r_1471
+	call FILE_OPEN
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -3901,7 +3916,7 @@ TYPED_REWRITE:
 	push hl
 	ld bc,00004h
 	xor a
-	call r_1939
+	call FILE_RW
 	pop hl
 	inc hl
 	inc hl
@@ -3930,7 +3945,7 @@ _skip:			; 1894h
 	pop hl
 	ld bc,00004h
 	ld a,003h
-	jp r_1939
+	jp FILE_RW
 ; 18AAh: typed_close — HL=f (`TYPEDF` `close(f)`)
 TYPED_CLOSE:
 	ld (000f0h),hl
@@ -3952,7 +3967,7 @@ TYPED_CLOSE:
 	inc hl
 	ld bc,00004h
 	ld a,001h
-	call r_1939
+	call FILE_RW
 	call TYPED_WRITE_RECORD
 	jp FILE_CLOSE
 ; 18D4h: typed_select — HL=f, before element read/write (`TYPEDF` `read`/`write`)
@@ -3983,7 +3998,7 @@ TYPED_READ_INT:
 	pop hl
 	jr nc, L_1906
 	xor a
-	call r_1939
+	call FILE_RW
 L_18FA:
 	ld hl,(000f0h)
 	ld de,00008h
@@ -4022,7 +4037,7 @@ _skip1:			; 192Ah
 	ld a,003h
 _skip2:			; 192Ch
 	pop hl
-	call r_1939
+	call FILE_RW
 	jr L_18FA
 
 _skip3:			; 1932h
@@ -4032,11 +4047,13 @@ _skip3:			; 1932h
 	ret
 
 ; typed-write buffer state (VERIFIED-BINARY, partial decode): (00F7h)=A mode byte (bit0/bit1 tested), descriptor bit 4 = pending buffered record (res on entry), record word at desc+2 checked nonzero, B/C zero tests gate a tail path. Callers TYPED_RESET x2/CLOSE/READ_INT/WRITE_INT. [5 caller site(s): TYPED_RESET x2, TYPED_CLOSE x1, TYPED_READ_INT x1, TYPED_WRITE_INT x1]
-r_1939:
+; TP-RTL300: FileRW @ 1909h (VERIFIED-BINARY opcode-match; formerly r_1939)
+FILE_RW:
 	ld (000f7h),a		; (* SET_DESC_MODE: (00F7h) := A (typed mode byte) *)
 	ex de,hl
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
-r_193D:
+; TP-RTL300: FileRW1 @ 190Dh (VERIFIED-BINARY opcode-match; formerly r_193D)
+FILE_RW_LOOP:
 	ld hl,(000f0h)		; (* desc := (00F0h); if desc bit 4 (flush pending)
 	bit 4,(hl)
 	jr z, r_1973
@@ -4064,7 +4081,7 @@ _skip:			; 1965h
 	push bc
 	push de
 	ld c,021h
-	call r_19EA
+	call FILE_BDOS
 	pop de
 	pop bc
 	jr nz, L_19C1
@@ -4088,14 +4105,16 @@ _skip:			; 197Ch
 	sub 02eh
 	call r_19CA
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
-r_198C:
+; TP-RTL300: FileRW5 @ 195Ch (VERIFIED-BINARY opcode-match; formerly r_198C)
+FILE_RW_COPY:
 	ldi			; (* LDI record-copy: continue while LDI pair counter
-	jp po,r_1996
+	jp po,FILE_RW_NEXT
 	inc a			;    <> 0; cross 80h pages via A page counter *)
-	jp p,r_198C
+	jp p,FILE_RW_COPY
 	dec a
 ; helper: contract not yet characterised [1 caller site(s): TYPED_WRITE_INT x1]
-r_1996:
+; TP-RTL300: FileRW6 @ 1966h (VERIFIED-BINARY opcode-match; formerly r_1996)
+FILE_RW_NEXT:
 	inc a			; (* RECORD_COUNT_BUMP: (desc+2) := (A+1) and 7Fh;
 	call r_19CA
 	ld hl,(000f0h)
@@ -4124,7 +4143,7 @@ r_1996:
 _skip:			; 19BAh
 	ld a,b
 	or c
-	jp nz,r_193D
+	jp nz,FILE_RW_LOOP
 	ex de,hl
 	ret
 
@@ -4161,7 +4180,8 @@ TYPED_WRITE_RECORD:
 	ret z
 	res 5,(hl)
 ; helper: contract not yet characterised [3 caller site(s): INPUT_SELECT x1, READLN_SKIP x1, TYPED_WRITE_INT x1]
-r_19EA:
+; TP-RTL300: FBDOS @ 19BAh (VERIFIED-BINARY opcode-match; formerly r_19EA)
+FILE_BDOS:
 	ld hl,(000f0h)		; (* BDOS_REC_IO: desc := (00F0h); DE := desc+30h;
 	push hl
 	push bc
@@ -4201,7 +4221,7 @@ SEEK_TYPED:
 	ld (hl),e
 	inc hl
 	ld (hl),d
-	call r_1A5C
+	call MULT32
 	ld bc,00004h
 	add hl,bc
 	jr nc, _skip
@@ -4246,7 +4266,8 @@ IORES_SET_0E:
 	ret
 
 ; helper: contract not yet characterised [1 caller site(s): SEEK_TYPED x1]
-r_1A5C:
+; TP-RTL300: Mult32 @ 1A2Ch (VERIFIED-BINARY opcode-match; formerly r_1A5C)
+MULT32:
 	push de			; (* save DE into shadow HL (push/exx/pop/exx);
 	exx
 	pop hl
@@ -4286,7 +4307,7 @@ EOF_TYPED:
 	ex de,hl
 	ret
 
-; unpack descriptor words: HL=(desc+4), BC=(desc+6), DE=(desc+8) (incl. DOCUMENTED record-no field +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)=0AFh, r_1AE0, then r_1471 reset + flag (desc)=0C0h (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/UNTYPED. [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
+; unpack descriptor words: HL=(desc+4), BC=(desc+6), DE=(desc+8) (incl. DOCUMENTED record-no field +8/+9) (VERIFIED-BINARY). Tail +16 sets (00F6h)=0AFh, r_1AE0, then FILE_OPEN reset + flag (desc)=0C0h (open). Callers TYPED_READ/WRITE_INT, SEEK_TYPED/UNTYPED. [4 caller site(s): TYPED_READ_INT x1, TYPED_WRITE_INT x1, SEEK_TYPED x1, SEEK_UNTYPED x1]
 UNPACK_DESC:
 	ld hl,(000f0h)		; (* desc := (00F0h); unpack words: DE := (desc+4..5)
 ; 1A8Dh: length (file) — HL = f, result in HL (`FILEOPS` `length(f)`)
@@ -4316,7 +4337,7 @@ REWRITE_UNTYPED:
 	ld a,(000e0h)
 	or a
 	ret nz
-	call r_1471
+	call FILE_OPEN
 	ld a,(000e0h)
 	or a
 	ret nz
@@ -4477,7 +4498,7 @@ SEEK_UNTYPED:
 
 ; 1B8Dh: erase — HL = f (`FILEOPS` `erase(f)`)
 ERASE:
-	call r_1C46
+	call HL_TO_FPOINTER
 	ret nz
 	ld de,0000ch
 	add hl,de
@@ -4497,7 +4518,7 @@ RENAME:
 	ld (de),a
 	pop hl
 	push iy
-	call r_1C46
+	call HL_TO_FPOINTER
 	ret nz
 	push hl
 	call r_03C7
@@ -4532,7 +4553,7 @@ _loop1:			; 1BE0h
 
 	ld a,0afh
 	ld (000f6h),a
-	call r_1C46
+	call HL_TO_FPOINTER
 	ret nz
 	ld a,(000e8h)
 	or a
@@ -4577,7 +4598,8 @@ _loop2:			; 1C2Dh
 	jr z, _loop2
 	jr L_1C7D
 ; RENAME/ERASE shared gate (VERIFIED-BINARY): (00F0h)= HL; return if (HL)&0Fh==0 else (00E0h)=10h. Ends at OVERLAY_LOAD@1C53. FCB-drive-byte role: HYPOTHESIS. [3 caller site(s): RENAME x2, ERASE x1]
-r_1C46:
+; TP-RTL300: HLToFPointer @ 1C4Ch (VERIFIED-BINARY opcode-match; formerly r_1C46)
+HL_TO_FPOINTER:
 	ld (000f0h),hl		; (* (00F0h) := HL (descriptor); if file-type nibble
 	ld a,(hl)
 	and 00fh
@@ -4981,7 +5003,7 @@ _exit1:			; 1E98h
 	jr nz, _skip4
 _skip4:			; 1EA3h
 	ld a,e
-	call r_048B
+	call HEX_BYTE
 _exit2:			; 1EA7h
 	call WRITE_STRINGZ
 ; mid-instruction entry (raw bytes, see converter note)
@@ -4991,7 +5013,7 @@ _exit2:			; 1EA7h
 ; --- end of data span ---
 
 	ld hl,(000deh)
-	call r_0486
+	call HEX_WORD
 	jr L_1ED1
 ; helper: contract not yet characterised [1 caller site(s): ENTRY_INIT2 x1]
 r_1EBA:

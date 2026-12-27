@@ -468,7 +468,7 @@ Gate IDENTICAL.
 - STR_INSERT (095C, vendor name from PPAS.SYM) documented per owner:
   INSERT(src,dest,pos) (STRBUILT: insert('X', s, 1)); dest passed BY
   REFERENCE, its frame pointer popped and stashed in scratch cell
-  **$F6h** (re-read at 0992h/09BBh by the two block movers); src is
+  **$F6h** (re-read at 0992h/09B9h by the two block movers); src is
   the inline [len][body] frame at (SP); B = capacity (caller-set,
   HYPOTHESIS); new len = min(src+dest, B); lddr opens room, ldir
   copies src in; exit pops both args via the src len byte.

@@ -1014,7 +1014,7 @@ def convert():
         # STR_INSERT (vendor name PPAS.SYM 095C). Frame: caller pushes
         # src [len][body] inline, then &dest word, then pos word (top).
         # $F6 scratch cell holds the popped &dest (both ldir blocks
-        # re-read it at 0992h/09BBh after DE is juggled).
+        # re-read it at 0992h/09B9h after DE is juggled).
         0x095C: "(* STR_INSERT (PPAS.SYM; STRBUILT INSERT(src,dest,",
         0x095E: "   pos) e.g. insert('X', s, 1)): STRPOS_HL_TO_A gives",
         0x0961: "   A := pos (-> C; 0 or >255 -> error 02). dest is",

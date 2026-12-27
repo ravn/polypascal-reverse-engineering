@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-28",
- "count": 19254,
+ "count": 19255,
  "files": [
   {
    "path": "./.DS_Store",
@@ -49,8 +49,8 @@
   },
   {
    "path": "./.idea/workspace.xml",
-   "sha256": "edfc99f1886dfb37fc810309420f1cf95bd406d4ff604387d50a283440779770",
-   "size": 5317
+   "sha256": "0a53bf60364d6405c1178a1ee301eff5d939a322ae1a6f99a5d6ccfa4c9ae7f8",
+   "size": 5788
   },
   {
    "path": "./.pytest_cache/.gitignore",
@@ -273,6 +273,11 @@
    "size": 9377
   },
   {
+   "path": "./analysis/math48-mapping.md",
+   "sha256": "80dfdb992b7c9d78135df2a60c590ab365e37588dd57c71b42a1eb6e9d150d12",
+   "size": 3318
+  },
+  {
    "path": "./analysis/overlays.md",
    "sha256": "9890f135bf054c2855bd96690df83f4f674a1a9558b8a6eedeb2079f9ffeef10",
    "size": 1849
@@ -284,8 +289,8 @@
   },
   {
    "path": "./analysis/patterns.md",
-   "sha256": "38dce0c93d0d46d87ef44aafb56d7d20bd8c3dead9181ead22c4b71949f87f63",
-   "size": 3346
+   "sha256": "51c668c0b5324a08caf1303a1e3da6d49296b22cde729f01972e24d9ff60a0fd",
+   "size": 3820
   },
   {
    "path": "./analysis/pointers.md",
@@ -339,8 +344,8 @@
   },
   {
    "path": "./analysis/runtime-naming-plan.md",
-   "sha256": "cbb175c9e29484aea2e6c818bc412677f6c3e984c03b2a9f2e72663395ada71f",
-   "size": 27286
+   "sha256": "062f9feec7aee4e5f573560d168262b4f3d1648373618521f9a20ab039427acb",
+   "size": 28445
   },
   {
    "path": "./analysis/runtime-routines.json",
@@ -95434,8 +95439,8 @@
   },
   {
    "path": "./samples/source/RUNTIME.ASM",
-   "sha256": "98fd5a26c7625eeb781bd7df890d8b64482b579000c55009f61e3aaddf9ef6fb",
-   "size": 108208
+   "sha256": "908a74f1e3e3a61a128587e3b901a8ab3594eee839f91b39796fb1de94d7b7a7",
+   "size": 108789
   },
   {
    "path": "./samples/source/S3DM.PAS",
@@ -95739,8 +95744,8 @@
   },
   {
    "path": "./tools/disasm_to_pasmo.py",
-   "sha256": "6b2f410db099fbe2ff0a3cb022d0f1364550706d0088e6f7c9f117aeac682e71",
-   "size": 80217
+   "sha256": "2ebed4bbe0b1e9fe36514ad07acd32d2d712c586f31d3d99603939159525d75d",
+   "size": 82794
   },
   {
    "path": "./tools/export_catalogue.py",

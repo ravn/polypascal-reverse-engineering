@@ -459,3 +459,17 @@ A := HL := len. Gate green.
 Owner: `jp (ix)` ends a block like RET -> blank line after it too
 (only when bare at line end, same "clean block end" rule as `ret`).
 Gate IDENTICAL.
+
+## Batch 31 (2026-12-28): STR_INSERT documentation + STRPOS_HL_TO_A rename
+
+- TEST_POS_ZERO -> **STRPOS_HL_TO_A** (owner name, 0A19h). Raw-byte
+  check corrected my first reading: jr disp is +3 (dasm `$+5` display
+  misled) so BOTH HL==0 and H!=0 (pos>255) raise error 02; A := L.
+- STR_INSERT (095C, vendor name from PPAS.SYM) documented per owner:
+  INSERT(src,dest,pos) (STRBUILT: insert('X', s, 1)); dest passed BY
+  REFERENCE, its frame pointer popped and stashed in scratch cell
+  **$F6h** (re-read at 0992h/09BBh by the two block movers); src is
+  the inline [len][body] frame at (SP); B = capacity (caller-set,
+  HYPOTHESIS); new len = min(src+dest, B); lddr opens room, ldir
+  copies src in; exit pops both args via the src len byte.
+- $F6h is a general scratch cell (also byte-stored at ~1674h region).

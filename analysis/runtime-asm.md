@@ -132,3 +132,114 @@ Assembling takes the `pasmo` Docker image (`tools/pasmo.Dockerfile`).
   `Z80Disassembler` and was verified by the owner on ELF/clang-z80
   objects; it is a candidate for ELF objects, not a replacement
   for z80dasm on raw .COM prefixes (unverified here).
+
+## Workflow handoff (2026-12-27/28, batches 13-41) -- for the next agent
+
+### The model (and why)
+
+- `samples/source/RUNTIME.ASM` is a BUILD ARTEFACT:
+  `tools/disasm_to_pasmo.py` regenerates the ENTIRE file from
+  `work/program.com` (byte oracle) + script tables (DESCRIPTIVE
+  names/plates ~lines 586-735, DATA_SPANS, FP_SPANS). NEVER
+  hand-edit RUNTIME.ASM -- edits are lost on every regeneration.
+  Knowledge goes into the script or the two include files.
+- Hybrid design: mechanical byte-emission is generated; text that
+  carries meaning lives in hand-written gated sources --
+  `samples/source/ppmath48.asm` (Math48 FP core, verbatim listing
+  copy, `;VENDOR:`-marked edits) and `ppmath48b.asm` (series
+  evaluators, span [0F70h,0FC2h)). Completeness invariants:
+  multiset line-diff ppmath48.asm vs archive_cache/pasta80/
+  math48.asm lines 1..494 must stay EXACTLY 16 removed/7 added
+  (the VENDOR glue sites); ppmath48b.asm vs lines 1140..1199:
+  12 removed/changed + 11 added.
+- Why a converter instead of hand-editing the source (owner
+  discussion 2026-12-27, summarised for continuity):
+  (1) the first ~5000 lines were transcribed from the binary
+  deterministically by the script -- hand transcription is where
+  errors breed; (2) the recurring knowledge-edits are global
+  mechanical ops (41 batches of renames/reformatting: one rename =
+  one DESCRIPTIVE entry, vs sed across 5000 lines touching DEFB
+  and mid-instruction db's); (3) raw DEFB data spans (350+ B
+  tables) are unmaintainable by hand; (4) git diff of the script =
+  pure knowledge delta, reviewable. HONEST FLAG: this decision is
+  from the batch-13 era and has NOT been re-evaluated; switching
+  to source-first (edit RUNTIME.ASM directly, gate as judge,
+  script demoted to bootstrap) is a legitimate owner call if the
+  owner prefers it.
+- Oracle layering: byte identity (cmp) is the HARD gate and fully
+  sufficient FOR THE BYTE LAYER, but silent on labels/comments/
+  semantics. Case study: the batch-38 FPADD/FPSUB label swap
+  PASSED byte-identical and was still wrong -- fixed via
+  branch-target analysis + the official Danish manual (non-byte
+  oracles). Semantic claims need independent ground truth:
+  archive_cache/jbox/MATH48DK.TXT (official Math48 manual), owner
+  readings (drive DESCRIPTIVE pseudo-code), independent value
+  recomputation (VERIFIED-VALUE mantissas). Never "N builds agree"
+  (equivalence oracle, not correctness).
+
+### The gate (verbatim; run after EVERY generator/include change)
+
+    cd /Users/ravn/work/polypascal80-ghidra && rm -f work/runtime.bin \
+      && python3 tools/disasm_to_pasmo.py >/dev/null 2>/tmp/gen.err \
+      || echo GEN_FAIL; grep -v "^note:" /tmp/gen.err; \
+      docker run --rm -w /work/samples/source -v "$PWD":/work pasmo \
+      pasmo --alocal /work/samples/source/RUNTIME.ASM \
+      /work/work/runtime.bin 2>&1 | grep -v "WARNING: Var"; \
+      cmp <(head -c 7694 work/program.com) work/runtime.bin && echo IDENTICAL
+
+- `-w /work/samples/source` MANDATORY (pasmo resolves INCLUDE from
+  CWD only). `rm -f` + GEN_FAIL guard against stale-bin false pass.
+  The four "note: mid-instruction entry" lines are expected.
+
+### pasmo 0.6.0 verified limits (probed 2026-12-27)
+
+- Expressions: INTEGER only, values held 16-bit internally
+  (`X EQU 12345678h` + `ld bc,X>>8` -> 0x0056: truncates BEFORE
+  shifting). 40/48-bit literals give silent garbage
+  (`0490FDAA221h>>32` -> 0xA221). Float literals rejected.
+  No `>`/`<` byte operators, no `&`/`AND` (parse errors).
+  => Constant-loader halves CANNOT be computed in pasmo source;
+  they stay literal bytes emitted from the binary.
+
+### Format truths (cross-refs; do not re-derive)
+
+- patterns.md P4: IDENTICAL accumulator format Math48 <->
+  PolyPascal (L=exponent, mantissa (B|80h).CDE.H hidden-bit,
+  B.7 sign, H shift-guard). Only the 6-byte MEMORY serialisation
+  differs (vendor GETCIX loads L,H,E,D,C,B from IX+0..5 --
+  exponent first/LSB-first per manual 23.1.2 -- vs listing
+  C,B,E,D,L,H).
+- AC1@0FC2 = 1.0 (hidden-bit), NOT 0.0; zero is exponent 00h
+  (batch-41 correction; earlier name REAL_LOAD_ZERO was wrong).
+  EQUAL@0FE8 = listing EQUAL verbatim (batch-40).
+- z80dasm `$+NN`/`$-NN` = DECIMAL from the JR instruction's own
+  address (proved vs raw bytes at 0F8A, 0FA1, 0A9C).
+
+### Traps that actually bit (avoid re-discovery)
+
+- xxd slices starting mid-instruction make jr displacements
+  masquerade as opcodes (phantom POP HL, batch 38).
+- Never inline multi-line scripts into `docker run bash -c` /
+  heredocs; for archived CRLF files use `.gitattributes` `-text`
+  and verify blob == fetched sha256 after merges.
+- MANIFEST regen: SKIP={.git,.venv,archive_cache,work,.logs,bin}
+  + MANIFEST.json itself; inline walk recipe documented in
+  PROJECT.md (no committed script). The ghidra/ submodule tree IS
+  counted (explains count jumps when Ghidra builds land).
+- git merge inside long `&&` chains can silently no-op: run it as
+  its own command, verify `git log -1` before `git branch -d`
+  (PROJECT.md ritual trap). Commits: 50/72 + Co-authored-by
+  trailer, branch -> merge -> MANIFEST -> push.
+
+### Open items
+
+- Low-region r_ helpers unnamed (await owner readings).
+- RANDOM_REAL@0FF0 [0,1) scaling: structural HYPOTHESIS only.
+- usercode-str-concat-caller (STR_CONCAT caller stack cleanup):
+  blocked, owner-deferred.
+- Optional, owner-gated: plates REAL_CONST_PI/SQRT2/LN2 (script
+  lines 586-594) still use the PP-side names; 0FCA/0FDE are now
+  known = Math48 ACPI/ACLN2 (value-identical) -- rename/annotate
+  on owner go.
+- Math48 manual STAK figures (FPADD 10 B, FPSUB 12 B, FPMUL/DIV
+  16 B) unverified against call sites -- potential extra oracle.

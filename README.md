@@ -5,6 +5,37 @@
 
 This is a research handoff for continuing locally with Claude Code/Claude CLI. It records established facts, hypotheses, open questions, a reproducible workflow, and a suggested repository layout. **Update 2026-12-23:** `org/` now contains real artefacts as received — `PPAS.COM` (PolyPascal-80 V3.10, CP/M Standard Version, 1985), `PPAS.ERM` (Danish error messages), and `PRIMES.PAS` (one source specimen) — hashed and byte-inspected in `PROJECT.md`. There is still no disk image and no generated `.COM` (owner confirms the `PPAS.COM` copy is configured, so the runtime-prefix claim remains untested only because no CP/M-80 environment has run it yet).
 
+## Usage (Decompiling & Round-Trip Testing)
+
+All decompilation and round-trip tools live in `tp3-decompiler/` and run with **Python 3 only** using the built-in Z80/CP/M emulator (`tp3-decompiler/tools/z80cpm.py`) — no Docker or external tools are needed.
+
+- **Decompile a `.COM` file** (auto-detects Turbo Pascal `100`–`301` and PolyPascal-80 V3.10 `ppas310`):
+  ```sh
+  python3 tp3-decompiler/tpdecomp/main.py samples/generated/HEXDEC.COM [OUT.PAS]
+  python3 tp3-decompiler/tpdecomp/main.py -a samples/generated/HEXDEC.COM OUT.PAS  # also writes OUT.ASM (-A: listing only)
+  ```
+- **Round-trip a single `.COM` file** (decompile -> recompile with the matching compiler -> compare):
+  ```sh
+  python3 tp3-decompiler/tools/rt2.py samples/generated/HEXDEC.COM [OUT.PAS]
+  ```
+- **Batch round-trip multiple `.COM` files:**
+  ```sh
+  python3 tp3-decompiler/tools/batch.py work/program.com samples/generated/*.COM
+  ```
+- **Run the unified regression suite** (Turbo Pascal `100`/`200`/`300`/`301` + all 10 PolyPascal-80 targets):
+  ```sh
+  python3 tp3-decompiler/tools/test_all.py
+  python3 tp3-decompiler/tools/test_all.py path/to/PROG.COM   # test TP matrix + specific COM file(s)
+  ```
+- **Compile a quick test with any supported compiler** (`100`, `200`, `201`, `300`, `301`, `ppas310`):
+  ```sh
+  python3 tp3-decompiler/tools/tpver.py ppas310
+  ```
+
+**Notes on PolyPascal-80 (`ppas310`):**
+- Sources larger than 25 KB are automatically split via `{$I BODY}` by `tpver.compile_v`.
+- Verified baseline: `11/11` Turbo Pascal tests (`100`–`301`, `10/11` byte-identical) and `10/10` PolyPascal-80 `.COM` targets compile cleanly with `0 inline()`.
+
 ## Project objective
 
 Develop a practical method to reconstruct Pascal-like source from PolyPascal-80 CP/M binaries, using Ghidra for Z80 disassembly/decompilation and compiler-specific analysis.

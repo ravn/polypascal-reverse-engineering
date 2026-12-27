@@ -1036,6 +1036,15 @@ def convert():
         0x09B6: "      len src); LDIR src body (SP+1) -> dest at pos *)",
         0x09C7: "(* _skip8: SP := past src frame (both args popped)",
         0x09CA: "   via len byte; jp (ix) returns; $F6 free again *)",
+        # REAL_DIV prologue (owner reading 2026-12-28): real value
+        # lives in (L,B,C) = exponent, sign+mantissa-hi, mantissa-lo;
+        # the shadow real is the ALT-bank copy (L',B',C' -- same idiom
+        # as r_0A49 sign test / r_0A50 shadow exponent test).
+        0x0A3B: "(* REAL_DIV: exx -> test the SHADOW real's exponent",
+        0x0A3C: "   byte L (owner: shadow bank holds the divisor);",
+        0x0A3D: "   exponent 0 => divisor = 0.0. exx restores the",
+        0x0A3E: "   bank but Z flag survives (exx leaves flags) *)",
+        0x0A3F: "(* error code preloaded; jp z raises 04 (div by 0)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
         0x166D: "   arm iores := 09h (appendix F: numeric read error)",
         0x1672: "   and set carry (error return) *)",

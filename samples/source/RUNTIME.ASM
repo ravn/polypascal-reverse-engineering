@@ -598,8 +598,8 @@ _loop:			; 0500h
 	call CONOUT
 	jr _loop
 ; A := 0 if HL < 0, L if 0 <= HL <= 0FFh, FFh if HL > 0FFh (byte clamp; carry set in the negative case; owner-identified, VERIFIED-BINARY) [10 caller site(s): INT_TO_REAL x2, GOTOXY x2, STR_COPY x1, STR_DELETE x1, WRITE_INTEGER x1, WRITE_BOOLEAN x1, WRITE_STRING x1, OVDRIVE x1]
-CLAMP_BYTE:
-	xor a			; (* CLAMP_BYTE: if HL < 0 then A := 0 (CF set)
+HL_TO_A:
+	xor a			; (* HL_TO_A: if HL < 0 then A := 0 (CF set)
 	scf			;    else if Hi(HL) = 0 then A := Lo(HL) (CF clear)
 	bit 7,h
 	ret nz
@@ -1436,7 +1436,7 @@ RAISE_STR_OVERFLOW:
 ; 08A7h: str_copy (`STRBUILT` `copy`)
 STR_COPY:
 	pop ix
-	call CLAMP_BYTE
+	call HL_TO_A
 	ld d,a
 	pop hl
 	call TEST_POS_ZERO
@@ -1496,14 +1496,14 @@ STR_LEN:
 	jp (ix)
 ; 08EEh: str_pos — result in HL (`STRBUILT` `pos`)
 STR_POS:
-	pop ix
-	ld hl,00000h
+	pop ix			; (* STR_POS (STRBUILT pos(sub,str)): strings live on
+	ld hl,00000h		;    the stack as [len][body] frames, first = str, 2nd
 	ld d,h
-	add hl,sp
+	add hl,sp		;    = sub (SP-relative); IX := ret addr (jp (ix) exit
 	ld e,(hl)
-	ld c,e
+	ld c,e			;    at 092Dh); C := len(str), B := len(sub); IY :=
 	inc hl
-	push hl
+	push hl			;    end-of-frames (= SP to restore before return) *)
 	add hl,de
 	ld e,(hl)
 	ld b,e
@@ -1514,46 +1514,46 @@ STR_POS:
 	pop iy
 	pop de
 	pop hl
-	ld a,c
+	ld a,c			; (* len(sub) > len(str) -> not found (HL := 0) *)
 	sub b
 	jr c, _skip1
-	inc a
+	inc a			; (* C := len(str) - len(sub) + 1: candidate windows *)
 	ld c,a
 _loop1:			; 090Ah
-	push bc
+	push bc			; (* window start: PUSH BC/DE/HL parks the outer state
 	push de
-	push hl
+	push hl			;    (counters B,C + both string pointers) so the
 _loop2:			; 090Dh
-	ld a,(de)
+	ld a,(de)		;    inner scan is free to clobber them; scan compares
 	cp (hl)
-	jr z, _skip2
-	pop hl
+	jr z, _skip2		;    (DE) = sub[i] against (HL) = str[k+i] *)
+	pop hl			; (* mismatch: POP restores B/C/pointers (B reloads
 	pop de
 	pop bc
-	inc hl
+	inc hl			;    per window), INC HL advances the str window,
 	dec c
-	jr nz, _loop1
+	jr nz, _loop1		;    DEC C; C = 0 -> HL := 0, jp (ix) (not found) *)
 _skip1:			; 0918h
 	ld hl,00000h
 	jr _exit
 _skip2:			; 091Dh
-	inc hl
+	inc hl			; (* match: INC both pointers, djnz B; B = 0 means
 	inc de
-	djnz _loop2
+	djnz _loop2		;    the whole sub matched -> fall through to found *)
 	pop de
 	pop hl
 	pop bc
-	ld hl,00000h
-	add hl,sp
+	ld hl,00000h		; (* found: position := pointer difference via SBC
+	add hl,sp		;    HL,DE (stack addresses = offsets), then
 	ex de,hl
 	sbc hl,de
 _exit:			; 092Bh
-	ld sp,iy
-	jp (ix)
+	ld sp,iy		;    SP := IY pops both frames. pos = 1-based, 0 = not
+	jp (ix)			;    found (value oracle: samples/source/POSN.PAS) *)
 ; 092Fh: str_delete (`STRBUILT` `delete`)
 STR_DELETE:
 	pop ix
-	call CLAMP_BYTE
+	call HL_TO_A
 	ld c,a
 	pop hl
 	call TEST_POS_ZERO
@@ -2882,7 +2882,7 @@ _loop:			; 1051h
 
 ; helper: contract not yet characterised [1 caller site(s): WRITE_REAL x1]
 r_1063:
-	call CLAMP_BYTE
+	call HL_TO_A
 	ex de,hl
 	ld e,000h
 	jr c, _skip1
@@ -2890,7 +2890,7 @@ r_1063:
 	jr c, _skip5
 _skip1:			; 106Fh
 	dec e
-	call CLAMP_BYTE
+	call HL_TO_A
 	exx
 	bit 7,b
 	exx
@@ -4137,7 +4137,7 @@ _skip2:			; 1775h
 	call INT_TO_DECIMALS
 L_1779:
 	pop hl
-	call CLAMP_BYTE
+	call HL_TO_A
 	ld de,(000e2h)
 	push ix
 	pop hl
@@ -4192,7 +4192,7 @@ WRITE_BOOLEAN:
 	pop bc
 	pop de
 	push bc
-	call CLAMP_BYTE
+	call HL_TO_A
 	bit 0,e
 	ld hl,017d1h
 	ld c,004h
@@ -4211,7 +4211,7 @@ WRITE_BOOLEAN:
 	ld b,l
 ; 17DAh: write string variable (`writeln(s)`)
 WRITE_STRING:
-	call CLAMP_BYTE
+	call HL_TO_A
 	ld hl,00002h
 	add hl,sp
 	ld c,(hl)
@@ -5082,7 +5082,7 @@ L_1CCC:
 	jp EXEC_ERROR
 ; 1CD5h: ovdrive (drive in HL) (`OVD1` `ovdrive(1)`)
 OVDRIVE:
-	call CLAMP_BYTE
+	call HL_TO_A
 	cp 011h
 	ret nc
 	ld (000ech),a
@@ -5267,11 +5267,11 @@ GOTOXY:
 	pop bc
 	pop de
 	push bc
-	call CLAMP_BYTE
+	call HL_TO_A
 	ret c
 	ld b,a
 	ex de,hl
-	call CLAMP_BYTE
+	call HL_TO_A
 	ret c
 	ld e,a
 	ld d,b

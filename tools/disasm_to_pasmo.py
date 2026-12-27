@@ -577,7 +577,7 @@ def convert():
                  " laengde+bytes; distinct from WRITE_STRINGZ which"
                  " is NUL-terminated and from vendor WRITE_STRING"
                  " descriptors)"),
-        0x0509: ("CLAMP_BYTE",
+        0x0509: ("HL_TO_A",
                  "; A := 0 if HL < 0, L if 0 <= HL <= 0FFh, FFh if"
                  " HL > 0FFh (byte clamp; carry set in the negative"
                  " case; owner-identified, VERIFIED-BINARY)"),
@@ -847,8 +847,9 @@ def convert():
         0x0496: "   A..F -> 'A'..'F' via the DAA ASCII adjust trick *)",
         # UPPERCASE (owner hint): ASCII lower range folded.
         0x047D: "(* if ch in ['a'..'z'] then ch := ch - 20h; *)",
-        # CLAMP_BYTE (owner observation, verified against bytes).
-        0x0509: "(* CLAMP_BYTE: if HL < 0 then A := 0 (CF set)",
+        # HL_TO_A (owner naming; earlier called CLAMP_BYTE): saturating
+        # HL -> A conversion, verified against bytes.
+        0x0509: "(* HL_TO_A: if HL < 0 then A := 0 (CF set)",
         0x050A: "   else if Hi(HL) = 0 then A := Lo(HL) (CF clear)",
         0x0511: "   else A := 0FFh (CF clear); *)",
         # REAL_LOAD (vendor name; owner: "laeser 6 bytes ind i HL,DE,BC").
@@ -987,6 +988,28 @@ def convert():
         0x08E7: "(* target = SP + len + 1 (the string's length-byte slot) *)",
         0x08E8: "(* pop string: SP := target (body discarded); the",
         0x08E9: "   result A := HL := len (owner reading, verified) *)",
+        # STR_POS: PUSH/POP work as a register bank (owner asked for a
+        # thorough explanation; value oracle samples/source/POSN.PAS).
+        0x08EE: "(* STR_POS (STRBUILT pos(sub,str)): strings live on",
+        0x08F0: "   the stack as [len][body] frames, first = str, 2nd",
+        0x08F4: "   = sub (SP-relative); IX := ret addr (jp (ix) exit",
+        0x08F6: "   at 092Dh); C := len(str), B := len(sub); IY :=",
+        0x08F8: "   end-of-frames (= SP to restore before return) *)",
+        0x0904: "(* len(sub) > len(str) -> not found (HL := 0) *)",
+        0x0908: "(* C := len(str) - len(sub) + 1: candidate windows *)",
+        0x090A: "(* window start: PUSH BC/DE/HL parks the outer state",
+        0x090C: "   (counters B,C + both string pointers) so the",
+        0x090D: "   inner scan is free to clobber them; scan compares",
+        0x090F: "   (DE) = sub[i] against (HL) = str[k+i] *)",
+        0x0911: "(* mismatch: POP restores B/C/pointers (B reloads",
+        0x0914: "   per window), INC HL advances the str window,",
+        0x0916: "   DEC C; C = 0 -> HL := 0, jp (ix) (not found) *)",
+        0x091D: "(* match: INC both pointers, djnz B; B = 0 means",
+        0x091F: "   the whole sub matched -> fall through to found *)",
+        0x0924: "(* found: position := pointer difference via SBC",
+        0x0927: "   HL,DE (stack addresses = offsets), then",
+        0x092B: "   SP := IY pops both frames. pos = 1-based, 0 = not",
+        0x092D: "   found (value oracle: samples/source/POSN.PAS) *)",
         0x1666: "(* numeric-read EOF gate: at end of input (IX)^ = 0",
         0x166D: "   arm iores := 09h (appendix F: numeric read error)",
         0x1672: "   and set carry (error return) *)",

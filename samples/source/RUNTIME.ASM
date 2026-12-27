@@ -1798,7 +1798,7 @@ REAL_ABS:
 	jr RETURN_OR_OVERFLOW_ERR
 ; 0A33h: real_sqr (`REALIO` `sqr(x)`)
 REAL_SQR:
-	call REAL_SWAP_SHADOW
+	call EQUAL
 ; 0A36h: real multiply (`REAL` `*`)
 REAL_MUL:
 	call FPMUL
@@ -1873,7 +1873,7 @@ REAL_FRAC:
 	push de
 	push hl
 	exx
-	call REAL_SWAP_SHADOW
+	call EQUAL
 	exx
 	call REAL_INT
 	exx
@@ -1887,7 +1887,7 @@ REAL_SQRT:
 	bit 7,b
 	ld a,005h		; EXECUTION ERROR 05: bad sqrt argument (negative) (manual appendix G)
 	jp nz,EXEC_ERROR_PC
-	call REAL_SWAP_SHADOW
+	call EQUAL
 	ld a,l
 	add a,080h
 	sra a
@@ -1981,14 +1981,14 @@ _skip4:			; 0CFFh
 	ld a,005h
 	call COMSER
 	pop ix
-	call REAL_SWAP_SHADOW
+	call EQUAL
 	call FPMUL
 	call FPMUL
 	push bc
 	push de
 	push hl
 	exx
-	call REAL_SWAP_SHADOW
+	call EQUAL
 	dec l
 	dec l
 	exx
@@ -2055,7 +2055,7 @@ REAL_LN:
 	push af
 	call FPDIV
 	exx
-	call REAL_LOAD_ZERO
+	call AC1
 	exx
 	call FPSUB
 	push bc
@@ -2164,7 +2164,7 @@ _skip2:			; 0E3Fh
 	pop af
 	ret z
 	exx
-	call REAL_LOAD_ZERO
+	call AC1
 	jp FPDIV
 
 _skip3:			; 0E4Ch
@@ -2206,7 +2206,7 @@ _skip3:			; 0E4Ch
 	ret z
 	push ix
 	exx
-	call REAL_LOAD_ZERO
+	call AC1
 	exx
 	xor a
 	bit 7,b
@@ -2263,7 +2263,7 @@ _skip7:			; 0ED8h
 	call GETCIX
 	call FPMUL
 	exx
-	call REAL_LOAD_ZERO
+	call AC1
 	call FPADD
 	exx
 	pop hl
@@ -2305,65 +2305,13 @@ _skip8:			; 0F14h
 REAL_POLY5_0F46:
 	ld ix,00f46h
 	ld a,005h
-; Math48 COMSER (VERIFIED-BINARY seq-match): series frame push bc/de/hl/af; EQUAL replaced by REAL_SWAP_SHADOW; call FPMUL; call CALCS; restore; tail jp FPMUL. Earlier name r_0F70. [2 caller site(s): REAL_SIN x1, REAL_LN x1]
-COMSER:
-	push bc			; (* series frame: save BC/DE/HL/AF; REAL_SWAP_SHADOW;
-	push de
-	push hl
-	push af
-	call REAL_SWAP_SHADOW	;    FPMUL (0AD3h); CALCS (0F85h); restore
-	call FPMUL
-	pop af
-	call CALCS
-	exx			;    shadow bank + registers *)
-	pop hl
-	pop de
-	pop bc
-	jp FPMUL
-; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match, loop rotated): A-count series accumulation -- fetch next coefficient (GTNCIX), add via FPADD/ADD1, multiply via FPMUL; starts with REAL_LOAD_ZERO. Callers REAL_EXP, REAL_ARCTAN. Earlier name REAL_SERIES_LOOP. [2 caller site(s): REAL_EXP x1, REAL_ARCTAN x1]
-CALCS:
-	push af
-	exx
-	call GTNCIX
-	jr _exit
-
-_loop:			; 0F8Ch
-	push af
-	exx
-	push bc
-	push de
-	push hl
-	call GTNCIX
-	call FPADD
-	exx
-	pop hl
-	pop de
-	pop bc
-	exx
-_exit:			; 0F9Ch
-	call FPMUL
-	pop af
-	dec a
-	jr nz, _loop
-	exx
-	call REAL_LOAD_ZERO
-	jp FPADD
-; Math48 GTNCIX (VERIFIED-BINARY seq-match): advance IX work window 6 bytes (ld de,6/add ix,de) then fall through into GETCIX. Earlier name REAL_FETCH_NEXT. [4 caller site(s): REAL_ARCTAN x4]
-GTNCIX:
-	ld de,00006h
-	add ix,de
-; Math48 GETCIX (VERIFIED-BINARY seq-match, byte order ADAPTED: vendor reads exponent at (IX+0) -> L, mantissa up to (IX+5) -> B; Math48 lists C,(IX+0)..H,(IX+5)). Loads AC from (IX). Earlier name LOAD_REAL_IX. [3 caller site(s): REAL_ARCTAN x2, PWRTEN x1]
-GETCIX:
-	ld l,(ix+000h)		; (* L,H,E,D,C,B := (IX+0..5): unpack 6-byte real
-	ld h,(ix+001h)		;    record (exponent at IX+0) *)
-	ld e,(ix+002h)
-	ld d,(ix+003h)
-	ld c,(ix+004h)
-	ld b,(ix+005h)
-	ret
-
-; loads REAL 0.0 into shadow set (VERIFIED-BINARY): BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h). Constant slots follow: +8 mantissa 490FDAA2h (identity unconfirmed), +10 = 1/sqrt(2), +18 = ln2 (top-bit match, VERIFIED-BINARY bytes vs exact 32-bit values); reached by ld-call into the table, not by call r_0FC2. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
-REAL_LOAD_ZERO:
+; --- Math48 series evaluators 0F70h..0FC1h (82 B): canonical
+; source samples/source/ppmath48b.asm (COMSER/CALCS/CALC1/
+; GTNCIX/GETCIX) -- byte-1-1 gate; map in
+; analysis/math48-mapping.md ---
+	INCLUDE "ppmath48b.asm"
+; Math48 AC1 in PolyPascal's compressed encoding (VERIFIED-BINARY): ld hl,0081h + ld b/c/d/e,h -> register bytes identical to listing AC1 (BC=DE=0, HL=0081h); = REAL 0.0 in PP format, = 1.0 in Math48 format (L is exponent). CALCS tail calls it; callers 0D81/0E46/0E88/0EEB/100F/127D. Constant loaders follow: 0FCAh = ACPI (2pi, VERIFIED-BINARY = listing ACPI 0490F/DAA2/2182), 0FD4h = PolyPascal-own constant (03504/F333/FA81, not in listing), 0FDEh = ACLN2 (VERIFIED-BINARY = listing ln2 03172/017F7/D280). Earlier name REAL_LOAD_ZERO. [7 caller site(s): REAL_ARCTAN x3, REAL_LN x1, REAL_EXP x1, REAL_ROUND x1, PWRTEN x1]
+AC1:
 	ld hl,00081h
 	ld b,h
 	ld c,h
@@ -2392,8 +2340,8 @@ REAL_CONST_LN2:
 	ld hl,0d280h
 	ret
 
-; swap REAL between normal and shadow sets (VERIFIED-BINARY): push bc/de/hl / exx / pop hl/de/bc / ret. [6 caller site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1]
-REAL_SWAP_SHADOW:
+; Math48 EQUAL (VERIFIED-BINARY = listing instruction-for-instruction): push bc/de/hl / exx / pop hl/de/bc / ret -- copy AC into shadow AC'. Callers COMSER(via include) + 0A33/0C75/0C8C/0D1E/0D2B. Earlier name REAL_SWAP_SHADOW (b40: NOT a replacement of EQUAL -- it IS EQUAL). [6 caller site(s): REAL_SIN x2, REAL_SQR x1, REAL_FRAC x1, REAL_SQRT x1, REAL_ARCTAN x1]
+EQUAL:
 	push bc
 	push de
 	push hl
@@ -2428,7 +2376,7 @@ _skip:			; 1009h
 REAL_ROUND:
 	bit 7,b
 	exx
-	call REAL_LOAD_ZERO
+	call AC1
 	jr z, _skip
 	set 7,b
 _skip:			; 1016h
@@ -2872,7 +2820,7 @@ r_1275:
 ; 127Ch: pwrten (arg in HL, real result in alternate bank) (`MISC1` `pwrten(3)`)
 PWRTEN:
 	ld a,l
-	call REAL_LOAD_ZERO
+	call AC1
 	exx
 ; helper: contract not yet characterised [2 caller site(s): INT_TO_REAL x2]
 r_1281:

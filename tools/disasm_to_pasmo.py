@@ -89,7 +89,23 @@ PREFIX_END_FILE = 0x1E0D
 # name cross-boundary jumps; plate text for the region now lives in
 # the include. pasmo must run with cwd = samples/source for the
 # include to resolve (docker -w /work/samples/source).
-FP_SPAN = (0x0A49, 0x0C39)
+FP_SPANS = [
+    (0x0A49, 0x0C39, "ppmath48.asm",
+     ['; --- Math48 FP core 0A49h..0C38h (496 B): canonical',
+      '; source samples/source/ppmath48.asm -- must stay',
+      '; byte-1-1 with work/program.com (pasmo gate); map',
+      '; in analysis/math48-mapping.md ---']),
+    # Second Math48 region (batch 40): series evaluators. The constant
+    # loaders at 0FC2h (AC1), 0FCAh (ACPI), 0FD4h (PolyPascal-own
+    # constant), 0FDEh (ACLN2), 0FE8h (EQUAL) stay generated: they sit
+    # between/after the routines and match the listing only at value
+    # level or carry PolyPascal-own constants.
+    (0x0F70, 0x0FC2, "ppmath48b.asm",
+     ['; --- Math48 series evaluators 0F70h..0FC1h (82 B): canonical',
+      '; source samples/source/ppmath48b.asm (COMSER/CALCS/CALC1/',
+      '; GTNCIX/GETCIX) -- byte-1-1 gate; map in',
+      '; analysis/math48-mapping.md ---']),
+]
 DATA_SPANS = [(0x0103, 0x0263), (0x0DCE, 0x0DF3), (0x0F1C, 0x0F69),
               (0x12B8, 0x12F3),
               # Error-handler tail: NUL-terminated strings printed
@@ -700,35 +716,45 @@ def convert():
                  " (rl l quotient, SUBAC/CMPAC, IX window via 3x push"
                  " hl + add ix,sp). Callers LN/EXP/ARCTAN x2/DIV/SQRT/"
                  "SIN/PWRTEN. Earlier name REAL_DIV_WORK (owner b35)."),
-        0x0FC2: ("REAL_LOAD_ZERO",
-                 "; loads REAL 0.0 into shadow set (VERIFIED-BINARY):"
-                 " BC=DE=0 (mantissa), HL=0081h (exponent byte L=81h)."
-                 " Constant slots follow: +8 mantissa 490FDAA2h"
-                 " (identity unconfirmed), +10 = 1/sqrt(2),"
-                 " +18 = ln2 (top-bit match, VERIFIED-BINARY bytes vs"
-                 " exact 32-bit values); reached by ld-call into the"
-                 " table, not by call r_0FC2."),
-        0x0FE8: ("REAL_SWAP_SHADOW",
-                 "; swap REAL between normal and shadow sets (VERIFIED-"
-                 "BINARY): push bc/de/hl / exx / pop hl/de/bc / ret."),
+        0x0FC2: ("AC1",
+                 "; Math48 AC1 in PolyPascal's compressed encoding"
+                 " (VERIFIED-BINARY): ld hl,0081h + ld b/c/d/e,h ->"
+                 " register bytes identical to listing AC1 (BC=DE=0,"
+                 " HL=0081h); = REAL 0.0 in PP format, = 1.0 in Math48"
+                 " format (L is exponent). CALCS tail calls it; callers"
+                 " 0D81/0E46/0E88/0EEB/100F/127D. Constant loaders"
+                 " follow: 0FCAh = ACPI (2pi, VERIFIED-BINARY = listing"
+                 " ACPI 0490F/DAA2/2182), 0FD4h = PolyPascal-own"
+                 " constant (03504/F333/FA81, not in listing),"
+                 " 0FDEh = ACLN2 (VERIFIED-BINARY = listing ln2"
+                 " 03172/017F7/D280). Earlier name REAL_LOAD_ZERO."),
+        0x0FE8: ("EQUAL",
+                 "; Math48 EQUAL (VERIFIED-BINARY = listing instruction-"
+                 "for-instruction): push bc/de/hl / exx / pop hl/de/bc"
+                 " / ret -- copy AC into shadow AC'. Callers COMSER"
+                 "(via include) + 0A33/0C75/0C8C/0D1E/0D2B. Earlier"
+                 " name REAL_SWAP_SHADOW (b40: NOT a replacement of"
+                 " EQUAL -- it IS EQUAL)."),
         # Batch 4 (2026-12-26): series-evaluation cluster. REAL work
         # records are 6 bytes: (IX+0)=exponent L, (IX+1)=guard H,
         # (IX+2..3)=DE, (IX+4..5)=BC (VERIFIED-BINARY via fetch body).
         0x0F70: ("COMSER",
-                 "; Math48 COMSER (VERIFIED-BINARY seq-match): series"
-                 " frame push bc/de/hl/af; EQUAL replaced by"
-                 " REAL_SWAP_SHADOW; call FPMUL; call CALCS; restore;"
-                 " tail jp FPMUL. Earlier name r_0F70."),
+                 "; Math48 COMSER (VERIFIED-BINARY = listing verbatim,"
+                 " b40): series frame push bc/de/hl/af; CALL EQUAL;"
+                 " call FPMUL; call CALCS; restore; tail jp FPMUL."
+                 " Body lives in ppmath48b.asm. Earlier name r_0F70."),
         0x0FAA: ("GTNCIX",
                  "; Math48 GTNCIX (VERIFIED-BINARY seq-match): advance"
                  " IX work window 6 bytes (ld de,6/add ix,de) then fall"
                  " through into GETCIX. Earlier name REAL_FETCH_NEXT."),
         0x0F85: ("CALCS",
                  "; Math48 CALCS/CALC1 (VERIFIED-BINARY seq-match,"
-                 " loop rotated): A-count series accumulation -- fetch"
-                 " next coefficient (GTNCIX), add via FPADD/ADD1,"
-                 " multiply via FPMUL; starts with REAL_LOAD_ZERO."
-                 " Callers REAL_EXP, REAL_ARCTAN. Earlier name"
+                 " loop rotated, b40): A-count series accumulation --"
+                 " prologue CALL GTNCIX + JR into loop; body fetch next"
+                 " coefficient (GTNCIX), add via FPADD/ADD1; FPMUL"
+                 " moved to loop tail (CALC2); exit EXX; CALL AC1"
+                 " (0FC2h); jp FPADD. Callers REAL_EXP, REAL_ARCTAN,"
+                 " COMSER. Body lives in ppmath48b.asm. Earlier name"
                  " REAL_SERIES_LOOP."),
         0x0F6A: ("REAL_POLY5_0F46",
                  "; evaluate 5-term polynomial (VERIFIED-BINARY): IX="
@@ -1017,7 +1043,7 @@ def convert():
         0x0B3B: "   push HL three times (result frame) *)",
         0x0B89: "(* exponent bias adjust: add/sub 080h selected by",
         0x0B8B: "   carry (overflow-guarded); fallthrough stores L *)",
-        0x0F70: "(* series frame: save BC/DE/HL/AF; REAL_SWAP_SHADOW;",
+        0x0F70: "(* series frame: save BC/DE/HL/AF; EQUAL (0FE8h);",
         0x0F74: "   FPMUL (0AD3h); CALCS (0F85h); restore",
         0x0F7E: "   shadow bank + registers *)",
         0x12F4: "(* scale down: if exp = 0 then ret; set B.7; mantissa",
@@ -1339,16 +1365,17 @@ def convert():
             continue
         if in_data(addr):
             continue
-        # FP core region: one INCLUDE line replaces all emission from
-        # 0A49h up to (not incl.) 0C39h; see FP_SPAN note above.
-        if addr == FP_SPAN[0]:
-            out.append("; --- Math48 FP core 0A49h..0C38h (496 B): canonical")
-            out.append("; source samples/source/ppmath48.asm -- must stay")
-            out.append("; byte-1-1 with work/program.com (pasmo gate); map")
-            out.append("; in analysis/math48-mapping.md ---")
-            out.append('\tINCLUDE "ppmath48.asm"')
-            continue
-        if FP_SPAN[0] < addr < FP_SPAN[1]:
+        # Math48 regions: one INCLUDE line replaces all emission inside
+        # each span; see FP_SPANS note above.
+        span_hit = False
+        for lo, hi, fname, banner in FP_SPANS:
+            if lo <= addr < hi:
+                span_hit = True
+                if addr == lo:
+                    out.extend(banner)
+                    out.append('\tINCLUDE "%s"' % fname)
+                break
+        if span_hit:
             continue
         emitted_labels = set()
         if addr in routines:

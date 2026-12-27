@@ -536,3 +536,10 @@ tools/          compare_prefix.py + test, ppas/ppas_check,
 Preserve originals; all work on copies. `MANIFEST.json` is a
 regenerated SHA-256 snapshot of docs/tools/`org/` — regenerate after
 edits; it is not a substitute for `hashes/org.json` provenance.
+Walk skips `.git .venv archive_cache work .logs bin` and itself
+(`MANIFEST.json`); `hashes/` IS included.
+
+**Git-ritual trap (hit twice, 2026-12-28):** `git merge --no-ff -q -F <file>`
+inside a long `&&` chain can silently NOT merge (exit 0, nothing
+happens). Run the merge as its own command and verify with
+`git log --oneline -1` BEFORE `git branch -d`.

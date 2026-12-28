@@ -96,33 +96,33 @@ SYMTAB_BUILTIN_IMG:
 	SYM_VAR        "LST",      TYPEDESC_TEXT,    FIB_LST
 	SYM_VAR        "AUX",      TYPEDESC_TEXT,    FIB_AUX
 	SYM_VAR        "USR",      TYPEDESC_TEXT,    FIB_USR
-	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    000E1H
-	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG_CLRHOM
-	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG_CLREOS
-	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG_CLREOL
-	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG_INSLIN
-	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG_DELLIN
-	SYM_VAR        "RVSON",    TYPEDESC_STR8,    00185H
-	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    0018EH
-	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG_INTON
-	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG_INTOFF
-	SYM_VAR        "ULNON",    TYPEDESC_STR8,    001A9H
-	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    001B2H
-	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG_BLKON
-	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG_BLKOFF
-	SYM_VAR        "ALLOFF",   TYPEDESC_STR8,    001CDH
-	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, 000D4H
-	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, 000D6H
-	SYM_VAR        "CBREAK",   TYPEDESC_BOOLEAN, CBREAK_FLAG
-	SYM_VAR        "CSADDR",   TYPEDESC_INTEGER, JP_CONSTAT+1
-	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1
-	SYM_VAR        "COADDR",   TYPEDESC_INTEGER, JP_CONOUT+1
-	SYM_VAR        "LOADDR",   TYPEDESC_INTEGER, JP_LISTOUT+1
-	SYM_VAR        "AOADDR",   TYPEDESC_INTEGER, JP_AUXOUT+1
-	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1
-	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1
-	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1
-	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, 000EAH		; (PolyData typo for HEADDR)
+	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    BUF_LEN		; max Read/Readln line len 0..126 (s. 123)
+	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG_CLRHOM		; clear screen + home cursor (s. 49)
+	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG_CLREOS		; clear to end of screen (s. 49)
+	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG_CLREOL		; clear to end of line (s. 49)
+	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG_INSLIN		; insert line (s. 49)
+	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG_DELLIN		; delete line (s. 49)
+	SYM_VAR        "RVSON",    TYPEDESC_STR8,    CFG_REVON		; reverse video on (s. 49)
+	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    CFG_REVOFF		; reverse video off (s. 49)
+	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG_INTON		; intensity/dim on (s. 49)
+	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG_INTOFF		; intensity/dim off (s. 49)
+	SYM_VAR        "ULNON",    TYPEDESC_STR8,    CFG_UNDON		; underline on (s. 49)
+	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    CFG_UNDOFF		; underline off (s. 49)
+	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG_BLKON		; blink on (s. 49)
+	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG_BLKOFF		; blink off (s. 49)
+	SYM_VAR        "ALLOFF",   TYPEDESC_STR8,    CFG_ATTROFF	; all attributes off (s. 49)
+	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, HEAP_PTR		; heap pointer (s. 164, 167)
+	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, RECUR_PTR		; recursion/proc stack pointer (s. 167)
+	SYM_VAR        "CBREAK",   TYPEDESC_BOOLEAN, CBREAK_FLAG	; {$C+} Ctrl-C break enable (s. 127)
+	SYM_VAR        "CSADDR",   TYPEDESC_INTEGER, JP_CONSTAT+1	; user CONSTAT vector addr (s. 143)
+	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1		; user CONIN vector addr (s. 143)
+	SYM_VAR        "COADDR",   TYPEDESC_INTEGER, JP_CONOUT+1	; user CONOUT vector addr (s. 143)
+	SYM_VAR        "LOADDR",   TYPEDESC_INTEGER, JP_LISTOUT+1	; user LISTOUT vector addr (s. 143)
+	SYM_VAR        "AOADDR",   TYPEDESC_INTEGER, JP_AUXOUT+1	; user AUXOUT vector addr (s. 143)
+	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1		; user AUXIN vector addr (s. 143)
+	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1	; user USROUT vector addr (s. 143)
+	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1		; user USRIN vector addr (s. 143)
+	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, ERR_PTR		; user Error Handler Address (ErrorPtr)
 SYMTAB_BUILTIN_END:
 
 ; --- 6BC3H..6C03H: Built-in 8-byte type descriptors (stored top-down) ---

@@ -175,3 +175,34 @@ IOERR_BAD_ASSIGN equ	012h		; Assign not allowed on standard file
 	CALL	ERR_IF_NZ
 	db	code
 	ENDM
+
+; ----------------------------------------------------------------------------
+; CP/M 2.2 File Control Block (36 bytes = 24H) & PolyPascal FIB (48B / 176B)
+; ----------------------------------------------------------------------------
+	STRUCT	CPM_FCB
+DRIVE:		db	0		; +00h: 0=default, 1=A:, ...
+NAME:		ds	8		; +01h: filename (space-padded)
+EXT:		ds	3		; +09h: extension
+EX:		db	0		; +0Ch: extent
+S1:		db	0		; +0Dh
+S2:		db	0		; +0Eh
+RC:		db	0		; +0Fh: record count
+AL:		ds	16		; +10h: allocation map
+CR:		db	0		; +20h: current record
+R0:		dw	0		; +21h: random record low word
+R2:		db	0		; +23h: random record overflow byte
+	ENDS
+	ASSERT	CPM_FCB == 24h
+
+	STRUCT	FIB
+FLAGS:		db	0		; +00h: FIB_IN/OUT/VALID/DIRTY + dev mask
+BUF_CHAR:	db	0		; +01h: lookahead char (text)
+BUF_POS:	dw	0		; +02h: buffer offset
+REC_SIZE:	dw	0		; +04h: record size (typed)
+FILE_LEN:	dw	0		; +06h: file length in records
+REC_NO:		dw	0		; +08h: current record number
+CUR_SEC:	dw	0		; +0Ah: current sector
+FCB:		CPM_FCB			; +0Ch..+2Fh: embedded 36-byte CP/M FCB
+SEC_BUF:	ds	128		; +30h..+AFh: 128-byte sector buffer
+	ENDS
+	ASSERT	FIB == 0B0h

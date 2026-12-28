@@ -2,293 +2,364 @@
 ; 09_TABLES.ASM -- Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
 ; ============================================================================
 
-; --- 695DH..6BC2H: Pre-populated built-in symtab image (copied via LDDR at 3CB7H) ---
-SYMTAB_BUILTIN_IMG:
-	db	0C9H, 0BH, 00H, 0CAH, 6BH, 0D2H, 45H, 47H, 45H, 54H, 4EH, 49H, 00H, 03H, 08H, 00H	; 695DH |I..JkREGETNI....|
-	db	0D2H, 6BH, 0D2H, 41H, 48H, 43H, 00H, 03H, 08H, 00H, 0DAH, 6BH, 0CCH, 41H, 45H, 52H	; 696DH |RkRAHC....ZkLAER|
-	db	00H, 03H, 0BH, 00H, 0E2H, 6BH, 0CEH, 41H, 45H, 4CH, 4FH, 4FH, 42H, 00H, 03H, 08H	; 697DH |....bkNAELOOB...|
-	db	00H, 0EAH, 6BH, 0D4H, 58H, 45H, 54H, 00H, 03H, 08H, 00H, 0F2H, 6BH, 0C5H, 54H, 59H	; 698DH |.jkTXET....rkETY|
-	db	42H, 00H, 03H, 09H, 00H, 01H, 00H, 0BH, 0C5H, 55H, 52H, 54H, 00H, 02H, 0AH, 00H	; 699DH |B.......EURT....|
-	db	00H, 00H, 0BH, 0C5H, 53H, 4CH, 41H, 46H, 00H, 02H, 0BH, 00H, 0FFH, 7FH, 0AH, 0D4H	; 69ADH |...ESLAF.......T|
-	db	4EH, 49H, 58H, 41H, 4DH, 00H, 02H, 0BH, 00H, 82H, 21H, 0A2H, 0DAH, 0FH, 49H, 09H	; 69BDH |NIXAM.....!"Z.I.|
-	db	0C9H, 50H, 00H, 02H, 0DH, 00H, 0EAH, 6BH, 0D2H, 00H, 00H, 0D4H, 55H, 50H, 54H, 55H	; 69CDH |IP....jkR..TUPTU|
-	db	4FH, 00H, 04H, 0CH, 00H, 0EAH, 6BH, 0D2H, 00H, 00H, 0D4H, 55H, 50H, 4EH, 49H, 00H	; 69DDH |O....jkR..TUPNI.|
-	db	04H, 0AH, 00H, 0EAH, 6BH, 0C8H, 00H, 00H, 0CEH, 4FH, 43H, 00H, 04H, 0AH, 00H, 0EAH	; 69EDH |...jkH..NOC....j|
-	db	6BH, 0C8H, 00H, 00H, 0CDH, 52H, 54H, 00H, 04H, 0AH, 00H, 0EAH, 6BH, 0CAH, 00H, 00H	; 69FDH |kH..MRT....jkJ..|
-	db	0C4H, 42H, 4BH, 00H, 04H, 0AH, 00H, 0EAH, 6BH, 0CCH, 00H, 00H, 0D4H, 53H, 4CH, 00H	; 6A0DH |DBK....jkL..TSL.|
-	db	04H, 0AH, 00H, 0EAH, 6BH, 0CEH, 00H, 00H, 0D8H, 55H, 41H, 00H, 04H, 0AH, 00H, 0EAH	; 6A1DH |...jkN..XUA....j|
-	db	6BH, 0D0H, 00H, 00H, 0D2H, 53H, 55H, 00H, 04H, 0DH, 00H, 0F2H, 6BH, 0E1H, 00H, 00H	; 6A2DH |kP..RSU....rka..|
-	db	0CEH, 45H, 4CH, 46H, 55H, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 58H, 01H, 00H, 0CDH	; 6A3DH |NELFUB....zkX..M|
-	db	4FH, 48H, 52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 61H, 01H, 00H, 0D3H, 4FH	; 6A4DH |OHRLC....zka..SO|
-	db	45H, 52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 6AH, 01H, 00H, 0CCH, 4FH, 45H	; 6A5DH |ERLC....zkj..LOE|
-	db	52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 73H, 01H, 00H, 0CEH, 49H, 4CH, 53H	; 6A6DH |RLC....zks..NILS|
-	db	4EH, 49H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 7CH, 01H, 00H, 0CEH, 49H, 4CH, 4CH, 45H	; 6A7DH |NI....zk|..NILLE|
-	db	44H, 00H, 04H, 0CH, 00H, 0FAH, 6BH, 85H, 01H, 00H, 0CEH, 4FH, 53H, 56H, 52H, 00H	; 6A8DH |D....zk...NOSVR.|
-	db	04H, 0DH, 00H, 0FAH, 6BH, 8EH, 01H, 00H, 0C6H, 46H, 4FH, 53H, 56H, 52H, 00H, 04H	; 6A9DH |...zk...FFOSVR..|
-	db	0CH, 00H, 0FAH, 6BH, 97H, 01H, 00H, 0CEH, 4FH, 54H, 4EH, 49H, 00H, 04H, 0DH, 00H	; 6AADH |..zk...NOTNI....|
-	db	0FAH, 6BH, 0A0H, 01H, 00H, 0C6H, 46H, 4FH, 54H, 4EH, 49H, 00H, 04H, 0CH, 00H, 0FAH	; 6ABDH |zk ..FFOTNI....z|
-	db	6BH, 0A9H, 01H, 00H, 0CEH, 4FH, 4EH, 4CH, 55H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0B2H	; 6ACDH |k)..NONLU....zk2|
-	db	01H, 00H, 0C6H, 46H, 4FH, 4EH, 4CH, 55H, 00H, 04H, 0CH, 00H, 0FAH, 6BH, 0BBH, 01H	; 6ADDH |..FFONLU....zk;.|
-	db	00H, 0CEH, 4FH, 4BH, 4CH, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0C4H, 01H, 00H, 0C6H	; 6AEDH |.NOKLB....zkD..F|
-	db	46H, 4FH, 4BH, 4CH, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0CDH, 01H, 00H, 0C6H, 46H	; 6AFDH |FOKLB....zkM..FF|
-	db	4FH, 4CH, 4CH, 41H, 00H, 04H, 0BH, 00H, 0CAH, 6BH, 0D4H, 00H, 00H, 0D2H, 54H, 50H	; 6B0DH |OLLA....JkT..RTP|
-	db	48H, 00H, 04H, 0BH, 00H, 0CAH, 6BH, 0D6H, 00H, 00H, 0D2H, 54H, 50H, 52H, 00H, 04H	; 6B1DH |H....JkV..RTPR..|
-	db	0DH, 00H, 0E2H, 6BH, 0EFH, 00H, 00H, 0CBH, 41H, 45H, 52H, 42H, 43H, 00H, 04H, 0DH	; 6B2DH |..bko..KAERBC...|
-	db	00H, 0CAH, 6BH, 0B1H, 00H, 00H, 0D2H, 44H, 44H, 41H, 53H, 43H, 00H, 04H, 0DH, 00H	; 6B3DH |.Jk1..RDDASC....|
-	db	0CAH, 6BH, 0B4H, 00H, 00H, 0D2H, 44H, 44H, 41H, 49H, 43H, 00H, 04H, 0DH, 00H, 0CAH	; 6B4DH |Jk4..RDDAIC....J|
-	db	6BH, 0B7H, 00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 43H, 00H, 04H, 0DH, 00H, 0CAH, 6BH	; 6B5DH |k7..RDDAOC....Jk|
-	db	0BAH, 00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 4CH, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0BDH	; 6B6DH |:..RDDAOL....Jk=|
-	db	00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 41H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C0H, 00H	; 6B7DH |..RDDAOA....Jk@.|
-	db	00H, 0D2H, 44H, 44H, 41H, 49H, 41H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C3H, 00H, 00H	; 6B8DH |.RDDAIA....JkC..|
-	db	0D2H, 44H, 44H, 41H, 4FH, 55H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C6H, 00H, 00H, 0D2H	; 6B9DH |RDDAOU....JkF..R|
-	db	44H, 44H, 41H, 49H, 55H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0EAH, 00H, 00H, 0D2H, 44H	; 6BADH |DDAIU....Jkj..RD|
-	db	44H, 41H, 48H, 45H, 00H, 04H	; 6BBDH |DAHE..|
-; --- 6BC3H..6FFFH: Keyword, statement, and built-in identifier tables ---
-	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H, 0AH, 00H, 01H, 00H, 0FFH, 00H, 00H, 00H, 0CH
-	db	00H, 06H, 00H, 00H, 00H, 00H, 00H, 09H, 00H, 01H, 00H, 01H, 00H, 00H, 00H, 0BH
-	db	00H, 0B0H, 00H, 00H, 00H, 00H, 00H, 06H, 00H, 01H, 00H, 0FFH, 00H, 00H, 00H, 0AH
-	db	00H, 09H, 00H, 00H, 00H, 00H, 00H, 08H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	MACRO	KW_ENTRY name, handler
+	dc	name
+	dw	handler
+	ENDM
+
+	MACRO	KW_TAG name, tag
+	dc	name
+	db	tag
+	ENDM
+
+	MACRO	STR_LEN_TMP str
+_rev_cur = $
+	org	0F000h
+	db	str
+_rev_len = $ - 0F000h
+	org	_rev_cur
+	ENDM
+
+; Reverses `str` and sets bit 7 on the first emitted byte (last char of str).
+; Uses 0F000h in NOSLOT64K virtual RAM as scratch (never written by SAVEBIN).
+	MACRO	REV_DC str
+	STR_LEN_TMP str
+_rev_i = _rev_len - 1
+	db	{b 0F000h + _rev_i} | 80h
+	DUP	_rev_len - 1
+_rev_i = _rev_i - 1
+	db	{b 0F000h + _rev_i}
+	EDUP
+	ENDM
+
+	MACRO	SYM_TYPE name, typedesc
+	STR_LEN_TMP name
+	dw	4 + _rev_len
+	dw	typedesc
+	REV_DC	name
+	db	00H, 03H
+	ENDM
+
+	MACRO	SYM_VAR name, typedesc, addr
+	STR_LEN_TMP name
+	dw	7 + _rev_len
+	dw	typedesc, addr
 	db	00H
+	REV_DC	name
+	db	00H, 04H
+	ENDM
+
+	MACRO	SYM_CONST_WORD name, val, kind
+	STR_LEN_TMP name
+	dw	5 + _rev_len
+	dw	val
+	db	kind
+	REV_DC	name
+	db	00H, 02H
+	ENDM
+
+	MACRO	SYM_CONST_REAL name, b0, b1, b2, b3, b4, b5
+	STR_LEN_TMP name
+	dw	9 + _rev_len
+	db	b0, b1, b2, b3, b4, b5, 09H
+	REV_DC	name
+	db	00H, 02H
+	ENDM
+
+; ----------------------------------------------------------------------------
+; 695DH..6BC2H: Pre-populated built-in symtab image (copied via LDDR at 3CB7H)
+; ----------------------------------------------------------------------------
+; Format per entry (stored bottom-to-top for downward-growing symtab):
+;   dw rel_next      ; byte count from payload start to next entry
+;   [payload]        ; cat=3: dw typedesc; cat=2: val + db kind;
+;                    ; cat=4: dw typedesc, dw addr, db addr_mode (0=direct)
+;   [name reversed]  ; first char (lowest addr) has bit 7 set
+;   db 00H, cat      ; scope=00H, cat: 2=CONST, 3=TYPE, 4=VAR/FILE
+; ----------------------------------------------------------------------------
+SYMTAB_BUILTIN_IMG:
+	db	0C9H						; symtab sentinel
+	SYM_TYPE       "INTEGER",  TYPEDESC_INTEGER
+	SYM_TYPE       "CHAR",     TYPEDESC_CHAR
+	SYM_TYPE       "REAL",     TYPEDESC_REAL
+	SYM_TYPE       "BOOLEAN",  TYPEDESC_BOOLEAN
+	SYM_TYPE       "TEXT",     TYPEDESC_TEXT
+	SYM_TYPE       "BYTE",     TYPEDESC_BYTE
+	SYM_CONST_WORD "TRUE",     0001H, 0BH
+	SYM_CONST_WORD "FALSE",    0000H, 0BH
+	SYM_CONST_WORD "MAXINT",   7FFFH, 0AH
+	SYM_CONST_REAL "PI",       82H, 21H, 0A2H, 0DAH, 0FH, 49H
+	SYM_VAR        "OUTPUT",   TYPEDESC_TEXT,    FIB_STDIO
+	SYM_VAR        "INPUT",    TYPEDESC_TEXT,    FIB_STDIO
+	SYM_VAR        "CON",      TYPEDESC_TEXT,    FIB_CON
+	SYM_VAR        "TRM",      TYPEDESC_TEXT,    FIB_CON
+	SYM_VAR        "KBD",      TYPEDESC_TEXT,    FIB_KBD
+	SYM_VAR        "LST",      TYPEDESC_TEXT,    FIB_LST
+	SYM_VAR        "AUX",      TYPEDESC_TEXT,    FIB_AUX
+	SYM_VAR        "USR",      TYPEDESC_TEXT,    FIB_USR
+	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    000E1H
+	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG_CLRHOM
+	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG_CLREOS
+	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG_CLREOL
+	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG_INSLIN
+	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG_DELLIN
+	SYM_VAR        "RVSON",    TYPEDESC_STR8,    00185H
+	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    0018EH
+	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG_INTON
+	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG_INTOFF
+	SYM_VAR        "ULNON",    TYPEDESC_STR8,    001A9H
+	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    001B2H
+	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG_BLKON
+	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG_BLKOFF
+	SYM_VAR        "ALLOFF",   TYPEDESC_STR8,    001CDH
+	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, 000D4H
+	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, 000D6H
+	SYM_VAR        "CBREAK",   TYPEDESC_BOOLEAN, CBREAK_FLAG
+	SYM_VAR        "CSADDR",   TYPEDESC_INTEGER, JP_CONSTAT+1
+	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1
+	SYM_VAR        "COADDR",   TYPEDESC_INTEGER, JP_CONOUT+1
+	SYM_VAR        "LOADDR",   TYPEDESC_INTEGER, JP_LISTOUT+1
+	SYM_VAR        "AOADDR",   TYPEDESC_INTEGER, JP_AUXOUT+1
+	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1
+	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1
+	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1
+	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, 000EAH		; (PolyData typo for HEADDR)
+
+; --- 6BC3H..6C03H: Built-in 8-byte type descriptors (stored top-down) ---
+	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H
+TYPEDESC_INTEGER:
+	db	00AH				; INTEGER (-32768..32767, 2B)
+	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
+TYPEDESC_CHAR:
+	db	00CH				; CHAR (0..255, 1B)
+	db	00H, 06H, 00H, 00H, 00H, 00H, 00H
+TYPEDESC_REAL:
+	db	009H				; REAL (6B)
+	db	00H, 01H, 00H, 01H, 00H, 00H, 00H
+TYPEDESC_BOOLEAN:
+	db	00BH				; BOOLEAN (0..1, 1B)
+	db	00H, 0B0H, 00H, 00H, 00H, 00H, 00H
+TYPEDESC_TEXT:
+	db	006H				; TEXT (FIB, 176B = 0B0H)
+	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
+TYPEDESC_BYTE:
+	db	00AH				; BYTE (0..255, 1B)
+	db	00H, 09H, 00H, 00H, 00H, 00H, 00H
+TYPEDESC_STR8:
+	db	008H				; STRING[8] (9B, CRT config strings)
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H
+TYPEDESC_NONE:
+	db	000H				; untyped / NIL (0B)
+	db	000H
+
+; --- 6C04H..6C18H: Keyword table index (dw table_addr, db payload_len) ---
 KW_INDEX_TBL:
-	db	19H, 6CH, 01H, 77H, 6CH, 02H, 0AEH, 6CH, 01H, 0E6H, 6CH, 01H, 0F5H, 6CH, 01H, 0EH
-	db	6DH, 01H, 26H, 6DH, 0FFH
+	dw	KW_TABLE_START
+	db	001H
+	dw	DECL_KW_TBL
+	db	002H
+	dw	STMT_KW_TBL
+	db	001H
+	dw	FOR_DIR_KW_TBL
+	db	001H
+	dw	MUL_OP_TBL+4
+	db	001H
+	dw	ADD_OP_TBL+4
+	db	001H
+	dw	REL_OP_TBL+15
+	db	0FFH
+
+; --- 6C19H..6C76H: Standalone keywords & tokens ---
 KW_TABLE_START:
-	db	'PROGRA', 'M'+80h	; PROGRAM
+	dc	"PROGRAM"
 KW_END:
-	db	'EN', 'D'+80h	; END
+	dc	"END"
 KW_FORWARD:
-	db	'FORWAR', 'D'+80h	; FORWARD
+	dc	"FORWARD"
 KW_EXTERNAL:
-	db	'EXTERNA', 'L'+80h	; EXTERNAL
+	dc	"EXTERNAL"
 KW_PACKED:
-	db	'PACKE', 'D'+80h	; PACKED
+	dc	"PACKED"
 KW_ARRAY:
-	db	'ARRA', 'Y'+80h	; ARRAY
+	dc	"ARRAY"
 KW_FILE:
-	db	'FIL', 'E'+80h	; FILE
+	dc	"FILE"
 KW_SET:
-	db	'SE', 'T'+80h	; SET
+	dc	"SET"
 KW_RECORD:
-	db	'RECOR', 'D'+80h	; RECORD
+	dc	"RECORD"
 KW_STRING:
-	db	'STRIN', 'G'+80h	; STRING
+	dc	"STRING"
 KW_OF:
-	db	'O', 'F'+80h	; OF
+	dc	"OF"
 KW_AT:
-	db	'A', 'T'+80h	; AT
+	dc	"AT"
 KW_THEN:
-	db	'THE', 'N'+80h	; THEN
+	dc	"THEN"
 KW_ELSE:
-	db	'ELS', 'E'+80h	; ELSE
+	dc	"ELSE"
 KW_DO:
-	db	'D', 'O'+80h	; DO
+	dc	"DO"
 KW_UNTIL:
-	db	'UNTI', 'L'+80h	; UNTIL
+	dc	"UNTIL"
 KW_OTHERWISE:
-	db	'OTHERWIS', 'E'+80h	; OTHERWISE
+	dc	"OTHERWISE"
 KW_NOT:
-	db	'NO', 'T'+80h	; NOT
+	dc	"NOT"
 KW_NIL:
-	db	'NI', 'L'+80h	; NIL
+	dc	"NIL"
 	db	00H
 KW_DOTDOT:
-	db	'.', '.'+80h	; ..
+	dc	".."
 KW_ASSIGN:
-	db	':', '='+80h	; :=
+	dc	":="
+
+; --- 6C77H..6CADH: Declaration & subprogram keyword tables ---
 DECL_KW_TBL:
-	db	'LABE', 'L'+80h	; LABEL
-	db	01H, 43H, 4FH, 4EH, 53H, 0D4H
-	db	02H, 54H, 59H, 50H, 0C5H
-	db	03H
+	KW_TAG	"LABEL", 01H
+	KW_TAG	"CONST", 02H
+	KW_TAG	"TYPE", 03H
 KW_VAR:
-	db	'VA', 'R'+80h	; VAR
-	db	04H, 42H, 45H, 47H, 49H, 0CEH
-	db	08H
+	KW_TAG	"VAR", 04H
+	KW_TAG	"BEGIN", 08H
 KW_OVERLAY:
-	db	'OVERLA', 'Y'+80h	; OVERLAY
-	db	07H
+	KW_TAG	"OVERLAY", 07H
 SUBPROG_KW_TBL:
-	db	'PROCEDUR', 'E'+80h	; PROCEDURE
-	db	05H, 46H, 55H, 4EH, 43H, 54H, 49H, 4FH, 0CEH
-	db	06H, 00H
+	KW_TAG	"PROCEDURE", 05H
+	KW_TAG	"FUNCTION", 06H
+	db	00H
+
+; --- 6CAEH..6CE5H: Statement keyword dispatch table ---
 STMT_KW_TBL:
-	db	'BEGI', 'N'+80h	; BEGIN
-	db	'`JI', 'F'+80h	; `JIF
-	db	0D8H
-	db	'JWHIL', 'E'+80h	; JWHILE
-	db	0DH, 4BH, 52H, 45H, 50H, 45H, 41H, 0D4H
-	db	'5KFO', 'R'+80h	; 5KFOR
-	db	54H, 4BH
+	KW_ENTRY "BEGIN", STMT_BEGIN
+	KW_ENTRY "IF", STMT_IF
+	KW_ENTRY "WHILE", STMT_WHILE
+	KW_ENTRY "REPEAT", STMT_REPEAT
+	KW_ENTRY "FOR", STMT_FOR
 KW_CASE:
-	db	'CAS', 'E'+80h	; CASE
-	db	0AH, 4CH, 47H, 4FH, 54H, 0CFH
-	db	0FH, 4DH, 57H, 49H, 54H, 0C8H
-	db	'7MCOD', 'E'+80h	; 7MCODE
-	db	81H
-	db	4DH, 00H
+	KW_ENTRY "CASE", STMT_CASE
+	KW_ENTRY "GOTO", STMT_GOTO
+	KW_ENTRY "WITH", STMT_WITH
+	KW_ENTRY "CODE", STMT_CODE
+	db	00H
+
+; --- 6CE6H..6D29H: FOR direction & operator tables ---
 FOR_DIR_KW_TBL:
-	db	'T', 'O'+80h	; TO
-	db	'#DOWNT', 'O'+80h	; #DOWNTO
-	db	2BH, 00H
+	KW_TAG	"TO", 23H
+	KW_TAG	"DOWNTO", 2BH
+	db	00H
 MUL_OP_TBL:
-	db	0AAH
+	KW_TAG	"*", 00H
+	KW_TAG	"/", 01H
+	KW_TAG	"AND", 02H
+	KW_TAG	"DIV", 03H
+	KW_TAG	"MOD", 04H
+	KW_TAG	"SHL", 05H
+	KW_TAG	"SHR", 06H
 	db	00H
-	db	0AFH
-	db	01H, 41H, 4EH, 0C4H
-	db	02H, 44H, 49H, 0D6H
-	db	03H, 4DH, 4FH, 0C4H
-	db	04H, 53H, 48H, 0CCH
-	db	05H, 53H, 48H, 0D2H
-	db	06H, 00H
 ADD_OP_TBL:
-	db	0ABH
+	KW_TAG	"+", 00H
+	KW_TAG	"-", 01H
+	KW_TAG	"OR", 02H
+	KW_TAG	"EXOR", 03H
 	db	00H
-	db	0ADH
-	db	01H, 4FH, 0D2H
-	db	02H, 45H, 58H, 4FH, 0D2H
-	db	03H, 00H
 REL_OP_TBL:
-	db	0BDH
+	KW_TAG	"=", 00H
+	KW_TAG	"<>", 08H
+	KW_TAG	">=", 10H
+	KW_TAG	"<=", 18H
+	KW_TAG	">", 20H
+	KW_TAG	"<", 28H
+	KW_TAG	"IN", 0FFH
 	db	00H
-	db	'<', '>'+80h	; <>
-	db	08H, 3EH, 0BDH
-	db	10H, 3CH, 0BDH
-	db	18H, 0BEH
-	db	' ', '<'+80h	;  <
-	db	'(I', 'N'+80h	; (IN
-	db	0FFH
-	db	00H
+
+; --- 6D2AH..6E2EH: Built-in procedure table (35 entries) ---
 BI_TABLE_START:
-	db	'WRITEL', 'N'+80h	; WRITELN
-	db	0C9H
-	db	'QWRIT', 'E'+80h	; QWRITE
-	db	0CAH
-	db	'QREADL', 'N'+80h	; QREADLN
-	db	14H, 51H, 52H, 45H, 41H, 0C4H
-	db	15H, 51H, 44H, 45H, 4CH, 45H, 54H, 0C5H
-	db	'9SINSER', 'T'+80h	; 9SINSERT
-	db	'ZSGOTOX', 'Y'+80h	; ZSGOTOXY
-	db	'@TASSIG', 'N'+80h	; @TASSIGN
-	db	'%PRESE', 'T'+80h	; %PRESET
-	db	9BH
-	db	'PREWRIT', 'E'+80h	; PREWRITE
-	db	0A0H
-	db	'PCLOS', 'E'+80h	; PCLOSE
-	db	0BDH
-	db	'PERAS', 'E'+80h	; PERASE
-	db	'SPRENAM', 'E'+80h	; SPRENAME
-	db	'HPSEE', 'K'+80h	; HPSEEK
-	db	'nPNE', 'W'+80h	; nPNEW
-	db	'\TMAR', 'K'+80h	; \TMARK
-	db	'{TRELEAS', 'E'+80h	; {TRELEASE
-	db	80H
-	db	'TALLOCAT', 'E'+80h	; TALLOCATE
-	db	96H
-	db	'TOVDRIV', 'E'+80h	; TOVDRIVE
-	db	0B4H
-	db	'TBLOCKREA', 'D'+80h	; TBLOCKREAD
-	db	0F8H
-	db	'RBLOCKWRIT', 'E'+80h	; RBLOCKWRITE
-	db	0FDH
-	db	'RRANDOMIZ', 'E'+80h	; RRANDOMIZE
-	db	'VTMOV', 'E'+80h	; VTMOVE
-	db	0C0H
-	db	'TFIL', 'L'+80h	; TFILL
-	db	0D5H
-	db	'TEXI', 'T'+80h	; TEXIT
-	db	0F2H
-	db	'THAL', 'T'+80h	; THALT
-	db	0F8H
-	db	'TPOR', 'T'+80h	; TPORT
-	db	0FEH
-	db	'TSPT', 'R'+80h	; TSPTR
-	db	09H, 55H, 46H, 4CH, 55H, 53H, 0C8H
-	db	8DH
-	db	'PEXECUT', 'E'+80h	; PEXECUTE
-	db	'`PCHAI', 'N'+80h	; `PCHAIN
-	db	'[PST', 'R'+80h	; [PSTR
-	db	8DH
-	db	'SVA', 'L'+80h	; SVAL
-	db	0F5H
-	db	'SBDO', 'S'+80h	; SBDOS
-	db	0CCH
-	db	'[BIO', 'S'+80h	; [BIOS
-	db	97H
-	db	5BH, 00H
+	KW_ENTRY "WRITELN", BI_WRITELN
+	KW_ENTRY "WRITE", BI_WRITE
+	KW_ENTRY "READLN", BI_READLN
+	KW_ENTRY "READ", BI_READ
+	KW_ENTRY "DELETE", BI_DELETE
+	KW_ENTRY "INSERT", BI_INSERT
+	KW_ENTRY "GOTOXY", BI_GOTOXY
+	KW_ENTRY "ASSIGN", BI_ASSIGN
+	KW_ENTRY "RESET", BI_RESET
+	KW_ENTRY "REWRITE", BI_REWRITE
+	KW_ENTRY "CLOSE", BI_CLOSE
+	KW_ENTRY "ERASE", BI_ERASE
+	KW_ENTRY "RENAME", BI_RENAME
+	KW_ENTRY "SEEK", BI_SEEK
+	KW_ENTRY "NEW", BI_NEW
+	KW_ENTRY "MARK", BI_MARK
+	KW_ENTRY "RELEASE", BI_RELEASE
+	KW_ENTRY "ALLOCATE", BI_ALLOCATE
+	KW_ENTRY "OVDRIVE", BI_OVDRIVE
+	KW_ENTRY "BLOCKREAD", BI_BLOCKREAD
+	KW_ENTRY "BLOCKWRITE", BI_BLOCKWRITE
+	KW_ENTRY "RANDOMIZE", BI_RANDOMIZE
+	KW_ENTRY "MOVE", BI_MOVE
+	KW_ENTRY "FILL", BI_FILL
+	KW_ENTRY "EXIT", BI_EXIT
+	KW_ENTRY "HALT", BI_HALT
+	KW_ENTRY "PORT", BI_PORT_PROC
+	KW_ENTRY "SPTR", BI_SPTR_PROC
+	KW_ENTRY "FLUSH", BI_FLUSH
+	KW_ENTRY "EXECUTE", BI_EXECUTE
+	KW_ENTRY "CHAIN", BI_CHAIN
+	KW_ENTRY "STR", BI_STR
+	KW_ENTRY "VAL", BI_VAL
+	KW_ENTRY "BDOS", FN_BDOS
+	KW_ENTRY "BIOS", FN_BIOS
+	db	00H
+
+; --- 6E2FH..6F40H: Built-in function table (44 entries) ---
 BI_FUNC_TBL:
-	db	'CH', 'R'+80h	; CHR
-	db	0BEH
-	db	'ZOR', 'D'+80h	; ZORD
-	db	0AAH
-	db	'ZCOP', 'Y'+80h	; ZCOPY
-	db	0EEH
-	db	'ZLE', 'N'+80h	; ZLEN
-	db	0D0H
-	db	'ZPO', 'S'+80h	; ZPOS
-	db	0E0H
-	db	'ZCONCA', 'T'+80h	; ZCONCAT
-	db	0FH, 5BH, 53H, 55H, 43H, 0C3H
-	db	'mZPRE', 'D'+80h	; mZPRED
-	db	'pZTRUN', 'C'+80h	; pZTRUNC
-	db	'OZROUN', 'D'+80h	; OZROUND
-	db	'TZOD', 'D'+80h	; TZODD
-	db	9AH
-	db	'ZAB', 'S'+80h	; ZABS
-	db	02H, 5AH, 53H, 51H, 0D2H
-	db	0F1H
-	db	'YSQR', 'T'+80h	; YSQRT
-	db	16H, 5AH, 53H, 49H, 0CEH
-	db	1BH, 5AH, 43H, 4FH, 0D3H
-	db	' ZARCTA', 'N'+80h	;  ZARCTAN
-	db	'%ZL', 'N'+80h	; %ZLN
-	db	'*ZEX', 'P'+80h	; *ZEXP
-	db	'/ZIN', 'T'+80h	; /ZINT
-	db	'4ZFRA', 'C'+80h	; 4ZFRAC
-	db	'9ZRANDO', 'M'+80h	; 9ZRANDOM
-	db	'*[PWRTE', 'N'+80h	; *[PWRTEN
-	db	'eZL', 'O'+80h	; eZLO
-	db	'zZH', 'I'+80h	; zZHI
-	db	84H
-	db	'ZSWA', 'P'+80h	; ZSWAP
-	db	8FH
-	db	'ZPT', 'R'+80h	; ZPTR
-	db	0C4H
-	db	'ZIORE', 'S'+80h	; ZIORES
-	db	'B[EO', 'F'+80h	; B[EOF
-	db	'G[EOL', 'N'+80h	; G[EOLN
-	db	'][SEO', 'F'+80h	; ][SEOF
-	db	'S[SEOL', 'N'+80h	; S[SEOLN
-	db	'X[LENGT', 'H'+80h	; X[LENGTH
-	db	'x[POSITIO', 'N'+80h	; x[POSITION
-	db	'p[KEYPRES', 'S'+80h	; p[KEYPRESS
-	db	0A5H
-	db	'ZMEMAVAI', 'L'+80h	; ZMEMAVAIL
-	db	92H
-	db	'[POR', 'T'+80h	; [PORT
-	db	'8\SPT', 'R'+80h	; 8\SPTR
-	db	'C\ADD', 'R'+80h	; C\ADDR
-	db	0EFH
-	db	'[SIZ', 'E'+80h	; [SIZE
-	db	16H, 5CH, 42H, 44H, 4FH, 0D3H
-	db	0CCH
-	db	'[BDOS', 'B'+80h	; [BDOSB
-	db	0CDH
-	db	'[BIO', 'S'+80h	; [BIOS
-	db	97H
-	db	'[BIOS', 'B'+80h	; [BIOSB
-	db	98H
-	db	5BH, 00H
+	KW_ENTRY "CHR", FN_CHR
+	KW_ENTRY "ORD", FN_ORD
+	KW_ENTRY "COPY", FN_COPY
+	KW_ENTRY "LEN", FN_LEN
+	KW_ENTRY "POS", FN_POS
+	KW_ENTRY "CONCAT", FN_CONCAT
+	KW_ENTRY "SUCC", FN_SUCC
+	KW_ENTRY "PRED", FN_PRED
+	KW_ENTRY "TRUNC", FN_TRUNC
+	KW_ENTRY "ROUND", FN_ROUND
+	KW_ENTRY "ODD", FN_ODD
+	KW_ENTRY "ABS", FN_ABS
+	KW_ENTRY "SQR", FN_SQR
+	KW_ENTRY "SQRT", FN_SQRT
+	KW_ENTRY "SIN", FN_SIN
+	KW_ENTRY "COS", FN_COS
+	KW_ENTRY "ARCTAN", FN_ARCTAN
+	KW_ENTRY "LN", FN_LN
+	KW_ENTRY "EXP", FN_EXP
+	KW_ENTRY "INT", FN_INT
+	KW_ENTRY "FRAC", FN_FRAC
+	KW_ENTRY "RANDOM", FN_RANDOM
+	KW_ENTRY "PWRTEN", FN_PWRTEN
+	KW_ENTRY "LO", FN_LO
+	KW_ENTRY "HI", FN_HI
+	KW_ENTRY "SWAP", FN_SWAP
+	KW_ENTRY "PTR", FN_PTR
+	KW_ENTRY "IORES", FN_IORES
+	KW_ENTRY "EOF", FN_EOF
+	KW_ENTRY "EOLN", FN_EOLN
+	KW_ENTRY "SEOF", FN_SEOF
+	KW_ENTRY "SEOLN", FN_SEOLN
+	KW_ENTRY "LENGTH", FN_LENGTH
+	KW_ENTRY "POSITION", FN_POSITION
+	KW_ENTRY "KEYPRESS", FN_KEYPRESS
+	KW_ENTRY "MEMAVAIL", FN_MEMAVAIL
+	KW_ENTRY "PORT", FN_PORT
+	KW_ENTRY "SPTR", FN_SPTR
+	KW_ENTRY "ADDR", FN_ADDR
+	KW_ENTRY "SIZE", FN_SIZE
+	KW_ENTRY "BDOS", FN_BDOS
+	KW_ENTRY "BDOSB", FN_BDOSB
+	KW_ENTRY "BIOS", FN_BIOS
+	KW_ENTRY "BIOSB", FN_BIOSB
+	db	00H
+
+; --- 6F41H..6FFFH: MEM identifier & zero padding to 7000H ---
 KW_MEM:
-	db	4DH
-	db	45H, 0CDH, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	dc	"MEM"
+	ds	188, 0

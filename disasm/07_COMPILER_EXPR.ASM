@@ -9,46 +9,41 @@ EXPR_TOP:
 	LD A,B
 	CP 0AH
 	RET Z
-	CALL EXPECT_ERR
-	db	25H			; error code 37
-L_5533:
+	COMP_ERR 37		; Udtryk er ikke af typen integer (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+EXPR_NUM:
 	CALL REL_EXPR
 	LD A,B
 	CP 0AH
 	RET Z
 	CP 09H
 	RET Z
-	CALL EXPECT_ERR
-	db	54H			; error code 84
-L_5541:
+	COMP_ERR 84		; Integer eller real udtryk forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+EXPR_BOOL:
 	CALL REL_EXPR
 	LD A,B
 	CP 0BH
 	RET Z
-	CALL EXPECT_ERR
-	db	26H			; error code 38
-L_554C:
+	COMP_ERR 38		; Udtryk er ikke af typen boolean (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+EXPR_SIMPLE:
 	CALL REL_EXPR
-L_554F:
+CHECK_SIMPLE_EXPR:
 	LD A,B
 	CP 0AH
 	RET NC
 	CP 08H
-	CALL EXPECT_Z_ERR
-	db	27H			; error code 39
+	COMP_ERR_NZ 39		; Udtryk er ikke af en simpel type (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD B,0CH
 	LD HL,STRTOCHAR
 	JP EMIT_CALL
 
-L_5561:
+EXPR_STR:
 	CALL REL_EXPR
 	LD A,B
 	CP 08H
 	RET Z
 	CP 0CH
-	CALL EXPECT_Z_ERR
-	db	28H			; error code 40
-L_556E:
+	COMP_ERR_NZ 40		; Udtryk er ikke af en strengtype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+EMIT_CHAR_TO_STR:
 	LD B,08H
 	CALL EMIT_INLINE_BYTES
 	db	04H			; emit 4 byte(s): LD H,L; LD L,01H; PUSH HL
@@ -77,7 +72,7 @@ REL_EXPR:
 	POP HL
 	LD (722BH),HL
 	POP DE
-	CALL L_57F1
+	CALL COERCE_BINOP_ARGS
 	POP AF
 	LD E,A
 	LD D,00H
@@ -102,8 +97,7 @@ _skip:
 	LD D,(HL)
 	LD A,D
 	OR E
-	CALL EXPECT_NZ_ERR
-	db	2AH			; error code 42
+	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	EX DE,HL
 	JR _next
 
@@ -112,26 +106,23 @@ _skip2:
 	CP 0AH
 	JR NC,_skip3
 	CP 08H
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,STRTOCHAR
 	CALL EMIT_CALL
 	LD B,0CH
 _skip3:
 	PUSH BC
-	CALL L_61E5
+	CALL EMIT_PUSH_HL
 	CALL ADD_EXPR
 	POP DE
 	LD A,B
 	CP 03H
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,C
 	OR A
 	JR Z,_skip4
 	CP D
-	CALL EXPECT_Z_ERR
-	db	29H			; error code 41
+	COMP_ERR_NZ 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 _skip4:
 	LD HL,1390H
 _next:
@@ -178,8 +169,7 @@ _loop:
 	RET NZ
 	LD A,B
 	CP 04H
-	CALL EXPECT_NZ_ERR
-	db	2AH			; error code 42
+	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,(HL)
 	PUSH AF
 	PUSH BC
@@ -198,7 +188,7 @@ _loop:
 	db	65H, 2EH, 01H, 0E5H
 	LD B,08H
 _skip:
-	CALL L_57F1
+	CALL COERCE_BINOP_ARGS
 	POP AF
 	CP 02H
 	JR NC,_skip5
@@ -215,8 +205,7 @@ _skip:
 	CP 08H
 	JR Z,_skip4
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	POP AF
 	DEC A
 	JR Z,_skip2
@@ -243,8 +232,7 @@ _loop2:
 _skip4:
 	POP AF
 	DEC A
-	CALL EXPECT_NZ_ERR
-	db	2AH			; error code 42
+	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,0879H
 	JR _loop2
 
@@ -254,8 +242,7 @@ _skip5:
 	CP 0BH
 	JR Z,_skip6
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; OR D; LD H,A
 	db	7CH, 0B2H, 67H
@@ -269,8 +256,7 @@ _skip7:
 	CP 0BH
 	JR Z,_skip8
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; XOR D; LD H,A
 	db	7CH, 0AAH, 67H
@@ -292,8 +278,7 @@ _loop:
 	RET NZ
 	LD A,B
 	CP 04H
-	CALL EXPECT_NZ_ERR
-	db	2AH			; error code 42
+	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,(HL)
 	PUSH AF
 	PUSH BC
@@ -311,7 +296,7 @@ _loop:
 	CALL EMIT_CALL
 	LD B,09H
 _skip:
-	CALL L_57F1
+	CALL COERCE_BINOP_ARGS
 	POP AF
 	LD E,A
 	LD A,B
@@ -327,8 +312,7 @@ _skip:
 	LD HL,0A36H
 _loop2:
 	CP 09H
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 _loop3:
 	CALL EMIT_CALL
 	JR _loop
@@ -342,8 +326,7 @@ _skip2:
 	CP 0BH
 	JR Z,_skip3
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; AND D; LD H,A
 	db	7CH, 0A2H, 67H
@@ -355,8 +338,7 @@ _skip3:
 
 _skip4:
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,074EH
 	DEC E
 	JR Z,_loop3
@@ -378,8 +360,7 @@ _next:
 	CP 0AH
 	JR Z,_skip5
 	CP 0BH
-	CALL EXPECT_Z_ERR
-	db	2AH			; error code 42
+	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	04H			; emit 4 byte(s): LD A,L; XOR 01H; LD L,A
 	db	7DH, 0EEH, 01H, 6FH
@@ -394,13 +375,13 @@ _skip5:
 _skip6:
 	LD A,(723FH)
 	PUSH AF
-	CALL L_60B2
+	CALL PARSE_UNARY_SIGN
 	LD A,E
 	LD (723FH),A
-	CALL L_58AE
+	CALL PARSE_PRIMARY
 	LD A,(723FH)
 	LD E,A
-	CALL L_60C3
+	CALL CHECK_UNARY_SIGN
 	JR Z,_skip8
 	LD A,B
 	CP 0AH
@@ -434,9 +415,9 @@ FACTOR:
 	db	02H			; emit 2 byte(s): PUSH BC; PUSH DE
 	db	0C5H, 0D5H
 _skip:
-	JP L_61E5
+	JP EMIT_PUSH_HL
 
-L_57F1:
+COERCE_BINOP_ARGS:
 	LD A,D
 	CP 09H
 	JR NZ,_skip
@@ -494,7 +475,7 @@ _skip5:
 	LD A,B
 	CP 09H
 	JR NZ,_skip6
-	CALL L_61E9
+	CALL EMIT_POP_HL
 	LD HL,1044H
 	CALL EMIT_CALL
 	LD D,09H
@@ -507,8 +488,7 @@ _skip6:
 _skip7:
 	LD A,B
 	CP D
-	CALL EXPECT_Z_ERR
-	db	29H			; error code 41
+	COMP_ERR_NZ 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CP 03H
 	JR NZ,_skip8
 	LD A,E
@@ -520,8 +500,7 @@ _skip7:
 	LD C,E
 	OR A
 	RET Z
-	CALL EXPECT_ERR
-	db	29H			; error code 41
+	COMP_ERR 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 _skip8:
 	CP 04H
 	RET NZ
@@ -535,35 +514,34 @@ _skip8:
 	RET Z
 	SBC HL,DE
 	RET Z
-	CALL EXPECT_ERR
-	db	29H			; error code 41
-L_5892:
+	COMP_ERR 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+EXPR_FROM_CONST:
 	LD DE,557CH
 	PUSH DE
 	LD DE,562CH
 	PUSH DE
 	LD DE,56E8H
 	PUSH DE
-	JR L_58BE
+	JR EMIT_CONST_VAL
 
-L_58A0:
+EXPR_FROM_VAR:
 	LD DE,557CH
 	PUSH DE
 	LD DE,562CH
 	PUSH DE
 	LD DE,56E8H
 	PUSH DE
-	JR L_5907
+	JR EMIT_VAR_EXPR
 
-L_58AE:
-	CALL L_60D5
-	JR NZ,L_58E8
+PARSE_PRIMARY:
+	CALL TRY_PARSE_UCONST
+	JR NZ,PARSE_FUNC_OR_VAR
 	LD A,(723FH)
 	LD E,A
-	CALL L_6098
+	CALL APPLY_CONST_SIGN
 	XOR A
 	LD (723FH),A
-L_58BE:
+EMIT_CONST_VAL:
 	LD A,B
 	CP 09H
 	JR NZ,_skip
@@ -588,15 +566,15 @@ _skip:
 	JP NZ,EMIT_LD_HL
 	LD HL,058CH
 	CALL EMIT_CALL
-	JP L_61D4
+	JP EMIT_STR_WITH_LEN
 
-L_58E8:
+PARSE_FUNC_OR_VAR:
 	LD BC,0600H
-	CALL L_64CA
+	CALL MATCH_SYM
 	JR NZ,_skip
-	CALL L_4E1F
+	CALL COMPILE_CALL
 	EX DE,HL
-	CALL L_4970
+	CALL LOAD_TYPE_DESC
 	LD HL,(71FCH)
 	LD (7229H),HL
 	LD A,(71FAH)
@@ -604,9 +582,9 @@ L_58E8:
 	RET
 
 _skip:
-	CALL L_5E2B
-	JR NZ,L_5963
-L_5907:
+	CALL TRY_PARSE_VAR
+	JR NZ,PARSE_SET_OR_ATOM
+EMIT_VAR_EXPR:
 	LD A,(71FAH)
 	CP 08H
 	JR NC,_skip
@@ -615,38 +593,34 @@ L_5907:
 	CP 04H
 	JR NZ,_skip2
 _skip:
-	CALL L_5D53
+	CALL EMIT_VAR_LOAD
 	LD HL,(71FCH)
 	LD (7229H),HL
 	LD A,(71FAH)
 	LD B,A
 	CP 03H
 	RET NZ
-	CALL L_4970
+	CALL LOAD_TYPE_DESC
 	LD A,(71FAH)
 	LD C,A
 	RET
 
 _skip2:
 	CP 01H
-	CALL EXPECT_Z_ERR
-	db	2BH			; error code 43
-	CALL L_5E04
+	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	CALL EMIT_VAR_ADDR
 	LD HL,(71FCH)
 	LD A,(HL)
 	CP 0CH
-	CALL EXPECT_Z_ERR
-	db	2BH			; error code 43
+	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(71FEH)
 	LD A,(HL)
 	CP 0AH
-	CALL EXPECT_Z_ERR
-	db	2BH			; error code 43
+	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(7200H)
 	LD A,H
 	OR A
-	CALL EXPECT_Z_ERR
-	db	2BH			; error code 43
+	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD H,L
 	LD L,06H
 	CALL EMIT_WORD
@@ -655,17 +629,17 @@ _skip2:
 	LD B,08H
 	RET
 
-L_5963:
-	CALL L_6556
+PARSE_SET_OR_ATOM:
+	CALL MATCH_LBRACK
 	JR NZ,_skip3
 	LD HL,05C0H
 	CALL EMIT_CALL
-	CALL L_656D
+	CALL MATCH_RBRACK
 	LD BC,0300H
 	RET Z
 _loop:
 	PUSH BC
-	CALL L_554C
+	CALL EXPR_SIMPLE
 	LD A,B
 	POP BC
 	INC C
@@ -674,34 +648,32 @@ _loop:
 	LD C,A
 _skip:
 	CP C
-	CALL EXPECT_Z_ERR
-	db	2CH			; error code 44
+	COMP_ERR_NZ 44		; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	PUSH BC
 	CALL MATCH_KW_EXACT
 	dw	KW_6C73		; expected keyword string
 	LD HL,05D0H
 	JR NZ,_skip2
-	CALL L_61E5
-	CALL L_554C
+	CALL EMIT_PUSH_HL
+	CALL EXPR_SIMPLE
 	LD A,B
 	POP BC
 	PUSH BC
 	CP C
-	CALL EXPECT_Z_ERR
-	db	2CH			; error code 44
+	COMP_ERR_NZ 44		; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,05DAH
 _skip2:
 	CALL EMIT_CALL
 	POP BC
-	CALL L_6589
+	CALL MATCH_COMMA
 	JR Z,_loop
-	JP L_65AE
+	JP EXPECT_RBRACK
 
 _skip3:
-	CALL L_6591
+	CALL MATCH_LPAREN
 	JR NZ,_skip4
 	CALL REL_EXPR
-	JP L_65E4
+	JP EXPECT_RPAREN
 
 _skip4:
 	CALL MATCH_KW_TBL
@@ -721,29 +693,27 @@ _skip5:
 	JR NZ,_skip6
 	LD HL,0000H
 	CALL EMIT_LD_HL
-	JP L_5AC7
+	JP SET_GENERIC_PTR
 
 _skip6:
 	LD BC,0300H
-	CALL L_64CA
-	CALL EXPECT_Z_ERR
-	db	2DH			; error code 45
+	CALL MATCH_SYM
+	COMP_ERR_NZ 45		; Syntaksfejl eller ukendt identifier i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD D,(HL)
 	DEC HL
 	LD E,(HL)
 	LD A,(DE)
 	CP 0AH
-	CALL ERR_IF_C
-	db	53H			; error code 83
+	COMP_ERR_C 83		; Fejlagtig brug af retype-facilitet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH AF
-	CALL L_5C68
+	CALL ARG_SIMPLE_WRAP
 	POP AF
 	LD B,A
 	RET
 
 ; --- 59F1H ---
 FN_SQR:
-	CALL L_5C60
+	CALL ARG_NUM_WRAP
 	LD HL,0732H
 	LD A,B
 	CP 0AH
@@ -754,7 +724,7 @@ _skip:
 
 ; --- 5A02H ---
 FN_ABS:
-	CALL L_5C60
+	CALL ARG_NUM_WRAP
 	LD A,B
 	CP 0AH
 	JR Z,_skip
@@ -765,74 +735,74 @@ FN_ABS:
 
 _skip:
 	LD HL,07BCH
-	JR L_5A60
+	JR FN_RET_INT_CALL
 
 ; --- 5A16H ---
 FN_SQRT:
 	LD HL,0C82H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A1BH ---
 FN_SIN:
 	LD HL,0CC3H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A20H ---
 FN_COS:
 	LD HL,0CBBH
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A25H ---
 FN_ARCTAN:
 	LD HL,0E82H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A2AH ---
 FN_LN:
 	LD HL,0D67H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A2FH ---
 FN_EXP:
 	LD HL,0DF2H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A34H ---
 FN_INT:
 	LD HL,0C39H
-	JR L_5A3C
+	JR FN_REAL_UNARY
 
 ; --- 5A39H ---
 FN_FRAC:
 	LD HL,0C70H
-L_5A3C:
+FN_REAL_UNARY:
 	PUSH HL
-	CALL L_5C60
+	CALL ARG_NUM_WRAP
 	LD HL,1044H
 	LD A,B
 	CP 0AH
 	CALL Z,EMIT_CALL
 	POP HL
-L_5A4A:
+FN_RET_REAL_CALL:
 	LD B,09H
 	JP EMIT_CALL
 
 ; --- 5A4FH ---
 FN_TRUNC:
 	LD HL,101AH
-	JR L_5A57
+	JR FN_REAL_TO_INT
 
 ; --- 5A54H ---
 FN_ROUND:
 	LD HL,100CH
-L_5A57:
+FN_REAL_TO_INT:
 	PUSH HL
-	CALL L_5C60
+	CALL ARG_NUM_WRAP
 	POP HL
 	LD A,B
 	CP 0AH
 	RET Z
-L_5A60:
+FN_RET_INT_CALL:
 	LD B,0AH
 	JP EMIT_CALL
 
@@ -840,7 +810,7 @@ L_5A60:
 FN_PWRTEN:
 	CALL ARG_EXPR_WRAP
 	LD HL,127CH
-	JR L_5A4A
+	JR FN_RET_REAL_CALL
 
 ; --- 5A6DH ---
 FN_SUCC:
@@ -852,7 +822,7 @@ _next:
 FN_PRED:
 	LD A,2BH
 	PUSH AF
-	CALL L_5C68
+	CALL ARG_SIMPLE_WRAP
 	POP AF
 	JP EMIT_BYTE
 
@@ -884,24 +854,24 @@ FN_SWAP:
 FN_ODD:
 	CALL ARG_EXPR_WRAP
 	LD HL,07C7H
-L_5AA0:
+FN_RET_BOOL_CALL:
 	LD B,0BH
 	JP EMIT_CALL
 
 ; --- 5AA5H ---
 FN_KEYPRESS:
 	LD HL,KEYPRESS
-	JR L_5AA0
+	JR FN_RET_BOOL_CALL
 
 ; --- 5AAAH ---
 FN_ORD:
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	CALL REL_EXPR
-	CALL L_65E4
+	CALL EXPECT_RPAREN
 	LD A,B
 	CP 04H
 	JR Z,_skip
-	CALL L_554F
+	CALL CHECK_SIMPLE_EXPR
 _skip:
 	LD B,0AH
 	RET
@@ -915,7 +885,7 @@ FN_CHR:
 ; --- 5AC4H ---
 FN_PTR:
 	CALL ARG_EXPR_WRAP
-L_5AC7:
+SET_GENERIC_PTR:
 	LD HL,0000H
 	LD (7229H),HL
 	LD B,04H
@@ -923,134 +893,132 @@ L_5AC7:
 
 ; --- 5AD0H ---
 FN_LEN:
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	LD HL,08DFH
-L_5AD6:
+FN_STR_TO_INT:
 	PUSH HL
-	CALL L_5561
-	CALL L_65E4
+	CALL EXPR_STR
+	CALL EXPECT_RPAREN
 	POP HL
-	JR L_5A60
+	JR FN_RET_INT_CALL
 
 ; --- 5AE0H ---
 FN_POS:
-	CALL L_65DC
-	CALL L_5561
-	CALL L_65D4
+	CALL EXPECT_LPAREN
+	CALL EXPR_STR
+	CALL EXPECT_COMMA
 	LD HL,08EEH
-	JR L_5AD6
+	JR FN_STR_TO_INT
 
 ; --- 5AEEH ---
 FN_COPY:
-	CALL L_65DC
-	CALL L_5561
-	CALL L_65D4
+	CALL EXPECT_LPAREN
+	CALL EXPR_STR
+	CALL EXPECT_COMMA
 	CALL EXPR_TOP
-	CALL L_65D4
-	CALL L_61E5
+	CALL EXPECT_COMMA
+	CALL EMIT_PUSH_HL
 	CALL EXPR_TOP
-	CALL L_65E4
+	CALL EXPECT_RPAREN
 	LD HL,08A7H
 	CALL EMIT_CALL
-L_5B0C:
+FN_RET_STR:
 	LD B,08H
 	RET
 
 ; --- 5B0FH ---
 FN_CONCAT:
-	CALL L_65DC
-	CALL L_5561
+	CALL EXPECT_LPAREN
+	CALL EXPR_STR
 _loop:
-	CALL L_6589
+	CALL MATCH_COMMA
 	JR NZ,_skip
-	CALL L_5561
+	CALL EXPR_STR
 	LD HL,0879H
 	CALL EMIT_CALL
 	JR _loop
 
 _skip:
-	CALL L_65E4
-	JR L_5B0C
+	CALL EXPECT_RPAREN
+	JR FN_RET_STR
 
 ; --- 5B2AH ---
 FN_RANDOM:
-	CALL L_6591
+	CALL MATCH_LPAREN
 	LD HL,0FF0H
 	LD B,09H
-	JR NZ,L_5B3F
+	JR NZ,FN_EMIT_CALL
 	CALL EXPR_TOP
-	CALL L_65E4
+	CALL EXPECT_RPAREN
 	LD HL,0775H
-L_5B3D:
+FN_EMIT_INT_CALL:
 	LD B,0AH
-L_5B3F:
+FN_EMIT_CALL:
 	JP EMIT_CALL
 
 ; --- 5B42H ---
 FN_IORES:
 	LD HL,1DFAH
-	JR L_5B3D
+	JR FN_EMIT_INT_CALL
 
 ; --- 5B47H ---
 FN_EOF:
-	CALL L_5C70
+	CALL PARSE_OPT_FILE_ARG
 	LD HL,5C8EH
-	CALL L_50CB
-L_5B50:
+	CALL EMIT_FILE_TBL_CALL
+FN_RET_BOOL:
 	LD B,0BH
 	RET
 
 ; --- 5B53H ---
 FN_SEOF:
 	LD HL,TEXT_SEOF
-	JR L_5B60
+	JR FN_TEXT_FILE_BOOL
 
 ; --- 5B58H ---
 FN_SEOLN:
 	LD HL,TEXT_SEOLN
-	JR L_5B60
+	JR FN_TEXT_FILE_BOOL
 
 ; --- 5B5DH ---
 FN_EOLN:
 	LD HL,180CH
-L_5B60:
+FN_TEXT_FILE_BOOL:
 	PUSH HL
-	CALL L_5C70
+	CALL PARSE_OPT_FILE_ARG
 	CP 06H
-	CALL EXPECT_Z_ERR
-	db	49H			; error code 73
+	COMP_ERR_NZ 73		; Tekstfil forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP HL
 	CALL EMIT_CALL
-	JR L_5B50
+	JR FN_RET_BOOL
 
 ; --- 5B70H ---
 FN_POSITION:
 	LD HL,1A85H
 	LD DE,1A85H
-	JR L_5B7E
+	JR FN_BINARY_FILE_INT
 
 ; --- 5B78H ---
 FN_LENGTH:
 	LD HL,1A8DH
 	LD DE,1A8DH
-L_5B7E:
+FN_BINARY_FILE_INT:
 	PUSH HL
 	PUSH DE
-	CALL L_5C70
+	CALL PARSE_OPT_FILE_ARG
 	POP DE
 	POP HL
 	CP 06H
-	CALL EXPECT_NZ_ERR
-	db	4BH			; error code 75
+	COMP_ERR_Z 75		; Tekstfiler tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	CP 05H
-	JR Z,L_5B3D
+	JR Z,FN_EMIT_INT_CALL
 	EX DE,HL
-	JR L_5B3D
+	JR FN_EMIT_INT_CALL
 
 ; --- 5B92H ---
 FN_MEMAVAIL:
 	LD HL,1D0AH
-	JR L_5B3D
+	JR FN_EMIT_INT_CALL
 
 FN_BIOS:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
@@ -1059,10 +1027,10 @@ FN_BIOS:
 FN_BIOSB:
 	XOR A
 	PUSH AF
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	CALL EXPR_TOP
-	CALL L_61E5
-	CALL L_6589
+	CALL EMIT_PUSH_HL
+	CALL MATCH_COMMA
 	JR NZ,_skip
 	CALL EXPR_TOP
 	CALL EMIT_INLINE_BYTES
@@ -1073,8 +1041,8 @@ _skip:
 	db	01H			; emit 1 byte(s): POP DE
 	db	0D1H
 	LD HL,1DF3H
-L_5BB9:
-	CALL L_65E4
+FN_BIOS_BDOS_TAIL:
+	CALL EXPECT_RPAREN
 	CALL EMIT_CALL
 	POP AF
 	LD B,0AH
@@ -1092,10 +1060,10 @@ FN_BDOS:
 FN_BDOSB:
 	XOR A
 	PUSH AF
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	CALL EXPR_TOP
-	CALL L_61E5
-	CALL L_6589
+	CALL EMIT_PUSH_HL
+	CALL MATCH_COMMA
 	JR NZ,_skip
 	CALL EXPR_TOP
 	CALL EMIT_INLINE_BYTES
@@ -1106,17 +1074,17 @@ _skip:
 	db	01H			; emit 1 byte(s): POP BC
 	db	0C1H
 	LD HL,0005H
-	JR L_5BB9
+	JR FN_BIOS_BDOS_TAIL
 
 ; --- 5BEFH ---
 FN_ADDR:
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	LD BC,0500H
-	CALL L_64CA
+	CALL MATCH_SYM
 	JR Z,_skip
 	LD BC,0600H
-	CALL L_64CA
-	JR NZ,L_5C0D
+	CALL MATCH_SYM
+	JR NZ,FN_ADDR_VAR
 _skip:
 	DEC HL
 	DEC HL
@@ -1124,42 +1092,42 @@ _skip:
 	DEC HL
 	LD E,(HL)
 	EX DE,HL
-L_5C08:
+FN_EMIT_INT_CLOSE:
 	CALL EMIT_LD_HL
-	JR L_5C10
+	JR FN_CLOSE_RET_INT
 
-L_5C0D:
-	CALL L_5DF8
-L_5C10:
-	CALL L_65E4
+FN_ADDR_VAR:
+	CALL PARSE_VAR_ADDR
+FN_CLOSE_RET_INT:
+	CALL EXPECT_RPAREN
 	LD B,0AH
 	RET
 
 ; --- 5C16H ---
 FN_SIZE:
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	LD BC,0300H
-	CALL L_64CA
+	CALL MATCH_SYM
 	JR NZ,_skip
 	LD D,(HL)
 	DEC HL
 	LD E,(HL)
 	EX DE,HL
-	CALL L_4970
+	CALL LOAD_TYPE_DESC
 	JR _next
 
 _skip:
 	PUSH IY
-	CALL L_5DF8
+	CALL PARSE_VAR_ADDR
 	POP HL
 	CALL SET_CODE_PTR
 _next:
 	LD HL,(7200H)
-	JR L_5C08
+	JR FN_EMIT_INT_CLOSE
 
 ; --- 5C38H ---
 FN_PORT:
-	CALL L_5C4E
+	CALL BRACKET_EXPR_WRAP
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD C,L; IN L,(C)
 	db	4DH, 0EDH, 68H
@@ -1173,33 +1141,33 @@ FN_SPTR:
 	LD B,0AH
 	RET
 
-L_5C4E:
-	CALL L_65A6
+BRACKET_EXPR_WRAP:
+	CALL EXPECT_LBRACK
 
 ; --- 5C51H ---
 PAR_EXPR_WRAP:
 	CALL EXPR_TOP
-	JP L_65AE
+	JP EXPECT_RBRACK
 
 ; --- 5C57H ---
 ARG_EXPR_WRAP:
-	CALL L_65DC
+	CALL EXPECT_LPAREN
 	CALL EXPR_TOP
-L_5C5D:
-	JP L_65E4
+ARG_CLOSE_PAREN:
+	JP EXPECT_RPAREN
 
-L_5C60:
-	CALL L_65DC
-	CALL L_5533
-	JR L_5C5D
+ARG_NUM_WRAP:
+	CALL EXPECT_LPAREN
+	CALL EXPR_NUM
+	JR ARG_CLOSE_PAREN
 
-L_5C68:
-	CALL L_65DC
-	CALL L_554C
-	JR L_5C5D
+ARG_SIMPLE_WRAP:
+	CALL EXPECT_LPAREN
+	CALL EXPR_SIMPLE
+	JR ARG_CLOSE_PAREN
 
-L_5C70:
-	CALL L_6591
+PARSE_OPT_FILE_ARG:
+	CALL MATCH_LPAREN
 	JR Z,_skip
 	LD HL,FIB_STDIO
 	CALL EMIT_LD_HL
@@ -1208,11 +1176,10 @@ L_5C70:
 	RET
 
 _skip:
-	CALL L_50F9
-	CALL EXPECT_Z_ERR
-	db	4AH			; error code 74
+	CALL TRY_PARSE_FILE_VAR
+	COMP_ERR_NZ 74		; Filvariabel forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH AF
-	CALL L_65E4
+	CALL EXPECT_RPAREN
 	POP AF
 	RET
 
@@ -1221,14 +1188,14 @@ ARG_RTL_TBL:
 	dw	EOF_TYPED
 	dw	TEXT_EOF
 	dw	EOF_TYPED
-L_5C94:
+EMIT_VAR_STORE:
 	LD A,(71F5H)
 	LD C,A
 	LD HL,(71F6H)
 	LD A,(71FAH)
 	CP 03H
 	JR NZ,_skip
-	CALL L_5DAD
+	CALL EMIT_SET_PARAMS
 	LD HL,STORESETS
 	LD DE,0651H
 	JR _next
@@ -1255,7 +1222,7 @@ _loop:
 _skip2:
 	PUSH HL
 	LD HL,(71F6H)
-	CALL L_620A
+	CALL EMIT_OP_WORD
 	POP HL
 _loop2:
 	JP EMIT_CALL
@@ -1269,7 +1236,7 @@ _skip3:
 	LD HL,0610H
 	DEC C
 	JR NZ,_loop
-	CALL L_61E9
+	CALL EMIT_POP_HL
 	JR _loop2
 
 _skip4:
@@ -1325,7 +1292,7 @@ _skip6:
 	db	7DH
 	LD A,32H
 _skip7:
-	JP L_620A
+	JP EMIT_OP_WORD
 
 _skip8:
 	CALL EMIT_INLINE_BYTES
@@ -1334,14 +1301,14 @@ _skip8:
 	CALL EMIT_WORD
 	JR _loop3
 
-L_5D53:
+EMIT_VAR_LOAD:
 	LD A,(71FAH)
 	CP 0AH
 	JR NC,_skip2
 	CP 04H
 	JR Z,_skip2
 	PUSH AF
-	CALL L_5E04
+	CALL EMIT_VAR_ADDR
 	POP AF
 	LD HL,056BH
 	CP 09H
@@ -1349,7 +1316,7 @@ L_5D53:
 	LD HL,0579H
 	CP 08H
 	JR Z,_skip
-	CALL L_5DAD
+	CALL EMIT_SET_PARAMS
 	LD HL,059CH
 _skip:
 	JP EMIT_CALL
@@ -1360,7 +1327,7 @@ _skip2:
 	JR NZ,_skip3
 	LD A,2AH
 	LD HL,(725CH)
-	CALL L_620A
+	CALL EMIT_OP_WORD
 	LD A,(7200H)
 	DEC A
 	RET NZ
@@ -1371,7 +1338,7 @@ _loop:
 	RET
 
 _skip3:
-	CALL L_5E04
+	CALL EMIT_VAR_ADDR
 	LD A,(7200H)
 	DEC A
 	JR NZ,_skip4
@@ -1386,9 +1353,9 @@ _skip4:
 	db	5EH, 23H, 56H, 0EBH
 	RET
 
-L_5DAD:
+EMIT_SET_PARAMS:
 	LD HL,(71FCH)
-	CALL L_495A
+	CALL LOAD_TYPE_DESC2
 	LD HL,(7200H)
 	LD A,(7209H)
 	RRA
@@ -1398,13 +1365,12 @@ L_5DAD:
 	LD H,A
 	JP EMIT_LD_BC
 
-L_5DC2:
-	CALL L_6086
-	JR NZ,L_5DF8
+PARSE_VAR_OR_STR_CONST:
+	CALL TRY_PARSE_CONST
+	JR NZ,PARSE_VAR_ADDR
 	LD A,B
 	CP 08H
-	CALL EXPECT_Z_ERR
-	db	2EH			; error code 46
+	COMP_ERR_NZ 46		; Konstanter tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD L,18H
 	LD H,C
 	CALL EMIT_WORD
@@ -1417,20 +1383,19 @@ L_5DC2:
 	LD (71FEH),HL
 	LD L,C
 	LD (7200H),HL
-	CALL L_61D8
+	CALL EMIT_STR_BYTES
 	LD A,21H
 	LD HL,(71F6H)
-	JP L_620A
+	JP EMIT_OP_WORD
 
-L_5DF8:
+PARSE_VAR_ADDR:
 	CALL _next
 	RET Z
-	CALL EXPECT_ERR
-	db	22H			; error code 34
+	COMP_ERR 34		; Fejlagtig eller ukendt variabel (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 _next:
-	CALL L_5E2B
+	CALL TRY_PARSE_VAR
 	RET NZ
-L_5E04:
+EMIT_VAR_ADDR:
 	LD A,(725BH)
 	LD HL,(725CH)
 	BIT 1,A
@@ -1440,14 +1405,14 @@ L_5E04:
 	JR Z,_skip
 	LD A,2AH
 _skip:
-	CALL L_620A
+	CALL EMIT_OP_WORD
 	JR _skip3
 
 _skip2:
 	BIT 0,A
 	JR NZ,_skip3
 	LD A,11H
-	CALL L_620A
+	CALL EMIT_OP_WORD
 	CALL EMIT_INLINE_BYTES
 	db	01H			; emit 1 byte(s): ADD HL,DE
 	db	19H
@@ -1455,13 +1420,13 @@ _skip3:
 	XOR A
 	RET
 
-L_5E2B:
+TRY_PARSE_VAR:
 	CALL _next
 	JR Z,_loop
 	LD BC,0400H
-	CALL L_64CA
+	CALL MATCH_SYM
 	JR NZ,_skip2
-	CALL L_495F
+	CALL LOAD_VAR_AND_TYPE
 	LD A,(71F5H)
 	OR A
 	LD A,21H
@@ -1489,7 +1454,7 @@ _skip2:
 	CALL MATCH_KW_EXACT
 	dw	KW_6F41		; expected keyword string
 	RET NZ
-	CALL L_5C4E
+	CALL BRACKET_EXPR_WRAP
 	LD A,0AH
 	LD (71FAH),A
 	LD HL,0001H
@@ -1514,7 +1479,7 @@ _loop2:
 	LD A,(HL)
 	LD C,A
 	LD B,04H
-	CALL L_64CA
+	CALL MATCH_SYM
 	POP BC
 	JR NZ,_loop2
 	PUSH HL
@@ -1534,18 +1499,17 @@ _next2:
 	LD A,(71FAH)
 	CP 01H
 	RET NZ
-	CALL L_6556
+	CALL MATCH_LBRACK
 	RET NZ
-	CALL L_5E04
+	CALL EMIT_VAR_ADDR
 _loop3:
-	CALL L_61E5
-	CALL L_5515
+	CALL EMIT_PUSH_HL
+	CALL EVAL_EXPR_SAVE_VAR
 	LD HL,(71FEH)
-	CALL L_495A
+	CALL LOAD_TYPE_DESC2
 	LD A,(7207H)
 	CP B
-	CALL EXPECT_Z_ERR
-	db	2FH			; error code 47
+	COMP_ERR_NZ 47		; Udtrykstype er forskellig fra indextype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(7209H)
 	LD A,H
 	OR A
@@ -1581,7 +1545,7 @@ _loop5:
 	JR _skip5
 
 _skip4:
-	CALL L_60A9
+	CALL NEG_HL
 	CALL EMIT_LD_DE
 	CALL EMIT_INLINE_BYTES
 	db	01H			; emit 1 byte(s): ADD HL,DE
@@ -1600,7 +1564,7 @@ _skip5:
 	CALL EMIT_CALL
 _skip6:
 	LD HL,(71FCH)
-	CALL L_4970
+	CALL LOAD_TYPE_DESC
 	LD HL,(7200H)
 	LD A,H
 	OR A
@@ -1641,10 +1605,10 @@ _skip10:
 	LD A,(71FAH)
 	CP 01H
 	JR NZ,_skip11
-	CALL L_6589
+	CALL MATCH_COMMA
 	JP Z,_loop3
 _skip11:
-	CALL L_65AE
+	CALL EXPECT_RBRACK
 _next3:
 	LD A,03H
 	LD (725BH),A
@@ -1663,7 +1627,7 @@ _loop6:
 _skip12:
 	BIT 0,L
 	JR Z,_skip13
-	CALL L_61E5
+	CALL EMIT_PUSH_HL
 	INC B
 _skip13:
 	CALL EMIT_INLINE_BYTES
@@ -1685,16 +1649,15 @@ _next5:
 	LD A,(71FAH)
 	CP 02H
 	RET NZ
-	CALL L_658D
+	CALL MATCH_DOT
 	RET NZ
 	LD A,(71FBH)
 	LD C,A
 	LD B,04H
-	CALL L_64CA
-	CALL EXPECT_Z_ERR
-	db	30H			; error code 48
+	CALL MATCH_SYM
+	COMP_ERR_NZ 48		; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 _next6:
-	CALL L_495F
+	CALL LOAD_VAR_AND_TYPE
 	LD HL,(71F6H)
 	LD A,H
 	OR L
@@ -1703,7 +1666,7 @@ _next6:
 	BIT 0,(HL)
 	JR Z,_skip14
 	PUSH HL
-	CALL L_5E04
+	CALL EMIT_VAR_ADDR
 	POP HL
 	LD (HL),02H
 	LD HL,(71F6H)
@@ -1723,7 +1686,7 @@ _next7:
 	LD A,(71FAH)
 	CP 04H
 	RET NZ
-	CALL L_659D
+	CALL MATCH_CARET
 	RET NZ
 	LD HL,725BH
 	LD A,(HL)
@@ -1734,7 +1697,7 @@ _next7:
 
 _skip15:
 	PUSH HL
-	CALL L_5E04
+	CALL EMIT_VAR_ADDR
 	POP HL
 	LD (HL),03H
 	CALL EMIT_INLINE_BYTES
@@ -1742,7 +1705,7 @@ _skip15:
 	db	5EH, 23H, 56H, 0EBH
 _next8:
 	LD HL,(71FCH)
-	CALL L_4970
+	CALL LOAD_TYPE_DESC
 	XOR A
 	RET
 
@@ -1750,10 +1713,10 @@ _next9:
 	LD A,(71FAH)
 	CP 08H
 	RET NZ
-	CALL L_6556
+	CALL MATCH_LBRACK
 	RET NZ
-	CALL L_5E04
-	CALL L_61E5
+	CALL EMIT_VAR_ADDR
+	CALL EMIT_PUSH_HL
 	LD HL,(7200H)
 	PUSH HL
 	CALL EXPR_TOP
@@ -1768,7 +1731,7 @@ _skip16:
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): POP DE; ADD HL,DE
 	db	0D1H, 19H
-	CALL L_65AE
+	CALL EXPECT_RBRACK
 	LD A,0CH
 	LD (71FAH),A
 	LD HL,0001H
@@ -1782,48 +1745,44 @@ _skip16:
 	XOR A
 	RET
 
-L_6063:
-	CALL L_6086
+PARSE_CONST:
+	CALL TRY_PARSE_CONST
 	RET Z
-	CALL EXPECT_ERR
-	db	31H			; error code 49
-L_606B:
-	CALL L_6063
+	COMP_ERR 49		; Fejlagtig eller ukendt konstant (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+PARSE_INT_CONST:
+	CALL PARSE_CONST
 	LD A,B
 	CP 0AH
 	RET Z
-	CALL EXPECT_ERR
-	db	32H			; error code 50
-L_6076:
-	CALL L_6063
+	COMP_ERR 50		; Integer konstant forventet (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+PARSE_STR_CONST:
+	CALL PARSE_CONST
 	LD A,B
 	CP 08H
 	RET Z
 	CP 0CH
-	CALL EXPECT_Z_ERR
-	db	4DH			; error code 77
+	COMP_ERR_NZ 77		; Strengkonstant forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD B,08H
 	RET
 
-L_6086:
-	CALL L_60B2
+TRY_PARSE_CONST:
+	CALL PARSE_UNARY_SIGN
 	PUSH DE
-	CALL L_60D5
+	CALL TRY_PARSE_UCONST
 	POP DE
-	JR Z,L_6098
+	JR Z,APPLY_CONST_SIGN
 	INC E
 	DEC E
-	CALL EXPECT_Z_ERR
-	db	33H			; error code 51
+	COMP_ERR_NZ 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	DEC E
 	RET
 
-L_6098:
-	CALL L_60C3
+APPLY_CONST_SIGN:
+	CALL CHECK_UNARY_SIGN
 	RET Z
 	LD A,B
 	CP 09H
-	JR NZ,L_60A9
+	JR NZ,NEG_HL
 	EXX
 	LD A,B
 	XOR 80H
@@ -1832,7 +1791,7 @@ L_6098:
 	XOR A
 	RET
 
-L_60A9:
+NEG_HL:
 	LD A,H
 	CPL
 	LD H,A
@@ -1843,7 +1802,7 @@ L_60A9:
 	XOR A
 	RET
 
-L_60B2:
+PARSE_UNARY_SIGN:
 	LD E,0FFH
 	LD A,(IX+0)
 	CP '-'
@@ -1853,9 +1812,9 @@ L_60B2:
 	RET NZ
 	INC E
 _skip:
-	JP L_6608
+	JP NEXT_CHAR_SKIP_WS
 
-L_60C3:
+CHECK_UNARY_SIGN:
 	INC E
 	DEC E
 	RET Z
@@ -1869,13 +1828,12 @@ _skip:
 	RET
 
 _skip2:
-	CALL EXPECT_ERR
-	db	33H			; error code 51
-L_60D5:
+	COMP_ERR 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+TRY_PARSE_UCONST:
 	CALL _next
 	RET Z
 	LD BC,0200H
-	CALL L_64CA
+	CALL MATCH_SYM
 	RET NZ
 	LD B,(HL)
 	LD A,B
@@ -1950,8 +1908,7 @@ _loop3:
 	INC IX
 	LD A,(IX+0)
 	OR A
-	CALL EXPECT_NZ_ERR
-	db	34H			; error code 52
+	COMP_ERR_Z 52		; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CP "'"
 	JR NZ,_skip4
 	INC IX
@@ -1968,8 +1925,7 @@ _skip5:
 	INC IX
 	LD A,(IX+0)
 	OR A
-	CALL EXPECT_NZ_ERR
-	db	34H			; error code 52
+	COMP_ERR_Z 52		; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	XOR 40H
 	INC IX
 _loop4:
@@ -1986,8 +1942,7 @@ _skip6:
 	LD A,L
 	POP HL
 	POP BC
-	CALL ERR_IF_C
-	db	35H			; error code 53
+	COMP_ERR_C 53		; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	JR _loop4
 
 _skip7:
@@ -2005,7 +1960,7 @@ _loop5:
 _skip8:
 	CP '$'
 	JR Z,_skip11
-	CALL L_68C8
+	CALL IS_DIGIT
 	JR NC,_skip9
 	XOR A
 	DEC A
@@ -2017,7 +1972,7 @@ _skip9:
 _loop6:
 	INC DE
 	LD A,(DE)
-	CALL L_68C8
+	CALL IS_DIGIT
 	JR NC,_loop6
 	CALL TOUPPER
 	CP 'E'
@@ -2031,16 +1986,14 @@ _loop6:
 	CP ')'
 	JR Z,_skip11
 _skip10:
-	CALL L_11DF
-	CALL ERR_IF_C
-	db	36H			; error code 54
+	CALL PARSE_REAL
+	COMP_ERR_C 54		; Fejl i real konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	EXX
 	LD B,09H
 	JR _loop5
 
 _skip11:
 	CALL READ_INT
-	CALL ERR_IF_C
-	db	35H			; error code 53
+	COMP_ERR_C 53		; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD B,0AH
 	JR _loop5

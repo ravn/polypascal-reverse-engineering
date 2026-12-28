@@ -18,10 +18,10 @@ _loop:
 	EX (SP),HL
 	RET
 
-L_61D4:
+EMIT_STR_WITH_LEN:
 	LD A,C
 	CALL EMIT_BYTE
-L_61D8:
+EMIT_STR_BYTES:
 	LD HL,7100H
 	INC C
 _loop:
@@ -32,19 +32,19 @@ _loop:
 	CALL EMIT_BYTE
 	JR _loop
 
-L_61E5:
+EMIT_PUSH_HL:
 	LD A,0E5H
 	JR EMIT_BYTE
 
-L_61E9:
+EMIT_POP_HL:
 	LD A,0E1H
 	JR EMIT_BYTE
 
-L_61ED:
+EMIT_JP_OP:
 	LD A,0C3H
 	JR EMIT_BYTE
 
-L_61F1:
+EMIT_WORD_DE:
 	LD A,E
 	CALL EMIT_BYTE
 	LD A,D
@@ -53,27 +53,27 @@ L_61F1:
 ; --- 61F8H ---
 EMIT_JP:
 	LD A,0C3H
-	JR L_620A
+	JR EMIT_OP_WORD
 
 ; --- 61FCH ---
 EMIT_CALL:
 	LD A,0CDH
-	JR L_620A
+	JR EMIT_OP_WORD
 
 ; --- 6200H ---
 EMIT_LD_BC:
 	LD A,01H
-	JR L_620A
+	JR EMIT_OP_WORD
 
 ; --- 6204H ---
 EMIT_LD_DE:
 	LD A,11H
-	JR L_620A
+	JR EMIT_OP_WORD
 
 ; --- 6208H ---
 EMIT_LD_HL:
 	LD A,21H
-L_620A:
+EMIT_OP_WORD:
 	CALL EMIT_BYTE
 
 ; --- 620DH ---
@@ -104,12 +104,11 @@ _skip:
 	LD HL,(REL_ERR_POS)
 	OR A
 	SBC HL,DE
-	CALL EXPECT_NZ_ERR
-	db	0C8H			; error code 200
+	COMP_ERR_Z 200		; Monitor FIND: target PC reached (03_MONITOR.ASM)
 	JR _next
 
 _skip2:
-	CALL L_6278
+	CALL WRITE_COM_BYTE
 _next:
 	POP DE
 	POP HL
@@ -137,28 +136,26 @@ _skip:
 	LD HL,(7211H)
 	SCF
 	SBC HL,DE
-	CALL ERR_IF_C
-	db	45H			; error code 69
+	COMP_ERR_C 69		; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH IY
 	POP DE
 	LD HL,(7188H)
 	DEC H
 	DEC H
 	SBC HL,DE
-	CALL ERR_IF_C
-	db	46H			; error code 70
+	COMP_ERR_C 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP DE
 	POP HL
 	RET
 
-L_6278:
+WRITE_COM_BYTE:
 	LD HL,7279H
 	SET 1,(HL)
 	BIT 0,(HL)
 	JR Z,_skip
 	RES 0,(HL)
 	PUSH BC
-	CALL L_636F
+	CALL READ_COM_SECTOR
 	POP BC
 _skip:
 	LD A,(727AH)
@@ -178,26 +175,25 @@ _skip2:
 	LD (727AH),A
 	RET
 
-L_62A6:
+ALLOC_DATA_MEM:
 	LD HL,(7188H)
 	OR A
 	SBC HL,DE
-	CALL ERR_IF_C
-	db	46H			; error code 70
+	COMP_ERR_C 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD (7188H),HL
 	JR CHECK_MEM_OVERFLOW
 
-L_62B5:
+PATCH_WORD_HERE:
 	PUSH IY
 	POP DE
-L_62B8:
+PATCH_WORD:
 	LD A,(7180H)
 	DEC A
 	JR Z,_skip
 	PUSH IY
 	PUSH HL
 	POP IY
-	CALL L_61F1
+	CALL EMIT_WORD_DE
 	POP IY
 	RET
 
@@ -259,13 +255,13 @@ _skip3:
 	INC (HL)
 	RET NZ
 	XOR A
-	JR L_6311
+	JR APPLY_PATCH_TBL
 
-L_630C:
+FLUSH_PATCH_TBL:
 	LD A,(7281H)
 	OR A
 	RET Z
-L_6311:
+APPLY_PATCH_TBL:
 	PUSH BC
 	PUSH DE
 	PUSH IY
@@ -284,12 +280,12 @@ _loop:
 	LD B,(HL)
 	INC HL
 	PUSH HL
-	CALL L_6278
+	CALL WRITE_COM_BYTE
 	POP HL
 	LD B,(HL)
 	INC HL
 	PUSH HL
-	CALL L_6278
+	CALL WRITE_COM_BYTE
 	POP HL
 	POP BC
 	DJNZ _loop
@@ -333,9 +329,9 @@ _exit:
 	POP DE
 	RET
 
-L_636F:
+READ_COM_SECTOR:
 	LD C,21H
-	JR L_637F
+	JR COM_SECTOR_IO
 
 ; --- 6373H ---
 FLUSH_COM_BUFFER:
@@ -345,7 +341,7 @@ FLUSH_COM_BUFFER:
 	RET Z
 	RES 1,(HL)
 	LD C,22H
-L_637F:
+COM_SECTOR_IO:
 	PUSH BC
 	LD DE,7000H
 	LD C,BDOS_SETDMA
@@ -359,17 +355,16 @@ L_637F:
 	RET Z
 	CP 03H
 	RET Z
-	CALL EXPECT_ERR
-	db	0FAH			; error code 250
-L_639A:
+	COMP_ERR 250		; Disk/output write error (03_MONITOR.ASM)
+PUSH_DESC2:
 	EXX
 	LD DE,7202H
-	JR L_63A4
+	JR PUSH_DESC_COMMON
 
-L_63A0:
+PUSH_DESC1:
 	EXX
 	LD DE,71F5H
-L_63A4:
+PUSH_DESC_COMMON:
 	POP HL
 	LD (7273H),HL
 	LD HL,0FFF3H
@@ -378,21 +373,21 @@ L_63A4:
 	EX DE,HL
 	LD BC,000DH
 	LDIR
-L_63B3:
+DESC_STACK_RET:
 	LD HL,(7273H)
 	PUSH HL
 	EXX
 	RET
 
-L_63B9:
+POP_DESC2:
 	EXX
 	LD DE,7202H
-	JR L_63C3
+	JR POP_DESC_COMMON
 
-L_63BF:
+POP_DESC1:
 	EXX
 	LD DE,71F5H
-L_63C3:
+POP_DESC_COMMON:
 	POP HL
 	LD (7273H),HL
 	LD HL,0000H
@@ -400,17 +395,17 @@ L_63C3:
 	LD BC,000DH
 	LDIR
 	LD SP,HL
-	JR L_63B3
+	JR DESC_STACK_RET
 
-L_63D3:
+PEEK_DESC2:
 	EXX
 	LD DE,7202H
-	JR L_63DD
+	JR PEEK_DESC_COMMON
 
-L_63D9:
+PEEK_DESC1:
 	EXX
 	LD DE,71F5H
-L_63DD:
+PEEK_DESC_COMMON:
 	LD HL,0002H
 	ADD HL,SP
 	LD BC,000DH
@@ -418,14 +413,14 @@ L_63DD:
 	EXX
 	RET
 
-L_63E8:
+SYM_PUT_PC:
 	PUSH IY
 	POP DE
-L_63EB:
+SYM_PUT_WORD:
 	LD A,D
-	CALL L_63F0
+	CALL SYM_PUT_BYTE
 	LD A,E
-L_63F0:
+SYM_PUT_BYTE:
 	PUSH HL
 	LD HL,(7211H)
 	LD (HL),A
@@ -434,14 +429,13 @@ L_63F0:
 	POP HL
 	JP CHECK_MEM_OVERFLOW
 
-L_63FD:
+PARSE_NEW_IDENT:
 	LD A,(IX+0)
-	CALL L_68B3
-L_6403:
-	CALL ERR_IF_C
-	db	37H			; error code 55
-	CALL L_6546
-L_640A:
+	CALL IS_IDENT_START
+PARSE_NEW_IDENT_CHK:
+	COMP_ERR_C 55		; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	CALL CHECK_DUP_IDENT
+STORE_IDENT_NAME:
 	CALL SCAN_KW_TABLE
 	LD A,(IX+0)
 _loop:
@@ -451,41 +445,40 @@ _loop:
 	JR NC,_skip
 	SUB 20H
 _skip:
-	CALL L_63F0
+	CALL SYM_PUT_BYTE
 	INC IX
 	LD A,(IX+0)
-	CALL L_68C4
+	CALL IS_IDENT_CHAR
 	JR NC,_loop
 	LD HL,(7211H)
 	INC HL
 	SET 7,(HL)
 	JP SKIP_WS_AND_COMMENTS
 
-L_6430:
+PARSE_IDENT_NODUP:
 	LD A,(IX+0)
-	CALL L_68B3
-	CALL ERR_IF_C
-	db	37H			; error code 55
-	JR L_640A
+	CALL IS_IDENT_START
+	COMP_ERR_C 55		; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	JR STORE_IDENT_NAME
 
-L_643C:
+SYM_LINK_ENTRY:
 	LD HL,(7213H)
 	LD DE,(7211H)
 	OR A
 	SBC HL,DE
 	EX DE,HL
-	CALL L_63EB
+	CALL SYM_PUT_WORD
 	LD HL,(7211H)
 	LD (7213H),HL
 	RET
 
-L_6451:
+SYM_FIND_LOCAL:
 	LD HL,(7219H)
-	JR L_6459
+	JR SYM_FIND_COMMON
 
-L_6456:
+SYM_FIND_GLOBAL:
 	LD HL,(7215H)
-L_6459:
+SYM_FIND_COMMON:
 	LD (721BH),HL
 	LD A,(725EH)
 	CP C
@@ -542,7 +535,7 @@ _skip2:
 	BIT 7,C
 	JR Z,_loop2
 	LD A,(DE)
-	CALL L_68C4
+	CALL IS_IDENT_CHAR
 	JR C,_skip4
 _skip3:
 	POP HL
@@ -563,10 +556,10 @@ _skip5:
 	CP B
 	RET
 
-L_64CA:
-	CALL L_6456
+MATCH_SYM:
+	CALL SYM_FIND_GLOBAL
 	RET NZ
-	JR L_650C
+	JR ADVANCE_IX_SKIP_WS
 
 ; --- 64D0H ---
 MATCH_KW_TBL:
@@ -579,8 +572,8 @@ MATCH_KW_TBL:
 	INC HL
 	EX (SP),HL
 	EX DE,HL
-L_64D9:
-	CALL L_64F3
+MATCH_KW_TBL_HL:
+	CALL MATCH_KW_HL
 	RET Z
 	DEC HL
 _loop:
@@ -591,7 +584,7 @@ _loop:
 	ADD HL,BC
 	LD A,(HL)
 	OR A
-	JR NZ,L_64D9
+	JR NZ,MATCH_KW_TBL_HL
 	DEC A
 	RET
 
@@ -604,29 +597,29 @@ MATCH_KW_EXACT:
 	INC HL
 	EX (SP),HL
 	EX DE,HL
-L_64F3:
+MATCH_KW_HL:
 	PUSH IX
 	POP DE
 	LD A,(HL)
-	CALL L_68B3
+	CALL IS_IDENT_START
 	JR C,_skip
-	CALL L_6512
+	CALL CMP_KW_STR
 	RET NZ
 	LD A,(DE)
-	CALL L_68C4
-	JR C,L_650C
+	CALL IS_IDENT_CHAR
+	JR C,ADVANCE_IX_SKIP_WS
 	OR A
 	RET
 
 _skip:
-	CALL L_6512
+	CALL CMP_KW_STR
 	RET NZ
-L_650C:
+ADVANCE_IX_SKIP_WS:
 	PUSH DE
 	POP IX
 	JP SKIP_WS_AND_COMMENTS
 
-L_6512:
+CMP_KW_STR:
 	PUSH BC
 _loop:
 	LD B,(HL)
@@ -665,23 +658,21 @@ _loop:
 	INC HL
 	PUSH HL
 	EX DE,HL
-	CALL L_64D9
+	CALL MATCH_KW_TBL_HL
 	POP HL
 	JR NZ,_loop
-	CALL EXPECT_ERR
-	db	5BH			; error code 91
-L_6546:
+	COMP_ERR 91		; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+CHECK_DUP_IDENT:
 	LD A,(722FH)
 	LD C,A
-	CALL L_6451
+	CALL SYM_FIND_LOCAL
 	LD A,(725FH)
 	OR A
 	RET Z
-	CALL EXPECT_ERR
-	db	04H			; error code 4
-L_6556:
+	COMP_ERR 4		; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+MATCH_LBRACK:
 	LD A,5BH
-	CALL L_659F
+	CALL MATCH_CHAR
 	RET Z
 	LD A,(IX+0)
 	CP '('
@@ -689,13 +680,13 @@ L_6556:
 	LD A,(IX+1)
 	CP '.'
 	RET NZ
-L_6568:
+ADVANCE_2_SKIP_WS:
 	INC IX
-	JP L_6608
+	JP NEXT_CHAR_SKIP_WS
 
-L_656D:
+MATCH_RBRACK:
 	LD A,5DH
-	CALL L_659F
+	CALL MATCH_CHAR
 	RET Z
 	LD A,(IX+0)
 	CP '.'
@@ -703,106 +694,95 @@ L_656D:
 	LD A,(IX+1)
 	CP ')'
 	RET NZ
-	JR L_6568
+	JR ADVANCE_2_SKIP_WS
 
-L_6581:
+MATCH_COLON:
 	LD A,3AH
-	JR L_659F
+	JR MATCH_CHAR
 
-L_6585:
+MATCH_SEMI:
 	LD A,3BH
-	JR L_659F
+	JR MATCH_CHAR
 
-L_6589:
+MATCH_COMMA:
 	LD A,2CH
-	JR L_659F
+	JR MATCH_CHAR
 
-L_658D:
+MATCH_DOT:
 	LD A,2EH
-	JR L_659F
+	JR MATCH_CHAR
 
-L_6591:
+MATCH_LPAREN:
 	LD A,28H
-	JR L_659F
+	JR MATCH_CHAR
 
-L_6595:
+MATCH_RPAREN:
 	LD A,29H
-	JR L_659F
+	JR MATCH_CHAR
 
-L_6599:
+MATCH_EQ:
 	LD A,3DH
-	JR L_659F
+	JR MATCH_CHAR
 
-L_659D:
+MATCH_CARET:
 	LD A,5EH
-L_659F:
+MATCH_CHAR:
 	CP (IX+0)
 	RET NZ
-	JP L_6608
+	JP NEXT_CHAR_SKIP_WS
 
-L_65A6:
-	CALL L_6556
+EXPECT_LBRACK:
+	CALL MATCH_LBRACK
 	RET Z
-	CALL EXPECT_ERR
-	db	38H			; error code 56
-L_65AE:
-	CALL L_656D
+	COMP_ERR 56		; '[' eller '(.' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_RBRACK:
+	CALL MATCH_RBRACK
 	RET Z
-	CALL EXPECT_ERR
-	db	39H			; error code 57
-L_65B6:
-	CALL L_6581
+	COMP_ERR 57		; ']' eller '.)' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_COLON:
+	CALL MATCH_COLON
 	RET Z
-	CALL EXPECT_ERR
-	db	3AH			; error code 58
-L_65BE:
-	CALL L_6585
+	COMP_ERR 58		; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_SEMI:
+	CALL MATCH_SEMI
 	RET Z
-L_65C2:
-	CALL EXPECT_ERR
-	db	3BH			; error code 59
-L_65C6:
-	CALL L_6585
+ERR_SEMI_EXP:
+	COMP_ERR 59		; ';' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_STMT_SEMI:
+	CALL MATCH_SEMI
 	RET Z
 	LD A,(7236H)
 	OR A
-	JR Z,L_65C2
-	CALL EXPECT_ERR
-	db	3CH			; error code 60
-L_65D4:
-	CALL L_6589
+	JR Z,ERR_SEMI_EXP
+	COMP_ERR 60		; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_COMMA:
+	CALL MATCH_COMMA
 	RET Z
-	CALL EXPECT_ERR
-	db	3DH			; error code 61
-L_65DC:
-	CALL L_6591
+	COMP_ERR 61		; ',' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_LPAREN:
+	CALL MATCH_LPAREN
 	RET Z
-	CALL EXPECT_ERR
-	db	3EH			; error code 62
-L_65E4:
-	CALL L_6595
+	COMP_ERR 62		; '(' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_RPAREN:
+	CALL MATCH_RPAREN
 	RET Z
-	CALL EXPECT_ERR
-	db	3FH			; error code 63
-L_65EC:
-	CALL L_6599
+	COMP_ERR 63		; ')' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_EQ:
+	CALL MATCH_EQ
 	RET Z
-	CALL EXPECT_ERR
-	db	40H			; error code 64
-L_65F4:
+	COMP_ERR 64		; '=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_ASSIGN:
 	CALL MATCH_KW_EXACT
 	dw	KW_6C75		; expected keyword string
 	RET Z
-	CALL EXPECT_ERR
-	db	41H			; error code 65
-L_65FE:
+	COMP_ERR 65		; ':=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+EXPECT_OF:
 	CALL MATCH_KW_EXACT
 	dw	KW_6C50		; expected keyword string
 	RET Z
-	CALL EXPECT_ERR
-	db	42H			; error code 66
-L_6608:
-	CALL L_6792
+	COMP_ERR 66		; OF forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+NEXT_CHAR_SKIP_WS:
+	CALL GET_SRC_CHAR
 
 ; --- 660BH ---
 SKIP_WS_AND_COMMENTS:
@@ -812,11 +792,11 @@ SKIP_WS_AND_COMMENTS:
 	LD (725EH),A
 	LD A,(IX+0)
 	OR A
-	JR Z,L_6608
+	JR Z,NEXT_CHAR_SKIP_WS
 	CP ' '
-	JR Z,L_6608
+	JR Z,NEXT_CHAR_SKIP_WS
 	CP 09H
-	JR Z,L_6608
+	JR Z,NEXT_CHAR_SKIP_WS
 	CP '('
 	JR Z,_skip
 	CP '{'
@@ -829,7 +809,7 @@ _skip:
 	LD A,(IX+1)
 	CP '*'
 	JR NZ,_loop
-	CALL L_6792
+	CALL GET_SRC_CHAR
 _skip2:
 	PUSH BC
 	LD B,(IX+0)
@@ -837,7 +817,7 @@ _skip2:
 	CP '$'
 	JR Z,_skip4
 _loop2:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 _loop3:
 	LD A,B
 	CP '*'
@@ -848,7 +828,7 @@ _loop3:
 	LD A,(IX+1)
 	CP ')'
 	JR NZ,_loop2
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	JR _next
 
 _skip3:
@@ -856,15 +836,15 @@ _skip3:
 	JR NZ,_loop2
 _next:
 	POP BC
-	JR L_6608
+	JR NEXT_CHAR_SKIP_WS
 
 _skip4:
 	PUSH BC
 	PUSH DE
 	PUSH HL
-	CALL L_6792
+	CALL GET_SRC_CHAR
 _loop4:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	CALL TOUPPER
 	CP 'I'
@@ -911,7 +891,7 @@ _loop5:
 	JR _loop3
 
 _skip5:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	LD C,00H
 	CP '+'
@@ -931,7 +911,7 @@ _skip6:
 	XOR C
 	LD (HL),A
 _loop6:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 _loop7:
 	LD A,(IX+0)
 	CP ','
@@ -939,25 +919,25 @@ _loop7:
 	JR _loop5
 
 _skip7:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	LD A,(IX+0)
-	CALL L_68C8
+	CALL IS_DIGIT
 	JR C,_loop5
 	SUB 30H
 	LD (7265H),A
 	JR _loop6
 
 _loop8:
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	LD A,(IX+0)
-	CALL L_68C8
+	CALL IS_DIGIT
 	JR NC,_loop8
 	JR _loop7
 
 _loop9:
 	CP ' '
 	JR NZ,_skip8
-	CALL L_6792
+	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	JR _loop9
 
@@ -973,8 +953,7 @@ _skip8:
 	CALL BDOS_WRAPPER
 	POP HL
 	INC A
-	CALL EXPECT_NZ_ERR
-	db	44H			; error code 68
+	COMP_ERR_Z 68		; Fil findes ikke (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,71A3H
 	LD BC,0024H
 	LDIR
@@ -997,8 +976,7 @@ _skip9:
 	RR L
 	LD A,H
 	OR A
-	CALL EXPECT_NZ_ERR
-	db	45H			; error code 69
+	COMP_ERR_Z 69		; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD A,L
 	AND 80H
 	LD L,A
@@ -1023,7 +1001,7 @@ _next2:
 	LD (7266H),A
 	JP _loop5
 
-L_6792:
+GET_SRC_CHAR:
 	LD A,(IX+0)
 	INC IX
 	OR A
@@ -1033,8 +1011,7 @@ L_6792:
 	PUSH HL
 	LD A,(7240H)
 	OR A
-	CALL EXPECT_Z_ERR
-	db	43H			; error code 67
+	COMP_ERR_NZ 67		; Programmet kan ikke slutte her (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,(71EDH)
 	INC HL
 	LD (71EDH),HL
@@ -1170,7 +1147,7 @@ _next3:
 	LD A,0DH
 	CALL CON_OUT_A
 	LD HL,(71EDH)
-	CALL L_2C1F
+	CALL PRINT_DEC
 	CALL KEYPRESS
 	LD A,H
 	OR L
@@ -1178,8 +1155,7 @@ _next3:
 	POP IY
 	POP IX
 	CP 03H
-	CALL EXPECT_NZ_ERR
-	db	0FFH			; error code 255
+	COMP_ERR_Z 255		; User Ctrl-C interrupt during compile (03_MONITOR.ASM)
 	LD (PENDING_KEY),A
 	RET
 
@@ -1192,7 +1168,7 @@ BDOS_WRAPPER:
 	POP IX
 	RET
 
-L_68B3:
+IS_IDENT_START:
 	CP 'A'
 	RET C
 	CP 'Z'+1
@@ -1206,17 +1182,17 @@ L_68B3:
 	CCF
 	RET
 
-L_68C4:
-	CALL L_68B3
+IS_IDENT_CHAR:
+	CALL IS_IDENT_START
 	RET NC
-L_68C8:
+IS_DIGIT:
 	CP '0'
 	RET C
 	CP '9'+1
 	CCF
 	RET
 
-L_68CF:
+CMP_HL_DE_SIGNED:
 	LD A,H
 	XOR D
 	LD A,H
@@ -1231,7 +1207,7 @@ _skip:
 	RLA
 	RET
 
-L_68DC:
+MUL16_HL_DE:
 	LD B,H
 	LD C,L
 	LD HL,0000H
@@ -1274,13 +1250,17 @@ _skip:
 	EX DE,HL
 	RET
 
+; --- 690AH..6924H: Compiler inline-error dispatchers ---
+; Each CALL is followed by a 1-byte error code (see COMP_ERR* macros in
+; PPAS_EQU.INC). Conditional variants return (skipping the byte) if the
+; error condition is false, or pop PC-1 and fall into ERROR_ABORT.
 ; --- 690AH ---
 ERR_IF_C:
 	EX (SP),HL
 	INC HL
 	EX (SP),HL
 	RET NC
-	JR L_6920
+	JR ERR_TAKEN
 
 ; --- 6910H ---
 ERR_IF_NC:
@@ -1288,29 +1268,29 @@ ERR_IF_NC:
 	INC HL
 	EX (SP),HL
 	RET C
-	JR L_6920
+	JR ERR_TAKEN
 
 ; --- 6916H ---
-EXPECT_NZ_ERR:
+ERR_IF_Z:
 	EX (SP),HL
 	INC HL
 	EX (SP),HL
 	RET NZ
-	JR L_6920
+	JR ERR_TAKEN
 
 ; --- 691CH ---
-EXPECT_Z_ERR:
+ERR_IF_NZ:
 	EX (SP),HL
 	INC HL
 	EX (SP),HL
 	RET Z
-L_6920:
+ERR_TAKEN:
 	POP HL
 	DEC HL
 	PUSH HL
 
 ; --- 6923H ---
-EXPECT_ERR:
+ERROR_CODE_AFTER_CALL:
 	POP HL
 	LD A,(HL)
 

@@ -2272,7 +2272,7 @@ _loop:
 	AND B
 	EXX
 	LD B,A
-L_0C6D:
+REAL_RESTORE_ALT:
 	JP ADD10
 
 ; --- 0C70H ---
@@ -2287,7 +2287,7 @@ REAL_FRAC:
 	CALL REAL_INT
 	EXX
 	CALL FPSUB
-	JR L_0C6D
+	JR REAL_RESTORE_ALT
 
 ; --- 0C82H ---
 REAL_SQRT:
@@ -2850,7 +2850,7 @@ _loop:
 	RES 7,B
 	RET
 
-L_1063:
+RTOA:
 	CALL HL_TO_A
 	EX DE,HL
 	LD E,00H
@@ -2882,7 +2882,7 @@ _skip5:
 	EXX
 	LD IY,CONV_BUF
 	PUSH IX
-	CALL L_1127
+	CALL REAL_UNPACK_DEC
 	POP IX
 	POP DE
 	LD C,A
@@ -2979,7 +2979,11 @@ EMIT_CHAR:
 	INC IX
 	RET
 
-L_1127:
+; Unpack 48-bit REAL (BC DE HL) to 12 ASCII digits at (IY) (CONV_BUF).
+; Returns signed base-10 exponent in A; preserves BC (sign in B7) and IY.
+; Scales into [1.0, 10.0) via EXP10 (e10 ~= ((L-80H)*77+5)>>8), converts
+; mantissa to 4.40 fixed-point, and extracts 12 digits by repeated *10.
+REAL_UNPACK_DEC:
 	PUSH IY
 	INC L
 	DEC L
@@ -3107,7 +3111,10 @@ EMIT_ONE_E:
 	INC C
 	RET
 
-L_11DF:
+; Parse unsigned REAL literal at (IX) into 48-bit FP acc (BC DE HL).
+; Advances IX past number; sets CF=1 on syntax error or FP overflow.
+; BC' state: B' bit 6=seen '.', bit 5=neg exp, bit 4=seen 'E'; C'=dec exp.
+PARSE_REAL:
 	EXX
 	LD BC,0000H
 	EXX
@@ -3167,12 +3174,12 @@ _skip3:
 _skip4:
 	INC IX
 _skip5:
-	CALL L_1272
+	CALL CHECK_BUFFER_DIGIT
 	CCF
 	RET C
 	LD C,A
 	INC IX
-	CALL L_1272
+	CALL CHECK_BUFFER_DIGIT
 	JR NC,_skip6
 	INC IX
 	LD D,A
@@ -3210,7 +3217,7 @@ SCALE_EXP10:
 	EXX
 	RET
 
-L_1272:
+CHECK_BUFFER_DIGIT:
 	LD A,(IX+0)
 CHECK_DIGIT:
 	SUB 30H
@@ -3241,7 +3248,7 @@ _loop:
 	DEC A
 	JR NZ,_loop
 	EX DE,HL
-	LD IX,12B8H
+	LD IX,FP_POW10_TBL
 	ADD IX,DE
 	CALL GETCIX
 	POP AF
@@ -3261,10 +3268,22 @@ _skip2:
 	JP FPDIV
 
 ; --- 12B8H..12F3H: 6-byte real floating-point powers-of-10 table ---
-	db	81H, 00H, 00H, 00H, 00H, 00H, 8EH, 00H, 00H, 00H, 40H, 1CH, 9BH, 00H, 00H, 20H
-	db	0BCH, 3EH, 0A8H, 00H, 10H, 0A5H, 0D4H, 68H, 0B6H, 04H, 0BFH, 0C9H, 1BH, 0EH, 0C3H, 0ACH
-	db	0C5H, 0EBH, 78H, 2DH, 0D0H, 0CDH, 0CEH, 1BH, 0C2H, 53H, 0DEH, 0F9H, 78H, 39H, 3FH, 01H
-	db	0EBH, 2BH, 0A8H, 0ADH, 0C5H, 1DH, 0F8H, 0C9H, 7BH, 0CEH, 97H, 40H
+; 10 entries of 6-byte 48-bit REAL constants: 10^(4*k), k=0..9.
+; Layout: byte 0 = biased exponent (exp + 80H, 00H = 0.0);
+;         bytes 1..5 = 40-bit LE mantissa (implicit 1, bit 7 = sign).
+; Indexed by EXP10 at FP_POW10_TBL + 6*(|A| >> 2), then |A| & 3
+; calls to MULT10 (covers |A| <= 38).
+FP_POW10_TBL:
+	db	81H, 00H, 00H, 00H, 00H, 00H	; 1E0
+	db	8EH, 00H, 00H, 00H, 40H, 1CH	; 1E4
+	db	9BH, 00H, 00H, 20H, 0BCH, 3EH	; 1E8
+	db	0A8H, 00H, 10H, 0A5H, 0D4H, 68H	; 1E12
+	db	0B6H, 04H, 0BFH, 0C9H, 1BH, 0EH	; 1E16
+	db	0C3H, 0ACH, 0C5H, 0EBH, 78H, 2DH	; 1E20
+	db	0D0H, 0CDH, 0CEH, 1BH, 0C2H, 53H	; 1E24
+	db	0DEH, 0F9H, 78H, 39H, 3FH, 01H	; 1E28
+	db	0EBH, 2BH, 0A8H, 0ADH, 0C5H, 1DH	; 1E32
+	db	0F8H, 0C9H, 7BH, 0CEH, 97H, 40H	; 1E36
 MULT10:
 	LD A,L
 	OR A
@@ -3300,23 +3319,23 @@ _skip:
 
 NESET:
 	LD C,01H
-	JR L_1324
+	JR SET_CMP_EQ
 
 EQSET:
 	LD C,00H
-L_1324:
+SET_CMP_EQ:
 	CALL GET_SET_PTR
 _loop:
 	LD A,(DE)
 	CP (HL)
-	JR NZ,L_1333
+	JR NZ,SET_CMP_DONE
 	INC HL
 	INC DE
 	DJNZ _loop
 	LD A,C
 	XOR 01H
 	LD C,A
-L_1333:
+SET_CMP_DONE:
 	LD HL,0040H
 	ADD HL,SP
 	LD SP,HL
@@ -3326,11 +3345,11 @@ L_1333:
 
 LESET:
 	LD C,01H
-	JR L_1343
+	JR SET_CMP_SUBSET
 
 GESET:
 	LD C,00H
-L_1343:
+SET_CMP_SUBSET:
 	CALL GET_SET_PTR
 	DEC C
 	JR NZ,_skip
@@ -3341,12 +3360,12 @@ _loop:
 	LD A,(DE)
 	OR (HL)
 	CP (HL)
-	JR NZ,L_1333
+	JR NZ,SET_CMP_DONE
 	INC HL
 	INC DE
 	DJNZ _loop
 	LD C,01H
-	JR L_1333
+	JR SET_CMP_DONE
 
 ; --- 1359H ---
 SET_UNION:
@@ -3358,7 +3377,7 @@ _loop:
 	INC HL
 	INC DE
 	DJNZ _loop
-L_1363:
+SET_OP_DONE:
 	EX DE,HL
 	LD SP,HL
 	JP (IX)
@@ -3374,7 +3393,7 @@ _loop:
 	INC HL
 	INC DE
 	DJNZ _loop
-	JR L_1363
+	JR SET_OP_DONE
 
 ; --- 1374H ---
 SET_INTERSECTION:
@@ -3386,7 +3405,7 @@ _loop:
 	INC HL
 	INC DE
 	DJNZ _loop
-	JR L_1363
+	JR SET_OP_DONE
 
 GET_SET_PTR:
 	POP IY
@@ -3895,7 +3914,7 @@ TOKEN_CHECK_SIGN:
 	INC IX
 	RET
 
-L_1666:
+CHECK_NUM_TOKEN_END:
 	JR C,_skip
 	LD A,(IX+0)
 	OR A
@@ -3932,7 +3951,7 @@ READ_INTEGER:
 	CALL READ_INT
 	POP DE
 	POP BC
-	CALL L_1666
+	CALL CHECK_NUM_TOKEN_END
 	RET C
 	DEC B
 	CALL Z,NEGATE_HL
@@ -3954,11 +3973,11 @@ READ_REAL:
 	RET Z
 	PUSH BC
 	PUSH HL
-	CALL L_11DF
+	CALL PARSE_REAL
 	EXX
 	POP HL
 	POP BC
-	CALL L_1666
+	CALL CHECK_NUM_TOKEN_END
 	RET C
 	DEC B
 	EXX
@@ -4154,7 +4173,7 @@ WRITE_REAL:
 	PUSH BC
 	LD IX,(BUF_POS)
 	PUSH DE
-	CALL L_1063
+	CALL RTOA
 	JR FWRITE_BUF_ALIGNED
 
 ; --- 17BBH ---
@@ -4385,10 +4404,10 @@ TYPED_READ_INT:
 	OR A
 	SBC HL,DE
 	POP HL
-	JR NC,L_1906
+	JR NC,IORES_SET_EOF
 	XOR A
 	CALL FILE_RW
-L_18FA:
+FIB_INC_RECNO:
 	LD HL,(FILE_PTR)
 	LD DE,0008H
 	ADD HL,DE
@@ -4398,7 +4417,7 @@ L_18FA:
 	INC (HL)
 	RET
 
-L_1906:
+IORES_SET_EOF:
 	LD A,IOERR_READ_EOF
 	LD (IO_RES),A
 	RET
@@ -4427,7 +4446,7 @@ _skip:
 _skip2:
 	POP HL
 	CALL FILE_RW
-	JR L_18FA
+	JR FIB_INC_RECNO
 
 _skip3:
 	POP HL
@@ -4469,7 +4488,7 @@ _skip:
 	CALL FILE_BDOS
 	POP DE
 	POP BC
-	JR NZ,L_19C1
+	JR NZ,FILE_RW_EOF_ERR
 	LD HL,(FILE_PTR)
 _skip2:
 	LD A,(FIO_FLAG2)
@@ -4487,7 +4506,7 @@ _skip3:
 	ADD HL,DE
 	POP DE
 	SUB 2EH
-	CALL L_19CA
+	CALL FILE_RW_SWAP_DIR
 FILE_RW_COPY:
 	LDI
 	JP PO,FILE_RW_NEXT
@@ -4496,7 +4515,7 @@ FILE_RW_COPY:
 	DEC A
 FILE_RW_NEXT:
 	INC A
-	CALL L_19CA
+	CALL FILE_RW_SWAP_DIR
 	LD HL,(FILE_PTR)
 	INC HL
 	INC HL
@@ -4510,7 +4529,7 @@ FILE_RW_NEXT:
 	POP HL
 	POP DE
 	POP BC
-	JR NZ,L_19C4
+	JR NZ,IORES_SET_WRITE_FULL
 	PUSH DE
 	LD DE,002BH
 	ADD HL,DE
@@ -4526,16 +4545,16 @@ _skip:
 	EX DE,HL
 	RET
 
-L_19C1:
-	LD A,0CH
+FILE_RW_EOF_ERR:
+	LD A,IOERR_READ_EOF
 _next:
 	db	01H		; skip-trick prefix (LD BC,0D3EH; swallows next instruction)
-L_19C4:
+IORES_SET_WRITE_FULL:
 	LD A,IOERR_WRITE_FULL
 	LD (IO_RES),A
 	RET
 
-L_19CA:
+FILE_RW_SWAP_DIR:
 	PUSH AF
 	LD A,(FIO_FLAG2)
 	BIT 0,A
@@ -4550,7 +4569,7 @@ FLUSH:
 	LD (FILE_PTR),HL
 	CALL TYPED_WRITE_RECORD
 	RET Z
-	JR L_19C4
+	JR IORES_SET_WRITE_FULL
 
 TYPED_WRITE_RECORD:
 	LD C,22H
@@ -4762,12 +4781,12 @@ UNTYPED_CLOSE:
 ; --- 1AEAH ---
 BLOCKWRITE:
 	LD A,BDOS_WRITERND
-	JR L_1AF0
+	JR BLOCK_RW
 
 ; --- 1AEEH ---
 BLOCKREAD:
 	LD A,BDOS_READRND
-L_1AF0:
+BLOCK_RW:
 	LD (FIO_FLAG2),A
 	LD (FIO_VAR),HL
 	XOR A
@@ -5097,7 +5116,7 @@ HEAP_ALLOC:
 	POP DE
 	POP HL
 	JR NC,RAISE_HEAP_STACK
-L_1CF3:
+STORE_DE_AT_HL:
 	LD (HL),E
 	INC HL
 	LD (HL),D
@@ -5110,7 +5129,7 @@ RAISE_HEAP_STACK:
 ; --- 1CFCH ---
 SAVE_HEAP:
 	LD DE,(HEAP_PTR)
-	JR L_1CF3
+	JR STORE_DE_AT_HL
 
 ; --- 1D02H ---
 RESTORE_HEAP:
@@ -5423,7 +5442,7 @@ EXIT_STUB:
 	CALL NZ,JP_HL
 	LD A,(STAND_ALONE)
 	OR A
-	JP Z,L_288F
+	JP Z,MONITOR_REENTER
 	JP CPM_WBOOT		; exit program (CP/M warm boot)
 
 ; Default ErrorPtr target (no user ErrorPtr installed): discard (err_no, err_ofs) and return

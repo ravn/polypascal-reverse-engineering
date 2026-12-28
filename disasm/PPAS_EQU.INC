@@ -144,3 +144,34 @@ IOERR_NOT_OPEN	equ	00Fh		; File not open
 IOERR_LOGICAL_DEV equ	010h		; Logical I/O device not allowed here
 IOERR_NO_CHAIN	equ	011h		; Chain/Execute not allowed under RUN
 IOERR_BAD_ASSIGN equ	012h		; Assign not allowed on standard file
+
+; ----------------------------------------------------------------------------
+; Compiler inline-error macros (4 bytes: CALL handler + 1-byte error code)
+; Handlers at 690AH..6924H in 08_COMPILER_GEN.ASM.
+; Error messages in org/PPAS.ERM; Appendix H (s. 207..212):
+; docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255
+; ----------------------------------------------------------------------------
+COMP_ERR	MACRO	code
+	CALL	ERROR_CODE_AFTER_CALL
+	db	code
+	ENDM
+
+COMP_ERR_C	MACRO	code
+	CALL	ERR_IF_C
+	db	code
+	ENDM
+
+COMP_ERR_NC	MACRO	code
+	CALL	ERR_IF_NC
+	db	code
+	ENDM
+
+COMP_ERR_Z	MACRO	code
+	CALL	ERR_IF_Z
+	db	code
+	ENDM
+
+COMP_ERR_NZ	MACRO	code
+	CALL	ERR_IF_NZ
+	db	code
+	ENDM

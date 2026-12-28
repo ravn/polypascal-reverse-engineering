@@ -54,60 +54,60 @@ KW_INDEX_TBL:
 	db	6DH, 01H, 26H, 6DH, 0FFH
 KW_TABLE_START:
 	db	'PROGRA', 'M'+80h	; PROGRAM
-KW_6C20:
+KW_END:
 	db	'EN', 'D'+80h	; END
-KW_6C23:
+KW_FORWARD:
 	db	'FORWAR', 'D'+80h	; FORWARD
-KW_6C2A:
+KW_EXTERNAL:
 	db	'EXTERNA', 'L'+80h	; EXTERNAL
-KW_6C32:
+KW_PACKED:
 	db	'PACKE', 'D'+80h	; PACKED
-KW_6C38:
+KW_ARRAY:
 	db	'ARRA', 'Y'+80h	; ARRAY
-KW_6C3D:
+KW_FILE:
 	db	'FIL', 'E'+80h	; FILE
-KW_6C41:
+KW_SET:
 	db	'SE', 'T'+80h	; SET
-KW_6C44:
+KW_RECORD:
 	db	'RECOR', 'D'+80h	; RECORD
-KW_6C4A:
+KW_STRING:
 	db	'STRIN', 'G'+80h	; STRING
-KW_6C50:
+KW_OF:
 	db	'O', 'F'+80h	; OF
-KW_6C52:
+KW_AT:
 	db	'A', 'T'+80h	; AT
-KW_6C54:
+KW_THEN:
 	db	'THE', 'N'+80h	; THEN
-KW_6C58:
+KW_ELSE:
 	db	'ELS', 'E'+80h	; ELSE
-KW_6C5C:
+KW_DO:
 	db	'D', 'O'+80h	; DO
-KW_6C5E:
+KW_UNTIL:
 	db	'UNTI', 'L'+80h	; UNTIL
-KW_6C63:
+KW_OTHERWISE:
 	db	'OTHERWIS', 'E'+80h	; OTHERWISE
-KW_6C6C:
+KW_NOT:
 	db	'NO', 'T'+80h	; NOT
-KW_6C6F:
+KW_NIL:
 	db	'NI', 'L'+80h	; NIL
 	db	00H
-KW_6C73:
+KW_DOTDOT:
 	db	'.', '.'+80h	; ..
-KW_6C75:
+KW_ASSIGN:
 	db	':', '='+80h	; :=
-KW_6C77:
+DECL_KW_TBL:
 	db	'LABE', 'L'+80h	; LABEL
 	db	01H, 43H, 4FH, 4EH, 53H, 0D4H
 	db	02H, 54H, 59H, 50H, 0C5H
 	db	03H
-KW_6C88:
+KW_VAR:
 	db	'VA', 'R'+80h	; VAR
 	db	04H, 42H, 45H, 47H, 49H, 0CEH
 	db	08H
-KW_6C92:
+KW_OVERLAY:
 	db	'OVERLA', 'Y'+80h	; OVERLAY
 	db	07H
-KW_6C9A:
+SUBPROG_KW_TBL:
 	db	'PROCEDUR', 'E'+80h	; PROCEDURE
 	db	05H, 46H, 55H, 4EH, 43H, 54H, 49H, 4FH, 0CEH
 	db	06H, 00H
@@ -119,18 +119,18 @@ STMT_KW_TBL:
 	db	0DH, 4BH, 52H, 45H, 50H, 45H, 41H, 0D4H
 	db	'5KFO', 'R'+80h	; 5KFOR
 	db	54H, 4BH
-KW_6CCD:
+KW_CASE:
 	db	'CAS', 'E'+80h	; CASE
 	db	0AH, 4CH, 47H, 4FH, 54H, 0CFH
 	db	0FH, 4DH, 57H, 49H, 54H, 0C8H
 	db	'7MCOD', 'E'+80h	; 7MCODE
 	db	81H
 	db	4DH, 00H
-KW_6CE6:
+FOR_DIR_KW_TBL:
 	db	'T', 'O'+80h	; TO
 	db	'#DOWNT', 'O'+80h	; #DOWNTO
 	db	2BH, 00H
-KW_6CF1:
+MUL_OP_TBL:
 	db	0AAH
 	db	00H
 	db	0AFH
@@ -140,14 +140,14 @@ KW_6CF1:
 	db	04H, 53H, 48H, 0CCH
 	db	05H, 53H, 48H, 0D2H
 	db	06H, 00H
-KW_6D0A:
+ADD_OP_TBL:
 	db	0ABH
 	db	00H
 	db	0ADH
 	db	01H, 4FH, 0D2H
 	db	02H, 45H, 58H, 4FH, 0D2H
 	db	03H, 00H
-KW_6D17:
+REL_OP_TBL:
 	db	0BDH
 	db	00H
 	db	'<', '>'+80h	; <>
@@ -215,7 +215,7 @@ BI_TABLE_START:
 	db	'[BIO', 'S'+80h	; [BIOS
 	db	97H
 	db	5BH, 00H
-KW_6E2F:
+BI_FUNC_TBL:
 	db	'CH', 'R'+80h	; CHR
 	db	0BEH
 	db	'ZOR', 'D'+80h	; ZORD
@@ -278,7 +278,7 @@ KW_6E2F:
 	db	'[BIOS', 'B'+80h	; [BIOSB
 	db	98H
 	db	5BH, 00H
-KW_6F41:
+KW_MEM:
 	db	4DH
 	db	45H, 0CDH, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
 	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H

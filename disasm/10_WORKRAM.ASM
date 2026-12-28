@@ -35,10 +35,8 @@ TEXT_END:		dw	0		; current end of source text / gap-left ptr
 TEXT_MAX:		dw	0		; max end of text buffer (SCR_BUF_START-W)
 WORK_FCB_SAV:		ds	12		; saved workfile drive+name+ext (7196H..71A1H)
 INC_FLAG:		db	0		; non-zero when inside {$I file} include
-BAK_FCB:		ds	36		; saved/include FCB (71A3H..71C6H)
-OUT_FCB:		db	0		; .COM / overlay output FCB (71C7H..71EAH)
-OUT_FCB_NAME:		ds	32		; +01h: filename field (overlay .000/.001 copy)
-OUT_FCB_R0:		ds	3		; +21h: random record number r0..r2
+BAK_FCB:		CPM_FCB			; saved/include FCB (71A3H..71C6H)
+OUT_FCB:		CPM_FCB			; .COM / overlay output FCB (71C7H..71EAH)
 ERR_OFFSET:		dw	0		; source byte offset of last error
 LINE_COUNT:		dw	0		; total source lines compiled
 ERR_LINE:		dw	0		; current file line number (for error report)

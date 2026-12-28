@@ -70,6 +70,20 @@ FIB_AUX		equ	000CEh		; AUX
 FIB_USR		equ	000D0h		; USR
 FIB_STDIO	equ	000D2h		; INPUT/OUTPUT default (CON)
 
+; --- FIB Flag Byte Layout at ((FILE_PTR)+0) ---
+FIB_IN_BIT	equ	7		; Bit 7 (80h): Input allowed (Reset)
+FIB_OUT_BIT	equ	6		; Bit 6 (40h): Output allowed (Rewrite)
+FIB_BUF_VALID	equ	5		; Bit 5 (20h): Buffer/lookahead valid
+FIB_BUF_DIRTY	equ	4		; Bit 4 (10h): Sector buffer dirty (typed file)
+FIB_DEV_MASK	equ	00Fh		; Bits 3..0: Device code (0=disk, 1..6=logical)
+FIB_DEV_DISK	equ	0		; Disk file (FCB at +0Ch)
+FIB_DEV_CON	equ	1		; CON/TRM
+FIB_DEV_KBD	equ	2		; KBD
+FIB_DEV_LST	equ	3		; LST
+FIB_DEV_AUX	equ	4		; AUX
+FIB_DEV_USR	equ	5		; USR
+FIB_DEV_STR	equ	6		; STR/VAL string buffer
+
 ; --- PolyPascal Global Runtime Variables (00D4H..00EFH) ---
 HEAP_PTR	equ	000D4h		; Pointer to top of heap
 RECUR_PTR	equ	000D6h		; Pointer to end of recursion stack

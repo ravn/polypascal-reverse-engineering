@@ -1168,7 +1168,7 @@ _loop:
 	CP ')'
 	JR NZ,_skip5
 _skip4:
-	LD HL,17EAH
+	LD HL,FWRITE_INLINE_STR
 	CALL EMIT_CALL
 	CALL L_61D4
 	JP _next3
@@ -1252,7 +1252,7 @@ _next3:
 	JP Z,_loop
 	CALL L_65E4
 _next4:
-	LD HL,17FDH
+	LD HL,WRITE_CR_NL
 	JP L_5199
 
 L_52BA:

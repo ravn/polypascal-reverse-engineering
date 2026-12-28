@@ -3523,7 +3523,7 @@ RESET_TEXT:
 	OR A
 	RET NZ
 	LD HL,(FILE_PTR)
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	LD A,(HL)
 	AND 0FH
 	RET NZ
@@ -3586,7 +3586,7 @@ CLOSE_FILE:
 	LD A,(HL)
 	AND 0FH
 	RET NZ
-	BIT 6,(HL)
+	BIT FIB_OUT_BIT,(HL)
 	JR Z,_skip
 	LD A,1AH
 	CALL OUT_CHAR
@@ -3594,7 +3594,7 @@ CLOSE_FILE:
 	JR FILE_CLOSE
 
 _skip:
-	BIT 7,(HL)
+	BIT FIB_IN_BIT,(HL)
 	RET Z
 FILE_CLOSE:
 	LD HL,(FILE_PTR)
@@ -3630,7 +3630,7 @@ SELECT_INPUT:
 	LD (FIO_PC),HL
 	EX (SP),HL
 	LD (FILE_PTR),HL
-	BIT 7,(HL)
+	BIT FIB_IN_BIT,(HL)
 	RET NZ
 	LD A,IOERR_NO_READ
 	LD (IO_RES),A
@@ -3642,7 +3642,7 @@ SELECT_OUTPUT:
 	LD (FIO_PC),HL
 	EX (SP),HL
 	LD (FILE_PTR),HL
-	BIT 6,(HL)
+	BIT FIB_OUT_BIT,(HL)
 	RET NZ
 	LD A,IOERR_NO_WRITE
 	LD (IO_RES),A
@@ -3659,9 +3659,9 @@ PREPINPUT:
 	PUSH HL
 	LD HL,FIB_STDIO
 	LD (FILE_PTR),HL
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	PUSH AF
-	CALL L_1529
+	CALL EDITINP_NO_EOF
 	POP AF
 	OR A
 	JR Z,_exit
@@ -3670,79 +3670,80 @@ _exit:
 	POP HL
 	RET
 
-L_1529:
+EDITINP_NO_EOF:
 	LD B,00H
+; Interactive line editor into (BUF_POS), max min(BUF_LEN, 7Eh); B=0: CR->1Ah (Read/ReadLn), B<>0: allow ^Z & CR->CRLF (CON/TRM)
 EDITINP:
 	LD HL,BUF_LEN
 	LD A,(HL)
 	CP 7FH
-	JR C,_skip
+	JR C,_len_ok
 	LD A,7EH
-_skip:
+_len_ok:
 	LD C,A
 	LD (HL),7EH
 	LD HL,(BUF_POS)
 	LD (BUF_NEXT),HL
-_loop:
+_reset_cnt:
 	LD D,00H
-_loop2:
+_read_key:
 	CALL CON_IN_A
 	LD (HL),A
-	LD E,01H
-	CP 08H
-	JR Z,_loop3
-	CP 7FH
-	JR Z,_loop3
+	LD E,01H		; E=1 -> erase 1 char; E=0 -> erase whole line
+	CP 08H			; BS?
+	JR Z,_erase
+	CP 7FH			; DEL?
+	JR Z,_erase
 	DEC E
-	CP 18H
-	JR Z,_loop3
-	CP 1BH
-	JR Z,_loop3
-	CP 1AH
-	JR Z,_skip2
-	CP 0DH
-	JR Z,_skip3
+	CP 18H			; ^X (clear line)?
+	JR Z,_erase
+	CP 1BH			; ESC (clear line)?
+	JR Z,_erase
+	CP 1AH			; ^Z (EOF)?
+	JR Z,_ctrl_z
+	CP 0DH			; CR (Enter)?
+	JR Z,_enter
 	CP ' '
-	JR C,_loop2
+	JR C,_read_key
 	LD A,C
 	CP D
-	JR Z,_loop2
+	JR Z,_read_key
 	LD A,(HL)
 	INC D
 	INC HL
 	CALL CON_OUT_A
-	JR _loop2
+	JR _read_key
 
-_loop3:
+_erase:
 	DEC D
-	JP M,_loop
+	JP M,_reset_cnt
 	DEC HL
 	CALL WRITE_STRINGZ
 	db	08H, ' ', 08H, 00H
 	DEC E
-	JR Z,_loop2
-	JR _loop3
+	JR Z,_read_key
+	JR _erase
 
-_skip2:
+_ctrl_z:
 	INC B
 	DEC B
-	JR Z,_loop2
-	JR _next
+	JR Z,_read_key
+	JR _store_eof
 
-_skip3:
+_enter:
 	INC B
 	DEC B
-	JR NZ,_skip4
-_next:
+	JR NZ,_store_crlf
+_store_eof:
 	LD (HL),1AH
-	JR _next2
+	JR _finish
 
-_skip4:
+_store_crlf:
 	CALL WRITE_CRLF
 	LD (HL),0DH
 	INC HL
 	LD (HL),0AH
-_next2:
+_finish:
 	INC HL
 	LD (BUF_LAST),HL
 	RET
@@ -3751,12 +3752,12 @@ READ_TEXT:
 	LD HL,(FILE_PTR)
 	LD A,(IO_RES)
 	OR A
-	JR NZ,L_161D
+	JR NZ,RET_EOF_CHAR
 	LD A,(HL)
-	BIT 5,A
-	JR NZ,L_1619
-	AND 0FH
-	JR NZ,L_15DB
+	BIT FIB_BUF_VALID,A
+	JR NZ,FIB_GET_LOOKAHEAD
+	AND FIB_DEV_MASK
+	JR NZ,READ_TEXT_DEV
 	INC HL
 	INC HL
 	LD A,(HL)
@@ -3783,63 +3784,64 @@ READ_TEXT_SEC:
 	ADD HL,DE
 	LD A,(HL)
 	CP 1AH
-	JR NZ,L_1610
+	JR NZ,FIB_STORE_LOOKAHEAD
 	LD HL,(FILE_PTR)
 	INC HL
 	INC HL
 	DEC (HL)
-	JR L_1610
+	JR FIB_STORE_LOOKAHEAD
 
-L_15DB:
+; Logical-device char input for READ_TEXT (A = 1:CON/TRM, 2:KBD, 4:AUX, 5:USR)
+READ_TEXT_DEV:
 	DEC A
-	JR NZ,_skip2
-	LD HL,(BUF_NEXT)
+	JR NZ,_dev_kbd
+	LD HL,(BUF_NEXT)	; CON/TRM (dev 1): line-buffered input
 	LD DE,(BUF_LAST)
 	OR A
 	SBC HL,DE
-	JR C,_skip
+	JR C,_get_buf_ch
 	LD B,0FFH
 	CALL EDITINP
-_skip:
+_get_buf_ch:
 	LD HL,(BUF_NEXT)
 	LD A,(HL)
 	INC HL
 	LD (BUF_NEXT),HL
-	JR L_1610
+	JR FIB_STORE_LOOKAHEAD
 
-_skip2:
-	DEC A
-	JR NZ,_skip3
+_dev_kbd:
+	DEC A			; KBD (dev 2): unbuffered console input
+	JR NZ,_dev_aux
 	CALL JP_CONIN
 	LD A,L
-	JR L_1610
+	JR FIB_STORE_LOOKAHEAD
 
-_skip3:
+_dev_aux:
+	DEC A			; skip LST (dev 3, output-only) -> AUX (dev 4)
 	DEC A
-	DEC A
-	JR NZ,_skip4
+	JR NZ,_dev_usr
 	CALL JP_AUXIN
 	LD A,L
-	JR L_1610
+	JR FIB_STORE_LOOKAHEAD
 
-_skip4:
-	CALL JP_USRIN
+_dev_usr:
+	CALL JP_USRIN		; USR (dev 5)
 	LD A,L
-L_1610:
+FIB_STORE_LOOKAHEAD:
 	LD HL,(FILE_PTR)
-	SET 5,(HL)
+	SET FIB_BUF_VALID,(HL)
 	INC HL
 	LD (HL),A
 	DEC HL
 	RET
 
-L_1619:
+FIB_GET_LOOKAHEAD:
 	INC HL
 	LD A,(HL)
 	DEC HL
 	RET
 
-L_161D:
+RET_EOF_CHAR:
 	LD A,1AH
 	RET
 
@@ -3856,7 +3858,7 @@ _loop:
 	JR NC,_skip
 	CP 1AH
 	JR Z,_skip
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	JR _loop
 
 _skip:
@@ -3870,7 +3872,7 @@ _loop2:
 	POP BC
 	CP '!'
 	JR C,_skip2
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	LD (DE),A
 	INC DE
 	DJNZ _loop2
@@ -3908,7 +3910,7 @@ _skip:
 READ_CHAR:
 	PUSH HL
 	CALL READ_TEXT
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	POP HL
 	LD (HL),A
 	RET
@@ -3979,7 +3981,7 @@ _loop:
 	JR Z,_skip
 	CP 1AH
 	JR Z,_skip
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	INC C
 	INC DE
 	LD (DE),A
@@ -3994,7 +3996,7 @@ READLN_SKIP:
 	CALL READ_TEXT
 	CP 1AH
 	JR Z,_exit
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 	CP 0AH
 	JR Z,_exit
 	CP 0DH
@@ -4002,7 +4004,7 @@ READLN_SKIP:
 	CALL READ_TEXT
 	CP 0AH
 	JR NZ,_exit
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 _exit:
 	RET
 
@@ -4078,6 +4080,7 @@ WRITE_CHAR:
 	JP OUT_CHAR
 
 ; --- 1756H ---
+; Write(val:width) to (FILE_PTR): stack=val (callee-cleanup), HL=width (>=0 signed, <0 unsigned abs(width))
 WRITE_INTEGER:
 	POP BC
 	POP DE
@@ -4094,12 +4097,13 @@ _skip:
 	BIT 7,H
 	JR Z,_skip2
 	CALL NEGATE_HL
-	LD (IX+0),2DH
+	LD (IX+0),'-'
 	INC IX
 _skip2:
 	PUSH DE
 	CALL INT_TO_DECIMALS
-L_1779:
+; Pop width, compute length IX - (BUF_POS), and fall into FWRITE_RIGHT_ALIGNED
+FWRITE_BUF_ALIGNED:
 	POP HL
 	CALL HL_TO_A
 	LD DE,(BUF_POS)
@@ -4109,23 +4113,24 @@ L_1779:
 	SBC HL,DE
 	LD C,L
 	EX DE,HL
-L_1789:
+; Write C chars from (HL) right-aligned in field width A to (FILE_PTR)
+FWRITE_RIGHT_ALIGNED:
 	SUB C
 	JR C,_skip
 	JR Z,_skip
 	LD B,A
 	PUSH HL
-_loop:
-	LD A,20H
+_padspace:
+	LD A,' '
 	PUSH BC
 	CALL OUT_CHAR
 	POP BC
-	DJNZ _loop
+	DJNZ _padspace
 	POP HL
 _skip:
 	LD B,C
 	INC B
-_loop2:
+_nextchar:
 	DEC B
 	RET Z
 	LD A,(HL)
@@ -4135,7 +4140,7 @@ _loop2:
 	POP HL
 	POP BC
 	INC HL
-	JR _loop2
+	JR _nextchar
 
 ; --- 17A9H ---
 WRITE_REAL:
@@ -4150,7 +4155,7 @@ WRITE_REAL:
 	LD IX,(BUF_POS)
 	PUSH DE
 	CALL L_1063
-	JR L_1779
+	JR FWRITE_BUF_ALIGNED
 
 ; --- 17BBH ---
 WRITE_BOOLEAN:
@@ -4159,15 +4164,18 @@ WRITE_BOOLEAN:
 	PUSH BC
 	CALL HL_TO_A
 	BIT 0,E
-	LD HL,17D1H
+	LD HL,STR_TRUE
 	LD C,04H
-	JR NZ,L_1789
-	LD HL,17D5H
+	JR NZ,FWRITE_RIGHT_ALIGNED
+	LD HL,STR_FALSE
 	LD C,05H
-	JR L_1789
+	JR FWRITE_RIGHT_ALIGNED
 
 ; --- 17D1H..17D9H: Boolean literal strings (TRUE/FALSE) ---
-	db	'TRUEFALSE'
+STR_TRUE:
+	db	'TRUE'
+STR_FALSE:
+	db	'FALSE'
 
 ; --- 17DAH ---
 WRITE_STRING:
@@ -4176,14 +4184,15 @@ WRITE_STRING:
 	ADD HL,SP
 	LD C,(HL)
 	INC HL
-	CALL L_1789
+	CALL FWRITE_RIGHT_ALIGNED
 	POP DE
 	LD SP,HL
 	PUSH DE
 	RET
 
 ; --- 17EAH ---
-PRINT_LITERAL:
+; Write length-prefixed inline Pascal string following CALL to (FILE_PTR) via OUT_CHAR
+FWRITE_INLINE_STR:
 	POP HL
 	LD A,(HL)
 	INC HL
@@ -4203,52 +4212,57 @@ _exit:
 	JP (HL)
 
 ; --- 17FDH ---
-WRITE_SUFFIX:
+WRITE_CR_NL:
 	LD A,0DH
 	CALL OUT_CHAR
 	LD A,0AH
 	JP OUT_CHAR
 
-	LD DE,010DH
-	JR L_1819
+; --- 1807H ---
+TEXT_SEOLN:
+	LD DE,010DH		; D=1 (skip blanks/ctrl), E=CR (SeekEoln)
+	JR TEXT_EOF_EOLN
 
 ; --- 180CH ---
 EOLN:
-	LD DE,000DH
-	JR L_1819
+	LD DE,000DH		; D=0 (no skip), E=CR (Eoln)
+	JR TEXT_EOF_EOLN
 
-	LD DE,011AH
-	JR L_1819
+; --- 1811H ---
+TEXT_SEOF:
+	LD DE,011AH		; D=1 (skip blanks/ctrl), E=^Z (SeekEof)
+	JR TEXT_EOF_EOLN
 
 ; --- 1816H ---
 TEXT_EOF:
-	LD DE,001AH
-L_1819:
+	LD DE,001AH		; D=0 (no skip), E=^Z (Eof)
+; Shared Eof/Eoln/SeekEof/SeekEoln check on text FIB at HL
+TEXT_EOF_EOLN:
 	LD (FILE_PTR),HL
-	BIT 7,(HL)
-	JR Z,_skip2
+	BIT FIB_IN_BIT,(HL)		; file open for input?
+	JR Z,_false
 _loop:
 	PUSH DE
-	CALL READ_TEXT
+	CALL READ_TEXT		; peek next char (also returns 1AH on CP/M sector EOF)
 	POP DE
-	CP E
-	JR Z,_skip
-	CP 1AH
-	JR Z,_skip
-	CP 21H
-	JR NC,_skip2
-	INC D
+	CP E			; matches CR (0DH) or ^Z (1AH)?
+	JR Z,_true
+	CP 1AH			; EOF (^Z) also implies EOLN=TRUE
+	JR Z,_true
+	CP '!'			; printable non-space char (>= 21H) -> FALSE
+	JR NC,_false
+	INC D			; D=0 -> return FALSE; D=1 -> consume blank/ctrl & loop
 	DEC D
-	JR Z,_skip2
-	RES 5,(HL)
+	JR Z,_false
+	RES FIB_BUF_VALID,(HL)		; advance past blank/control char
 	JR _loop
 
-_skip:
-	LD HL,0001H
+_true:
+	LD HL,0001H		; TRUE
 	RET
 
-_skip2:
-	LD HL,0000H
+_false:
+	LD HL,0000H		; FALSE
 	RET
 
 TYPED_REWRITE:
@@ -4426,9 +4440,9 @@ FILE_RW:
 	EX DE,HL
 FILE_RW_LOOP:
 	LD HL,(FILE_PTR)
-	BIT 4,(HL)
+	BIT FIB_BUF_DIRTY,(HL)
 	JR Z,_skip2
-	RES 4,(HL)
+	RES FIB_BUF_DIRTY,(HL)
 	LD A,(FIO_FLAG2)
 	BIT 0,A
 	JR Z,_skip
@@ -4461,7 +4475,7 @@ _skip2:
 	LD A,(FIO_FLAG2)
 	BIT 0,A
 	JR Z,_skip3
-	SET 5,(HL)
+	SET FIB_BUF_VALID,(HL)
 _skip3:
 	INC HL
 	INC HL
@@ -4541,10 +4555,10 @@ FLUSH:
 TYPED_WRITE_RECORD:
 	LD C,22H
 	LD HL,(FILE_PTR)
-	SET 4,(HL)
-	BIT 5,(HL)
+	SET FIB_BUF_DIRTY,(HL)
+	BIT FIB_BUF_VALID,(HL)
 	RET Z
-	RES 5,(HL)
+	RES FIB_BUF_VALID,(HL)
 FILE_BDOS:
 	LD HL,(FILE_PTR)
 	PUSH HL

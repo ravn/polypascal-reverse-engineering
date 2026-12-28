@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Hard byte-identity gate for disasm/PPAS.ASM (+ includes).
-# Assembles with sjasmplus in Docker (SAVEBIN -> work/ppas_rebuilt.com)
-# and compares against all 28,416 bytes (0100H..6FFFH) of org/PPAS.COM.
+# Uses native tools/mac/sjasmplus (or PATH sjasmplus) when available,
+# falling back to Docker image sjasmplus:latest.
+# SAVEBIN emits work/ppas_rebuilt.com, compared against org/PPAS.COM (28,416 B).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,8 +14,14 @@ fi
 
 rm -f work/ppas_rebuilt.com
 
-docker run --rm -w /work/disasm -v "$PWD":/work sjasmplus \
-    sjasmplus --nologo /work/disasm/PPAS.ASM
+if [ -x ./tools/mac/sjasmplus ]; then
+    (cd disasm && ../tools/mac/sjasmplus --nologo PPAS.ASM)
+elif command -v sjasmplus >/dev/null 2>&1; then
+    (cd disasm && sjasmplus --nologo PPAS.ASM)
+else
+    docker run --rm -w /work/disasm -v "$PWD":/work sjasmplus \
+        sjasmplus --nologo /work/disasm/PPAS.ASM
+fi
 
 python3 -c '
 import sys

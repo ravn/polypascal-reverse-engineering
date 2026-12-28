@@ -18,3 +18,4 @@ work_noerm/
 # 207 MB) - local reference cache only; provenance in
 # analysis/pascal-decompiler-survey.md.
 archive_cache/pcode_research/
+tools/mac/sjasmplus

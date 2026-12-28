@@ -30,9 +30,9 @@ EDITOR_MAIN:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR C,_skip
+	JR C,.skip
 	EX DE,HL
-_skip:
+.skip:
 	CALL ED_MOVE_RIGHT_TO
 	CALL ED_CENTER_CURSOR
 	CALL ED_CLEAR_SCREEN
@@ -146,15 +146,15 @@ CRT_SEND_STR:
 ED_HELP:
 	LD A,2AH
 	CALL SHOW_HELP_TOPIC
-	JR C,_skip
+	JR C,.skip
 	CALL PRINT_PRESS_RET
-_loop:
+.loop:
 	CALL CON_IN_A
 	CP 0DH
-	JR NZ,_loop
+	JR NZ,.loop
 	JR ED_CLEAR_SCREEN
 
-_skip:
+.skip:
 	INC A
 	JP ED_SHOW_ERROR
 
@@ -183,7 +183,7 @@ ED_MOVE_LEFT_TO:
 	LD HL,(TEXT_END)
 	LD DE,(ED_GAP_END)
 	LD BC,(ED_COL)
-_loop:
+.loop:
 	EXX
 	LD A,H
 	OR L
@@ -195,13 +195,13 @@ _loop:
 	LD A,(HL)
 	LD (DE),A
 	CP 0DH
-	JR Z,_skip
+	JR Z,.skip
 	CP 09H
-	JR Z,_skip3
+	JR Z,.skip3
 	DEC BC
-	JR _loop
+	JR .loop
 
-_skip:
+.skip:
 	PUSH DE
 	PUSH HL
 	CALL ED_CALC_COL
@@ -210,25 +210,25 @@ _skip:
 	LD (ED_LINE_NUM),HL
 	LD HL,ED_ROW
 	DEC (HL)
-	JR NZ,_skip2
+	JR NZ,.skip2
 	INC (HL)
 	LD (ED_TOP_PTR),DE
 	LD A,0FFH
 	LD (ED_FORCE_REDRAW),A
 	LD HL,ED_SCROLL_DELTA
 	INC (HL)
-	JP PO,_skip2
+	JP PO,.skip2
 	DEC (HL)
-_skip2:
+.skip2:
 	POP HL
 	POP DE
-	JR _loop
+	JR .loop
 
-_skip3:
+.skip3:
 	PUSH DE
 	CALL ED_CALC_COL
 	POP DE
-	JR _loop
+	JR .loop
 
 ED_SAVE_GAP_L:
 	LD (TEXT_END),HL
@@ -255,7 +255,7 @@ ED_MOVE_RIGHT_TO:
 	LD HL,(ED_GAP_END)
 	LD DE,(TEXT_END)
 	LD BC,(ED_COL)
-_loop:
+.loop:
 	EXX
 	LD A,H
 	OR L
@@ -267,17 +267,17 @@ _loop:
 	INC HL
 	INC DE
 	CP 0DH
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 09H
-	JR NZ,_skip
+	JR NZ,.skip
 	LD A,C
 	OR 07H
 	LD C,A
-_skip:
+.skip:
 	INC BC
-	JR _loop
+	JR .loop
 
-_skip2:
+.skip2:
 	PUSH HL
 	LD HL,(ED_LINE_NUM)
 	INC HL
@@ -286,7 +286,7 @@ _skip2:
 	INC (HL)
 	LD A,(CFG_HEIGHT)
 	CP (HL)
-	JR NZ,_skip3
+	JR NZ,.skip3
 	DEC (HL)
 	LD HL,(ED_TOP_PTR)
 	CALL ED_NEXT_LINE
@@ -295,12 +295,12 @@ _skip2:
 	LD (ED_FORCE_REDRAW),A
 	LD HL,ED_SCROLL_DELTA
 	DEC (HL)
-	JP PO,_skip3
+	JP PO,.skip3
 	INC (HL)
-_skip3:
+.skip3:
 	LD BC,0000H
 	POP HL
-	JR _loop
+	JR .loop
 
 ED_SAVE_GAP_R:
 	LD (ED_GAP_END),HL
@@ -315,25 +315,25 @@ ED_WORD_LEFT:
 	LD A,(HL)
 	CP 0DH
 	JP Z,ED_CHAR_LEFT
-_loop:
+.loop:
 	LD HL,(TEXT_END)
 	DEC HL
 	LD A,(HL)
 	CP '!'
-	JR NC,_loop2
+	JR NC,.loop2
 	CP 0DH
 	RET Z
 	CALL ED_CHAR_LEFT
-	JR _loop
+	JR .loop
 
-_loop2:
+.loop2:
 	LD HL,(TEXT_END)
 	DEC HL
 	LD A,(HL)
 	CP '!'
 	RET C
 	CALL ED_CHAR_LEFT
-	JR _loop2
+	JR .loop2
 
 ; --- 2E67H ---
 ED_WORD_RIGHT:
@@ -341,15 +341,15 @@ ED_WORD_RIGHT:
 	LD A,(HL)
 	CP 0DH
 	JP Z,ED_CHAR_RIGHT
-_loop:
+.loop:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP '!'
-	JR C,_loop2
+	JR C,.loop2
 	CALL ED_CHAR_RIGHT
-	JR _loop
+	JR .loop
 
-_loop2:
+.loop2:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP '!'
@@ -357,7 +357,7 @@ _loop2:
 	CP 0DH
 	RET Z
 	CALL ED_CHAR_RIGHT
-	JR _loop2
+	JR .loop2
 
 ; --- 2E8CH ---
 ED_PAGE_UP:
@@ -391,26 +391,26 @@ ED_UP_N_LINES:
 ED_UP_N_TO_COL:
 	LD HL,(TEXT_END)
 	LD B,A
-_loop:
+.loop:
 	PUSH BC
 	CALL ED_FIND_LINE_START
 	POP BC
 	LD A,B
 	OR A
-	JR Z,_skip2
+	JR Z,.skip2
 	PUSH BC
 	LD BC,(TEXT_START)
 	SBC HL,BC
 	ADD HL,BC
 	POP BC
-	JR Z,_skip
+	JR Z,.skip
 	DEC B
 	DEC HL
-	JR _loop
+	JR .loop
 
-_skip:
+.skip:
 	LD DE,0000H
-_skip2:
+.skip2:
 	PUSH DE
 	CALL ED_MOVE_LEFT_TO
 	POP DE
@@ -444,7 +444,7 @@ ED_DOWN_N_LINES:
 	LD DE,(ED_COL)
 	LD HL,(ED_GAP_END)
 	LD B,A
-_loop:
+.loop:
 	PUSH BC
 	CALL ED_NEXT_LINE
 	LD BC,(ED_BUF_END)
@@ -452,14 +452,14 @@ _loop:
 	SBC HL,BC
 	ADD HL,BC
 	POP BC
-	JR NC,_skip
-	DJNZ _loop
-	JR _next
+	JR NC,.skip
+	DJNZ .loop
+	JR .next
 
-_skip:
+.skip:
 	LD HL,(ED_BUF_END)
 	LD DE,0FFFFH
-_next:
+.next:
 	PUSH DE
 	CALL ED_MOVE_RIGHT_TO
 	POP DE
@@ -487,13 +487,13 @@ ED_TEXT_START:
 	LD C,L
 	ADD HL,DE
 	LD DE,(ED_GAP_END)
-	JR Z,_skip
+	JR Z,.skip
 	DEC HL
 	DEC DE
 	LDDR
 	INC HL
 	INC DE
-_skip:
+.skip:
 	CALL ED_SAVE_GAP_L
 	LD (ED_TOP_PTR),HL
 	LD A,01H
@@ -512,9 +512,9 @@ ED_TEXT_END:
 	LD C,L
 	LD HL,(TEXT_END)
 	EX DE,HL
-	JR Z,_skip
+	JR Z,.skip
 	LDIR
-_skip:
+.skip:
 	EX DE,HL
 	PUSH DE
 	CALL ED_CALC_COL
@@ -537,14 +537,14 @@ ED_RECOUNT_LINE:
 	LD C,L
 	EX DE,HL
 	LD DE,0001H
-	JR Z,_skip
+	JR Z,.skip
 	LD A,0DH
-_loop:
+.loop:
 	CPIR
-	JR NZ,_skip
+	JR NZ,.skip
 	INC DE
-	JP PE,_loop
-_skip:
+	JP PE,.loop
+.skip:
 	LD (ED_LINE_NUM),DE
 	RET
 
@@ -571,41 +571,41 @@ ED_TOGGLE_TABS:
 ED_TAB:
 	LD A,(CUR_INS_MODE)
 	OR A
-	JR NZ,_skip
-_loop:
+	JR NZ,.skip
+.loop:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP 0DH
-	JR Z,_skip
+	JR Z,.skip
 	CALL ED_CHAR_RIGHT
 	LD A,(ED_COL)
 	AND 07H
-	JR NZ,_loop
+	JR NZ,.loop
 	RET
 
-_skip:
+.skip:
 	LD A,(CUR_TABS_MODE)
 	OR A
 	LD A,09H
 	JP NZ,EDITOR_INSERT_CHAR
-_loop2:
+.loop2:
 	CALL ED_ALLOC_1_BYTE
 	LD (HL),20H
 	CALL ED_CHAR_RIGHT
 	LD A,(ED_COL)
 	AND 07H
-	JR NZ,_loop2
+	JR NZ,.loop2
 	RET
 
 ; --- 2FE7H ---
 ED_NEW_LINE:
 	LD A,(CUR_INS_MODE)
 	OR A
-	JR NZ,_skip
+	JR NZ,.skip
 	CALL ED_LINE_END
 	JP ED_CHAR_RIGHT
 
-_skip:
+.skip:
 	LD A,0DH
 	CALL EDITOR_INSERT_CHAR
 	LD A,(CUR_AUTO_MODE)
@@ -615,20 +615,20 @@ _skip:
 	DEC HL
 	CALL ED_FIND_LINE_START
 	EX DE,HL
-_loop:
+.loop:
 	LD A,(DE)
 	INC DE
 	CP ' '
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 09H
 	RET NZ
-_skip2:
+.skip2:
 	CALL ED_ALLOC_1_BYTE
 	LD (HL),A
 	PUSH DE
 	CALL ED_CHAR_RIGHT
 	POP DE
-	JR _loop
+	JR .loop
 
 ; --- 3019H ---
 EDITOR_INSERT_CHAR:
@@ -636,59 +636,59 @@ EDITOR_INSERT_CHAR:
 	CALL ED_MARK_DIRTY
 	LD A,(CUR_INS_MODE)
 	OR A
-	JR NZ,_skip
+	JR NZ,.skip
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP 0DH
-	JR Z,_skip
+	JR Z,.skip
 	LD A,B
 	CP 1EH
-	JR Z,_skip
+	JR Z,.skip
 	CP 1FH
-	JR NZ,_skip2
-_skip:
+	JR NZ,.skip2
+.skip:
 	LD A,B
 	CALL ED_ALLOC_1_BYTE
-_skip2:
+.skip2:
 	LD (HL),A
 	CP 0DH
-	JR NZ,_skip6
+	JR NZ,.skip6
 	LD A,(CFG_HEIGHT)
 	DEC A
 	LD HL,ED_ROW
 	CP (HL)
-	JR NZ,_skip3
+	JR NZ,.skip3
 	LD D,01H
 	CALL ED_SCROLL_DEL_LINE
 	LD HL,(ED_COL)
 	LD A,H
 	OR L
-	JR NZ,_skip5
+	JR NZ,.skip5
 	LD A,(ED_ROW)
 	LD D,A
 	DEC D
-	JR _skip4
+	JR .skip4
 
-_skip3:
+.skip3:
 	LD D,(HL)
 	LD HL,(ED_COL)
 	LD A,H
 	OR L
-	JR Z,_skip4
+	JR Z,.skip4
 	INC D
-_skip4:
+.skip4:
 	CALL ED_SCROLL_INS_LINE
-_skip5:
+.skip5:
 	CALL ED_CHAR_RIGHT
 	XOR A
 	LD (ED_SCROLL_DELTA),A
 	RET
 
-_skip6:
+.skip6:
 	CP 09H
-	JR Z,_skip7
+	JR Z,.skip7
 	CALL ED_DRAW_CHAR_AT_CUR
-_skip7:
+.skip7:
 	JP ED_CHAR_RIGHT
 
 ED_ALLOC_1_BYTE:
@@ -699,18 +699,18 @@ ED_ALLOC_GAP:
 	LD HL,(ED_GAP_END)
 	OR A
 	SBC HL,BC
-	JR C,_skip
+	JR C,.skip
 	PUSH DE
 	LD DE,(TEXT_END)
 	SBC HL,DE
 	ADD HL,DE
 	POP DE
-	JR C,_skip
-	JR Z,_skip
+	JR C,.skip
+	JR Z,.skip
 	LD (ED_GAP_END),HL
 	RET
 
-_skip:
+.skip:
 	LD A,03H
 	JP ED_SHOW_ERROR
 
@@ -720,39 +720,39 @@ ED_INSERT_CR:
 	EX DE,HL
 	LD A,(CUR_AUTO_MODE)
 	OR A
-	JR Z,_loop2
-_loop:
+	JR Z,.loop2
+.loop:
 	LD HL,(TEXT_END)
 	OR A
 	SBC HL,DE
-	JR Z,_loop2
+	JR Z,.loop2
 	LD A,(DE)
 	INC DE
 	CP ' '
-	JR Z,_loop
+	JR Z,.loop
 	CP 09H
-	JR Z,_loop
+	JR Z,.loop
 	DEC DE
-_loop2:
+.loop2:
 	CALL ED_ALLOC_1_BYTE
 	DEC DE
 	LD A,(DE)
 	LD (HL),A
 	CP 0DH
-	JR NZ,_loop2
+	JR NZ,.loop2
 	LD A,(ED_ROW)
 	LD D,A
 	LD HL,(ED_COL)
 	LD A,H
 	OR L
-	JR Z,_skip
+	JR Z,.skip
 	INC D
 	LD A,(CFG_HEIGHT)
 	CP D
-	JR Z,_skip2
-_skip:
+	JR Z,.skip2
+.skip:
 	CALL ED_SCROLL_INS_LINE
-_skip2:
+.skip2:
 	OR A
 	RET
 
@@ -776,23 +776,23 @@ ED_DEL_RIGHT:
 	RET NZ
 	LD A,(ED_SCROLL_DELTA)
 	OR A
-	JR Z,_skip
+	JR Z,.skip
 	XOR A
 	LD (ED_SCROLL_DELTA),A
 	RET
 
-_skip:
+.skip:
 	LD A,(ED_ROW)
 	LD D,A
 	LD HL,(ED_COL)
 	LD A,H
 	OR L
-	JR Z,_skip2
+	JR Z,.skip2
 	INC D
 	LD A,(CFG_HEIGHT)
 	CP D
 	RET Z
-_skip2:
+.skip2:
 	JP ED_SCROLL_DEL_LINE
 
 ED_DEL_GAP_CHAR:
@@ -830,15 +830,15 @@ ED_DEL_WORD:
 	LD A,(HL)
 	CP 0DH
 	JP Z,ED_DEL_RIGHT
-_loop:
+.loop:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP '!'
-	JR C,_loop2
+	JR C,.loop2
 	CALL ED_DEL_RIGHT
-	JR _loop
+	JR .loop
 
-_loop2:
+.loop2:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP '!'
@@ -846,7 +846,7 @@ _loop2:
 	CP 0DH
 	RET Z
 	CALL ED_DEL_RIGHT
-	JR _loop2
+	JR .loop2
 
 ; --- 3165H ---
 ED_DEL_LINE:
@@ -872,40 +872,40 @@ ED_FIND_PROMPT:
 	JP Z,EDITOR_LOOP
 	LD A,(ED_FIND_FLAGS)
 	BIT 0,A
-	JR Z,_skip
+	JR Z,.skip
 	LD A,0CH
 	LD DE,ED_REPL_BUF
 	CALL ED_PROMPT_COPY32
-_skip:
+.skip:
 	LD A,0DH
 	LD C,04H
 	CALL ED_PROMPT_INPUT
 	LD HL,LINE_BUF
-_loop:
+.loop:
 	INC HL
 	LD A,(HL)
 	OR A
-	JR Z,_skip3
+	JR Z,.skip3
 	CALL TOUPPER
 	CP 'G'
 	LD C,02H
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 'N'
 	LD C,04H
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 'U'
 	LD C,08H
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 'W'
-	JR NZ,_loop
+	JR NZ,.loop
 	LD C,10H
-_skip2:
+.skip2:
 	LD A,(ED_FIND_FLAGS)
 	OR C
 	LD (ED_FIND_FLAGS),A
-	JR _loop
+	JR .loop
 
-_skip3:
+.skip3:
 	LD A,(ED_FIND_FLAGS)
 	BIT 3,A
 	JR Z,ED_REPEAT_FIND
@@ -914,55 +914,55 @@ _skip3:
 	INC B
 	DEC B
 	JR Z,ED_REPEAT_FIND
-_loop2:
+.loop2:
 	INC HL
 	LD A,(HL)
 	CALL TOUPPER
 	LD (HL),A
-	DJNZ _loop2
+	DJNZ .loop2
 
 ; --- 31DEH ---
 ED_REPEAT_FIND:
-	CALL _next
+	CALL .next
 	RET C
 	LD A,(ED_FIND_FLAGS)
 	BIT 0,A
-	JR Z,_skip
+	JR Z,.skip
 	BIT 2,A
-	JR Z,_skip2
-	CALL _next4
+	JR Z,.skip2
+	CALL .next4
 	LD A,(ED_FIND_FLAGS)
 	BIT 1,A
 	JR NZ,ED_REPEAT_FIND
-_skip:
+.skip:
 	JP ED_CENTER_CURSOR
 
-_skip2:
+.skip2:
 	CALL ED_CENTER_CURSOR
 	XOR A
 	LD (LINE_BUF),A
 	LD A,0EH
 	LD (ED_MSG_FLAG),A
 	CALL ED_REDRAW_RESET
-_loop:
+.loop:
 	CALL KEYPRESS
 	LD A,H
 	OR L
-	JR NZ,_skip3
+	JR NZ,.skip3
 	CALL ED_REDRAW_STEP
 	LD A,(ED_REDRAW_ROW)
 	LD HL,CFG_HEIGHT
 	CP (HL)
-	JR NZ,_loop
+	JR NZ,.loop
 	CALL ED_PROMPT_CURSOR_POS
 	PUSH DE
 	CALL EDITOR_SCREEN_UPD
 	POP HL
-_loop2:
+.loop2:
 	CALL CRT_GOTOXY
 	EX DE,HL
 	LD BC,(ED_RDELAY)
-_loop3:
+.loop3:
 	PUSH BC
 	PUSH DE
 	PUSH HL
@@ -972,24 +972,24 @@ _loop3:
 	POP HL
 	POP DE
 	POP BC
-	JR NZ,_skip3
+	JR NZ,.skip3
 	DEC BC
 	LD A,B
 	OR C
-	JR NZ,_loop3
-	JR _loop2
+	JR NZ,.loop3
+	JR .loop2
 
-_skip3:
+.skip3:
 	CALL CON_IN_A
 	CALL TOUPPER
 	LD H,A
 	CP 'Y'
-	JR NZ,_skip4
+	JR NZ,.skip4
 	PUSH HL
-	CALL _next4
+	CALL .next4
 	POP HL
 	LD A,4EH
-_skip4:
+.skip4:
 	CP 'N'
 	RET NZ
 	LD A,(ED_FIND_FLAGS)
@@ -1000,7 +1000,7 @@ _skip4:
 	CALL ED_REDRAW_RESET
 	JP ED_REPEAT_FIND
 
-_next:
+.next:
 	LD A,(STR_BUF)
 	OR A
 	SCF
@@ -1023,7 +1023,7 @@ _next:
 	DEC HL
 	LD (HL),A
 	INC HL
-_loop4:
+.loop4:
 	PUSH HL
 	PUSH BC
 	LD DE,STR_BUF
@@ -1031,68 +1031,68 @@ _loop4:
 	LD B,A
 	LD A,(ED_FIND_FLAGS)
 	BIT 3,A
-	JR NZ,_skip5
-_loop5:
+	JR NZ,.skip5
+.loop5:
 	INC DE
 	LD A,(DE)
 	CP (HL)
-	JR NZ,_skip8
+	JR NZ,.skip8
 	INC HL
-	DJNZ _loop5
-	JR _next2
+	DJNZ .loop5
+	JR .next2
 
-_skip5:
+.skip5:
 	EX DE,HL
-_loop6:
+.loop6:
 	LD A,(DE)
 	CP 'a'
-	JR C,_skip6
+	JR C,.skip6
 	CP 'z'+1
-	JR NC,_skip6
+	JR NC,.skip6
 	SUB 20H
-_skip6:
+.skip6:
 	INC HL
 	CP (HL)
-	JR NZ,_skip8
+	JR NZ,.skip8
 	INC DE
-	DJNZ _loop6
+	DJNZ .loop6
 	EX DE,HL
-_next2:
+.next2:
 	LD D,H
 	LD E,L
 	POP BC
 	POP HL
 	LD A,(ED_FIND_FLAGS)
 	BIT 4,A
-	JR Z,_skip7
+	JR Z,.skip7
 	DEC HL
 	LD A,(HL)
 	INC HL
-	CALL _next3
-	JR NC,_skip9
+	CALL .next3
+	JR NC,.skip9
 	LD A,(DE)
-	CALL _next3
-	JR NC,_skip9
-_skip7:
+	CALL .next3
+	JR NC,.skip9
+.skip7:
 	LD H,D
 	LD L,E
 	CALL ED_MOVE_RIGHT_TO
 	OR A
 	RET
 
-_skip8:
+.skip8:
 	POP BC
 	POP HL
-_skip9:
+.skip9:
 	LD A,B
 	OR C
 	SCF
 	RET Z
 	INC HL
 	DEC BC
-	JR _loop4
+	JR .loop4
 
-_next3:
+.next3:
 	CP '0'
 	RET C
 	CP '9'+1
@@ -1105,23 +1105,23 @@ _next3:
 	CCF
 	RET
 
-_next4:
+.next4:
 	LD A,(STR_BUF)
 	OR A
-	JR Z,_skip10
-_loop7:
+	JR Z,.skip10
+.loop7:
 	PUSH AF
 	CALL ED_CHAR_LEFT
 	CALL ED_DEL_GAP_CHAR
 	POP AF
 	DEC A
-	JR NZ,_loop7
-_skip10:
+	JR NZ,.loop7
+.skip10:
 	LD HL,ED_REPL_BUF
 	LD A,(HL)
 	OR A
 	RET Z
-_loop8:
+.loop8:
 	INC HL
 	PUSH AF
 	PUSH HL
@@ -1132,7 +1132,7 @@ _loop8:
 	POP HL
 	POP AF
 	DEC A
-	JR NZ,_loop8
+	JR NZ,.loop8
 	RET
 
 ED_PROMPT_COPY32:
@@ -1168,7 +1168,7 @@ ED_BLOCK_MOVE:
 ED_BLOCK_DEL:
 	CALL ED_FIND_BLOCK
 	DEC DE
-	JR NC,_skip3
+	JR NC,.skip3
 	EX DE,HL
 	PUSH HL
 	LD HL,(TEXT_END)
@@ -1178,9 +1178,9 @@ ED_BLOCK_DEL:
 	LD C,L
 	POP HL
 	EX DE,HL
-	JR Z,_skip
+	JR Z,.skip
 	LDIR
-_skip:
+.skip:
 	LD (TEXT_END),DE
 	CALL ED_CUR_COL
 	LD (ED_COL),BC
@@ -1188,14 +1188,14 @@ _skip:
 	LD A,(HL)
 	LD (HL),01H
 	EX DE,HL
-_loop:
+.loop:
 	DEC A
-	JR Z,_skip2
+	JR Z,.skip2
 	LD DE,(TEXT_START)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR Z,_skip2
+	JR Z,.skip2
 	PUSH AF
 	DEC HL
 	CALL ED_FIND_LINE_START
@@ -1203,14 +1203,14 @@ _loop:
 	INC A
 	LD (ED_ROW),A
 	POP AF
-	JR _loop
+	JR .loop
 
-_skip2:
+.skip2:
 	LD (ED_TOP_PTR),HL
 	CALL ED_RECOUNT_LINE
 	JR ED_MARK_DIRTY
 
-_skip3:
+.skip3:
 	EX DE,HL
 	PUSH DE
 	LD DE,(ED_GAP_END)
@@ -1220,12 +1220,12 @@ _skip3:
 	LD C,L
 	ADD HL,DE
 	POP DE
-	JR Z,_skip4
+	JR Z,.skip4
 	DEC HL
 	DEC DE
 	LDDR
 	INC DE
-_skip4:
+.skip4:
 	LD (ED_GAP_END),DE
 ED_MARK_DIRTY:
 	LD A,0FFH
@@ -1250,37 +1250,37 @@ ED_BLOCK_PRINT:
 	CALL ED_FIND_BLOCK
 	DEC HL
 	LD B,00H
-_loop:
+.loop:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
 	RET Z
 	LD A,(DE)
 	CP 09H
-	JR NZ,_skip
-_loop2:
+	JR NZ,.skip
+.loop2:
 	LD A,20H
-	CALL _next
+	CALL .next
 	INC B
 	LD A,B
 	AND 07H
-	JR NZ,_loop2
-	JR _skip2
+	JR NZ,.loop2
+	JR .skip2
 
-_skip:
-	CALL _next
+.skip:
+	CALL .next
 	INC B
 	LD A,(DE)
 	CP 0DH
-	JR NZ,_skip2
+	JR NZ,.skip2
 	LD A,0AH
-	CALL _next
+	CALL .next
 	LD B,00H
-_skip2:
+.skip2:
 	INC DE
-	JR _loop
+	JR .loop
 
-_next:
+.next:
 	PUSH BC
 	PUSH DE
 	PUSH HL
@@ -1300,7 +1300,7 @@ ED_BLOCK_READ:
 	LD HL,(TEXT_END)
 	LD DE,(ED_GAP_END)
 	CALL READ_TEXT_FILE
-	JR C,_skip
+	JR C,.skip
 	LD DE,(TEXT_END)
 	OR A
 	SBC HL,DE
@@ -1315,7 +1315,7 @@ ED_BLOCK_READ:
 	LD (ED_GAP_END),DE
 	JP ED_MARK_DIRTY
 
-_skip:
+.skip:
 	ADD A,05H
 	JP ED_SHOW_ERROR
 
@@ -1357,12 +1357,12 @@ ED_REMOVE_MARK:
 	LD DE,(TEXT_START)
 	OR A
 	SBC HL,DE
-	JR Z,_skip3
+	JR Z,.skip3
 	LD B,H
 	LD C,L
 	EX DE,HL
 	CPIR
-	JR NZ,_skip3
+	JR NZ,.skip3
 	EX DE,HL
 	LD HL,(TEXT_END)
 	DEC HL
@@ -1370,24 +1370,24 @@ ED_REMOVE_MARK:
 	LD HL,(ED_TOP_PTR)
 	OR A
 	SBC HL,DE
-	JR C,_skip
+	JR C,.skip
 	ADD HL,DE
 	DEC HL
 	LD (ED_TOP_PTR),HL
-_skip:
+.skip:
 	LD A,B
 	OR C
-	JR Z,_skip2
+	JR Z,.skip2
 	LD H,D
 	LD L,E
 	DEC DE
 	LDIR
-_skip2:
+.skip2:
 	CALL ED_CUR_COL
 	LD (ED_COL),BC
 	RET
 
-_skip3:
+.skip3:
 	LD HL,(ED_BUF_END)
 	LD DE,(ED_GAP_END)
 	OR A
@@ -1418,68 +1418,68 @@ ED_FIND_BLOCK:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP 1FH
-	JR NZ,_skip
+	JR NZ,.skip
 	CALL ED_CHAR_RIGHT
-_skip:
-	CALL _next
-	JR NZ,_skip3
+.skip:
+	CALL .next
+	JR NZ,.skip3
 	LD HL,(ED_BLK_END)
 	LD DE,(TEXT_END)
 	SCF
 	SBC HL,DE
 	LD HL,(ED_BLK_START)
-	JR C,_skip2
+	JR C,.skip2
 	LD DE,(ED_GAP_END)
 	SBC HL,DE
 	ADD HL,DE
-	JR NC,_skip2
+	JR NC,.skip2
 	DEC HL
 	CALL ED_MOVE_LEFT_TO
 	LD HL,(ED_GAP_END)
 	INC HL
 	OR A
-_skip2:
+.skip2:
 	EX DE,HL
 	LD HL,(ED_BLK_END)
 	RET
 
-_skip3:
+.skip3:
 	LD A,04H
 	JP ED_SHOW_ERROR
 
-_next:
+.next:
 	LD HL,(TEXT_END)
 	LD DE,(TEXT_START)
 	LD A,1EH
-	CALL _next2
+	CALL .next2
 	RET Z
 	LD HL,(ED_BUF_END)
 	LD DE,(ED_GAP_END)
-_next2:
+.next2:
 	OR A
 	SBC HL,DE
 	LD B,H
 	LD C,L
 	EX DE,HL
-_loop:
+.loop:
 	LD E,A
 	LD A,B
 	OR C
 	LD A,E
-	JR Z,_skip5
+	JR Z,.skip5
 	CPIR
 	RET NZ
 	CP 1FH
-	JR Z,_skip4
+	JR Z,.skip4
 	LD (ED_BLK_START),HL
 	LD A,1FH
-	JR _loop
+	JR .loop
 
-_skip4:
+.skip4:
 	LD (ED_BLK_END),HL
 	RET
 
-_skip5:
+.skip5:
 	OR A
 	RET
 
@@ -1491,84 +1491,84 @@ ED_TOGGLE_ADJ:
 	LD (ED_ADJ_DIR),A
 	DEC A
 	LD (ED_ADJ_MODE),A
-_loop:
+.loop:
 	CALL EDITOR_SCREEN_UPD
 	CALL EDITOR_READ_KEY
 	INC D
 	DEC D
-	JR NZ,_loop
+	JR NZ,.loop
 	LD A,E
 	CP 02H
-	JR NZ,_skip
-	CALL _next
-	JR C,_loop
+	JR NZ,.skip
+	CALL .next
+	JR C,.loop
 	LD HL,ED_ADJ_SHIFT
 	DEC (HL)
-	JR _loop
+	JR .loop
 
-_skip:
+.skip:
 	CP 03H
-	JR NZ,_skip2
-	CALL _next2
+	JR NZ,.skip2
+	CALL .next2
 	LD HL,ED_ADJ_SHIFT
 	INC (HL)
-	JR _loop
+	JR .loop
 
-_skip2:
+.skip2:
 	CP 08H
-	JR Z,_skip3
+	JR Z,.skip3
 	CP 09H
-	JR NZ,_skip7
-_skip3:
+	JR NZ,.skip7
+.skip3:
 	LD HL,ED_ADJ_DIR
 	INC (HL)
 	DEC (HL)
-	JR NZ,_skip4
+	JR NZ,.skip4
 	LD (HL),A
-_skip4:
+.skip4:
 	CP (HL)
-	JR NZ,_loop
+	JR NZ,.loop
 	CP 08H
-	JR NZ,_skip5
+	JR NZ,.skip5
 	CALL ED_CHAR_LEFT
-	JR C,_loop
+	JR C,.loop
 	CALL ED_LINE_START
-	JR _skip6
+	JR .skip6
 
-_skip5:
+.skip5:
 	CALL ED_LINE_END
 	CALL ED_CHAR_RIGHT
-	JR NC,_skip6
+	JR NC,.skip6
 	CALL ED_LINE_START
-	JR _loop
+	JR .loop
 
-_skip6:
+.skip6:
 	LD A,(ED_ADJ_SHIFT)
 	OR A
-	JR Z,_loop
+	JR Z,.loop
 	LD B,A
-	JP P,_loop3
-_loop2:
+	JP P,.loop3
+.loop2:
 	PUSH BC
-	CALL _next
+	CALL .next
 	POP BC
 	INC B
-	JR NZ,_loop2
-	JR _loop
+	JR NZ,.loop2
+	JR .loop
 
-_loop3:
+.loop3:
 	PUSH BC
-	CALL _next2
+	CALL .next2
 	POP BC
-	DJNZ _loop3
-	JR _loop
+	DJNZ .loop3
+	JR .loop
 
-_skip7:
+.skip7:
 	CP 1CH
-	JR NZ,_loop
+	JR NZ,.loop
 	RET
 
-_next:
+.next:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP ' '
@@ -1579,7 +1579,7 @@ _next:
 	XOR A
 	RET
 
-_next2:
+.next2:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
 	CP 0DH
@@ -1616,7 +1616,7 @@ ED_PROMPT_INPUT:
 	LD (ED_MSG_FLAG),A
 	LD HL,LINE_BUF
 	LD B,00H
-_loop:
+.loop:
 	LD A,B
 	LD (LINE_BUF),A
 	PUSH HL
@@ -1627,33 +1627,33 @@ _loop:
 	POP HL
 	INC D
 	DEC D
-	JR NZ,_skip
+	JR NZ,.skip
 	LD A,E
 	CP 16H
-	JR Z,_skip3
+	JR Z,.skip3
 	CP 10H
-	JR Z,_skip2
+	JR Z,.skip2
 	CP 17H
-	JR NZ,_loop
+	JR NZ,.loop
 	LD E,09H
-_skip:
+.skip:
 	LD A,B
 	CP C
-	JR Z,_loop
+	JR Z,.loop
 	INC B
 	INC HL
 	LD (HL),E
-	JR _loop
+	JR .loop
 
-_skip2:
+.skip2:
 	INC B
 	DEC B
-	JR Z,_loop
+	JR Z,.loop
 	DEC B
 	DEC HL
-	JR _loop
+	JR .loop
 
-_skip3:
+.skip3:
 	LD DE,0000H
 	INC HL
 	LD (HL),E
@@ -1661,15 +1661,15 @@ _skip3:
 
 ED_SHOW_ERROR:
 	LD (ED_MSG_FLAG),A
-_loop:
+.loop:
 	CALL ED_PROMPT_CURSOR_POS
 	CALL EDITOR_READ_KEY
 	INC D
 	DEC D
-	JR NZ,_loop
+	JR NZ,.loop
 	LD A,E
 	CP 16H
-	JR NZ,_loop
+	JR NZ,.loop
 	JP EDITOR_LOOP
 
 ED_CUR_LINE_START:
@@ -1693,24 +1693,24 @@ ED_CALC_COL:
 	LD D,H
 	LD E,L
 	LD BC,0000H
-_loop:
+.loop:
 	LD A,(HL)
 	INC HL
 	CP 0DH
-	JR Z,_skip2
+	JR Z,.skip2
 	INC BC
 	CP 09H
-	JR NZ,_loop
+	JR NZ,.loop
 	LD A,C
 	ADD A,07H
-	JR NC,_skip
+	JR NC,.skip
 	INC B
-_skip:
+.skip:
 	AND 0F8H
 	LD C,A
-	JR _loop
+	JR .loop
 
-_skip2:
+.skip2:
 	DEC HL
 	POP AF
 	LD (HL),A
@@ -1728,17 +1728,17 @@ ED_CENTER_CURSOR:
 	DEC A
 	LD HL,(ED_GAP_END)
 	PUSH HL
-_loop:
+.loop:
 	PUSH AF
 	CALL ED_LINE_DOWN
 	POP AF
 	DEC A
-	JR NZ,_loop
+	JR NZ,.loop
 	POP DE
 	LD HL,(ED_GAP_END)
 	OR A
 	SBC HL,DE
-_loop2:
+.loop2:
 	LD A,H
 	OR L
 	RET Z
@@ -1746,7 +1746,7 @@ _loop2:
 	CALL ED_CHAR_LEFT
 	POP HL
 	DEC HL
-	JR _loop2
+	JR .loop2
 
 ; --- 36A7H ---
 EDITOR_STATUS_LINE:
@@ -1755,36 +1755,36 @@ EDITOR_STATUS_LINE:
 	LD A,(ED_XSTEP)
 	LD C,A
 	LD B,00H
-_loop:
+.loop:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR NC,_skip
+	JR NC,.skip
 	EX DE,HL
 	OR A
 	SBC HL,BC
 	EX DE,HL
-	JR _loop
+	JR .loop
 
-_skip:
+.skip:
 	PUSH BC
 	LD A,(CFG_WIDTH)
 	DEC A
 	LD C,A
 	SBC HL,BC
 	POP BC
-	JR C,_skip2
-_loop2:
+	JR C,.skip2
+.loop2:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR C,_skip2
+	JR C,.skip2
 	EX DE,HL
 	ADD HL,BC
 	EX DE,HL
-	JR _loop2
+	JR .loop2
 
-_skip2:
+.skip2:
 	LD (ED_XOFF),DE
 	RET
 
@@ -1830,14 +1830,14 @@ ED_PROMPT_CURSOR_POS:
 	LD A,(ED_MSG_FLAG)
 	CP 09H
 	LD A,(HL)
-	JR NC,_skip
+	JR NC,.skip
 	ADD A,17H
-	JR _next
+	JR .next
 
-_skip:
+.skip:
 	LD HL,LINE_BUF
 	ADD A,(HL)
-_next:
+.next:
 	LD E,A
 	LD D,00H
 	RET
@@ -1847,7 +1847,7 @@ ED_SCROLL_DEL_LINE:
 	LD HL,CFG_DELLIN
 	LD A,(HL)
 	OR A
-	JR NZ,_skip
+	JR NZ,.skip
 	LD A,D
 	DEC A
 	RET NZ
@@ -1857,12 +1857,12 @@ ED_SCROLL_DEL_LINE:
 	CALL CRT_GOTOXY
 	CALL MON_WRITE_CRLF
 	LD D,00H
-	JR _next
+	JR .next
 
-_skip:
+.skip:
 	CALL CRT_GOTOXY
 	CALL WRITE_STRING_LEN
-_next:
+.next:
 	LD A,(CFG_WIDTH)
 	LD E,A
 	LD A,(CFG_HEIGHT)
@@ -1886,10 +1886,10 @@ ED_CLEAR_SHADOW_ROW:
 	LD A,(CFG_WIDTH)
 	LD B,A
 	LD A,20H
-_loop:
+.loop:
 	LD (DE),A
 	INC DE
-	DJNZ _loop
+	DJNZ .loop
 	RET
 
 ED_SCROLL_INS_LINE:
@@ -1916,9 +1916,9 @@ ED_SCROLL_INS_LINE:
 	POP DE
 	LD A,B
 	OR C
-	JR Z,_skip
+	JR Z,.skip
 	LDDR
-_skip:
+.skip:
 	INC HL
 	EX DE,HL
 	JR ED_CLEAR_SHADOW_ROW
@@ -1928,27 +1928,27 @@ ED_APPLY_SCROLL:
 	OR A
 	RET Z
 	CP 07H
-	JR NC,_skip
-_loop:
+	JR NC,.skip
+.loop:
 	PUSH AF
 	LD D,01H
 	CALL ED_SCROLL_INS_LINE
 	POP AF
 	DEC A
-	JR NZ,_loop
-	JR _skip2
+	JR NZ,.loop
+	JR .skip2
 
-_skip:
+.skip:
 	CP 0FAH
-	JR C,_skip2
-_loop2:
+	JR C,.skip2
+.loop2:
 	PUSH AF
 	LD D,01H
 	CALL ED_SCROLL_DEL_LINE
 	POP AF
 	INC A
-	JR NZ,_loop2
-_skip2:
+	JR NZ,.loop2
+.skip2:
 	XOR A
 	LD (ED_SCROLL_DELTA),A
 	RET
@@ -1966,37 +1966,37 @@ ED_RENDER_LINE:
 	LD A,(CFG_WIDTH)
 	DEC A
 	LD C,A
-_loop:
+.loop:
 	LD A,(HL)
 	OR A
-	JR NZ,_skip
+	JR NZ,.skip
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
-_skip:
+.skip:
 	INC HL
 	CP 09H
-	JR Z,_skip3
+	JR Z,.skip3
 	CP 0DH
-	JR Z,_skip4
+	JR Z,.skip4
 	LD B,01H
-_loop2:
+.loop2:
 	EXX
 	DEC HL
 	INC DE
 	BIT 7,H
 	EXX
-	JR Z,_skip2
+	JR Z,.skip2
 	INC C
 	DEC C
-	JR Z,_skip2
+	JR Z,.skip2
 	LD (DE),A
 	INC DE
 	DEC C
-_skip2:
-	DJNZ _loop2
-	JR _loop
+.skip2:
+	DJNZ .loop2
+	JR .loop
 
-_skip3:
+.skip3:
 	EXX
 	LD A,E
 	EXX
@@ -2005,21 +2005,21 @@ _skip3:
 	INC A
 	LD B,A
 	LD A,20H
-	JR _loop2
+	JR .loop2
 
-_skip4:
+.skip4:
 	LD B,C
 	LD A,20H
 	INC B
 	DEC B
-	JR NZ,_skip5
+	JR NZ,.skip5
 	LD A,1DH
-_skip5:
+.skip5:
 	INC B
-_loop3:
+.loop3:
 	LD (DE),A
 	INC DE
-	DJNZ _loop3
+	DJNZ .loop3
 	LD DE,(ED_BUF_END)
 	OR A
 	SBC HL,DE
@@ -2034,43 +2034,43 @@ ED_BUILD_MSG_LINE:
 	CALL ED_GET_MSG_STR
 	LD A,(ED_MSG_FLAG)
 	CP 09H
-	JR NC,_skip
+	JR NC,.skip
 	PUSH HL
 	LD HL,ED_MSG_STRINGS
 	CALL ED_COPY_PSTR
 	POP HL
-_skip:
+.skip:
 	CALL ED_COPY_PSTR
 	LD A,(ED_MSG_FLAG)
 	CP 09H
-	JR NC,_skip2
+	JR NC,.skip2
 	LD HL,ED_STR_PRESS_RET
 	JP ED_COPY_PSTR
 
-_skip2:
+.skip2:
 	LD HL,LINE_BUF
 	LD B,(HL)
 	INC B
-_loop:
+.loop:
 	DEC B
 	RET Z
 	INC HL
 	LD A,(HL)
 	LD (DE),A
 	INC DE
-	JR _loop
+	JR .loop
 
 ED_GET_MSG_STR:
 	LD A,(ED_MSG_FLAG)
 	LD HL,ED_MSG_LIST
-_loop:
+.loop:
 	DEC A
 	RET Z
 	LD C,(HL)
 	LD B,00H
 	INC BC
 	ADD HL,BC
-	JR _loop
+	JR .loop
 
 ; --- 386EH..39A8H: Editor status/prompt/error message strings ---
 ED_MSG_STRINGS:
@@ -2148,22 +2148,22 @@ ED_BUILD_STATUS_LINE:
 	EX DE,HL
 	LD A,(CUR_INS_MODE)
 	OR A
-	JR Z,_skip
+	JR Z,.skip
 	LD HL,ED_STR_INS
 	CALL ED_COPY_PSTR
-_skip:
+.skip:
 	LD A,(CUR_AUTO_MODE)
 	OR A
-	JR Z,_skip2
+	JR Z,.skip2
 	LD HL,ED_STR_AUT
 	CALL ED_COPY_PSTR
-_skip2:
+.skip2:
 	LD A,(CUR_TABS_MODE)
 	OR A
-	JR Z,_skip3
+	JR Z,.skip3
 	LD HL,ED_STR_TAB
 	CALL ED_COPY_PSTR
-_skip3:
+.skip3:
 	LD A,(ED_ADJ_MODE)
 	OR A
 	RET Z
@@ -2179,30 +2179,30 @@ ED_FMT_DEC:
 	XOR A
 	LD (DE),A
 	LD BC,2710H
-	CALL _next
+	CALL .next
 	LD BC,03E8H
-	CALL _next
+	CALL .next
 	LD BC,0064H
-	CALL _next
+	CALL .next
 	LD C,0AH
-	CALL _next
+	CALL .next
 	LD A,L
-	JR _skip
+	JR .skip
 
-_next:
+.next:
 	XOR A
-_loop:
+.loop:
 	INC A
 	SBC HL,BC
-	JR NC,_loop
+	JR NC,.loop
 	ADD HL,BC
 	DEC A
-	JR NZ,_skip
+	JR NZ,.skip
 	LD A,(DE)
 	OR A
 	RET Z
 	XOR A
-_skip:
+.skip:
 	ADD A,30H
 	LD (DE),A
 	INC DE
@@ -2212,22 +2212,22 @@ ED_PREP_STATUS_ROW:
 	LD HL,ED_STATUS_MODE
 	CP (HL)
 	LD (HL),A
-	JR Z,_skip
+	JR Z,.skip
 	LD HL,(SCR_BUF_START)
 	LD C,00H
-	CALL _next
-_skip:
+	CALL .next
+.skip:
 	LD HL,(TEXT_MAX)
 	LD D,H
 	LD E,L
 	LD C,20H
-_next:
+.next:
 	LD A,(CFG_WIDTH)
 	LD B,A
-_loop:
+.loop:
 	LD (HL),C
 	INC HL
-	DJNZ _loop
+	DJNZ .loop
 	RET
 
 ED_FLUSH_ROW0:
@@ -2243,18 +2243,18 @@ ED_FLUSH_ROW:
 	LD DE,(SCR_BUF_START)
 	ADD HL,DE
 	LD DE,(TEXT_MAX)
-_loop:
+.loop:
 	LD A,(DE)
 	CP (HL)
-	JR NZ,_skip
+	JR NZ,.skip
 	INC HL
 	INC DE
 	DEC C
-	JR NZ,_loop
+	JR NZ,.loop
 	POP DE
 	RET
 
-_skip:
+.skip:
 	PUSH HL
 	PUSH DE
 	ADD HL,BC
@@ -2262,16 +2262,16 @@ _skip:
 	ADD HL,BC
 	EX DE,HL
 	LD B,C
-_loop2:
+.loop2:
 	DEC HL
 	DEC DE
 	LD A,(DE)
 	CP (HL)
-	JR NZ,_skip2
+	JR NZ,.skip2
 	DEC C
-	JR _loop2
+	JR .loop2
 
-_skip2:
+.skip2:
 	POP HL
 	POP DE
 	PUSH HL
@@ -2286,11 +2286,11 @@ _skip2:
 	LD E,A
 	CALL CRT_GOTOXY
 	LD B,C
-_loop3:
+.loop3:
 	LD A,(HL)
 	CALL ED_OUT_CHAR
 	INC HL
-	DJNZ _loop3
+	DJNZ .loop3
 	RET
 
 ED_DRAW_CHAR_AT_CUR:
@@ -2308,15 +2308,15 @@ ED_OUT_CHAR:
 	PUSH BC
 	CP 1DH
 	LD C,2BH
-	JR Z,_skip
+	JR Z,.skip
 	CP 1EH
 	LD C,3EH
-	JR Z,_skip
+	JR Z,.skip
 	CP 1FH
 	LD C,3CH
-	JR Z,_skip
+	JR Z,.skip
 	LD C,49H
-_skip:
+.skip:
 	LD A,C
 	PUSH AF
 	CALL CRT_REV_ON
@@ -2335,28 +2335,28 @@ ED_REDRAW_RESET:
 ED_REDRAW_STEP:
 	LD A,(ED_REDRAW_ROW)
 	OR A
-	JR NZ,_skip2
+	JR NZ,.skip2
 	CALL ED_APPLY_SCROLL
 	LD A,(ED_MSG_FLAG)
 	OR A
-	JR Z,_skip
+	JR Z,.skip
 	CALL ED_BUILD_MSG_LINE
 	CALL ED_FLUSH_ROW0
-_skip:
+.skip:
 	CALL ED_CUR_LINE_START
 	CALL ED_RENDER_LINE
 	LD HL,(ED_TOP_PTR)
 	LD A,(ED_ROW)
-	JR _next
+	JR .next
 
-_skip2:
+.skip2:
 	LD HL,CFG_HEIGHT
 	CP (HL)
 	RET Z
 	LD HL,(ED_DRAW_PTR)
 	CALL ED_RENDER_LINE
 	LD A,(ED_REDRAW_ROW)
-_next:
+.next:
 	LD (ED_DRAW_PTR),HL
 	LD D,A
 	CALL ED_FLUSH_ROW
@@ -2381,13 +2381,13 @@ ED_POLL_KEY_SEQ:
 	LD C,(HL)
 	INC C
 	DEC C
-	JR Z,_skip
+	JR Z,.skip
 	CP 01H
-	JR C,_loop2
+	JR C,.loop2
 	CP 1BH
-	JR NC,_skip
+	JR NC,.skip
 	ADD A,40H
-_skip:
+.skip:
 	LD B,00H
 	LD HL,ED_KEY_BUF
 	ADD HL,BC
@@ -2397,63 +2397,63 @@ _skip:
 	LD (HL),C
 	LD HL,ED_ALTKEY
 	XOR A
-_loop:
+.loop:
 	PUSH AF
-_loop2:
+.loop2:
 	LD B,(HL)
 	INC B
 	DEC B
-	JR Z,_skip3
+	JR Z,.skip3
 	PUSH BC
 	INC HL
 	LD B,(HL)
 	INC HL
 	INC B
 	DEC B
-	JR Z,_skip2
+	JR Z,.skip2
 	LD DE,ED_KEY_BUF
-_loop3:
+.loop3:
 	LD A,(DE)
 	CP (HL)
-	JR NZ,_loop4
+	JR NZ,.loop4
 	INC HL
 	INC DE
 	DEC B
-	JR Z,_skip5
+	JR Z,.skip5
 	DEC C
-	JR NZ,_loop3
+	JR NZ,.loop3
 	POP BC
 	POP AF
 	OR A
 	RET
 
-_loop4:
+.loop4:
 	INC HL
-	DJNZ _loop4
-_skip2:
+	DJNZ .loop4
+.skip2:
 	POP BC
-	JR _loop2
+	JR .loop2
 
-_skip3:
+.skip3:
 	POP AF
 	OR A
-	JR NZ,_skip4
+	JR NZ,.skip4
 	DEC A
 	LD HL,ED_STDKEY
-	JR _loop
+	JR .loop
 
-_skip4:
+.skip4:
 	LD A,(ED_LAST_KEY)
 	LD E,A
 	LD D,01H
-	JR _next
+	JR .next
 
-_skip5:
+.skip5:
 	POP BC
 	POP AF
 	LD E,B
 	LD D,00H
-_next:
+.next:
 	SCF
 	RET
 
@@ -2468,45 +2468,45 @@ EDITOR_READ_KEY:
 	LD (ED_FORCE_REDRAW),A
 	LD A,B
 	OR A
-	JR NZ,_skip
-_loop:
+	JR NZ,.skip
+.loop:
 	LD DE,(ED_CURSOR_XY)
 	CALL CRT_GOTOXY
-_loop2:
+.loop2:
 	CALL KEYPRESS
 	LD A,H
 	OR L
-	JR NZ,_skip2
-_skip:
+	JR NZ,.skip2
+.skip:
 	LD A,(ED_REDRAW_ROW)
 	PUSH AF
 	CALL ED_REDRAW_STEP
 	POP AF
 	OR A
-	JR Z,_loop
+	JR Z,.loop
 	LD A,(ED_REDRAW_ROW)
 	LD HL,CFG_HEIGHT
 	CP (HL)
-	JR NZ,_loop2
+	JR NZ,.loop2
 	LD DE,(ED_CURSOR_XY)
 	CALL CRT_GOTOXY
-_skip2:
+.skip2:
 	CALL ED_POLL_KEY_SEQ
-	JR NC,_loop2
+	JR NC,.loop2
 	INC D
 	DEC D
-	JR Z,_skip4
+	JR Z,.skip4
 	LD A,E
 	CP ' '
-	JR C,_skip3
+	JR C,.skip3
 	CP 7FH
-	JR NZ,_skip4
-_skip3:
+	JR NZ,.skip4
+.skip3:
 	XOR A
 	LD (ED_KEY_LEN),A
-	JR _loop2
+	JR .loop2
 
-_skip4:
+.skip4:
 	XOR A
 	LD (ED_SCROLL_DELTA),A
 	RET

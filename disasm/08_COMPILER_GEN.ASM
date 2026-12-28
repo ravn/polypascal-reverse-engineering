@@ -1,0 +1,1344 @@
+; ============================================================================
+; 08_COMPILER_GEN.ASM -- Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
+; ============================================================================
+
+
+; --- 61C6H ---
+EMIT_INLINE_BYTES:
+	EX (SP),HL
+	PUSH BC
+	LD B,(HL)
+	INC HL
+_loop:
+	LD A,(HL)
+	CALL EMIT_BYTE
+	INC HL
+	DJNZ _loop
+	POP BC
+	EX (SP),HL
+	RET
+
+L_61D4:
+	LD A,C
+	CALL EMIT_BYTE
+L_61D8:
+	LD HL,7100H
+	INC C
+_loop:
+	DEC C
+	RET Z
+	LD A,(HL)
+	INC HL
+	CALL EMIT_BYTE
+	JR _loop
+
+L_61E5:
+	LD A,0E5H
+	JR EMIT_BYTE
+
+L_61E9:
+	LD A,0E1H
+	JR EMIT_BYTE
+
+L_61ED:
+	LD A,0C3H
+	JR EMIT_BYTE
+
+L_61F1:
+	LD A,E
+	CALL EMIT_BYTE
+	LD A,D
+	JR EMIT_BYTE
+
+; --- 61F8H ---
+EMIT_JP:
+	LD A,0C3H
+	JR L_620A
+
+; --- 61FCH ---
+EMIT_CALL:
+	LD A,0CDH
+	JR L_620A
+
+; --- 6200H ---
+EMIT_LD_BC:
+	LD A,01H
+	JR L_620A
+
+; --- 6204H ---
+EMIT_LD_DE:
+	LD A,11H
+	JR L_620A
+
+; --- 6208H ---
+EMIT_LD_HL:
+	LD A,21H
+L_620A:
+	CALL EMIT_BYTE
+
+; --- 620DH ---
+EMIT_WORD:
+	LD A,L
+	CALL EMIT_BYTE
+	LD A,H
+
+; --- 6212H ---
+EMIT_BYTE:
+	PUSH BC
+	LD B,A
+	LD A,(7180H)
+	OR A
+	JR NZ,_skip
+	LD (IY+0),B
+_skip:
+	INC IY
+	OR A
+	JR Z,_skip3
+	PUSH HL
+	PUSH DE
+	DEC A
+	JR Z,_skip2
+	PUSH IY
+	POP DE
+	DEC DE
+	LD HL,(REL_ERR_POS)
+	OR A
+	SBC HL,DE
+	CALL EXPECT_NZ_ERR
+	db	0C8H			; error code 200
+	JR _next
+
+_skip2:
+	CALL L_6278
+_next:
+	POP DE
+	POP HL
+_skip3:
+	POP BC
+
+; --- 623DH ---
+CHECK_MEM_OVERFLOW:
+	PUSH HL
+	PUSH DE
+	PUSH IY
+	POP DE
+	LD A,(7180H)
+	OR A
+	JR Z,_skip
+	LD DE,(727DH)
+	DEC A
+	JR NZ,_skip
+	LD DE,(727FH)
+	LD A,(71A2H)
+	OR A
+	JR Z,_skip
+	LD DE,(7284H)
+_skip:
+	LD HL,(7211H)
+	SCF
+	SBC HL,DE
+	CALL ERR_IF_C
+	db	45H			; error code 69
+	PUSH IY
+	POP DE
+	LD HL,(7188H)
+	DEC H
+	DEC H
+	SBC HL,DE
+	CALL ERR_IF_C
+	db	46H			; error code 70
+	POP DE
+	POP HL
+	RET
+
+L_6278:
+	LD HL,7279H
+	SET 1,(HL)
+	BIT 0,(HL)
+	JR Z,_skip
+	RES 0,(HL)
+	PUSH BC
+	CALL L_636F
+	POP BC
+_skip:
+	LD A,(727AH)
+	LD E,A
+	LD D,00H
+	LD HL,7000H
+	ADD HL,DE
+	LD (HL),B
+	INC A
+	JP P,_skip2
+	CALL FLUSH_COM_BUFFER
+	LD HL,(71E8H)
+	INC HL
+	LD (71E8H),HL
+	XOR A
+_skip2:
+	LD (727AH),A
+	RET
+
+L_62A6:
+	LD HL,(7188H)
+	OR A
+	SBC HL,DE
+	CALL ERR_IF_C
+	db	46H			; error code 70
+	LD (7188H),HL
+	JR CHECK_MEM_OVERFLOW
+
+L_62B5:
+	PUSH IY
+	POP DE
+L_62B8:
+	LD A,(7180H)
+	DEC A
+	JR Z,_skip
+	PUSH IY
+	PUSH HL
+	POP IY
+	CALL L_61F1
+	POP IY
+	RET
+
+_skip:
+	PUSH BC
+	PUSH DE
+	PUSH HL
+	LD HL,(727DH)
+	LD A,(7281H)
+	LD B,A
+	INC B
+_loop:
+	DEC B
+	JR Z,_skip3
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	EX (SP),HL
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	EX (SP),HL
+	JR C,_skip2
+	INC HL
+	INC HL
+	INC HL
+	JR _loop
+
+_skip2:
+	DEC HL
+	EX DE,HL
+	LD L,B
+	LD H,00H
+	ADD HL,HL
+	ADD HL,HL
+	LD B,H
+	LD C,L
+	ADD HL,DE
+	LD D,H
+	LD E,L
+	DEC HL
+	INC DE
+	INC DE
+	INC DE
+	LDDR
+	INC HL
+_skip3:
+	POP DE
+	LD (HL),E
+	INC HL
+	LD (HL),D
+	INC HL
+	POP DE
+	LD (HL),E
+	INC HL
+	LD (HL),D
+	POP BC
+	LD HL,7281H
+	INC (HL)
+	RET NZ
+	XOR A
+	JR L_6311
+
+L_630C:
+	LD A,(7281H)
+	OR A
+	RET Z
+L_6311:
+	PUSH BC
+	PUSH DE
+	PUSH IY
+	LD B,A
+	LD HL,(727DH)
+_loop:
+	PUSH BC
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	INC HL
+	PUSH HL
+	EX DE,HL
+	CALL SET_CODE_PTR
+	POP HL
+	LD B,(HL)
+	INC HL
+	PUSH HL
+	CALL L_6278
+	POP HL
+	LD B,(HL)
+	INC HL
+	PUSH HL
+	CALL L_6278
+	POP HL
+	POP BC
+	DJNZ _loop
+	POP HL
+	POP DE
+	POP BC
+
+; --- 6338H ---
+SET_CODE_PTR:
+	PUSH HL
+	POP IY
+	LD A,(7180H)
+	DEC A
+	RET NZ
+	PUSH DE
+	PUSH BC
+	LD DE,(7182H)
+	OR A
+	SBC HL,DE
+	LD A,L
+	AND 7FH
+	LD (727AH),A
+	ADD HL,HL
+	LD L,H
+	RLA
+	AND 01H
+	LD H,A
+	LD DE,(727BH)
+	ADD HL,DE
+	LD DE,(71E8H)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR Z,_exit
+	PUSH HL
+	CALL FLUSH_COM_BUFFER
+	POP HL
+	LD (71E8H),HL
+_exit:
+	POP BC
+	POP DE
+	RET
+
+L_636F:
+	LD C,21H
+	JR L_637F
+
+; --- 6373H ---
+FLUSH_COM_BUFFER:
+	LD HL,7279H
+	SET 0,(HL)
+	BIT 1,(HL)
+	RET Z
+	RES 1,(HL)
+	LD C,22H
+L_637F:
+	PUSH BC
+	LD DE,7000H
+	LD C,BDOS_SETDMA
+	CALL BDOS_WRAPPER
+	POP BC
+	LD DE,71C7H
+	CALL BDOS_WRAPPER
+	OR A
+	RET Z
+	DEC A
+	RET Z
+	CP 03H
+	RET Z
+	CALL EXPECT_ERR
+	db	0FAH			; error code 250
+L_639A:
+	EXX
+	LD DE,7202H
+	JR L_63A4
+
+L_63A0:
+	EXX
+	LD DE,71F5H
+L_63A4:
+	POP HL
+	LD (7273H),HL
+	LD HL,0FFF3H
+	ADD HL,SP
+	LD SP,HL
+	EX DE,HL
+	LD BC,000DH
+	LDIR
+L_63B3:
+	LD HL,(7273H)
+	PUSH HL
+	EXX
+	RET
+
+L_63B9:
+	EXX
+	LD DE,7202H
+	JR L_63C3
+
+L_63BF:
+	EXX
+	LD DE,71F5H
+L_63C3:
+	POP HL
+	LD (7273H),HL
+	LD HL,0000H
+	ADD HL,SP
+	LD BC,000DH
+	LDIR
+	LD SP,HL
+	JR L_63B3
+
+L_63D3:
+	EXX
+	LD DE,7202H
+	JR L_63DD
+
+L_63D9:
+	EXX
+	LD DE,71F5H
+L_63DD:
+	LD HL,0002H
+	ADD HL,SP
+	LD BC,000DH
+	LDIR
+	EXX
+	RET
+
+L_63E8:
+	PUSH IY
+	POP DE
+L_63EB:
+	LD A,D
+	CALL L_63F0
+	LD A,E
+L_63F0:
+	PUSH HL
+	LD HL,(7211H)
+	LD (HL),A
+	DEC HL
+	LD (7211H),HL
+	POP HL
+	JP CHECK_MEM_OVERFLOW
+
+L_63FD:
+	LD A,(IX+0)
+	CALL L_68B3
+L_6403:
+	CALL ERR_IF_C
+	db	37H			; error code 55
+	CALL L_6546
+L_640A:
+	CALL SCAN_KW_TABLE
+	LD A,(IX+0)
+_loop:
+	CP 'a'
+	JR C,_skip
+	CP 'z'+1
+	JR NC,_skip
+	SUB 20H
+_skip:
+	CALL L_63F0
+	INC IX
+	LD A,(IX+0)
+	CALL L_68C4
+	JR NC,_loop
+	LD HL,(7211H)
+	INC HL
+	SET 7,(HL)
+	JP SKIP_WS_AND_COMMENTS
+
+L_6430:
+	LD A,(IX+0)
+	CALL L_68B3
+	CALL ERR_IF_C
+	db	37H			; error code 55
+	JR L_640A
+
+L_643C:
+	LD HL,(7213H)
+	LD DE,(7211H)
+	OR A
+	SBC HL,DE
+	EX DE,HL
+	CALL L_63EB
+	LD HL,(7211H)
+	LD (7213H),HL
+	RET
+
+L_6451:
+	LD HL,(7219H)
+	JR L_6459
+
+L_6456:
+	LD HL,(7215H)
+L_6459:
+	LD (721BH),HL
+	LD A,(725EH)
+	CP C
+	JR Z,_skip5
+	LD A,C
+	LD (725EH),A
+	LD HL,(7213H)
+_loop:
+	LD DE,(721BH)
+	XOR A
+	SBC HL,DE
+	ADD HL,DE
+	JR NZ,_skip
+	XOR A
+	LD (725FH),A
+	DEC A
+	RET
+
+_skip:
+	INC HL
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	ADD HL,DE
+	LD A,(HL)
+	OR A
+	JR Z,_loop
+	DEC HL
+	LD A,(HL)
+	INC HL
+	CP C
+	JR NZ,_loop
+	PUSH IX
+	POP DE
+	PUSH BC
+	PUSH HL
+	DEC HL
+	DEC HL
+_loop2:
+	LD B,(HL)
+	LD A,(DE)
+	DEC HL
+	INC DE
+	LD C,B
+	RES 7,B
+	CP 'a'
+	JR C,_skip2
+	CP 'z'+1
+	JR NC,_skip2
+	SUB 20H
+_skip2:
+	CP B
+	JR NZ,_skip3
+	BIT 7,C
+	JR Z,_loop2
+	LD A,(DE)
+	CALL L_68C4
+	JR C,_skip4
+_skip3:
+	POP HL
+	POP BC
+	JR _loop
+
+_skip4:
+	LD (7260H),HL
+	LD (7262H),DE
+	POP HL
+	POP BC
+	LD A,(HL)
+	LD (725FH),A
+_skip5:
+	LD HL,(7260H)
+	LD DE,(7262H)
+	LD A,(725FH)
+	CP B
+	RET
+
+L_64CA:
+	CALL L_6456
+	RET NZ
+	JR L_650C
+
+; --- 64D0H ---
+MATCH_KW_TBL:
+	EX (SP),HL
+	LD C,(HL)
+	INC HL
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	INC HL
+	EX (SP),HL
+	EX DE,HL
+L_64D9:
+	CALL L_64F3
+	RET Z
+	DEC HL
+_loop:
+	BIT 7,(HL)
+	INC HL
+	JR Z,_loop
+	LD B,00H
+	ADD HL,BC
+	LD A,(HL)
+	OR A
+	JR NZ,L_64D9
+	DEC A
+	RET
+
+; --- 64ECH ---
+MATCH_KW_EXACT:
+	EX (SP),HL
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	INC HL
+	EX (SP),HL
+	EX DE,HL
+L_64F3:
+	PUSH IX
+	POP DE
+	LD A,(HL)
+	CALL L_68B3
+	JR C,_skip
+	CALL L_6512
+	RET NZ
+	LD A,(DE)
+	CALL L_68C4
+	JR C,L_650C
+	OR A
+	RET
+
+_skip:
+	CALL L_6512
+	RET NZ
+L_650C:
+	PUSH DE
+	POP IX
+	JP SKIP_WS_AND_COMMENTS
+
+L_6512:
+	PUSH BC
+_loop:
+	LD B,(HL)
+	LD A,(DE)
+	INC HL
+	INC DE
+	LD C,B
+	RES 7,B
+	CP 'a'
+	JR C,_skip
+	CP 'z'+1
+	JR NC,_skip
+	SUB 20H
+_skip:
+	CP B
+	JR NZ,_exit
+	BIT 7,C
+	JR Z,_loop
+	XOR A
+_exit:
+	POP BC
+	RET
+
+; --- 652EH ---
+SCAN_KW_TABLE:
+	LD HL,6C03H
+_loop:
+	LD C,(HL)
+	INC C
+	RET Z
+	DEC C
+	INC HL
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	INC HL
+	PUSH HL
+	EX DE,HL
+	CALL L_64D9
+	POP HL
+	JR NZ,_loop
+	CALL EXPECT_ERR
+	db	5BH			; error code 91
+L_6546:
+	LD A,(722FH)
+	LD C,A
+	CALL L_6451
+	LD A,(725FH)
+	OR A
+	RET Z
+	CALL EXPECT_ERR
+	db	04H			; error code 4
+L_6556:
+	LD A,5BH
+	CALL L_659F
+	RET Z
+	LD A,(IX+0)
+	CP '('
+	RET NZ
+	LD A,(IX+1)
+	CP '.'
+	RET NZ
+L_6568:
+	INC IX
+	JP L_6608
+
+L_656D:
+	LD A,5DH
+	CALL L_659F
+	RET Z
+	LD A,(IX+0)
+	CP '.'
+	RET NZ
+	LD A,(IX+1)
+	CP ')'
+	RET NZ
+	JR L_6568
+
+L_6581:
+	LD A,3AH
+	JR L_659F
+
+L_6585:
+	LD A,3BH
+	JR L_659F
+
+L_6589:
+	LD A,2CH
+	JR L_659F
+
+L_658D:
+	LD A,2EH
+	JR L_659F
+
+L_6591:
+	LD A,28H
+	JR L_659F
+
+L_6595:
+	LD A,29H
+	JR L_659F
+
+L_6599:
+	LD A,3DH
+	JR L_659F
+
+L_659D:
+	LD A,5EH
+L_659F:
+	CP (IX+0)
+	RET NZ
+	JP L_6608
+
+L_65A6:
+	CALL L_6556
+	RET Z
+	CALL EXPECT_ERR
+	db	38H			; error code 56
+L_65AE:
+	CALL L_656D
+	RET Z
+	CALL EXPECT_ERR
+	db	39H			; error code 57
+L_65B6:
+	CALL L_6581
+	RET Z
+	CALL EXPECT_ERR
+	db	3AH			; error code 58
+L_65BE:
+	CALL L_6585
+	RET Z
+L_65C2:
+	CALL EXPECT_ERR
+	db	3BH			; error code 59
+L_65C6:
+	CALL L_6585
+	RET Z
+	LD A,(7236H)
+	OR A
+	JR Z,L_65C2
+	CALL EXPECT_ERR
+	db	3CH			; error code 60
+L_65D4:
+	CALL L_6589
+	RET Z
+	CALL EXPECT_ERR
+	db	3DH			; error code 61
+L_65DC:
+	CALL L_6591
+	RET Z
+	CALL EXPECT_ERR
+	db	3EH			; error code 62
+L_65E4:
+	CALL L_6595
+	RET Z
+	CALL EXPECT_ERR
+	db	3FH			; error code 63
+L_65EC:
+	CALL L_6599
+	RET Z
+	CALL EXPECT_ERR
+	db	40H			; error code 64
+L_65F4:
+	CALL MATCH_KW_EXACT
+	dw	KW_6C75		; expected keyword string
+	RET Z
+	CALL EXPECT_ERR
+	db	41H			; error code 65
+L_65FE:
+	CALL MATCH_KW_EXACT
+	dw	KW_6C50		; expected keyword string
+	RET Z
+	CALL EXPECT_ERR
+	db	42H			; error code 66
+L_6608:
+	CALL L_6792
+
+; --- 660BH ---
+SKIP_WS_AND_COMMENTS:
+	XOR A
+	LD (7236H),A
+	DEC A
+	LD (725EH),A
+	LD A,(IX+0)
+	OR A
+	JR Z,L_6608
+	CP ' '
+	JR Z,L_6608
+	CP 09H
+	JR Z,L_6608
+	CP '('
+	JR Z,_skip
+	CP '{'
+	JR Z,_skip2
+_loop:
+	XOR A
+	RET
+
+_skip:
+	LD A,(IX+1)
+	CP '*'
+	JR NZ,_loop
+	CALL L_6792
+_skip2:
+	PUSH BC
+	LD B,(IX+0)
+	LD A,(IX+1)
+	CP '$'
+	JR Z,_skip4
+_loop2:
+	CALL L_6792
+_loop3:
+	LD A,B
+	CP '*'
+	LD A,(IX+0)
+	JR NZ,_skip3
+	CP B
+	JR NZ,_loop2
+	LD A,(IX+1)
+	CP ')'
+	JR NZ,_loop2
+	CALL L_6792
+	JR _next
+
+_skip3:
+	CP '}'
+	JR NZ,_loop2
+_next:
+	POP BC
+	JR L_6608
+
+_skip4:
+	PUSH BC
+	PUSH DE
+	PUSH HL
+	CALL L_6792
+_loop4:
+	CALL L_6792
+	LD A,(IX+0)
+	CALL TOUPPER
+	CP 'I'
+	LD B,01H
+	JR Z,_skip5
+	CP 'R'
+	LD B,02H
+	JR Z,_skip5
+	CP 'A'
+	LD B,04H
+	JR Z,_skip5
+	CP 'U'
+	LD B,08H
+	JR Z,_skip5
+	CP 'S'
+	LD B,10H
+	JR Z,_skip5
+	CP 'V'
+	LD B,20H
+	JR Z,_skip5
+	CP 'B'
+	LD B,40H
+	JR Z,_skip5
+	CP 'C'
+	LD B,80H
+	JR Z,_skip5
+	CP 'W'
+	JR Z,_skip7
+	LD B,00H
+	CP 'K'
+	JR Z,_skip5
+	CP 'D'
+	JR Z,_skip5
+	CP 'F'
+	JR Z,_loop8
+	CP 'G'
+	JR Z,_loop8
+	CP 'P'
+	JR Z,_loop8
+_loop5:
+	POP HL
+	POP DE
+	POP BC
+	JR _loop3
+
+_skip5:
+	CALL L_6792
+	LD A,(IX+0)
+	LD C,00H
+	CP '+'
+	JR Z,_skip6
+	DEC C
+	CP '-'
+	JR Z,_skip6
+	DEC B
+	JR NZ,_loop5
+	JR _loop9
+
+_skip6:
+	LD HL,723BH
+	LD A,(HL)
+	XOR C
+	OR B
+	XOR C
+	LD (HL),A
+_loop6:
+	CALL L_6792
+_loop7:
+	LD A,(IX+0)
+	CP ','
+	JR Z,_loop4
+	JR _loop5
+
+_skip7:
+	CALL L_6792
+	LD A,(IX+0)
+	CALL L_68C8
+	JR C,_loop5
+	SUB 30H
+	LD (7265H),A
+	JR _loop6
+
+_loop8:
+	CALL L_6792
+	LD A,(IX+0)
+	CALL L_68C8
+	JR NC,_loop8
+	JR _loop7
+
+_loop9:
+	CP ' '
+	JR NZ,_skip8
+	CALL L_6792
+	LD A,(IX+0)
+	JR _loop9
+
+_skip8:
+	PUSH IX
+	POP DE
+	CALL SET_EXT_PAS
+	PUSH DE
+	POP IX
+	LD DE,005CH
+	PUSH DE
+	LD C,BDOS_OPEN
+	CALL BDOS_WRAPPER
+	POP HL
+	INC A
+	CALL EXPECT_NZ_ERR
+	db	44H			; error code 68
+	LD DE,71A3H
+	LD BC,0024H
+	LDIR
+	LD A,(7180H)
+	DEC A
+	JR Z,_skip9
+	LD HL,7000H
+	LD (7282H),HL
+	LD HL,7080H
+	LD A,01H
+	JR _next2
+
+_skip9:
+	LD HL,(7211H)
+	LD DE,(727FH)
+	LD (7282H),DE
+	OR A
+	SBC HL,DE
+	SRL H
+	RR L
+	LD A,H
+	OR A
+	CALL EXPECT_NZ_ERR
+	db	45H			; error code 69
+	LD A,L
+	AND 80H
+	LD L,A
+	PUSH HL
+	ADD HL,HL
+	LD A,H
+	POP HL
+	ADD HL,DE
+_next2:
+	LD (7284H),HL
+	LD (7287H),HL
+	LD (7286H),A
+	LD (71A2H),A
+	LD HL,(71EFH)
+	LD (724BH),HL
+	LD HL,0000H
+	LD (7289H),HL
+	LD (71EFH),HL
+	LD A,(723BH)
+	LD (723DH),A
+	LD A,(7265H)
+	LD (7266H),A
+	JP _loop5
+
+L_6792:
+	LD A,(IX+0)
+	INC IX
+	OR A
+	RET NZ
+	PUSH BC
+	PUSH DE
+	PUSH HL
+	LD A,(7240H)
+	OR A
+	CALL EXPECT_Z_ERR
+	db	43H			; error code 67
+	LD HL,(71EDH)
+	INC HL
+	LD (71EDH),HL
+	LD HL,(71EFH)
+	INC HL
+	LD (71EFH),HL
+	LD HL,(7275H)
+	LD (7277H),HL
+	LD HL,(7289H)
+	LD (728BH),HL
+	LD IX,7080H
+	CALL _next3
+	LD HL,7080H
+	LD B,7FH
+_loop:
+	PUSH HL
+	PUSH BC
+	CALL _next
+	POP BC
+	POP HL
+	CP 0DH
+	JR Z,_skip4
+	CP 1AH
+	JR Z,_skip3
+	CP 09H
+	JR Z,_skip
+	CP ' '
+	JR C,_loop
+_skip:
+	DJNZ _skip2
+	INC B
+	JR _loop
+
+_skip2:
+	LD (HL),A
+	INC HL
+	JR _loop
+
+_skip3:
+	LD (7240H),A
+_skip4:
+	LD (HL),00H
+	POP HL
+	POP DE
+	POP BC
+	RET
+
+_next:
+	LD A,(71A2H)
+	OR A
+	JR NZ,_loop2
+	LD HL,(7275H)
+	LD A,(HL)
+	CP 1AH
+	RET Z
+	INC HL
+	LD (7275H),HL
+	RET
+
+_loop2:
+	LD HL,(7287H)
+	LD DE,(7284H)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR C,_skip6
+	LD DE,(7282H)
+	LD A,(7286H)
+	LD B,A
+_loop3:
+	PUSH BC
+	PUSH DE
+	LD C,BDOS_SETDMA
+	CALL BDOS_WRAPPER
+	LD DE,71A3H
+	LD C,BDOS_READSEQ
+	CALL BDOS_WRAPPER
+	POP DE
+	POP BC
+	OR A
+	JR NZ,_skip5
+	LD HL,CMD_LINE
+	ADD HL,DE
+	EX DE,HL
+	DJNZ _loop3
+	JR _next2
+
+_skip5:
+	LD A,1AH
+	LD (DE),A
+	INC DE
+	LD (7284H),DE
+_next2:
+	LD HL,(7282H)
+_skip6:
+	LD A,(HL)
+	INC HL
+	LD (7287H),HL
+	CP 20H
+	JR NC,_skip7
+	CP 0DH
+	JR Z,_skip7
+	CP 09H
+	JR Z,_skip7
+	CP 1AH
+	JR NZ,_loop2
+	XOR A
+	LD (71A2H),A
+	LD HL,(724BH)
+	LD (71EFH),HL
+	LD A,(723DH)
+	LD (723BH),A
+	LD A,(7266H)
+	LD (7265H),A
+	LD A,0DH
+	RET
+
+_skip7:
+	LD HL,(7289H)
+	INC HL
+	LD (7289H),HL
+	RET
+
+_next3:
+	LD HL,724DH
+	INC (HL)
+	LD A,(HL)
+	CP 0AH
+	RET NZ
+	LD (HL),00H
+	PUSH IX
+	PUSH IY
+	LD A,0DH
+	CALL CON_OUT_A
+	LD HL,(71EDH)
+	CALL L_2C1F
+	CALL KEYPRESS
+	LD A,H
+	OR L
+	CALL NZ,CON_IN_A
+	POP IY
+	POP IX
+	CP 03H
+	CALL EXPECT_NZ_ERR
+	db	0FFH			; error code 255
+	LD (PENDING_KEY),A
+	RET
+
+; --- 68A7H ---
+BDOS_WRAPPER:
+	PUSH IX
+	PUSH IY
+	CALL CPM_BDOS
+	POP IY
+	POP IX
+	RET
+
+L_68B3:
+	CP 'A'
+	RET C
+	CP 'Z'+1
+	CCF
+	RET NC
+	CP '_'
+	RET Z
+	CP 'a'
+	RET C
+	CP 'z'+1
+	CCF
+	RET
+
+L_68C4:
+	CALL L_68B3
+	RET NC
+L_68C8:
+	CP '0'
+	RET C
+	CP '9'+1
+	CCF
+	RET
+
+L_68CF:
+	LD A,H
+	XOR D
+	LD A,H
+	JP M,_skip
+	CP D
+	RET NZ
+	LD A,L
+	CP E
+	RET
+
+_skip:
+	RLA
+	RET
+
+L_68DC:
+	LD B,H
+	LD C,L
+	LD HL,0000H
+	LD A,10H
+_loop:
+	ADD HL,HL
+	RET C
+	EX DE,HL
+	ADD HL,HL
+	EX DE,HL
+	JR NC,_skip
+	ADD HL,BC
+	RET C
+_skip:
+	DEC A
+	JR NZ,_loop
+	RET
+
+; --- 68F0H ---
+DIV16_UNUSED:
+	LD B,D
+	LD C,E
+	EX DE,HL
+	XOR A
+	LD H,A
+	LD L,A
+	LD A,11H
+_loop:
+	ADC HL,HL
+	SBC HL,BC
+	JR NC,_skip
+	ADD HL,BC
+	SCF
+_skip:
+	CCF
+	RL E
+	RL D
+	DEC A
+	JR NZ,_loop
+	EX DE,HL
+	RET
+
+; --- 690AH ---
+ERR_IF_C:
+	EX (SP),HL
+	INC HL
+	EX (SP),HL
+	RET NC
+	JR L_6920
+
+; --- 6910H ---
+ERR_IF_NC:
+	EX (SP),HL
+	INC HL
+	EX (SP),HL
+	RET C
+	JR L_6920
+
+; --- 6916H ---
+EXPECT_NZ_ERR:
+	EX (SP),HL
+	INC HL
+	EX (SP),HL
+	RET NZ
+	JR L_6920
+
+; --- 691CH ---
+EXPECT_Z_ERR:
+	EX (SP),HL
+	INC HL
+	EX (SP),HL
+	RET Z
+L_6920:
+	POP HL
+	DEC HL
+	PUSH HL
+
+; --- 6923H ---
+EXPECT_ERR:
+	POP HL
+	LD A,(HL)
+
+; --- 6925H ---
+ERROR_ABORT:
+	LD (7181H),A
+	OR A
+	JR Z,_skip2
+	PUSH IX
+	POP HL
+	LD DE,7080H
+	SBC HL,DE
+	LD DE,(728BH)
+	LD A,(71A2H)
+	OR A
+	JR NZ,_skip
+	LD DE,(7190H)
+	SBC HL,DE
+	LD DE,(7277H)
+_skip:
+	ADD HL,DE
+	LD (71EBH),HL
+_skip2:
+	LD A,(7180H)
+	DEC A
+	JR NZ,_skip3
+	LD DE,71C7H
+	LD C,BDOS_CLOSE
+	CALL BDOS_WRAPPER
+_skip3:
+	LD SP,(720FH)

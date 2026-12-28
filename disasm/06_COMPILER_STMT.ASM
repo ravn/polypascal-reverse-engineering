@@ -1,0 +1,1597 @@
+; ============================================================================
+; 06_COMPILER_STMT.ASM -- Compiler: Statements & 35 Built-in Procedures (4A60H..5527H)
+; ============================================================================
+
+
+; --- 4A60H ---
+STMT_BEGIN:
+	CALL L_4A6E
+	CALL MATCH_KW_EXACT
+	dw	KW_6C20		; expected keyword string
+	RET Z
+	CALL L_65C6
+	JR STMT_BEGIN
+
+L_4A6E:
+	LD A,0FFH
+	LD (7236H),A
+	LD A,(723BH)
+	LD (723CH),A
+	BIT 3,A
+	JR Z,_skip
+	LD A,0FFH
+	LD (723EH),A
+	CALL EMIT_BYTE
+_skip:
+	CALL MATCH_KW_TBL
+	db	02H			; token tag
+	dw	STMT_KW_TBL		; keyword table
+	JR Z,_skip2
+	CALL L_5E2B
+	JP Z,L_4ECC
+	LD BC,0500H
+	CALL L_64CA
+	JP Z,L_4E1F
+	LD BC,0100H
+	CALL L_64CA
+	JR Z,_skip3
+	LD BC,0600H
+	CALL L_64CA
+	JP Z,L_5001
+	CALL MATCH_KW_TBL
+	db	02H			; token tag
+	dw	BI_TABLE_START		; keyword table
+	RET NZ
+_skip2:
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	EX DE,HL
+	JP (HL)
+
+_skip3:
+	CALL L_65B6
+	LD A,(7232H)
+	CP (HL)
+	CALL EXPECT_Z_ERR
+	db	5CH			; error code 92
+	DEC HL
+	LD A,(HL)
+	INC A
+	CALL EXPECT_Z_ERR
+	db	16H			; error code 22
+	LD A,(7233H)
+	LD (HL),A
+	PUSH IY
+	POP DE
+	DEC HL
+	LD (HL),D
+	DEC HL
+	LD (HL),E
+	JR L_4A6E
+
+; --- 4AD8H ---
+STMT_IF:
+	CALL L_5541
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): BIT 0,L; db CAh
+	db	0CBH, 45H, 0CAH
+	PUSH IY
+	CALL EMIT_WORD
+	CALL MATCH_KW_EXACT
+	dw	KW_6C54		; expected keyword string
+	CALL EXPECT_Z_ERR
+	db	17H			; error code 23
+	CALL L_4A6E
+	CALL MATCH_KW_EXACT
+	dw	KW_6C58		; expected keyword string
+	JR NZ,_skip
+	CALL L_61ED
+	POP HL
+	PUSH IY
+	CALL EMIT_WORD
+	CALL L_62B5
+	CALL L_4A6E
+_skip:
+	POP HL
+	JP L_62B5
+
+; --- 4B0DH ---
+STMT_WHILE:
+	PUSH IY
+	CALL L_5541
+	CALL MATCH_KW_EXACT
+	dw	KW_6C5C		; expected keyword string
+	CALL EXPECT_Z_ERR
+	db	18H			; error code 24
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): BIT 0,L; db CAh
+	db	0CBH, 45H, 0CAH
+	PUSH IY
+	CALL EMIT_WORD
+	CALL L_4A6E
+	POP DE
+	POP HL
+	LD A,0C3H
+	CALL L_620A
+	EX DE,HL
+	JP L_62B5
+
+; --- 4B35H ---
+STMT_REPEAT:
+	PUSH IY
+_loop:
+	CALL L_4A6E
+	CALL MATCH_KW_EXACT
+	dw	KW_6C5E		; expected keyword string
+	JR Z,_skip
+	CALL L_65C6
+	JR _loop
+
+_skip:
+	CALL L_5541
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): BIT 0,L; db CAh
+	db	0CBH, 45H, 0CAH
+	POP HL
+	JP EMIT_WORD
+
+; --- 4B54H ---
+STMT_FOR:
+	LD BC,0400H
+	CALL L_64CA
+	CALL EXPECT_Z_ERR
+	db	19H			; error code 25
+	CALL L_495F
+	LD A,(71F5H)
+	OR A
+	JR NZ,_skip
+	LD A,(71FAH)
+	CP 0AH
+	JR NC,_skip2
+_skip:
+	CALL EXPECT_ERR
+	db	1AH			; error code 26
+_skip2:
+	CALL L_63A0
+	LD A,(71FAH)
+	PUSH AF
+	CALL L_65F4
+	CALL REL_EXPR
+	CALL L_61E5
+	POP AF
+	PUSH AF
+	CP B
+	CALL EXPECT_Z_ERR
+	db	1BH			; error code 27
+	CALL MATCH_KW_TBL
+	db	01H			; token tag
+	dw	KW_6CE6		; keyword table
+	CALL EXPECT_Z_ERR
+	db	1CH			; error code 28
+	LD E,(HL)
+	PUSH DE
+	CALL REL_EXPR
+	POP DE
+	POP AF
+	PUSH DE
+	CP B
+	CALL EXPECT_Z_ERR
+	db	1BH			; error code 27
+	CALL MATCH_KW_EXACT
+	dw	KW_6C5C		; expected keyword string
+	CALL EXPECT_Z_ERR
+	db	18H			; error code 24
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): POP DE
+	db	0D1H
+	POP DE
+	CALL L_63D9
+	PUSH DE
+	LD A,E
+	LD HL,06A5H
+	CP 23H
+	JR Z,_skip3
+	LD HL,06B5H
+_skip3:
+	CALL EMIT_CALL
+	PUSH IY
+	CALL EMIT_INLINE_BYTES
+	db	06H			; emit 6 byte(s): LD A,D; OR E; JP Z,0000H; PUSH DE
+	db	7AH, 0B3H, 0CAH, 00H, 00H, 0D5H
+	CALL L_5C94
+	LD HL,7233H
+	INC (HL)
+	CALL L_4A6E
+	LD HL,7233H
+	DEC (HL)
+	POP HL
+	POP DE
+	CALL L_63BF
+	PUSH HL
+	LD HL,(71F6H)
+	LD A,2AH
+	CALL L_620A
+	LD A,(7200H)
+	DEC A
+	JR NZ,_skip4
+	CALL EMIT_INLINE_BYTES
+	db	02H			; emit 2 byte(s): LD H,00H
+	db	26H, 00H
+_skip4:
+	LD A,E
+	CALL EMIT_BYTE
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): POP DE; DEC DE; db C3h
+	db	0D1H, 1BH, 0C3H
+	POP HL
+	CALL EMIT_WORD
+	INC HL
+	INC HL
+	INC HL
+	JP L_62B5
+
+; --- 4C0AH ---
+STMT_CASE:
+	CALL L_554C
+	LD (723AH),A
+	XOR A
+	LD (7239H),A
+	CALL L_65FE
+	LD B,00H
+	PUSH BC
+_loop:
+	LD B,01H
+_loop2:
+	PUSH BC
+	LD HL,7239H
+	BIT 7,(HL)
+	JR Z,_skip
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): ADD HL,DE
+	db	19H
+	BIT 4,(HL)
+	JR Z,_skip
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): ADD HL,BC
+	db	09H
+_skip:
+	CALL L_6063
+	LD A,(723AH)
+	CP B
+	CALL EXPECT_Z_ERR
+	db	1DH			; error code 29
+	CALL EMIT_LD_DE
+	PUSH HL
+	CALL MATCH_KW_EXACT
+	dw	KW_6C73		; expected keyword string
+	POP HL
+	JR NZ,_skip2
+	PUSH HL
+	CALL L_6063
+	LD A,(723AH)
+	CP B
+	CALL EXPECT_Z_ERR
+	db	1DH			; error code 29
+	POP DE
+	OR A
+	SBC HL,DE
+	INC HL
+	CALL EMIT_LD_BC
+	CALL EMIT_INLINE_BYTES
+	db	06H			; emit 6 byte(s): OR A; SBC HL,DE; OR A; SBC HL,BC
+	db	0B7H, 0EDH, 52H, 0B7H, 0EDH, 42H
+	LD A,0DAH
+	JR _next
+
+_skip2:
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): OR A; SBC HL,DE
+	db	0B7H, 0EDH, 52H
+	LD A,0CAH
+_next:
+	LD (7239H),A
+	CALL L_6581
+	POP BC
+	JR Z,_skip3
+	LD A,(7239H)
+	CALL EMIT_BYTE
+	PUSH IY
+	CALL EMIT_WORD
+	CALL L_65D4
+	INC B
+	JR _loop2
+
+_skip3:
+	PUSH IY
+	POP DE
+	INC DE
+	INC DE
+	INC DE
+_loop3:
+	DEC B
+	JR Z,_skip4
+	POP HL
+	CALL L_62B8
+	JR _loop3
+
+_skip4:
+	LD A,(7239H)
+	RES 3,A
+	CALL EMIT_BYTE
+	POP BC
+	PUSH IY
+	INC B
+	PUSH BC
+	CALL EMIT_WORD
+	LD A,(7239H)
+	PUSH AF
+	LD A,(723AH)
+	PUSH AF
+	CALL L_4A6E
+	POP AF
+	LD (723AH),A
+	POP AF
+	LD (7239H),A
+	CALL L_6585
+	LD E,01H
+	JR Z,_skip5
+	DEC E
+_skip5:
+	PUSH DE
+	CALL MATCH_KW_EXACT
+	dw	KW_6C20		; expected keyword string
+	POP DE
+	JR Z,_skip6
+	CALL L_61ED
+	POP BC
+	POP HL
+	PUSH IY
+	PUSH BC
+	PUSH DE
+	CALL EMIT_WORD
+	CALL L_62B5
+	CALL MATCH_KW_EXACT
+	dw	KW_6C63		; expected keyword string
+	POP DE
+	JR Z,_loop4
+	DEC E
+	JP Z,_loop
+	LD A,(7236H)
+	OR A
+	CALL EXPECT_NZ_ERR
+	db	1EH			; error code 30
+	CALL EXPECT_ERR
+	db	3CH			; error code 60
+_loop4:
+	CALL L_4A6E
+	CALL MATCH_KW_EXACT
+	dw	KW_6C20		; expected keyword string
+	JR Z,_skip6
+	CALL L_65C6
+	JR _loop4
+
+_skip6:
+	POP BC
+_loop5:
+	POP HL
+	CALL L_62B5
+	DJNZ _loop5
+	RET
+
+; --- 4D0FH ---
+STMT_GOTO:
+	LD BC,0100H
+	CALL L_64CA
+	CALL EXPECT_Z_ERR
+	db	1FH			; error code 31
+	LD A,(7232H)
+	CP (HL)
+	CALL EXPECT_Z_ERR
+	db	5CH			; error code 92
+	EX DE,HL
+L_4D22:
+	CALL L_63EB
+	LD A,(7233H)
+	CALL L_63F0
+	CALL L_61ED
+	PUSH IY
+	POP DE
+	CALL L_63EB
+	JP EMIT_WORD
+
+; --- 4D37H ---
+STMT_WITH:
+	LD A,(7267H)
+	PUSH AF
+_loop:
+	LD A,(7264H)
+	LD HL,7267H
+	CP (HL)
+	CALL EXPECT_NZ_ERR
+	db	20H			; error code 32
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 02H
+	CALL EXPECT_Z_ERR
+	db	21H			; error code 33
+	LD HL,7267H
+	LD E,(HL)
+	LD D,00H
+	INC (HL)
+	LD HL,726AH
+	ADD HL,DE
+	LD A,(71FBH)
+	LD (HL),A
+	LD HL,(7268H)
+	ADD HL,DE
+	ADD HL,DE
+	LD A,22H
+	CALL L_620A
+	CALL L_6589
+	JR Z,_loop
+	CALL MATCH_KW_EXACT
+	dw	KW_6C5C		; expected keyword string
+	CALL EXPECT_Z_ERR
+	db	18H			; error code 24
+	CALL L_4A6E
+	POP AF
+	LD (7267H),A
+	RET
+
+; --- 4D81H ---
+STMT_CODE:
+	LD A,3EH
+	CALL L_659F
+	LD A,02H
+	JR Z,_skip
+	LD A,3CH
+	CALL L_659F
+	LD A,01H
+	JR Z,_skip
+	XOR A
+_skip:
+	LD (7242H),A
+	XOR A
+	LD H,A
+	LD L,A
+	LD B,A
+_loop:
+	PUSH BC
+	PUSH HL
+	CALL L_6086
+	JR NZ,_skip2
+	LD A,B
+	CP 0AH
+	JR Z,_skip7
+	CALL EXPECT_ERR
+	db	32H			; error code 50
+_skip2:
+	LD HL,7242H
+	LD A,(HL)
+	OR A
+	JR NZ,_skip3
+	LD (HL),02H
+_skip3:
+	LD A,2AH
+	CALL L_659F
+	JR NZ,_skip4
+	PUSH IY
+	POP HL
+	JR _skip7
+
+_skip4:
+	LD BC,0400H
+	CALL L_64CA
+	JR NZ,_skip5
+	CALL L_495F
+	LD HL,(71F6H)
+	JR _skip7
+
+_skip5:
+	LD BC,0500H
+	CALL L_64CA
+	JR Z,_skip6
+	LD BC,0600H
+	CALL L_64CA
+	CALL EXPECT_Z_ERR
+	db	5EH			; error code 94
+_skip6:
+	DEC HL
+	DEC HL
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	EX DE,HL
+_skip7:
+	POP DE
+	POP BC
+	DEC B
+	JR NZ,_skip8
+	CALL L_60A9
+_skip8:
+	ADD HL,DE
+	LD B,00H
+	LD A,2BH
+	CALL L_659F
+	JR Z,_loop
+	INC B
+	LD A,2DH
+	CALL L_659F
+	JR Z,_loop
+	LD A,(7242H)
+	CP 01H
+	JR Z,_skip9
+	JR NC,_skip10
+	INC H
+	DEC H
+	JR NZ,_skip10
+_skip9:
+	LD A,L
+	CALL EMIT_BYTE
+	JR _next
+
+_skip10:
+	CALL EMIT_WORD
+_next:
+	CALL L_6589
+	JP Z,STMT_CODE
+	RET
+
+L_4E1F:
+	DEC HL
+	LD B,(HL)
+	DEC HL
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	PUSH DE
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	PUSH DE
+	DEC HL
+	DEC HL
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	PUSH DE
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	PUSH DE
+	INC B
+	DEC B
+	JP Z,_skip7
+	CALL L_65DC
+_loop:
+	PUSH BC
+	LD B,(HL)
+	DEC HL
+	LD A,(HL)
+	DEC HL
+	LD (71F5H),A
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	LD C,B
+_loop2:
+	BIT 7,(HL)
+	DEC HL
+	JR Z,_loop2
+	DJNZ _loop2
+	LD B,C
+	PUSH HL
+	EX DE,HL
+	CALL L_4970
+_loop3:
+	PUSH BC
+	LD A,(71F5H)
+	OR A
+	JR NZ,_skip2
+	LD A,(71FAH)
+	CP 03H
+	JR C,_skip
+	CALL L_5515
+	CALL L_4F46
+	LD A,(71FAH)
+	CP 04H
+	JR Z,_skip3
+	CP 09H
+	JR C,_skip4
+	JR NZ,_skip3
+	CALL EMIT_INLINE_BYTES
+	db	02H			; emit 2 byte(s): PUSH BC; PUSH DE
+	db	0C5H, 0D5H
+	JR _skip3
+
+_skip:
+	CALL L_63A0
+	CALL L_5DC2
+	JR _next
+
+_skip2:
+	CALL L_63A0
+	CALL L_5DF8
+_next:
+	CALL L_63D3
+	LD A,(7207H)
+	CP 00H
+	CALL NZ,L_4FA7
+	CALL L_63BF
+_skip3:
+	CALL L_61E5
+_skip4:
+	POP BC
+	DEC B
+	JR Z,_skip5
+	CALL L_65D4
+	JR _loop3
+
+_skip5:
+	POP HL
+	POP BC
+	DEC B
+	JR Z,_skip6
+	CALL L_65D4
+	JR _loop
+
+_skip6:
+	CALL L_65E4
+_skip7:
+	POP DE
+	POP HL
+	LD A,D
+	OR E
+	JR Z,_skip8
+	CALL EMIT_LD_HL
+	EX DE,HL
+	CALL EMIT_LD_DE
+_skip8:
+	POP DE
+	POP HL
+	LD A,0CDH
+	JP L_620A
+
+L_4ECC:
+	LD A,(71FAH)
+	CP 00H
+	JR Z,_skip
+	CP 05H
+	JR C,_skip2
+	CP 08H
+	JR NC,_skip2
+_skip:
+	CALL EXPECT_ERR
+	db	23H			; error code 35
+_skip2:
+	LD A,(725BH)
+	BIT 1,A
+	JR NZ,_skip4
+	BIT 0,A
+	JR Z,_skip3
+	LD A,0FFH
+_skip3:
+	LD HL,(725CH)
+	LD (71F6H),HL
+	JR _next
+
+_skip4:
+	CALL L_5E04
+	CALL L_61E5
+	LD A,01H
+_next:
+	LD (71F5H),A
+	CALL L_65F4
+	LD A,(71FAH)
+	CP 03H
+	JP NC,L_501C
+	CALL L_63A0
+	CALL L_5DC2
+	CALL L_63B9
+	CALL L_4FA7
+	LD A,(7202H)
+	DEC A
+	JR Z,_skip6
+	INC A
+	JR Z,_skip5
+	CALL EMIT_INLINE_BYTES
+	db	02H			; emit 2 byte(s): db EDh 5Bh
+	db	0EDH, 5BH
+	JR _next2
+
+_skip5:
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): db 11h
+	db	11H
+_next2:
+	LD HL,(7203H)
+	CALL EMIT_WORD
+	JR _next3
+
+_skip6:
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): POP DE
+	db	0D1H
+_next3:
+	LD HL,(720DH)
+	CALL EMIT_LD_BC
+	CALL EMIT_INLINE_BYTES
+	db	02H			; emit 2 byte(s): LDIR
+	db	0EDH, 0B0H
+	RET
+
+L_4F46:
+	LD A,(71FAH)
+	CP 09H
+	JR NZ,_skip
+	LD A,B
+	CP 0AH
+	JR NZ,_skip3
+	LD B,09H
+	LD HL,1044H
+	JR _next
+
+_skip:
+	CP 08H
+	JR NZ,_skip2
+	LD A,B
+	CP 0CH
+	JR NZ,_skip3
+	LD B,08H
+	CALL EMIT_INLINE_BYTES
+	db	04H			; emit 4 byte(s): LD H,L; LD L,01H; PUSH HL
+	db	65H, 2EH, 01H, 0E5H
+	JR _skip3
+
+_skip2:
+	CP 0CH
+	JR NZ,_skip3
+	LD A,B
+	CP 08H
+	JR NZ,_skip3
+	LD B,0CH
+	LD HL,STRTOCHAR
+_next:
+	CALL EMIT_CALL
+_skip3:
+	LD A,(71FAH)
+	CP B
+	JR NZ,_skip5
+	CP 03H
+	JR NZ,_skip4
+	LD A,C
+	OR A
+	RET Z
+	LD HL,(71FCH)
+	CP (HL)
+	RET Z
+	JR _skip5
+
+_skip4:
+	CP 04H
+	RET NZ
+	LD HL,(7229H)
+	LD A,H
+	OR L
+	RET Z
+	LD DE,(71FCH)
+	SBC HL,DE
+	RET Z
+_skip5:
+	CALL EXPECT_ERR
+	db	24H			; error code 36
+L_4FA7:
+	LD A,(71FAH)
+	CP 00H
+	JR Z,_skip4
+	LD C,0BFH
+	CP 0AH
+	JR NC,_skip2
+	LD C,83H
+	CP 08H
+	JR NZ,_skip
+	LD A,(723CH)
+	BIT 5,A
+	JR NZ,_skip2
+	LD C,80H
+	JR _skip2
+
+_skip:
+	CP 06H
+	JR NC,_skip2
+	LD C,0B3H
+	CP 03H
+	JR NC,_skip2
+	LD C,0C3H
+	CP 02H
+	JR NC,_skip2
+	LD HL,(71FEH)
+	LD A,H
+	OR L
+	LD C,0BFH
+	JR NZ,_skip2
+	LD HL,(720BH)
+	LD A,(HL)
+	CP 0AH
+	JR NZ,_skip4
+	LD C,0B3H
+_skip2:
+	LD HL,71FAH
+	LD DE,7207H
+	LD B,08H
+_loop:
+	RL C
+	JR NC,_skip3
+	LD A,(DE)
+	CP (HL)
+	JR NZ,_skip4
+_skip3:
+	INC HL
+	INC DE
+	DJNZ _loop
+	RET
+
+_skip4:
+	CALL EXPECT_ERR
+	db	24H			; error code 36
+L_5001:
+	LD DE,0FFFCH
+	ADD HL,DE
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	DEC HL
+	PUSH DE
+	LD D,(HL)
+	DEC HL
+	LD E,(HL)
+	LD (71F6H),DE
+	POP HL
+	CALL L_4970
+	XOR A
+	LD (71F5H),A
+	CALL L_65F4
+L_501C:
+	CALL L_5515
+	CALL L_4F46
+	JP L_5C94
+
+; --- 5025H ---
+BI_ASSIGN:
+	CALL L_50EE
+	LD HL,13B1H
+	CP 06H
+	JR NZ,L_5037
+	LD HL,13B0H
+	CALL L_5037
+	JR L_506B
+
+L_5037:
+	PUSH HL
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_5561
+	POP HL
+L_5042:
+	CALL L_65E4
+	JP EMIT_CALL
+
+; --- 5048H ---
+BI_RENAME:
+	CALL L_50EE
+	LD HL,1B9FH
+	CALL L_5037
+	JR L_506B
+
+; --- 5053H ---
+BI_ERASE:
+	CALL L_50EE
+	LD HL,1B8DH
+	JR L_5042
+
+; --- 505BH ---
+BI_CHAIN:
+	LD HL,CHAIN_FILE
+	JR L_5063
+
+; --- 5060H ---
+BI_EXECUTE:
+	LD HL,EXECUTE_FILE
+L_5063:
+	PUSH HL
+	CALL L_50EE
+L_5067:
+	POP HL
+L_5068:
+	CALL L_5042
+L_506B:
+	JP L_51A0
+
+; --- 506EH ---
+BI_SEEK:
+	CALL L_50EE
+	CP 06H
+	CALL EXPECT_NZ_ERR
+	db	4BH			; error code 75
+	LD HL,1A05H
+	CP 05H
+	JR Z,_skip
+	LD HL,1B69H
+_skip:
+	PUSH HL
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	JR L_5067
+
+; --- 508DH ---
+BI_FLUSH:
+	CALL L_50EE
+	CP 05H
+	CALL EXPECT_Z_ERR
+	db	56H			; error code 86
+	LD HL,19D5H
+	JR L_5068
+
+; --- 509BH ---
+BI_RESET:
+	LD HL,50DCH
+	JR L_50A3
+
+; --- 50A0H ---
+BI_REWRITE:
+	LD HL,50E2H
+L_50A3:
+	PUSH HL
+	CALL L_50EE
+	LD A,(71FAH)
+	CP 05H
+	JR NZ,_skip
+	LD HL,(71FCH)
+	CALL L_495A
+	LD HL,(720DH)
+	CALL EMIT_LD_DE
+_skip:
+	POP HL
+	JR L_50C3
+
+; --- 50BDH ---
+BI_CLOSE:
+	CALL L_50EE
+	LD HL,50E8H
+L_50C3:
+	CALL L_65E4
+	CALL L_50CB
+	JR L_506B
+
+L_50CB:
+	LD A,(71FAH)
+	SUB 05H
+	ADD A,A
+	LD E,A
+	LD D,00H
+	ADD HL,DE
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	EX DE,HL
+	JP EMIT_CALL
+
+; --- 50DCH..50EDH: I/O RTL address table (9 words) ---
+IO_RTL_TBL:
+	dw	TYPED_RESET
+	dw	RESET_TEXT
+	dw	UNTYPED_RESET
+	dw	TYPED_REWRITE
+	dw	REWRITE_TEXT
+	dw	REWRITE_UNTYPED
+	dw	TYPED_CLOSE
+	dw	CLOSE_FILE
+	dw	UNTYPED_CLOSE
+L_50EE:
+	CALL L_65DC
+	CALL L_50F9
+	RET Z
+	CALL EXPECT_ERR
+	db	4AH			; error code 74
+L_50F9:
+	CALL L_5E2B
+	SCF
+	RET NZ
+	LD A,(71FAH)
+	CP 05H
+	JR C,_skip
+	CP 08H
+	JR NC,_skip
+	CALL L_5E04
+	XOR A
+	LD A,(71FAH)
+	RET
+
+_skip:
+	XOR A
+	DEC A
+	RET
+
+BI_READLN:
+	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+
+; --- 5115H ---
+BI_READ:
+	XOR A
+	LD (7241H),A
+	CALL L_6591
+	JR Z,_skip
+	CALL L_51AC
+	JR _next3
+
+_skip:
+	CALL L_50F9
+	JR C,_skip3
+	JR NZ,_skip2
+	CP 05H
+	JP Z,L_52BA
+	CP 06H
+	CALL EXPECT_Z_ERR
+	db	4CH			; error code 76
+	LD HL,14EAH
+	CALL EMIT_CALL
+	JR _next2
+
+_skip2:
+	CALL L_5E04
+	CALL L_51AC
+	JR _next
+
+_skip3:
+	CALL L_51AC
+_loop:
+	CALL L_5DF8
+_next:
+	LD A,(71FAH)
+	CP 08H
+	JR C,_skip4
+	CP 0BH
+	JR Z,_skip4
+	CP 0DH
+	JR C,_skip5
+_skip4:
+	CALL EXPECT_ERR
+	db	47H			; error code 71
+_skip5:
+	CP 08H
+	JR NZ,_skip6
+	LD A,(7200H)
+	DEC A
+	LD H,A
+	LD L,06H
+	CALL EMIT_WORD
+	LD HL,16BEH
+	JR _skip7
+
+_skip6:
+	LD HL,16A2H
+	CP 09H
+	JR Z,_skip7
+	LD HL,1674H
+	CP 0CH
+	JR Z,_skip7
+	LD HL,167EH
+	LD A,(7200H)
+	DEC A
+	JR NZ,_skip7
+	LD HL,READBYTE
+_skip7:
+	CALL EMIT_CALL
+_next2:
+	CALL L_6589
+	JR Z,_loop
+	CALL L_65E4
+_next3:
+	LD HL,16DBH
+L_5199:
+	LD A,(7241H)
+	OR A
+	CALL NZ,EMIT_CALL
+L_51A0:
+	LD A,(723CH)
+	BIT 0,A
+	RET Z
+	LD HL,1E2AH
+	JP EMIT_CALL
+
+L_51AC:
+	LD HL,14DCH
+	LD A,(723CH)
+	BIT 6,A
+	JR Z,_skip
+	LD HL,PREPINPUT
+	LD A,(7241H)
+	OR A
+	JR Z,_skip
+	LD HL,150CH
+	XOR A
+	LD (7241H),A
+_skip:
+	JP EMIT_CALL
+
+BI_WRITELN:
+	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+
+; --- 51CAH ---
+BI_WRITE:
+	XOR A
+	LD (7241H),A
+	CALL L_6591
+	JR Z,_skip
+	LD HL,14DCH
+	CALL EMIT_CALL
+	JP _next4
+
+_skip:
+	CALL L_50F9
+	JR C,_skip3
+	JR NZ,_skip2
+	CP 05H
+	JP Z,L_52BF
+	CP 06H
+	CALL EXPECT_Z_ERR
+	db	4CH			; error code 76
+	LD HL,14FBH
+	CALL EMIT_CALL
+	JP _next3
+
+_skip2:
+	CALL L_58A0
+	LD HL,14DCH
+	CALL EMIT_CALL
+	JR _next
+
+_skip3:
+	LD HL,14DCH
+	CALL EMIT_CALL
+_loop:
+	CALL L_60D5
+	JR NZ,_skip6
+	LD A,B
+	CP 08H
+	JR NZ,_skip5
+	LD A,(IX+0)
+	CP ','
+	JR Z,_skip4
+	CP ')'
+	JR NZ,_skip5
+_skip4:
+	LD HL,17EAH
+	CALL EMIT_CALL
+	CALL L_61D4
+	JP _next3
+
+_skip5:
+	CALL L_5892
+	JR _next
+
+_skip6:
+	CALL REL_EXPR
+_next:
+	LD A,B
+	CP 08H
+	JR C,_skip7
+	CP 0DH
+	JR C,_skip8
+_skip7:
+	CALL EXPECT_ERR
+	db	48H			; error code 72
+_skip8:
+	CP 0CH
+	JR NZ,_skip9
+	CALL L_6581
+	JR NZ,_skip13
+	CALL L_556E
+	JR _next2
+
+_skip9:
+	CALL FACTOR
+	CALL L_6581
+	JR NZ,_skip10
+_next2:
+	PUSH BC
+	CALL EXPR_TOP
+	POP BC
+	LD A,B
+	CP 09H
+	JR NZ,_skip13
+	CALL L_6581
+	JR NZ,_skip12
+	PUSH BC
+	CALL L_61E5
+	CALL EXPR_TOP
+	POP BC
+	JR _skip13
+
+_skip10:
+	LD HL,0000H
+	LD A,B
+	CP 09H
+	JR NZ,_skip11
+	LD L,12H
+_skip11:
+	CALL EMIT_LD_HL
+	LD A,B
+	CP 09H
+	JR NZ,_skip13
+_skip12:
+	CALL L_61E5
+	LD HL,0FFFFH
+	CALL EMIT_LD_HL
+_skip13:
+	LD A,B
+	LD HL,17DAH
+	CP 08H
+	JR Z,_skip14
+	LD HL,17A9H
+	CP 09H
+	JR Z,_skip14
+	LD HL,1756H
+	CP 0AH
+	JR Z,_skip14
+	LD HL,17BBH
+	CP 0BH
+	JR Z,_skip14
+	LD HL,1752H
+_skip14:
+	CALL EMIT_CALL
+_next3:
+	CALL L_6589
+	JP Z,_loop
+	CALL L_65E4
+_next4:
+	LD HL,17FDH
+	JP L_5199
+
+L_52BA:
+	LD HL,18E6H
+	JR L_52C2
+
+L_52BF:
+	LD HL,190CH
+L_52C2:
+	LD (7245H),HL
+	LD A,(7241H)
+	OR A
+	CALL EXPECT_Z_ERR
+	db	49H			; error code 73
+	LD HL,18D4H
+	CALL EMIT_CALL
+	LD HL,(71FCH)
+	CALL L_495A
+_loop:
+	CALL L_6589
+	JR NZ,_skip
+	CALL L_639A
+	CALL L_5DF8
+	CALL L_63B9
+	CALL L_4FA7
+	LD HL,(7245H)
+	CALL EMIT_CALL
+	JR _loop
+
+_skip:
+	CALL L_65E4
+	JP L_51A0
+
+; --- 52F8H ---
+BI_BLOCKREAD:
+	LD HL,1AEEH
+	JR L_5300
+
+; --- 52FDH ---
+BI_BLOCKWRITE:
+	LD HL,1AEAH
+L_5300:
+	PUSH HL
+	CALL L_50EE
+	CP 07H
+	CALL EXPECT_Z_ERR
+	db	57H			; error code 87
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_5DF8
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 0AH
+	JR NZ,_skip
+	LD A,(7200H)
+	DEC A
+	JR NZ,_skip2
+_skip:
+	CALL EXPECT_ERR
+	db	59H			; error code 89
+_skip2:
+	JP L_5067
+
+; --- 5339H ---
+BI_DELETE:
+	CALL L_65DC
+	CALL L_5380
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	LD HL,092FH
+L_5354:
+	CALL L_65E4
+	JP EMIT_CALL
+
+; --- 535AH ---
+BI_INSERT:
+	CALL L_65DC
+	CALL L_5561
+	CALL L_65D4
+	CALL L_5380
+	CALL L_61E5
+	LD A,(7200H)
+	DEC A
+	LD H,A
+	LD L,06H
+	PUSH HL
+	CALL L_65D4
+	CALL EXPR_TOP
+	POP HL
+	CALL EMIT_WORD
+	LD HL,095CH
+	JR L_5354
+
+L_5380:
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 08H
+	RET Z
+	CALL EXPECT_ERR
+	db	55H			; error code 85
+
+; --- 538DH ---
+BI_STR:
+	CALL L_65DC
+	CALL L_5533
+	CALL FACTOR
+	CALL L_6581
+	JR NZ,_skip
+	PUSH BC
+	CALL EXPR_TOP
+	CALL L_61E5
+	POP BC
+	LD A,B
+	CP 0AH
+	JR Z,_skip4
+	CALL L_6581
+	JR NZ,_skip3
+	PUSH BC
+	CALL EXPR_TOP
+	CALL L_61E5
+	POP BC
+	JR _skip4
+
+_skip:
+	LD HL,0000H
+	LD A,B
+	CP 0AH
+	JR Z,_skip2
+	LD L,12H
+_skip2:
+	CALL EMIT_LD_HL
+	CALL L_61E5
+	LD A,B
+	CP 0AH
+	JR Z,_skip4
+_skip3:
+	LD HL,0FFFFH
+	CALL EMIT_LD_HL
+	CALL L_61E5
+_skip4:
+	CALL L_65D4
+	PUSH BC
+	CALL L_5380
+	LD A,(7200H)
+	DEC A
+	LD H,A
+	LD L,06H
+	CALL EMIT_WORD
+	POP BC
+	LD HL,INT_TO_STR
+	LD A,B
+	CP 0AH
+	JR Z,L_53F2
+	LD HL,REAL_TO_STR
+L_53F2:
+	JP L_5354
+
+; --- 53F5H ---
+BI_VAL:
+	CALL L_65DC
+	CALL L_5561
+	CALL L_65D4
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 09H
+	JR Z,_skip2
+	CP 0AH
+	JR NZ,_skip
+	LD A,(7200H)
+	DEC A
+	LD A,0AH
+	JR NZ,_skip2
+_skip:
+	CALL EXPECT_ERR
+	db	59H			; error code 89
+_skip2:
+	PUSH AF
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 0AH
+	JR NZ,_skip3
+	LD A,(7200H)
+	DEC A
+	JR NZ,_skip4
+_skip3:
+	CALL EXPECT_ERR
+	db	5AH			; error code 90
+_skip4:
+	POP AF
+	LD HL,STR_TO_INT
+	CP 0AH
+	JR Z,L_53F2
+	LD HL,STR_TO_REAL
+	JR L_53F2
+
+; --- 5440H ---
+BI_GOTOXY:
+	CALL L_65DC
+	CALL EXPR_TOP
+	LD HL,1DE1H
+L_5449:
+	PUSH HL
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	POP HL
+	JR L_5478
+
+; --- 5456H ---
+BI_RANDOMIZE:
+	LD HL,1DACH
+	JP EMIT_CALL
+
+; --- 545CH ---
+BI_NEW:
+	CALL L_65DC
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 04H
+	JR NZ,L_5492
+	LD HL,(71FCH)
+	CALL L_495A
+	LD HL,(720DH)
+	CALL EMIT_LD_DE
+L_5475:
+	LD HL,1CDFH
+L_5478:
+	JP L_5042
+
+; --- 547BH ---
+BI_MARK:
+	LD HL,1CFCH
+	JR L_5483
+
+; --- 5480H ---
+BI_RELEASE:
+	LD HL,1D02H
+L_5483:
+	PUSH HL
+	CALL L_65DC
+	CALL L_5DF8
+	POP HL
+	LD A,(71FAH)
+	CP 04H
+	JR Z,L_5478
+L_5492:
+	CALL EXPECT_ERR
+	db	58H			; error code 88
+
+; --- 5496H ---
+BI_ALLOCATE:
+	CALL L_65DC
+	CALL L_5DF8
+	LD A,(71FAH)
+	CP 04H
+	JR NZ,L_5492
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	CALL EMIT_INLINE_BYTES
+	db	02H			; emit 2 byte(s): EX DE,HL; POP HL
+	db	0EBH, 0E1H
+	JR L_5475
+
+; --- 54B4H ---
+BI_OVDRIVE:
+	CALL L_65DC
+	CALL EXPR_TOP
+	LD HL,1CD5H
+	JP L_5042
+
+; --- 54C0H ---
+BI_MOVE:
+	CALL L_65DC
+	CALL L_5DF8
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_5DF8
+	LD HL,1DC8H
+	JP L_5449
+
+; --- 54D5H ---
+BI_FILL:
+	CALL L_65DC
+	CALL L_5DF8
+	CALL L_61E5
+	CALL L_65D4
+	CALL EXPR_TOP
+	CALL L_61E5
+	CALL L_65D4
+	CALL L_554C
+	LD HL,1DB2H
+	JR L_5478
+
+; --- 54F2H ---
+BI_EXIT:
+	LD DE,0000H
+	JP L_4D22
+
+; --- 54F8H ---
+BI_HALT:
+	LD HL,1EEBH
+	JP EMIT_JP
+
+; --- 54FEH ---
+BI_PORT_PROC:
+	CALL L_551F
+	CALL EMIT_INLINE_BYTES
+	db	03H			; emit 3 byte(s): POP BC; OUT (C),L
+	db	0C1H, 0EDH, 69H
+	RET
+
+; --- 5509H ---
+BI_SPTR_PROC:
+	CALL L_65F4
+	CALL EXPR_TOP
+	CALL EMIT_INLINE_BYTES
+	db	01H			; emit 1 byte(s): LD SP,HL
+	db	0F9H
+	RET
+
+L_5515:
+	CALL L_63A0
+	CALL REL_EXPR
+	CALL L_63BF
+	RET
+
+L_551F:
+	CALL L_5C4E
+	CALL L_65F4
+	CALL L_61E5

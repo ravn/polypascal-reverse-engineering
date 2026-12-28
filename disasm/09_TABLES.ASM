@@ -1,0 +1,294 @@
+; ============================================================================
+; 09_TABLES.ASM -- Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
+; ============================================================================
+
+; --- 695DH..6BC2H: Pre-populated built-in symtab image (copied via LDDR at 3CB7H) ---
+SYMTAB_BUILTIN_IMG:
+	db	0C9H, 0BH, 00H, 0CAH, 6BH, 0D2H, 45H, 47H, 45H, 54H, 4EH, 49H, 00H, 03H, 08H, 00H	; 695DH |I..JkREGETNI....|
+	db	0D2H, 6BH, 0D2H, 41H, 48H, 43H, 00H, 03H, 08H, 00H, 0DAH, 6BH, 0CCH, 41H, 45H, 52H	; 696DH |RkRAHC....ZkLAER|
+	db	00H, 03H, 0BH, 00H, 0E2H, 6BH, 0CEH, 41H, 45H, 4CH, 4FH, 4FH, 42H, 00H, 03H, 08H	; 697DH |....bkNAELOOB...|
+	db	00H, 0EAH, 6BH, 0D4H, 58H, 45H, 54H, 00H, 03H, 08H, 00H, 0F2H, 6BH, 0C5H, 54H, 59H	; 698DH |.jkTXET....rkETY|
+	db	42H, 00H, 03H, 09H, 00H, 01H, 00H, 0BH, 0C5H, 55H, 52H, 54H, 00H, 02H, 0AH, 00H	; 699DH |B.......EURT....|
+	db	00H, 00H, 0BH, 0C5H, 53H, 4CH, 41H, 46H, 00H, 02H, 0BH, 00H, 0FFH, 7FH, 0AH, 0D4H	; 69ADH |...ESLAF.......T|
+	db	4EH, 49H, 58H, 41H, 4DH, 00H, 02H, 0BH, 00H, 82H, 21H, 0A2H, 0DAH, 0FH, 49H, 09H	; 69BDH |NIXAM.....!"Z.I.|
+	db	0C9H, 50H, 00H, 02H, 0DH, 00H, 0EAH, 6BH, 0D2H, 00H, 00H, 0D4H, 55H, 50H, 54H, 55H	; 69CDH |IP....jkR..TUPTU|
+	db	4FH, 00H, 04H, 0CH, 00H, 0EAH, 6BH, 0D2H, 00H, 00H, 0D4H, 55H, 50H, 4EH, 49H, 00H	; 69DDH |O....jkR..TUPNI.|
+	db	04H, 0AH, 00H, 0EAH, 6BH, 0C8H, 00H, 00H, 0CEH, 4FH, 43H, 00H, 04H, 0AH, 00H, 0EAH	; 69EDH |...jkH..NOC....j|
+	db	6BH, 0C8H, 00H, 00H, 0CDH, 52H, 54H, 00H, 04H, 0AH, 00H, 0EAH, 6BH, 0CAH, 00H, 00H	; 69FDH |kH..MRT....jkJ..|
+	db	0C4H, 42H, 4BH, 00H, 04H, 0AH, 00H, 0EAH, 6BH, 0CCH, 00H, 00H, 0D4H, 53H, 4CH, 00H	; 6A0DH |DBK....jkL..TSL.|
+	db	04H, 0AH, 00H, 0EAH, 6BH, 0CEH, 00H, 00H, 0D8H, 55H, 41H, 00H, 04H, 0AH, 00H, 0EAH	; 6A1DH |...jkN..XUA....j|
+	db	6BH, 0D0H, 00H, 00H, 0D2H, 53H, 55H, 00H, 04H, 0DH, 00H, 0F2H, 6BH, 0E1H, 00H, 00H	; 6A2DH |kP..RSU....rka..|
+	db	0CEH, 45H, 4CH, 46H, 55H, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 58H, 01H, 00H, 0CDH	; 6A3DH |NELFUB....zkX..M|
+	db	4FH, 48H, 52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 61H, 01H, 00H, 0D3H, 4FH	; 6A4DH |OHRLC....zka..SO|
+	db	45H, 52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 6AH, 01H, 00H, 0CCH, 4FH, 45H	; 6A5DH |ERLC....zkj..LOE|
+	db	52H, 4CH, 43H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 73H, 01H, 00H, 0CEH, 49H, 4CH, 53H	; 6A6DH |RLC....zks..NILS|
+	db	4EH, 49H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 7CH, 01H, 00H, 0CEH, 49H, 4CH, 4CH, 45H	; 6A7DH |NI....zk|..NILLE|
+	db	44H, 00H, 04H, 0CH, 00H, 0FAH, 6BH, 85H, 01H, 00H, 0CEH, 4FH, 53H, 56H, 52H, 00H	; 6A8DH |D....zk...NOSVR.|
+	db	04H, 0DH, 00H, 0FAH, 6BH, 8EH, 01H, 00H, 0C6H, 46H, 4FH, 53H, 56H, 52H, 00H, 04H	; 6A9DH |...zk...FFOSVR..|
+	db	0CH, 00H, 0FAH, 6BH, 97H, 01H, 00H, 0CEH, 4FH, 54H, 4EH, 49H, 00H, 04H, 0DH, 00H	; 6AADH |..zk...NOTNI....|
+	db	0FAH, 6BH, 0A0H, 01H, 00H, 0C6H, 46H, 4FH, 54H, 4EH, 49H, 00H, 04H, 0CH, 00H, 0FAH	; 6ABDH |zk ..FFOTNI....z|
+	db	6BH, 0A9H, 01H, 00H, 0CEH, 4FH, 4EH, 4CH, 55H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0B2H	; 6ACDH |k)..NONLU....zk2|
+	db	01H, 00H, 0C6H, 46H, 4FH, 4EH, 4CH, 55H, 00H, 04H, 0CH, 00H, 0FAH, 6BH, 0BBH, 01H	; 6ADDH |..FFONLU....zk;.|
+	db	00H, 0CEH, 4FH, 4BH, 4CH, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0C4H, 01H, 00H, 0C6H	; 6AEDH |.NOKLB....zkD..F|
+	db	46H, 4FH, 4BH, 4CH, 42H, 00H, 04H, 0DH, 00H, 0FAH, 6BH, 0CDH, 01H, 00H, 0C6H, 46H	; 6AFDH |FOKLB....zkM..FF|
+	db	4FH, 4CH, 4CH, 41H, 00H, 04H, 0BH, 00H, 0CAH, 6BH, 0D4H, 00H, 00H, 0D2H, 54H, 50H	; 6B0DH |OLLA....JkT..RTP|
+	db	48H, 00H, 04H, 0BH, 00H, 0CAH, 6BH, 0D6H, 00H, 00H, 0D2H, 54H, 50H, 52H, 00H, 04H	; 6B1DH |H....JkV..RTPR..|
+	db	0DH, 00H, 0E2H, 6BH, 0EFH, 00H, 00H, 0CBH, 41H, 45H, 52H, 42H, 43H, 00H, 04H, 0DH	; 6B2DH |..bko..KAERBC...|
+	db	00H, 0CAH, 6BH, 0B1H, 00H, 00H, 0D2H, 44H, 44H, 41H, 53H, 43H, 00H, 04H, 0DH, 00H	; 6B3DH |.Jk1..RDDASC....|
+	db	0CAH, 6BH, 0B4H, 00H, 00H, 0D2H, 44H, 44H, 41H, 49H, 43H, 00H, 04H, 0DH, 00H, 0CAH	; 6B4DH |Jk4..RDDAIC....J|
+	db	6BH, 0B7H, 00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 43H, 00H, 04H, 0DH, 00H, 0CAH, 6BH	; 6B5DH |k7..RDDAOC....Jk|
+	db	0BAH, 00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 4CH, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0BDH	; 6B6DH |:..RDDAOL....Jk=|
+	db	00H, 00H, 0D2H, 44H, 44H, 41H, 4FH, 41H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C0H, 00H	; 6B7DH |..RDDAOA....Jk@.|
+	db	00H, 0D2H, 44H, 44H, 41H, 49H, 41H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C3H, 00H, 00H	; 6B8DH |.RDDAIA....JkC..|
+	db	0D2H, 44H, 44H, 41H, 4FH, 55H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0C6H, 00H, 00H, 0D2H	; 6B9DH |RDDAOU....JkF..R|
+	db	44H, 44H, 41H, 49H, 55H, 00H, 04H, 0DH, 00H, 0CAH, 6BH, 0EAH, 00H, 00H, 0D2H, 44H	; 6BADH |DDAIU....Jkj..RD|
+	db	44H, 41H, 48H, 45H, 00H, 04H	; 6BBDH |DAHE..|
+; --- 6BC3H..6FFFH: Keyword, statement, and built-in identifier tables ---
+	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H, 0AH, 00H, 01H, 00H, 0FFH, 00H, 00H, 00H, 0CH
+	db	00H, 06H, 00H, 00H, 00H, 00H, 00H, 09H, 00H, 01H, 00H, 01H, 00H, 00H, 00H, 0BH
+	db	00H, 0B0H, 00H, 00H, 00H, 00H, 00H, 06H, 00H, 01H, 00H, 0FFH, 00H, 00H, 00H, 0AH
+	db	00H, 09H, 00H, 00H, 00H, 00H, 00H, 08H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H
+KW_INDEX_TBL:
+	db	19H, 6CH, 01H, 77H, 6CH, 02H, 0AEH, 6CH, 01H, 0E6H, 6CH, 01H, 0F5H, 6CH, 01H, 0EH
+	db	6DH, 01H, 26H, 6DH, 0FFH
+KW_TABLE_START:
+	db	'PROGRA', 'M'+80h	; PROGRAM
+KW_6C20:
+	db	'EN', 'D'+80h	; END
+KW_6C23:
+	db	'FORWAR', 'D'+80h	; FORWARD
+KW_6C2A:
+	db	'EXTERNA', 'L'+80h	; EXTERNAL
+KW_6C32:
+	db	'PACKE', 'D'+80h	; PACKED
+KW_6C38:
+	db	'ARRA', 'Y'+80h	; ARRAY
+KW_6C3D:
+	db	'FIL', 'E'+80h	; FILE
+KW_6C41:
+	db	'SE', 'T'+80h	; SET
+KW_6C44:
+	db	'RECOR', 'D'+80h	; RECORD
+KW_6C4A:
+	db	'STRIN', 'G'+80h	; STRING
+KW_6C50:
+	db	'O', 'F'+80h	; OF
+KW_6C52:
+	db	'A', 'T'+80h	; AT
+KW_6C54:
+	db	'THE', 'N'+80h	; THEN
+KW_6C58:
+	db	'ELS', 'E'+80h	; ELSE
+KW_6C5C:
+	db	'D', 'O'+80h	; DO
+KW_6C5E:
+	db	'UNTI', 'L'+80h	; UNTIL
+KW_6C63:
+	db	'OTHERWIS', 'E'+80h	; OTHERWISE
+KW_6C6C:
+	db	'NO', 'T'+80h	; NOT
+KW_6C6F:
+	db	'NI', 'L'+80h	; NIL
+	db	00H
+KW_6C73:
+	db	'.', '.'+80h	; ..
+KW_6C75:
+	db	':', '='+80h	; :=
+KW_6C77:
+	db	'LABE', 'L'+80h	; LABEL
+	db	01H, 43H, 4FH, 4EH, 53H, 0D4H
+	db	02H, 54H, 59H, 50H, 0C5H
+	db	03H
+KW_6C88:
+	db	'VA', 'R'+80h	; VAR
+	db	04H, 42H, 45H, 47H, 49H, 0CEH
+	db	08H
+KW_6C92:
+	db	'OVERLA', 'Y'+80h	; OVERLAY
+	db	07H
+KW_6C9A:
+	db	'PROCEDUR', 'E'+80h	; PROCEDURE
+	db	05H, 46H, 55H, 4EH, 43H, 54H, 49H, 4FH, 0CEH
+	db	06H, 00H
+STMT_KW_TBL:
+	db	'BEGI', 'N'+80h	; BEGIN
+	db	'`JI', 'F'+80h	; `JIF
+	db	0D8H
+	db	'JWHIL', 'E'+80h	; JWHILE
+	db	0DH, 4BH, 52H, 45H, 50H, 45H, 41H, 0D4H
+	db	'5KFO', 'R'+80h	; 5KFOR
+	db	54H, 4BH
+KW_6CCD:
+	db	'CAS', 'E'+80h	; CASE
+	db	0AH, 4CH, 47H, 4FH, 54H, 0CFH
+	db	0FH, 4DH, 57H, 49H, 54H, 0C8H
+	db	'7MCOD', 'E'+80h	; 7MCODE
+	db	81H
+	db	4DH, 00H
+KW_6CE6:
+	db	'T', 'O'+80h	; TO
+	db	'#DOWNT', 'O'+80h	; #DOWNTO
+	db	2BH, 00H
+KW_6CF1:
+	db	0AAH
+	db	00H
+	db	0AFH
+	db	01H, 41H, 4EH, 0C4H
+	db	02H, 44H, 49H, 0D6H
+	db	03H, 4DH, 4FH, 0C4H
+	db	04H, 53H, 48H, 0CCH
+	db	05H, 53H, 48H, 0D2H
+	db	06H, 00H
+KW_6D0A:
+	db	0ABH
+	db	00H
+	db	0ADH
+	db	01H, 4FH, 0D2H
+	db	02H, 45H, 58H, 4FH, 0D2H
+	db	03H, 00H
+KW_6D17:
+	db	0BDH
+	db	00H
+	db	'<', '>'+80h	; <>
+	db	08H, 3EH, 0BDH
+	db	10H, 3CH, 0BDH
+	db	18H, 0BEH
+	db	' ', '<'+80h	;  <
+	db	'(I', 'N'+80h	; (IN
+	db	0FFH
+	db	00H
+BI_TABLE_START:
+	db	'WRITEL', 'N'+80h	; WRITELN
+	db	0C9H
+	db	'QWRIT', 'E'+80h	; QWRITE
+	db	0CAH
+	db	'QREADL', 'N'+80h	; QREADLN
+	db	14H, 51H, 52H, 45H, 41H, 0C4H
+	db	15H, 51H, 44H, 45H, 4CH, 45H, 54H, 0C5H
+	db	'9SINSER', 'T'+80h	; 9SINSERT
+	db	'ZSGOTOX', 'Y'+80h	; ZSGOTOXY
+	db	'@TASSIG', 'N'+80h	; @TASSIGN
+	db	'%PRESE', 'T'+80h	; %PRESET
+	db	9BH
+	db	'PREWRIT', 'E'+80h	; PREWRITE
+	db	0A0H
+	db	'PCLOS', 'E'+80h	; PCLOSE
+	db	0BDH
+	db	'PERAS', 'E'+80h	; PERASE
+	db	'SPRENAM', 'E'+80h	; SPRENAME
+	db	'HPSEE', 'K'+80h	; HPSEEK
+	db	'nPNE', 'W'+80h	; nPNEW
+	db	'\TMAR', 'K'+80h	; \TMARK
+	db	'{TRELEAS', 'E'+80h	; {TRELEASE
+	db	80H
+	db	'TALLOCAT', 'E'+80h	; TALLOCATE
+	db	96H
+	db	'TOVDRIV', 'E'+80h	; TOVDRIVE
+	db	0B4H
+	db	'TBLOCKREA', 'D'+80h	; TBLOCKREAD
+	db	0F8H
+	db	'RBLOCKWRIT', 'E'+80h	; RBLOCKWRITE
+	db	0FDH
+	db	'RRANDOMIZ', 'E'+80h	; RRANDOMIZE
+	db	'VTMOV', 'E'+80h	; VTMOVE
+	db	0C0H
+	db	'TFIL', 'L'+80h	; TFILL
+	db	0D5H
+	db	'TEXI', 'T'+80h	; TEXIT
+	db	0F2H
+	db	'THAL', 'T'+80h	; THALT
+	db	0F8H
+	db	'TPOR', 'T'+80h	; TPORT
+	db	0FEH
+	db	'TSPT', 'R'+80h	; TSPTR
+	db	09H, 55H, 46H, 4CH, 55H, 53H, 0C8H
+	db	8DH
+	db	'PEXECUT', 'E'+80h	; PEXECUTE
+	db	'`PCHAI', 'N'+80h	; `PCHAIN
+	db	'[PST', 'R'+80h	; [PSTR
+	db	8DH
+	db	'SVA', 'L'+80h	; SVAL
+	db	0F5H
+	db	'SBDO', 'S'+80h	; SBDOS
+	db	0CCH
+	db	'[BIO', 'S'+80h	; [BIOS
+	db	97H
+	db	5BH, 00H
+KW_6E2F:
+	db	'CH', 'R'+80h	; CHR
+	db	0BEH
+	db	'ZOR', 'D'+80h	; ZORD
+	db	0AAH
+	db	'ZCOP', 'Y'+80h	; ZCOPY
+	db	0EEH
+	db	'ZLE', 'N'+80h	; ZLEN
+	db	0D0H
+	db	'ZPO', 'S'+80h	; ZPOS
+	db	0E0H
+	db	'ZCONCA', 'T'+80h	; ZCONCAT
+	db	0FH, 5BH, 53H, 55H, 43H, 0C3H
+	db	'mZPRE', 'D'+80h	; mZPRED
+	db	'pZTRUN', 'C'+80h	; pZTRUNC
+	db	'OZROUN', 'D'+80h	; OZROUND
+	db	'TZOD', 'D'+80h	; TZODD
+	db	9AH
+	db	'ZAB', 'S'+80h	; ZABS
+	db	02H, 5AH, 53H, 51H, 0D2H
+	db	0F1H
+	db	'YSQR', 'T'+80h	; YSQRT
+	db	16H, 5AH, 53H, 49H, 0CEH
+	db	1BH, 5AH, 43H, 4FH, 0D3H
+	db	' ZARCTA', 'N'+80h	;  ZARCTAN
+	db	'%ZL', 'N'+80h	; %ZLN
+	db	'*ZEX', 'P'+80h	; *ZEXP
+	db	'/ZIN', 'T'+80h	; /ZINT
+	db	'4ZFRA', 'C'+80h	; 4ZFRAC
+	db	'9ZRANDO', 'M'+80h	; 9ZRANDOM
+	db	'*[PWRTE', 'N'+80h	; *[PWRTEN
+	db	'eZL', 'O'+80h	; eZLO
+	db	'zZH', 'I'+80h	; zZHI
+	db	84H
+	db	'ZSWA', 'P'+80h	; ZSWAP
+	db	8FH
+	db	'ZPT', 'R'+80h	; ZPTR
+	db	0C4H
+	db	'ZIORE', 'S'+80h	; ZIORES
+	db	'B[EO', 'F'+80h	; B[EOF
+	db	'G[EOL', 'N'+80h	; G[EOLN
+	db	'][SEO', 'F'+80h	; ][SEOF
+	db	'S[SEOL', 'N'+80h	; S[SEOLN
+	db	'X[LENGT', 'H'+80h	; X[LENGTH
+	db	'x[POSITIO', 'N'+80h	; x[POSITION
+	db	'p[KEYPRES', 'S'+80h	; p[KEYPRESS
+	db	0A5H
+	db	'ZMEMAVAI', 'L'+80h	; ZMEMAVAIL
+	db	92H
+	db	'[POR', 'T'+80h	; [PORT
+	db	'8\SPT', 'R'+80h	; 8\SPTR
+	db	'C\ADD', 'R'+80h	; C\ADDR
+	db	0EFH
+	db	'[SIZ', 'E'+80h	; [SIZE
+	db	16H, 5CH, 42H, 44H, 4FH, 0D3H
+	db	0CCH
+	db	'[BDOS', 'B'+80h	; [BDOSB
+	db	0CDH
+	db	'[BIO', 'S'+80h	; [BIOS
+	db	97H
+	db	'[BIOS', 'B'+80h	; [BIOSB
+	db	98H
+	db	5BH, 00H
+KW_6F41:
+	db	4DH
+	db	45H, 0CDH, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H
+	db	00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H, 00H

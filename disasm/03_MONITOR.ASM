@@ -1,0 +1,1368 @@
+; ============================================================================
+; 03_MONITOR.ASM -- Interactive Monitor & Shared FCB Helpers (20D0H..2C39H)
+; ============================================================================
+
+
+; --- 20D0H ---
+MONITOR_STARTUP:
+	LD HL,(CPM_TPA_TOP)
+	LD SP,HL
+	LD DE,0FC00H
+	ADD HL,DE
+	LD (718EH),HL
+	PUSH HL
+	LD A,(CFG_WIDTH)
+	LD E,A
+	LD A,(CFG_HEIGHT)
+	CALL L_2C2C
+	LD B,H
+	LD C,L
+	POP HL
+	OR A
+	SBC HL,BC
+	LD (718CH),HL
+	SBC HL,DE
+	LD (7194H),HL
+	LD HL,0000H
+	LD (CFG_PSTWD),HL
+	LD (71EBH),HL
+	DEC HL
+	LD (REL_ERR_POS),HL
+	LD HL,CMD_LINE
+	LD A,(HL)
+	SUB 02H
+	JR C,L_210E
+	INC HL
+	INC HL
+	LD A,(HL)
+	SUB 2AH
+L_210E:
+	LD HL,(CPM_TPA_TOP)
+	LD SP,HL
+	PUSH AF
+	LD HL,7080H
+	LD BC,0000H
+	CALL ENTRY_INIT1
+	POP AF
+	OR A
+	JP Z,L_2205
+	LD HL,72C0H
+	LD (7190H),HL
+	LD (7192H),HL
+	LD A,(ED_INSMF)
+	LD (71F2H),A
+	LD A,(ED_AUTOF)
+	LD (71F3H),A
+	LD A,(ED_TABSF)
+	LD (71F4H),A
+	CALL WRITE_STRINGZ
+	db	'PolyPascal-80 V3.10 (CP/M Standard Version)', 0DH, 0AH, 'Copyright (C) 1985 PolyData MicroCenter A/S', 0DH, 0AH, 00H
+	LD A,(CFG_TERMNAME)
+	OR A
+	JP Z,L_2AA3
+	XOR A
+	LD (71F1H),A
+	LD A,(ED_ERRMOD)
+	CP 01H
+	JR C,_skip2
+	JR NZ,_skip
+	CALL WRITE_STRINGZ
+	db	'Include error messages', 00H
+	CALL L_2250
+	JR NZ,_skip2
+_skip:
+	LD HL,ERM_FCB
+	CALL L_2BB9
+	CALL L_2371
+_skip2:
+	LD HL,(7192H)
+	LD (HL),1AH
+	INC HL
+	INC HL
+	LD (7190H),HL
+	CALL L_2A8C
+	CALL WRITE_STRINGZ
+	db	'Enter ', 27H, 'HELP', 27H, ' or ', 27H, 48H, 27H, ' for help', 0DH, 0AH, 00H
+L_2205:
+	LD SP,(CPM_TPA_TOP)
+	LD HL,2205H
+	PUSH HL
+	CALL WRITE_STRINGZ
+	db	'>>', 00H
+	CALL L_1529
+	CALL L_2A37
+	LD HL,7080H
+	LD A,(HL)
+	CP 1AH
+	RET Z
+	CALL TOUPPER
+	PUSH HL
+	LD HL,MONITOR_CMD_TBL
+	CALL L_2271
+	EX DE,HL
+	POP DE
+	JR C,L_2243
+	PUSH HL
+_loop:
+	INC DE
+	LD A,(DE)
+	CP 1AH
+	RET Z
+	CP ' '
+	JR NZ,_loop
+_loop2:
+	INC DE
+	LD A,(DE)
+	CP ' '
+	JR Z,_loop2
+	RET
+
+L_223F:
+	LD A,(DE)
+	CP 1AH
+	RET Z
+L_2243:
+	CALL WRITE_STRINGZ
+	db	'What?', 0DH, 0AH, 00H
+	JR L_2205
+
+L_2250:
+	CALL WRITE_STRINGZ
+	db	' (Y/N)? ', 00H
+	CALL CON_IN_A
+	CALL TOUPPER
+	CP 'Y'
+	PUSH AF
+	JR Z,_skip
+	LD A,4EH
+_skip:
+	CALL CON_OUT_A
+	CALL L_2A37
+	POP AF
+	RET
+
+L_2271:
+	LD B,(HL)
+	INC HL
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	INC HL
+	CP B
+	RET Z
+	INC B
+	DEC B
+	JR NZ,L_2271
+	SCF
+	RET
+
+; --- 227FH..22AFH: Monitor 16-entry command dispatch table (char + dw handler) ---
+MONITOR_CMD_TBL:
+	db	'H'			; 'H' command
+	dw	CMD_HELP
+	db	'L'			; 'L' command
+	dw	CMD_LOAD
+	db	'S'			; 'S' command
+	dw	CMD_SAVE
+	db	'N'			; 'N' command
+	dw	CMD_NEW
+	db	'D'			; 'D' command
+	dw	CMD_DIR
+	db	'U'			; 'U' command
+	dw	CMD_USER
+	db	'E'			; 'E' command
+	dw	CMD_EDIT
+	db	'C'			; 'C' command
+	dw	CMD_COMPILE
+	db	'P'			; 'P' command
+	dw	CMD_PROG_COM
+	db	'O'			; 'O' command
+	dw	CMD_OPTIONS
+	db	'F'			; 'F' command
+	dw	CMD_FIND_ERR
+	db	'W'			; 'W' command
+	dw	CMD_WORKFILE
+	db	'R'			; 'R' command
+	dw	CMD_RUN
+	db	'M'			; 'M' command
+	dw	CMD_MEM
+	db	'Z'			; 'Z' command
+	dw	CMD_ZAP
+	db	'Q'			; 'Q' command
+	dw	CMD_QUIT
+	db	000h			; end of command table
+; Call BDOS function C on DEFAULT_FCB
+MON_BDOS_FCB:
+	LD DE,DEFAULT_FCB
+	JP 0005H
+
+; --- 22B6H ---
+CMD_HELP:
+	LD A,(DE)
+	CP 1AH
+	JR NZ,_skip
+	LD A,20H
+_skip:
+	CALL TOUPPER
+	CALL L_22F9
+	RET NC
+	OR A
+	JR NZ,_skip2
+	CALL WRITE_STRINGZ
+	db	'Help file not found', 00H
+	JP L_2A37
+
+_skip2:
+	CALL WRITE_STRINGZ
+	db	'No such help text', 00H
+	JP L_2A37
+
+L_22F9:
+	LD (7080H),A
+	LD HL,HLP_FCB
+	CALL L_2BB9
+	CALL L_2427
+	JP Z,L_2419
+	LD DE,7000H
+	LD C,BDOS_SETDMA
+	CALL CPM_BDOS
+	LD B,00H
+_loop:
+	CALL _next
+	CP '%'
+	JR Z,_skip
+	CP 1AH
+	JR NZ,_loop
+	JP L_2411
+
+_skip:
+	CALL _next
+	LD C,A
+	LD A,(7080H)
+	CP C
+	JR NZ,_loop
+	PUSH BC
+	PUSH HL
+	CALL L_2D14
+	POP HL
+	POP BC
+_loop2:
+	CALL _next
+	CP '%'
+	JP Z,L_2414
+	CP 1AH
+	JP Z,L_2414
+	CALL CON_OUT_A
+	JR _loop2
+
+_next:
+	INC B
+	DEC B
+	JR NZ,_skip3
+	LD C,BDOS_READSEQ
+	CALL MON_BDOS_FCB
+	OR A
+	JR Z,_skip2
+	LD A,1AH
+	RET
+
+_skip2:
+	LD HL,7000H
+	LD B,80H
+_skip3:
+	LD A,(HL)
+	INC HL
+	DEC B
+	RET
+
+; --- 235BH ---
+CMD_LOAD:
+	CALL L_2BA1
+	CALL L_223F
+	CALL COPY_TO_BAK_FCB
+	CALL L_254A
+	RET C
+L_2368:
+	LD HL,71A3H
+	CALL L_2BB9
+	CALL L_2BD8
+L_2371:
+	CALL L_2A8F
+	CALL WRITE_STRINGZ
+	db	'Loading ', 00H
+	CALL L_2591
+	LD HL,(7192H)
+	LD DE,(7194H)
+	CALL L_23C7
+	JR C,_skip
+	LD (7192H),HL
+	CALL SAVE_WORK_FCB
+	XOR A
+	RET
+
+_skip:
+	PUSH AF
+	CALL L_2BCB
+	POP AF
+	OR A
+	JR NZ,L_23B3
+L_239F:
+	CALL WRITE_STRINGZ
+	db	'No such file', 0DH, 0AH, 00H
+	SCF
+	RET
+
+L_23B3:
+	CALL WRITE_STRINGZ
+	db	'File too big', 0DH, 0AH, 00H
+	SCF
+	RET
+
+L_23C7:
+	PUSH DE
+	PUSH HL
+	LD DE,7000H
+	LD C,BDOS_SETDMA
+	CALL CPM_BDOS
+	CALL L_2427
+	POP HL
+	POP DE
+	JR Z,L_2419
+	EX DE,HL
+	LD BC,0FF80H
+	ADD HL,BC
+	EX DE,HL
+_loop:
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR NC,L_2411
+	PUSH DE
+	PUSH HL
+	LD C,BDOS_READSEQ
+	CALL MON_BDOS_FCB
+	POP HL
+	OR A
+	JR NZ,_skip3
+	LD DE,7000H
+	LD B,80H
+_loop2:
+	LD A,(DE)
+	CP ' '
+	JR NC,_skip
+	CP 0DH
+	JR Z,_skip
+	CP 1AH
+	JR Z,_skip3
+	CP 09H
+	JR NZ,_skip2
+_skip:
+	LD (HL),A
+	INC HL
+_skip2:
+	INC DE
+	DJNZ _loop2
+	POP DE
+	JR _loop
+
+_skip3:
+	POP DE
+	XOR A
+	JR L_2414
+
+L_2411:
+	LD A,01H
+	SCF
+L_2414:
+	PUSH HL
+	CALL L_2542
+	POP HL
+L_2419:
+	PUSH AF
+	PUSH HL
+	LD A,(7216H)
+	LD E,A
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+	POP HL
+	POP AF
+	RET
+
+L_2427:
+	LD E,0FFH
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+	LD (7216H),A
+_loop:
+	LD HL,DEFAULT_FCB
+	LD B,(HL)
+	RES 7,(HL)
+	PUSH BC
+	LD C,BDOS_OPEN
+	CALL MON_BDOS_FCB
+	POP BC
+	INC A
+	RET NZ
+	BIT 7,B
+	SCF
+	RET Z
+	LD E,00H
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+	JR _loop
+
+; --- 244DH ---
+CMD_SAVE:
+	CALL L_2BA1
+	CALL L_223F
+L_2453:
+	CALL WRITE_STRINGZ
+	db	'Saving ', 00H
+	CALL L_2591
+	LD HL,(7190H)
+	LD DE,(7192H)
+	CALL L_24A2
+	JR C,_skip
+	XOR A
+	LD (71F1H),A
+	RET
+
+_skip:
+	OR A
+	JR NZ,_skip2
+	CALL WRITE_STRINGZ
+	db	'Directory is full', 0DH, 0AH, 00H
+	SCF
+	RET
+
+_skip2:
+	CALL WRITE_STRINGZ
+	db	'Disk is full', 0DH, 0AH, 00H
+	SCF
+	RET
+
+L_24A2:
+	PUSH DE
+	PUSH HL
+	LD A,(ED_BACKF)
+	OR A
+	JR Z,_skip
+	LD HL,DEFAULT_FCB
+	LD DE,7000H
+	LD BC,0009H
+	LDIR
+	LD HL,EXT_BAK
+	LD BC,0003H
+	LDIR
+	CALL L_2BC7
+	LD DE,7000H
+	LD C,BDOS_DELETE
+	CALL CPM_BDOS
+	LD HL,7000H
+	LD DE,7010H
+	CALL L_2BE3
+	CALL L_2BC7
+	LD HL,DEFAULT_FCB
+	LD DE,7000H
+	CALL L_2BE3
+	CALL L_2BC7
+	LD (DE),A
+	LD DE,7000H
+	LD C,BDOS_RENAME
+	CALL CPM_BDOS
+	JR _next
+
+_skip:
+	LD C,BDOS_DELETE
+	CALL MON_BDOS_FCB
+_next:
+	LD DE,7000H
+	LD C,BDOS_SETDMA
+	CALL CPM_BDOS
+	LD C,BDOS_MAKE
+	CALL MON_BDOS_FCB
+	POP HL
+	POP DE
+	INC A
+	SCF
+	RET Z
+	LD A,(DE)
+	PUSH AF
+	PUSH DE
+	LD A,1AH
+	LD (DE),A
+	LD DE,7000H
+	LD B,80H
+_loop:
+	LD A,(HL)
+	INC HL
+_loop2:
+	LD (DE),A
+	INC DE
+	DJNZ _skip2
+	LD B,A
+	PUSH BC
+	PUSH HL
+	LD C,BDOS_WRITESEQ
+	CALL MON_BDOS_FCB
+	POP HL
+	POP BC
+	OR A
+	JR NZ,_skip4
+	LD DE,7000H
+	LD A,B
+	LD B,80H
+_skip2:
+	CP 0DH
+	JR NZ,_skip3
+	LD A,0AH
+	JR _loop2
+
+_skip3:
+	CP 1AH
+	JR NZ,_loop
+	LD A,B
+	SUB 80H
+	LD A,1AH
+	JR NZ,_loop2
+	XOR A
+	JR _next2
+
+_skip4:
+	LD A,01H
+	SCF
+_next2:
+	POP HL
+	POP BC
+	LD (HL),B
+L_2542:
+	PUSH AF
+	LD C,BDOS_CLOSE
+	CALL MON_BDOS_FCB
+	POP AF
+	RET
+
+L_254A:
+	LD A,(71F1H)
+	OR A
+	RET Z
+	CALL PREP_WORK_FCB
+	CALL L_2BE9
+	CALL WRITE_STRINGZ
+	db	' not saved. Save', 00H
+	CALL L_2250
+	JP Z,L_2453
+	CP 'N'
+	RET Z
+	SCF
+	RET
+
+; --- 2574H ---
+CMD_NEW:
+	CALL L_2BA1
+	CALL L_223F
+	CALL SAVE_WORK_FCB
+	CALL WRITE_STRINGZ
+	db	'Current file is ', 00H
+L_2591:
+	CALL L_2BE9
+	JP L_2A37
+
+; --- 2597H ---
+CMD_WORKFILE:
+	CALL L_223F
+	LD HL,(71EBH)
+	JR L_25B6
+
+; --- 259FH ---
+CMD_EDIT:
+	CP 1AH
+	JR Z,_skip
+	CALL SET_EXT_PAS
+	CALL L_223F
+	CALL COPY_TO_BAK_FCB
+	LD HL,0000H
+	LD A,01H
+	JR L_25B7
+
+_skip:
+	LD HL,0000H
+L_25B6:
+	XOR A
+L_25B7:
+	LD (71A2H),A
+L_25BA:
+	CALL L_2A9E
+	PUSH HL
+	CALL _next
+	POP HL
+	CALL EDITOR_MAIN
+_next:
+	LD A,(71A2H)
+	OR A
+	RET Z
+	LD A,(71F1H)
+	OR A
+	JR Z,_skip
+	CALL PREP_WORK_FCB
+	CALL L_2453
+	JR C,_skip2
+_skip:
+	CALL L_2368
+	RET NC
+_skip2:
+	JP L_2205
+
+; --- 25DFH ---
+CMD_OPTIONS:
+	LD HL,EXT_CHN
+	OR A
+	JR L_25E9
+
+; --- 25E5H ---
+CMD_PROG_COM:
+	LD HL,EXT_COM
+	SCF
+L_25E9:
+	PUSH AF
+	CALL PARSE_EXT
+	CALL L_2838
+	LD A,01H
+	LD (7180H),A
+	LD HL,1F01H
+	CALL L_2848
+	LD (7184H),HL
+	LD HL,(718AH)
+	CALL L_2848
+	LD (718AH),HL
+	CALL L_223F
+	CALL WRITE_STRINGZ
+	db	'Compiling to ', 00H
+	CALL L_2591
+	LD HL,DEFAULT_FCB
+	LD DE,71C7H
+	PUSH DE
+	LD BC,0024H
+	LDIR
+	POP DE
+	PUSH DE
+	LD C,BDOS_DELETE
+	CALL CPM_BDOS
+	POP DE
+	LD C,BDOS_MAKE
+	CALL CPM_BDOS
+	INC A
+	JR Z,L_2672
+	POP AF
+	LD HL,0100H
+	JR C,_skip
+	LD HL,(7184H)
+_skip:
+	LD (7182H),HL
+	EX DE,HL
+_loop:
+	LD HL,(7184H)
+	SCF
+	SBC HL,DE
+	JR C,L_26CE
+	LD HL,(7184H)
+	LD (0101H),HL
+	PUSH DE
+	LD C,BDOS_SETDMA
+	CALL CPM_BDOS
+	LD C,BDOS_WRITESEQ
+	LD DE,71C7H
+	CALL CPM_BDOS
+	POP DE
+	LD HL,1F01H
+	LD (0101H),HL
+	LD HL,CMD_LINE
+	ADD HL,DE
+	EX DE,HL
+	OR A
+	JR Z,_loop
+L_2672:
+	CALL WRITE_STRINGZ
+	db	'Disk I/O error', 00H
+L_2684:
+	CALL L_2A37
+	JP L_2205
+
+; --- 268AH ---
+CMD_FIND_ERR:
+	CALL L_2838
+	LD A,02H
+	LD (7180H),A
+	LD HL,0000H
+	LD (7184H),HL
+	LD HL,(REL_ERR_POS)
+	CALL L_284D
+	LD (REL_ERR_POS),HL
+	CALL L_223F
+	CALL WRITE_STRINGZ
+	db	'Searching', 0DH, 0AH, 00H
+	JR L_26CE
+
+; --- 26B5H ---
+CMD_COMPILE:
+	CALL L_223F
+	CALL L_2838
+	XOR A
+	LD (7180H),A
+	CALL WRITE_STRINGZ
+	db	'Compiling', 0DH, 0AH, 00H
+L_26CE:
+	CALL COMPILE_ENTRY
+	LD A,0DH
+	CALL CON_OUT_A
+	LD A,(7181H)
+	OR A
+	JR NZ,_skip3
+	LD HL,(71EDH)
+	CALL L_2C1F
+	CALL WRITE_STRINGZ
+	db	' lines', 0DH, 0AH, 00H
+	LD A,(7180H)
+	CP 02H
+	JR NZ,_skip
+	CALL WRITE_STRINGZ
+	db	'Target address not found', 00H
+	JP L_2684
+
+_skip:
+	OR A
+	JR Z,_skip2
+	LD HL,(7184H)
+	LD DE,1F01H
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	CALL NZ,L_29DA
+_skip2:
+	LD HL,7180H
+	DEC (HL)
+	JP L_29E6
+
+_skip3:
+	CP 0FFH
+	JR NZ,_skip4
+	CALL WRITE_STRINGZ
+	db	'Interrupted', 00H
+	JP L_2684
+
+_skip4:
+	CP 0FAH
+	JP NC,L_2672
+	CP 0C8H
+	JR NC,L_275C
+
+; --- 274AH ---
+MONITOR_ERR_PRINT:
+	LD L,A
+	LD H,00H
+	CALL WRITE_STRINGZ
+	db	'Error ', 00H
+	CALL L_2C1F
+	JR L_2765
+
+L_275C:
+	CALL WRITE_STRINGZ
+	db	'Found', 00H
+L_2765:
+	CALL WRITE_STRINGZ
+	db	' in', 00H
+	LD A,(71A2H)
+	OR A
+	JR Z,_skip
+	CALL WRITE_STRINGZ
+	db	' file ', 00H
+	LD DE,71A3H
+	CALL PRINT_FCB_NAME
+_skip:
+	CALL WRITE_STRINGZ
+	db	' line ', 00H
+	LD HL,(71EFH)
+	CALL L_2C1F
+	CALL L_2A37
+	LD HL,72C0H
+	LD A,(7181H)
+	LD B,A
+_loop:
+	LD A,(HL)
+	CP 1AH
+	JR Z,_skip6
+	LD E,00H
+_loop2:
+	LD A,(HL)
+	SUB 30H
+	JR C,_skip2
+	CP 0AH
+	JR NC,_skip2
+	LD D,A
+	LD A,E
+	ADD A,A
+	ADD A,A
+	ADD A,E
+	ADD A,A
+	ADD A,D
+	LD E,A
+	INC HL
+	JR _loop2
+
+_skip2:
+	LD A,E
+	CP B
+	JR Z,_loop4
+_loop3:
+	LD A,(HL)
+	INC HL
+	CP 0DH
+	JR NZ,_loop3
+	JR _loop
+
+_loop4:
+	LD A,(HL)
+	CP 0DH
+	JR Z,_skip5
+	CP '&'
+	JR NZ,_skip3
+	INC HL
+	LD A,(HL)
+	LD DE,72C0H
+_loop5:
+	LD A,(DE)
+	INC DE
+	CP '&'
+	JR NZ,_loop7
+	LD A,(DE)
+	INC DE
+	CP (HL)
+	JR NZ,_loop7
+_loop6:
+	LD A,(DE)
+	CP 0DH
+	JR Z,_skip4
+	CALL CON_OUT_A
+	INC DE
+	JR _loop6
+
+_loop7:
+	LD A,(DE)
+	INC DE
+	CP 0DH
+	JR NZ,_loop7
+	JR _loop5
+
+_skip3:
+	CALL CON_OUT_A
+_skip4:
+	INC HL
+	JR _loop4
+
+_skip5:
+	CALL L_2A37
+_skip6:
+	CALL L_2D42
+	CALL WRITE_STRINGZ
+	db	' to edit or <ESC> to abort', 00H
+_loop8:
+	CALL CON_IN_A
+	CP 0DH
+	JR Z,_skip7
+	CP 1BH
+	JR NZ,_loop8
+	JP L_2684
+
+_skip7:
+	LD SP,(CPM_TPA_TOP)
+	LD HL,2205H
+	PUSH HL
+	CALL L_2A37
+	LD HL,(71EBH)
+	JP L_25BA
+
+L_2838:
+	LD HL,(CPM_TPA_TOP)
+	LD (718AH),HL
+	LD HL,(7192H)
+	LD (HL),1AH
+	INC HL
+	LD (7184H),HL
+	RET
+
+L_2848:
+	LD A,(DE)
+	CP ','
+	RET NZ
+	INC DE
+L_284D:
+	LD A,(DE)
+	CP 1AH
+	RET Z
+	CP ','
+	RET Z
+	LD HL,0000H
+_loop:
+	LD A,(DE)
+	CALL TOUPPER
+	SUB 30H
+	RET C
+	CP 0AH
+	JR C,_skip
+	SUB 07H
+	CP 0AH
+	RET C
+	CP 10H
+	RET NC
+_skip:
+	ADD HL,HL
+	ADD HL,HL
+	ADD HL,HL
+	ADD HL,HL
+	OR L
+	LD L,A
+	INC DE
+	JR _loop
+
+; --- 2873H ---
+CMD_RUN:
+	LD A,(7180H)
+	INC A
+	CALL NZ,CMD_COMPILE
+	XOR A
+	LD (CMD_LINE),A
+	CALL WRITE_STRINGZ
+	db	'Running', 0DH, 0AH, 00H
+	LD HL,(7184H)
+L_288E:
+	JP (HL)
+
+L_288F:
+	XOR A
+	JP L_210E
+
+; --- 2893H ---
+CMD_DIR:
+	LD A,3FH
+	LD H,A
+	LD L,A
+	LD (DEFAULT_FCB_EXT),A
+	LD (DEFAULT_FCB_EXT+1),HL
+	CALL PARSE_AFN
+	CALL L_223F
+	LD DE,7000H
+	LD C,BDOS_SETDMA
+	CALL CPM_BDOS
+	LD DE,0000H
+	LD C,11H
+_loop:
+	PUSH DE
+	CALL MON_BDOS_FCB
+	POP DE
+	LD C,A
+	INC A
+	JR Z,_skip5
+	LD A,C
+	ADD A,A
+	ADD A,A
+	ADD A,A
+	ADD A,A
+	ADD A,A
+	LD C,A
+	LD B,00H
+	LD HL,700AH
+	ADD HL,BC
+	BIT 7,(HL)
+	JR NZ,_skip4
+	LD D,0FFH
+	LD HL,7000H
+	ADD HL,BC
+	INC E
+	DEC E
+	JR NZ,_skip2
+	LD A,(DEFAULT_FCB)
+	OR A
+	JR NZ,_skip
+	PUSH HL
+	PUSH DE
+	LD C,BDOS_GETDRV
+	CALL CPM_BDOS
+	POP DE
+	POP HL
+	INC A
+_skip:
+	ADD A,40H
+	CALL CON_OUT_A
+	LD A,(CFG_WIDTH)
+	DEC A
+	LD E,0FFH
+_loop2:
+	INC E
+	SUB 0FH
+	JR NC,_loop2
+_skip2:
+	CALL WRITE_STRINGZ
+	db	': ', 00H
+	LD B,0BH
+_loop3:
+	INC HL
+	LD A,(HL)
+	AND 7FH
+	CALL CON_OUT_A
+	LD A,B
+	CP 04H
+	LD A,20H
+	CALL Z,CON_OUT_A
+	DJNZ _loop3
+	DEC E
+	JR Z,_skip3
+	LD A,20H
+	CALL CON_OUT_A
+	JR _skip4
+
+_skip3:
+	CALL L_2A37
+_skip4:
+	LD C,12H
+	JR _loop
+
+_skip5:
+	INC E
+	DEC E
+	JP NZ,L_2A37
+	INC D
+	RET Z
+	CALL WRITE_STRINGZ
+	db	'No file', 00H
+	JP L_2A37
+
+; --- 2933H ---
+CMD_USER:
+	CALL TOUPPER
+	SUB 41H
+	JR C,_skip
+	CP 10H
+	JR NC,_skip
+	INC DE
+	JR _next
+
+_skip:
+	PUSH DE
+	LD C,BDOS_GETDRV
+	CALL CPM_BDOS
+	POP DE
+_next:
+	PUSH AF
+	LD A,(DE)
+	CP 1AH
+	JR Z,_skip2
+	LD B,00H
+_loop:
+	LD A,(DE)
+	SUB 30H
+	JP C,L_2243
+	CP 0AH
+	JP NC,L_2243
+	LD C,A
+	LD A,B
+	ADD A,A
+	ADD A,A
+	ADD A,B
+	ADD A,A
+	ADD A,C
+	LD B,A
+	INC DE
+	LD A,(DE)
+	CP 1AH
+	JR NZ,_loop
+	LD A,B
+	JR _next2
+
+_skip2:
+	LD E,0FFH
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+_next2:
+	PUSH AF
+	LD C,BDOS_RESET
+	CALL CPM_BDOS
+	POP AF
+	LD E,A
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+	POP AF
+	LD E,A
+	LD C,BDOS_SELDSK
+	CALL CPM_BDOS
+	CALL WRITE_STRINGZ
+	db	'Current drive is ', 00H
+	LD C,BDOS_GETDRV
+	CALL CPM_BDOS
+	ADD A,41H
+	CALL CON_OUT_A
+	CALL WRITE_STRINGZ
+	db	', user ', 00H
+	LD E,0FFH
+	LD C,BDOS_USER
+	CALL CPM_BDOS
+	CP 0AH
+	JR C,_skip3
+	PUSH AF
+	LD A,31H
+	CALL CON_OUT_A
+	POP AF
+	SUB 0AH
+_skip3:
+	ADD A,30H
+	CALL CON_OUT_A
+	JP L_2A37
+
+; --- 29CDH ---
+CMD_MEM:
+	LD A,(7180H)
+	INC A
+	JR Z,L_29E6
+	LD DE,(7192H)
+	LD HL,(CPM_TPA_TOP)
+L_29DA:
+	CALL WRITE_STRINGZ
+	db	'Free: ', 00H
+	JR L_2A11
+
+L_29E6:
+	LD DE,(7184H)
+	LD HL,(7186H)
+	PUSH HL
+	CALL WRITE_STRINGZ
+	db	'Code: ', 00H
+	CALL L_2A11
+	POP DE
+	LD HL,(7188H)
+	PUSH HL
+	CALL L_29DA
+	POP DE
+	LD HL,(718AH)
+	CALL WRITE_STRINGZ
+	db	'Data: ', 00H
+L_2A11:
+	PUSH HL
+	PUSH DE
+	OR A
+	SBC HL,DE
+	CALL L_2C1A
+	CALL WRITE_STRINGZ
+	db	' bytes (', 00H
+	POP HL
+	CALL HEXW
+	LD A,2DH
+	CALL CON_OUT_A
+	POP HL
+	CALL HEXW
+	LD A,29H
+	CALL CON_OUT_A
+L_2A37:
+	CALL WRITE_STRINGZ
+	db	0DH, 0AH, 00H
+	RET
+
+; --- 2A3EH ---
+CMD_ZAP:
+	CP 1AH
+	JR Z,_skip2
+	LD HL,EXT_PAS
+	CALL L_2B96
+	CALL PARSE_AFN
+	CALL L_223F
+	LD HL,CONV_BUF
+	LD B,0BH
+_loop:
+	LD A,(HL)
+	CP '?'
+	JR NZ,_skip
+	INC HL
+	DJNZ _loop
+	CALL WRITE_STRINGZ
+	db	'Are you sure', 00H
+	CALL L_2250
+	RET NZ
+_skip:
+	CALL WRITE_STRINGZ
+	db	'Erasing ', 00H
+	CALL L_2591
+	LD C,BDOS_DELETE
+	CALL MON_BDOS_FCB
+	OR A
+	RET Z
+	JP L_239F
+
+_skip2:
+	CALL L_254A
+	RET C
+L_2A8C:
+	CALL L_2BCB
+L_2A8F:
+	XOR A
+	LD (71F1H),A
+	LD H,A
+	LD L,A
+	LD (71EBH),HL
+	LD HL,(7190H)
+	LD (7192H),HL
+L_2A9E:
+	XOR A
+	LD (7180H),A
+	RET
+
+L_2AA3:
+	CALL WRITE_STRINGZ
+	db	0AH, '***** This is an unconfigured copy of PolyPascal *****', 0DH, 0AH, 0AH, 'You cannot run PolyPascal until it has been configured', 0DH, 0AH, 'for your specific computer system. To do that, run the', 0DH, 0AH, 'INSTALL program on the distribution disk.', 0DH, 0AH, 00H
+	JR L_2B85
+
+; --- 2B7EH ---
+CMD_QUIT:
+	CALL L_223F
+	CALL L_254A
+	RET C
+L_2B85:
+	JP CPM_WBOOT		; exit program (CP/M warm boot)
+
+; --- 2B88H ---
+PARSE_EXT:
+	LD A,(DE)
+	CP 1AH
+	JR Z,_skip
+	CP ','
+	JR NZ,L_2BA8
+_skip:
+	PUSH HL
+	CALL PREP_WORK_FCB
+	POP HL
+L_2B96:
+	PUSH DE
+	LD DE,DEFAULT_FCB_EXT
+	LD BC,0003H
+	LDIR
+	POP DE
+	RET
+
+L_2BA1:
+	CP 1AH
+	JR Z,PREP_WORK_FCB
+
+; --- 2BA5H ---
+SET_EXT_PAS:
+	LD HL,EXT_PAS
+L_2BA8:
+	CALL L_2B96
+	LD C,00H
+	JP PARSE_FCB
+
+; --- 2BB0H ---
+PREP_WORK_FCB:
+	PUSH DE
+	LD HL,7196H
+	CALL L_2BB9
+	POP DE
+	RET
+
+L_2BB9:
+	LD DE,DEFAULT_FCB
+	CALL L_2BE3
+	LD B,18H
+L_2BC1:
+	XOR A
+_loop:
+	LD (DE),A
+	INC DE
+	DJNZ _loop
+	RET
+
+L_2BC7:
+	LD B,04H
+	JR L_2BC1
+
+L_2BCB:
+	LD HL,WORK_FCB
+	JR L_2BD3
+
+; --- 2BD0H ---
+SAVE_WORK_FCB:
+	LD HL,DEFAULT_FCB
+L_2BD3:
+	LD DE,7196H
+	JR L_2BE3
+
+L_2BD8:
+	LD HL,7196H
+	JR L_2BE0
+
+; --- 2BDDH ---
+COPY_TO_BAK_FCB:
+	LD HL,DEFAULT_FCB
+L_2BE0:
+	LD DE,71A3H
+L_2BE3:
+	LD BC,000CH
+	LDIR
+	RET
+
+L_2BE9:
+	LD DE,DEFAULT_FCB
+
+; --- 2BECH ---
+PRINT_FCB_NAME:
+	LD A,(DE)
+	AND 7FH
+	OR A
+	JR NZ,_skip
+	PUSH DE
+	LD C,BDOS_GETDRV
+	CALL CPM_BDOS
+	POP DE
+	INC A
+_skip:
+	ADD A,40H
+	CALL CON_OUT_A
+	LD A,3AH
+	CALL CON_OUT_A
+	LD B,0BH
+_loop:
+	INC DE
+	LD A,(DE)
+	AND 7FH
+	CP ' '
+	CALL NZ,CON_OUT_A
+	LD A,B
+	CP 04H
+	LD A,2EH
+	CALL Z,CON_OUT_A
+	DJNZ _loop
+	RET
+
+L_2C1A:
+	LD DE,0FFFBH
+	JR L_2C22
+
+L_2C1F:
+	LD DE,0FFFFH
+L_2C22:
+	PUSH HL
+	PUSH DE
+	CALL WRITELN_PROLOGUE
+	POP HL
+	CALL WRITE_INTEGER
+	RET
+
+L_2C2C:
+	LD D,00H
+	LD L,D
+	LD H,D
+	LD B,08H
+_loop:
+	ADD HL,HL
+	ADD A,A
+	JR NC,_skip
+	ADD HL,DE
+_skip:
+	DJNZ _loop
+	RET

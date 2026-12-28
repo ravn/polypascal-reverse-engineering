@@ -123,6 +123,7 @@ SYMTAB_BUILTIN_IMG:
 	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1
 	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1
 	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, 000EAH		; (PolyData typo for HEADDR)
+SYMTAB_BUILTIN_END:
 
 ; --- 6BC3H..6C03H: Built-in 8-byte type descriptors (stored top-down) ---
 	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H
@@ -149,23 +150,23 @@ TYPEDESC_STR8:
 	db	00H, 00H, 00H, 00H, 00H, 00H, 00H
 TYPEDESC_NONE:
 	db	000H				; untyped / NIL (0B)
-	db	000H
 
-; --- 6C04H..6C18H: Keyword table index (dw table_addr, db payload_len) ---
+; --- 6C03H..6C18H: Reserved-word table index (db payload_len, dw table_addr) ---
 KW_INDEX_TBL:
+	db	00H
 	dw	KW_TABLE_START
-	db	001H
+	db	01H
 	dw	DECL_KW_TBL
-	db	002H
+	db	02H
 	dw	STMT_KW_TBL
-	db	001H
+	db	01H
 	dw	FOR_DIR_KW_TBL
-	db	001H
-	dw	MUL_OP_TBL+4
-	db	001H
-	dw	ADD_OP_TBL+4
-	db	001H
-	dw	REL_OP_TBL+15
+	db	01H
+	dw	MUL_KW_TBL
+	db	01H
+	dw	ADD_KW_TBL
+	db	01H
+	dw	REL_KW_TBL
 	db	0FFH
 
 ; --- 6C19H..6C76H: Standalone keywords & tokens ---
@@ -250,6 +251,7 @@ FOR_DIR_KW_TBL:
 MUL_OP_TBL:
 	KW_TAG	"*", 00H
 	KW_TAG	"/", 01H
+MUL_KW_TBL:
 	KW_TAG	"AND", 02H
 	KW_TAG	"DIV", 03H
 	KW_TAG	"MOD", 04H
@@ -259,6 +261,7 @@ MUL_OP_TBL:
 ADD_OP_TBL:
 	KW_TAG	"+", 00H
 	KW_TAG	"-", 01H
+ADD_KW_TBL:
 	KW_TAG	"OR", 02H
 	KW_TAG	"EXOR", 03H
 	db	00H
@@ -269,6 +272,7 @@ REL_OP_TBL:
 	KW_TAG	"<=", 18H
 	KW_TAG	">", 20H
 	KW_TAG	"<", 28H
+REL_KW_TBL:
 	KW_TAG	"IN", 0FFH
 	db	00H
 

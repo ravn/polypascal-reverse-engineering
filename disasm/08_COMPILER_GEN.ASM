@@ -651,7 +651,7 @@ CMP_KW_STR:
 
 ; --- 652EH ---
 SCAN_KW_TABLE:
-	LD HL,6C03H
+	LD HL,KW_INDEX_TBL
 .loop:
 	LD C,(HL)
 	INC C

@@ -1,0 +1,2483 @@
+; ============================================================================
+; 04_EDITOR.ASM -- Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
+; ============================================================================
+
+
+; --- 2C3AH ---
+EDITOR_MAIN:
+	LD (7214H),SP
+	PUSH HL
+	LD HL,(VEC_ED_ENTRY)
+	LD A,H
+	OR L
+	CALL NZ,L_288E
+	LD HL,(7190H)
+	DEC HL
+	LD (HL),0DH
+	LD HL,(7194H)
+	DEC HL
+	LD (HL),0DH
+	LD (71F8H),HL
+	LD (71FAH),HL
+	CALL ED_TEXT_START
+	POP HL
+	LD DE,(71F8H)
+	ADD HL,DE
+	EX DE,HL
+	LD HL,(71FAH)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR C,_skip
+	EX DE,HL
+_skip:
+	CALL L_2DD6
+	CALL L_3683
+	CALL L_2CFD
+	XOR A
+	LD (720CH),A
+	LD (7208H),A
+	LD (7100H),A
+	LD H,A
+	LD L,A
+	LD (71FCH),HL
+
+; --- 2C85H ---
+EDITOR_LOOP:
+	LD HL,2C85H
+	PUSH HL
+	XOR A
+	LD (7209H),A
+	LD (720EH),A
+	CALL EDITOR_STATUS_LINE
+	CALL EDITOR_SCREEN_UPD
+	CALL EDITOR_READ_KEY
+	LD A,E
+	INC D
+	DEC D
+	JP NZ,EDITOR_INSERT_CHAR
+	LD HL,2CA7H
+	ADD HL,DE
+	ADD HL,DE
+	LD E,(HL)
+	INC HL
+	LD D,(HL)
+	EX DE,HL
+	JP (HL)
+
+; --- 2CA9H..2CFCH: Editor 42-entry jump table (dw handler) ---
+EDITOR_JUMP_TBL:
+	dw	ED_HELP		; ED_HELP (2D2BH)
+	dw	ED_CHAR_LEFT		; ED_CHAR_LEFT (2D55H)
+	dw	ED_CHAR_RIGHT		; ED_CHAR_RIGHT (2DC8H)
+	dw	ED_WORD_LEFT		; ED_WORD_LEFT (2E3FH)
+	dw	ED_WORD_RIGHT		; ED_WORD_RIGHT (2E67H)
+	dw	ED_LINE_START		; ED_LINE_START (2EA0H)
+	dw	ED_LINE_END		; ED_LINE_END (2EE6H)
+	dw	ED_LINE_UP		; ED_LINE_UP (2EA5H)
+	dw	ED_LINE_DOWN		; ED_LINE_DOWN (2EEBH)
+	dw	ED_TOP_SCR		; ED_TOP_SCR (2E99H)
+	dw	ED_BOT_SCR		; ED_BOT_SCR (2EDBH)
+	dw	ED_PAGE_UP		; ED_PAGE_UP (2E8CH)
+	dw	ED_PAGE_DOWN		; ED_PAGE_DOWN (2ED1H)
+	dw	ED_TEXT_START		; ED_TEXT_START (2F28H)
+	dw	ED_TEXT_END		; ED_TEXT_END (2F53H)
+	dw	ED_DEL_LEFT		; ED_DEL_LEFT (30DCH)
+	dw	ED_DEL_RIGHT		; ED_DEL_RIGHT (30E5H)
+	dw	ED_DEL_TO_BOL		; ED_DEL_TO_BOL (3124H)
+	dw	ED_DEL_TO_EOL		; ED_DEL_TO_EOL (3134H)
+	dw	ED_DEL_WORD		; ED_DEL_WORD (3140H)
+	dw	ED_DEL_LINE		; ED_DEL_LINE (3165H)
+	dw	ED_NEW_LINE		; ED_NEW_LINE (2FE7H)
+	dw	ED_TAB		; ED_TAB (2FB5H)
+	dw	ED_INSERT_CR		; ED_INSERT_CR (309EH)
+	dw	ED_TOGGLE_INS		; ED_TOGGLE_INS (2FA4H)
+	dw	ED_TOGGLE_AUTO		; ED_TOGGLE_AUTO (2FABH)
+	dw	ED_TOGGLE_TABS		; ED_TOGGLE_TABS (2FB0H)
+	dw	ED_TOGGLE_ADJ		; ED_TOGGLE_ADJ (3524H)
+	dw	ED_FIND		; ED_FIND (316EH)
+	dw	ED_FIND_REPLACE		; ED_FIND_REPLACE (3171H)
+	dw	ED_REPEAT_FIND		; ED_REPEAT_FIND (31DEH)
+	dw	ED_BLOCK_BEGIN		; ED_BLOCK_BEGIN (3326H)
+	dw	ED_BLOCK_END		; ED_BLOCK_END (332AH)
+	dw	ED_BLOCK_DEL		; ED_BLOCK_DEL (3339H)
+	dw	ED_BLOCK_COPY		; ED_BLOCK_COPY (33A3H)
+	dw	ED_BLOCK_MOVE		; ED_BLOCK_MOVE (3336H)
+	dw	ED_BLOCK_PRINT		; ED_BLOCK_PRINT (33B3H)
+	dw	ED_BLOCK_READ		; ED_BLOCK_READ (33F1H)
+	dw	ED_BLOCK_WRITE		; ED_BLOCK_WRITE (3421H)
+	dw	ED_BLOCK_HIDE		; ED_BLOCK_HIDE (344DH)
+	dw	ED_EXIT_SAVE		; ED_EXIT_SAVE (35C8H)
+	dw	ED_ABORT		; ED_ABORT (35C4H)
+L_2CFD:
+	XOR A
+	LD (720FH),A
+	LD HL,(718EH)
+	LD DE,(718CH)
+	SBC HL,DE
+	DEC HL
+	LD B,H
+	LD C,L
+	LD H,D
+	LD L,E
+	INC DE
+	LD (HL),20H
+	LDIR
+L_2D14:
+	LD HL,CFG_CLRHOM
+	JR L_2D28
+
+L_2D19:
+	LD HL,CFG_REVON
+	JR L_2D28
+
+L_2D1E:
+	LD HL,CFG_REVOFF
+	LD A,(HL)
+	OR A
+	JR NZ,L_2D28
+	LD HL,CFG_ATTROFF
+L_2D28:
+	JP WRITE_STRING_LEN
+
+; --- 2D2BH ---
+ED_HELP:
+	LD A,2AH
+	CALL L_22F9
+	JR C,_skip
+	CALL L_2D42
+_loop:
+	CALL CON_IN_A
+	CP 0DH
+	JR NZ,_loop
+	JR L_2CFD
+
+_skip:
+	INC A
+	JP L_362F
+
+L_2D42:
+	CALL WRITE_STRINGZ
+	db	'Press <RETURN>', 00H
+	RET
+
+; --- 2D55H ---
+ED_CHAR_LEFT:
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	SCF
+	RET Z
+	DEC HL
+L_2D63:
+	EX DE,HL
+	LD HL,(7192H)
+	OR A
+	SBC HL,DE
+	RET C
+	EXX
+	LD HL,(7192H)
+	LD DE,(71F8H)
+	LD BC,(71F5H)
+_loop:
+	EXX
+	LD A,H
+	OR L
+	DEC HL
+	EXX
+	JR Z,L_2DBC
+	DEC HL
+	DEC DE
+	LD A,(HL)
+	LD (DE),A
+	CP 0DH
+	JR Z,_skip
+	CP 09H
+	JR Z,_skip3
+	DEC BC
+	JR _loop
+
+_skip:
+	PUSH DE
+	PUSH HL
+	CALL L_3655
+	LD HL,(7206H)
+	DEC HL
+	LD (7206H),HL
+	LD HL,71F7H
+	DEC (HL)
+	JR NZ,_skip2
+	INC (HL)
+	LD (71FEH),DE
+	LD A,0FFH
+	LD (720CH),A
+	LD HL,7208H
+	INC (HL)
+	JP PO,_skip2
+	DEC (HL)
+_skip2:
+	POP HL
+	POP DE
+	JR _loop
+
+_skip3:
+	PUSH DE
+	CALL L_3655
+	POP DE
+	JR _loop
+
+L_2DBC:
+	LD (7192H),HL
+	LD (71F8H),DE
+	LD (71F5H),BC
+	RET
+
+; --- 2DC8H ---
+ED_CHAR_RIGHT:
+	LD HL,(71F8H)
+	LD DE,(71FAH)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	SCF
+	RET Z
+	INC HL
+L_2DD6:
+	LD DE,(71F8H)
+	OR A
+	SBC HL,DE
+	RET C
+	EXX
+	LD HL,(71F8H)
+	LD DE,(7192H)
+	LD BC,(71F5H)
+_loop:
+	EXX
+	LD A,H
+	OR L
+	DEC HL
+	EXX
+	JR Z,L_2E33
+	LD A,(HL)
+	LD (DE),A
+	INC HL
+	INC DE
+	CP 0DH
+	JR Z,_skip2
+	CP 09H
+	JR NZ,_skip
+	LD A,C
+	OR 07H
+	LD C,A
+_skip:
+	INC BC
+	JR _loop
+
+_skip2:
+	PUSH HL
+	LD HL,(7206H)
+	INC HL
+	LD (7206H),HL
+	LD HL,71F7H
+	INC (HL)
+	LD A,(CFG_HEIGHT)
+	CP (HL)
+	JR NZ,_skip3
+	DEC (HL)
+	LD HL,(71FEH)
+	CALL L_367B
+	LD (71FEH),HL
+	LD A,0FFH
+	LD (720CH),A
+	LD HL,7208H
+	DEC (HL)
+	JP PO,_skip3
+	INC (HL)
+_skip3:
+	LD BC,0000H
+	POP HL
+	JR _loop
+
+L_2E33:
+	LD (71F8H),HL
+	LD (7192H),DE
+	LD (71F5H),BC
+	RET
+
+; --- 2E3FH ---
+ED_WORD_LEFT:
+	LD HL,(7192H)
+	DEC HL
+	LD A,(HL)
+	CP 0DH
+	JP Z,ED_CHAR_LEFT
+_loop:
+	LD HL,(7192H)
+	DEC HL
+	LD A,(HL)
+	CP '!'
+	JR NC,_loop2
+	CP 0DH
+	RET Z
+	CALL ED_CHAR_LEFT
+	JR _loop
+
+_loop2:
+	LD HL,(7192H)
+	DEC HL
+	LD A,(HL)
+	CP '!'
+	RET C
+	CALL ED_CHAR_LEFT
+	JR _loop2
+
+; --- 2E67H ---
+ED_WORD_RIGHT:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	JP Z,ED_CHAR_RIGHT
+_loop:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP '!'
+	JR C,_loop2
+	CALL ED_CHAR_RIGHT
+	JR _loop
+
+_loop2:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP '!'
+	RET NC
+	CP 0DH
+	RET Z
+	CALL ED_CHAR_RIGHT
+	JR _loop2
+
+; --- 2E8CH ---
+ED_PAGE_UP:
+	LD A,(CFG_HEIGHT)
+	SUB 02H
+	CALL L_2EA7
+L_2E94:
+	XOR A
+	LD (720CH),A
+	RET
+
+; --- 2E99H ---
+ED_TOP_SCR:
+	LD A,(71F7H)
+	DEC A
+	JR NZ,L_2EA7
+	RET
+
+; --- 2EA0H ---
+ED_LINE_START:
+	XOR A
+	LD D,A
+	LD E,A
+	JR L_2EAB
+
+; --- 2EA5H ---
+ED_LINE_UP:
+	LD A,01H
+L_2EA7:
+	LD DE,(71F5H)
+L_2EAB:
+	LD HL,(7192H)
+	LD B,A
+_loop:
+	PUSH BC
+	CALL L_3647
+	POP BC
+	LD A,B
+	OR A
+	JR Z,_skip2
+	PUSH BC
+	LD BC,(7190H)
+	SBC HL,BC
+	ADD HL,BC
+	POP BC
+	JR Z,_skip
+	DEC B
+	DEC HL
+	JR _loop
+
+_skip:
+	LD DE,0000H
+_skip2:
+	PUSH DE
+	CALL L_2D63
+	POP DE
+	JR L_2F13
+
+; --- 2ED1H ---
+ED_PAGE_DOWN:
+	LD A,(CFG_HEIGHT)
+	SUB 02H
+	CALL L_2EED
+	JR L_2E94
+
+; --- 2EDBH ---
+ED_BOT_SCR:
+	LD A,(CFG_HEIGHT)
+	LD HL,71F7H
+	SUB (HL)
+	DEC A
+	JR NZ,L_2EED
+	RET
+
+; --- 2EE6H ---
+ED_LINE_END:
+	LD DE,0FFFFH
+	JR L_2F13
+
+; --- 2EEBH ---
+ED_LINE_DOWN:
+	LD A,01H
+L_2EED:
+	LD DE,(71F5H)
+	LD HL,(71F8H)
+	LD B,A
+_loop:
+	PUSH BC
+	CALL L_367B
+	LD BC,(71FAH)
+	OR A
+	SBC HL,BC
+	ADD HL,BC
+	POP BC
+	JR NC,_skip
+	DJNZ _loop
+	JR _next
+
+_skip:
+	LD HL,(71FAH)
+	LD DE,0FFFFH
+_next:
+	PUSH DE
+	CALL L_2DD6
+	POP DE
+L_2F13:
+	LD HL,(71F5H)
+	OR A
+	SBC HL,DE
+	RET NC
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	RET Z
+	PUSH DE
+	CALL ED_CHAR_RIGHT
+	POP DE
+	JR L_2F13
+
+; --- 2F28H ---
+ED_TEXT_START:
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	ADD HL,DE
+	LD DE,(71F8H)
+	JR Z,_skip
+	DEC HL
+	DEC DE
+	LDDR
+	INC HL
+	INC DE
+_skip:
+	CALL L_2DBC
+	LD (71FEH),HL
+	LD A,01H
+	LD (71F7H),A
+	LD HL,0001H
+	LD (7206H),HL
+	RET
+
+; --- 2F53H ---
+ED_TEXT_END:
+	LD HL,(71FAH)
+	LD DE,(71F8H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	LD HL,(7192H)
+	EX DE,HL
+	JR Z,_skip
+	LDIR
+_skip:
+	EX DE,HL
+	PUSH DE
+	CALL L_3655
+	POP DE
+	EX DE,HL
+	CALL L_2E33
+	LD A,01H
+	LD (71F7H),A
+	CALL ED_PAGE_UP
+	CALL ED_PAGE_DOWN
+	CALL ED_LINE_DOWN
+	XOR A
+	LD (7208H),A
+L_2F83:
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	EX DE,HL
+	LD DE,0001H
+	JR Z,_skip
+	LD A,0DH
+_loop:
+	CPIR
+	JR NZ,_skip
+	INC DE
+	JP PE,_loop
+_skip:
+	LD (7206H),DE
+	RET
+
+; --- 2FA4H ---
+ED_TOGGLE_INS:
+	LD HL,71F2H
+L_2FA7:
+	LD A,(HL)
+	CPL
+	LD (HL),A
+	RET
+
+; --- 2FABH ---
+ED_TOGGLE_AUTO:
+	LD HL,71F3H
+	JR L_2FA7
+
+; --- 2FB0H ---
+ED_TOGGLE_TABS:
+	LD HL,71F4H
+	JR L_2FA7
+
+; --- 2FB5H ---
+ED_TAB:
+	LD A,(71F2H)
+	OR A
+	JR NZ,_skip
+_loop:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	JR Z,_skip
+	CALL ED_CHAR_RIGHT
+	LD A,(71F5H)
+	AND 07H
+	JR NZ,_loop
+	RET
+
+_skip:
+	LD A,(71F4H)
+	OR A
+	LD A,09H
+	JP NZ,EDITOR_INSERT_CHAR
+_loop2:
+	CALL L_3078
+	LD (HL),20H
+	CALL ED_CHAR_RIGHT
+	LD A,(71F5H)
+	AND 07H
+	JR NZ,_loop2
+	RET
+
+; --- 2FE7H ---
+ED_NEW_LINE:
+	LD A,(71F2H)
+	OR A
+	JR NZ,_skip
+	CALL ED_LINE_END
+	JP ED_CHAR_RIGHT
+
+_skip:
+	LD A,0DH
+	CALL EDITOR_INSERT_CHAR
+	LD A,(71F3H)
+	OR A
+	RET Z
+	LD HL,(7192H)
+	DEC HL
+	CALL L_3647
+	EX DE,HL
+_loop:
+	LD A,(DE)
+	INC DE
+	CP ' '
+	JR Z,_skip2
+	CP 09H
+	RET NZ
+_skip2:
+	CALL L_3078
+	LD (HL),A
+	PUSH DE
+	CALL ED_CHAR_RIGHT
+	POP DE
+	JR _loop
+
+; --- 3019H ---
+EDITOR_INSERT_CHAR:
+	LD B,A
+	CALL L_339D
+	LD A,(71F2H)
+	OR A
+	JR NZ,_skip
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	JR Z,_skip
+	LD A,B
+	CP 1EH
+	JR Z,_skip
+	CP 1FH
+	JR NZ,_skip2
+_skip:
+	LD A,B
+	CALL L_3078
+_skip2:
+	LD (HL),A
+	CP 0DH
+	JR NZ,_skip6
+	LD A,(CFG_HEIGHT)
+	DEC A
+	LD HL,71F7H
+	CP (HL)
+	JR NZ,_skip3
+	LD D,01H
+	CALL L_3728
+	LD HL,(71F5H)
+	LD A,H
+	OR L
+	JR NZ,_skip5
+	LD A,(71F7H)
+	LD D,A
+	DEC D
+	JR _skip4
+
+_skip3:
+	LD D,(HL)
+	LD HL,(71F5H)
+	LD A,H
+	OR L
+	JR Z,_skip4
+	INC D
+_skip4:
+	CALL L_3773
+_skip5:
+	CALL ED_CHAR_RIGHT
+	XOR A
+	LD (7208H),A
+	RET
+
+_skip6:
+	CP 09H
+	JR Z,_skip7
+	CALL L_3ADC
+_skip7:
+	JP ED_CHAR_RIGHT
+
+L_3078:
+	LD BC,0001H
+L_307B:
+	LD HL,71F1H
+	LD (HL),0FFH
+	LD HL,(71F8H)
+	OR A
+	SBC HL,BC
+	JR C,_skip
+	PUSH DE
+	LD DE,(7192H)
+	SBC HL,DE
+	ADD HL,DE
+	POP DE
+	JR C,_skip
+	JR Z,_skip
+	LD (71F8H),HL
+	RET
+
+_skip:
+	LD A,03H
+	JP L_362F
+
+; --- 309EH ---
+ED_INSERT_CR:
+	CALL L_3644
+	EX DE,HL
+	LD A,(71F3H)
+	OR A
+	JR Z,_loop2
+_loop:
+	LD HL,(7192H)
+	OR A
+	SBC HL,DE
+	JR Z,_loop2
+	LD A,(DE)
+	INC DE
+	CP ' '
+	JR Z,_loop
+	CP 09H
+	JR Z,_loop
+	DEC DE
+_loop2:
+	CALL L_3078
+	DEC DE
+	LD A,(DE)
+	LD (HL),A
+	CP 0DH
+	JR NZ,_loop2
+	LD A,(71F7H)
+	LD D,A
+	LD HL,(71F5H)
+	LD A,H
+	OR L
+	JR Z,_skip
+	INC D
+	LD A,(CFG_HEIGHT)
+	CP D
+	JR Z,_skip2
+_skip:
+	CALL L_3773
+_skip2:
+	OR A
+	RET
+
+; --- 30DCH ---
+ED_DEL_LEFT:
+	CALL ED_CHAR_LEFT
+	RET C
+	LD A,20H
+	CALL L_3ADC
+
+; --- 30E5H ---
+ED_DEL_RIGHT:
+	LD HL,(71F8H)
+	LD DE,(71FAH)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	RET Z
+	CALL L_3116
+	CP 0DH
+	RET NZ
+	LD A,(7208H)
+	OR A
+	JR Z,_skip
+	XOR A
+	LD (7208H),A
+	RET
+
+_skip:
+	LD A,(71F7H)
+	LD D,A
+	LD HL,(71F5H)
+	LD A,H
+	OR L
+	JR Z,_skip2
+	INC D
+	LD A,(CFG_HEIGHT)
+	CP D
+	RET Z
+_skip2:
+	JP L_3728
+
+L_3116:
+	LD HL,71F1H
+	LD (HL),0FFH
+	LD HL,(71F8H)
+	LD A,(HL)
+	INC HL
+	LD (71F8H),HL
+	RET
+
+; --- 3124H ---
+ED_DEL_TO_BOL:
+	LD HL,(7192H)
+	DEC HL
+	LD A,(HL)
+	CP 0DH
+	RET Z
+	CALL ED_CHAR_LEFT
+	CALL L_3116
+	JR ED_DEL_TO_BOL
+
+; --- 3134H ---
+ED_DEL_TO_EOL:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	RET Z
+	CALL L_3116
+	JR ED_DEL_TO_EOL
+
+; --- 3140H ---
+ED_DEL_WORD:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	JP Z,ED_DEL_RIGHT
+_loop:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP '!'
+	JR C,_loop2
+	CALL ED_DEL_RIGHT
+	JR _loop
+
+_loop2:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP '!'
+	RET NC
+	CP 0DH
+	RET Z
+	CALL ED_DEL_RIGHT
+	JR _loop2
+
+; --- 3165H ---
+ED_DEL_LINE:
+	CALL ED_LINE_START
+	CALL ED_DEL_TO_EOL
+	JP ED_DEL_RIGHT
+
+; --- 316EH ---
+ED_FIND:
+	XOR A
+	JR L_3173
+
+; --- 3171H ---
+ED_FIND_REPLACE:
+	LD A,01H
+L_3173:
+	LD (720DH),A
+	LD A,0BH
+	LD DE,7100H
+	CALL L_3318
+	LD A,(7100H)
+	OR A
+	JP Z,EDITOR_LOOP
+	LD A,(720DH)
+	BIT 0,A
+	JR Z,_skip
+	LD A,0CH
+	LD DE,7120H
+	CALL L_3318
+_skip:
+	LD A,0DH
+	LD C,04H
+	CALL L_35ED
+	LD HL,7080H
+_loop:
+	INC HL
+	LD A,(HL)
+	OR A
+	JR Z,_skip3
+	CALL TOUPPER
+	CP 'G'
+	LD C,02H
+	JR Z,_skip2
+	CP 'N'
+	LD C,04H
+	JR Z,_skip2
+	CP 'U'
+	LD C,08H
+	JR Z,_skip2
+	CP 'W'
+	JR NZ,_loop
+	LD C,10H
+_skip2:
+	LD A,(720DH)
+	OR C
+	LD (720DH),A
+	JR _loop
+
+_skip3:
+	LD A,(720DH)
+	BIT 3,A
+	JR Z,ED_REPEAT_FIND
+	LD HL,7100H
+	LD B,(HL)
+	INC B
+	DEC B
+	JR Z,ED_REPEAT_FIND
+_loop2:
+	INC HL
+	LD A,(HL)
+	CALL TOUPPER
+	LD (HL),A
+	DJNZ _loop2
+
+; --- 31DEH ---
+ED_REPEAT_FIND:
+	CALL _next
+	RET C
+	LD A,(720DH)
+	BIT 0,A
+	JR Z,_skip
+	BIT 2,A
+	JR Z,_skip2
+	CALL _next4
+	LD A,(720DH)
+	BIT 1,A
+	JR NZ,ED_REPEAT_FIND
+_skip:
+	JP L_3683
+
+_skip2:
+	CALL L_3683
+	XOR A
+	LD (7080H),A
+	LD A,0EH
+	LD (720EH),A
+	CALL L_3B13
+_loop:
+	CALL KEYPRESS
+	LD A,H
+	OR L
+	JR NZ,_skip3
+	CALL L_3B17
+	LD A,(7210H)
+	LD HL,CFG_HEIGHT
+	CP (HL)
+	JR NZ,_loop
+	CALL L_3711
+	PUSH DE
+	CALL EDITOR_SCREEN_UPD
+	POP HL
+_loop2:
+	CALL CRT_GOTOXY
+	EX DE,HL
+	LD BC,(ED_RDELAY)
+_loop3:
+	PUSH BC
+	PUSH DE
+	PUSH HL
+	CALL KEYPRESS
+	LD A,H
+	OR L
+	POP HL
+	POP DE
+	POP BC
+	JR NZ,_skip3
+	DEC BC
+	LD A,B
+	OR C
+	JR NZ,_loop3
+	JR _loop2
+
+_skip3:
+	CALL CON_IN_A
+	CALL TOUPPER
+	LD H,A
+	CP 'Y'
+	JR NZ,_skip4
+	PUSH HL
+	CALL _next4
+	POP HL
+	LD A,4EH
+_skip4:
+	CP 'N'
+	RET NZ
+	LD A,(720DH)
+	BIT 1,A
+	RET Z
+	LD L,01H
+	LD (7080H),HL
+	CALL L_3B13
+	JP ED_REPEAT_FIND
+
+_next:
+	LD A,(7100H)
+	OR A
+	SCF
+	RET Z
+	LD HL,(71FAH)
+	LD DE,(71F8H)
+	PUSH DE
+	OR A
+	SBC HL,DE
+	LD E,A
+	LD D,00H
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	POP HL
+	RET C
+	LD DE,(7192H)
+	DEC DE
+	LD A,(DE)
+	DEC HL
+	LD (HL),A
+	INC HL
+_loop4:
+	PUSH HL
+	PUSH BC
+	LD DE,7100H
+	LD A,(DE)
+	LD B,A
+	LD A,(720DH)
+	BIT 3,A
+	JR NZ,_skip5
+_loop5:
+	INC DE
+	LD A,(DE)
+	CP (HL)
+	JR NZ,_skip8
+	INC HL
+	DJNZ _loop5
+	JR _next2
+
+_skip5:
+	EX DE,HL
+_loop6:
+	LD A,(DE)
+	CP 'a'
+	JR C,_skip6
+	CP 'z'+1
+	JR NC,_skip6
+	SUB 20H
+_skip6:
+	INC HL
+	CP (HL)
+	JR NZ,_skip8
+	INC DE
+	DJNZ _loop6
+	EX DE,HL
+_next2:
+	LD D,H
+	LD E,L
+	POP BC
+	POP HL
+	LD A,(720DH)
+	BIT 4,A
+	JR Z,_skip7
+	DEC HL
+	LD A,(HL)
+	INC HL
+	CALL _next3
+	JR NC,_skip9
+	LD A,(DE)
+	CALL _next3
+	JR NC,_skip9
+_skip7:
+	LD H,D
+	LD L,E
+	CALL L_2DD6
+	OR A
+	RET
+
+_skip8:
+	POP BC
+	POP HL
+_skip9:
+	LD A,B
+	OR C
+	SCF
+	RET Z
+	INC HL
+	DEC BC
+	JR _loop4
+
+_next3:
+	CP '0'
+	RET C
+	CP '9'+1
+	CCF
+	RET NC
+	CALL TOUPPER
+	CP 'A'
+	RET C
+	CP 'Z'+1
+	CCF
+	RET
+
+_next4:
+	LD A,(7100H)
+	OR A
+	JR Z,_skip10
+_loop7:
+	PUSH AF
+	CALL ED_CHAR_LEFT
+	CALL L_3116
+	POP AF
+	DEC A
+	JR NZ,_loop7
+_skip10:
+	LD HL,7120H
+	LD A,(HL)
+	OR A
+	RET Z
+_loop8:
+	INC HL
+	PUSH AF
+	PUSH HL
+	LD A,(HL)
+	CALL L_3078
+	LD (HL),A
+	CALL ED_CHAR_RIGHT
+	POP HL
+	POP AF
+	DEC A
+	JR NZ,_loop8
+	RET
+
+L_3318:
+	PUSH DE
+	CALL L_35EB
+	POP DE
+	LD HL,7080H
+	LD BC,0020H
+	LDIR
+	RET
+
+; --- 3326H ---
+ED_BLOCK_BEGIN:
+	LD A,1EH
+	JR L_332C
+
+; --- 332AH ---
+ED_BLOCK_END:
+	LD A,1FH
+L_332C:
+	PUSH AF
+	CALL L_3454
+	POP AF
+	CALL L_3078
+	LD (HL),A
+	RET
+
+; --- 3336H ---
+ED_BLOCK_MOVE:
+	CALL ED_BLOCK_COPY
+
+; --- 3339H ---
+ED_BLOCK_DEL:
+	CALL L_34B5
+	DEC DE
+	JR NC,_skip3
+	EX DE,HL
+	PUSH HL
+	LD HL,(7192H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	POP HL
+	EX DE,HL
+	JR Z,_skip
+	LDIR
+_skip:
+	LD (7192H),DE
+	CALL L_3652
+	LD (71F5H),BC
+	LD HL,71F7H
+	LD A,(HL)
+	LD (HL),01H
+	EX DE,HL
+_loop:
+	DEC A
+	JR Z,_skip2
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR Z,_skip2
+	PUSH AF
+	DEC HL
+	CALL L_3647
+	LD A,(71F7H)
+	INC A
+	LD (71F7H),A
+	POP AF
+	JR _loop
+
+_skip2:
+	LD (71FEH),HL
+	CALL L_2F83
+	JR L_339D
+
+_skip3:
+	EX DE,HL
+	PUSH DE
+	LD DE,(71F8H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	ADD HL,DE
+	POP DE
+	JR Z,_skip4
+	DEC HL
+	DEC DE
+	LDDR
+	INC DE
+_skip4:
+	LD (71F8H),DE
+L_339D:
+	LD A,0FFH
+	LD (71F1H),A
+	RET
+
+; --- 33A3H ---
+ED_BLOCK_COPY:
+	CALL L_34B5
+	DEC HL
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	CALL L_307B
+	EX DE,HL
+	LDIR
+	RET
+
+; --- 33B3H ---
+ED_BLOCK_PRINT:
+	CALL L_34B5
+	DEC HL
+	LD B,00H
+_loop:
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	RET Z
+	LD A,(DE)
+	CP 09H
+	JR NZ,_skip
+_loop2:
+	LD A,20H
+	CALL _next
+	INC B
+	LD A,B
+	AND 07H
+	JR NZ,_loop2
+	JR _skip2
+
+_skip:
+	CALL _next
+	INC B
+	LD A,(DE)
+	CP 0DH
+	JR NZ,_skip2
+	LD A,0AH
+	CALL _next
+	LD B,00H
+_skip2:
+	INC DE
+	JR _loop
+
+_next:
+	PUSH BC
+	PUSH DE
+	PUSH HL
+	LD L,A
+	LD H,00H
+	PUSH HL
+	CALL JP_LISTOUT
+	POP HL
+	POP DE
+	POP BC
+	RET
+
+; --- 33F1H ---
+ED_BLOCK_READ:
+	LD A,09H
+	CALL L_3437
+	LD HL,(7192H)
+	LD DE,(71F8H)
+	CALL L_23C7
+	JR C,_skip
+	LD DE,(7192H)
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	ADD HL,DE
+	LD DE,(71F8H)
+	DEC HL
+	DEC DE
+	LDDR
+	INC DE
+	LD (71F8H),DE
+	JP L_339D
+
+_skip:
+	ADD A,05H
+	JP L_362F
+
+; --- 3421H ---
+ED_BLOCK_WRITE:
+	CALL L_34B5
+	DEC HL
+	PUSH DE
+	PUSH HL
+	LD A,0AH
+	CALL L_3437
+	POP DE
+	POP HL
+	CALL L_24A2
+	RET NC
+	ADD A,07H
+	JP L_362F
+
+L_3437:
+	CALL L_35EB
+	LD DE,7081H
+	LD A,(DE)
+	OR A
+	JP Z,EDITOR_LOOP
+	CALL SET_EXT_PAS
+	LD A,(DE)
+	OR A
+	RET Z
+	LD A,07H
+	JP L_362F
+
+; --- 344DH ---
+ED_BLOCK_HIDE:
+	LD A,1EH
+	CALL L_3454
+	LD A,1FH
+L_3454:
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	JR Z,_skip3
+	LD B,H
+	LD C,L
+	EX DE,HL
+	CPIR
+	JR NZ,_skip3
+	EX DE,HL
+	LD HL,(7192H)
+	DEC HL
+	LD (7192H),HL
+	LD HL,(71FEH)
+	OR A
+	SBC HL,DE
+	JR C,_skip
+	ADD HL,DE
+	DEC HL
+	LD (71FEH),HL
+_skip:
+	LD A,B
+	OR C
+	JR Z,_skip2
+	LD H,D
+	LD L,E
+	DEC DE
+	LDIR
+_skip2:
+	CALL L_3652
+	LD (71F5H),BC
+	RET
+
+_skip3:
+	LD HL,(71FAH)
+	LD DE,(71F8H)
+	OR A
+	SBC HL,DE
+	RET Z
+	LD B,H
+	LD C,L
+	EX DE,HL
+	CPIR
+	RET NZ
+	LD DE,(71F8H)
+	INC DE
+	LD (71F8H),DE
+	OR A
+	SBC HL,DE
+	RET Z
+	LD B,H
+	LD C,L
+	ADD HL,DE
+	DEC HL
+	LD D,H
+	LD E,L
+	DEC HL
+	LDDR
+	RET
+
+L_34B5:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 1FH
+	JR NZ,_skip
+	CALL ED_CHAR_RIGHT
+_skip:
+	CALL _next
+	JR NZ,_skip3
+	LD HL,(7204H)
+	LD DE,(7192H)
+	SCF
+	SBC HL,DE
+	LD HL,(7202H)
+	JR C,_skip2
+	LD DE,(71F8H)
+	SBC HL,DE
+	ADD HL,DE
+	JR NC,_skip2
+	DEC HL
+	CALL L_2D63
+	LD HL,(71F8H)
+	INC HL
+	OR A
+_skip2:
+	EX DE,HL
+	LD HL,(7204H)
+	RET
+
+_skip3:
+	LD A,04H
+	JP L_362F
+
+_next:
+	LD HL,(7192H)
+	LD DE,(7190H)
+	LD A,1EH
+	CALL _next2
+	RET Z
+	LD HL,(71FAH)
+	LD DE,(71F8H)
+_next2:
+	OR A
+	SBC HL,DE
+	LD B,H
+	LD C,L
+	EX DE,HL
+_loop:
+	LD E,A
+	LD A,B
+	OR C
+	LD A,E
+	JR Z,_skip5
+	CPIR
+	RET NZ
+	CP 1FH
+	JR Z,_skip4
+	LD (7202H),HL
+	LD A,1FH
+	JR _loop
+
+_skip4:
+	LD (7204H),HL
+	RET
+
+_skip5:
+	OR A
+	RET
+
+; --- 3524H ---
+ED_TOGGLE_ADJ:
+	CALL ED_LINE_START
+	XOR A
+	LD (720AH),A
+	LD (720BH),A
+	DEC A
+	LD (7209H),A
+_loop:
+	CALL EDITOR_SCREEN_UPD
+	CALL EDITOR_READ_KEY
+	INC D
+	DEC D
+	JR NZ,_loop
+	LD A,E
+	CP 02H
+	JR NZ,_skip
+	CALL _next
+	JR C,_loop
+	LD HL,720AH
+	DEC (HL)
+	JR _loop
+
+_skip:
+	CP 03H
+	JR NZ,_skip2
+	CALL _next2
+	LD HL,720AH
+	INC (HL)
+	JR _loop
+
+_skip2:
+	CP 08H
+	JR Z,_skip3
+	CP 09H
+	JR NZ,_skip7
+_skip3:
+	LD HL,720BH
+	INC (HL)
+	DEC (HL)
+	JR NZ,_skip4
+	LD (HL),A
+_skip4:
+	CP (HL)
+	JR NZ,_loop
+	CP 08H
+	JR NZ,_skip5
+	CALL ED_CHAR_LEFT
+	JR C,_loop
+	CALL ED_LINE_START
+	JR _skip6
+
+_skip5:
+	CALL ED_LINE_END
+	CALL ED_CHAR_RIGHT
+	JR NC,_skip6
+	CALL ED_LINE_START
+	JR _loop
+
+_skip6:
+	LD A,(720AH)
+	OR A
+	JR Z,_loop
+	LD B,A
+	JP P,_loop3
+_loop2:
+	PUSH BC
+	CALL _next
+	POP BC
+	INC B
+	JR NZ,_loop2
+	JR _loop
+
+_loop3:
+	PUSH BC
+	CALL _next2
+	POP BC
+	DJNZ _loop3
+	JR _loop
+
+_skip7:
+	CP 1CH
+	JR NZ,_loop
+	RET
+
+_next:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP ' '
+	SCF
+	RET NZ
+	INC HL
+	LD (71F8H),HL
+	XOR A
+	RET
+
+_next2:
+	LD HL,(71F8H)
+	LD A,(HL)
+	CP 0DH
+	RET Z
+	CALL L_3078
+	LD (HL),20H
+	RET
+
+; --- 35C4H ---
+ED_ABORT:
+	XOR A
+	LD (71A2H),A
+
+; --- 35C8H ---
+ED_EXIT_SAVE:
+	CALL ED_BLOCK_HIDE
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	LD (71EBH),HL
+	CALL ED_TEXT_END
+	CALL L_2D14
+	LD HL,(VEC_ED_EXIT)
+	LD A,H
+	OR L
+	CALL NZ,L_288E
+	LD SP,(7214H)
+	RET
+
+L_35EB:
+	LD C,1FH
+L_35ED:
+	LD (720EH),A
+	LD HL,7080H
+	LD B,00H
+_loop:
+	LD A,B
+	LD (7080H),A
+	PUSH HL
+	PUSH BC
+	CALL L_3711
+	CALL EDITOR_READ_KEY
+	POP BC
+	POP HL
+	INC D
+	DEC D
+	JR NZ,_skip
+	LD A,E
+	CP 16H
+	JR Z,_skip3
+	CP 10H
+	JR Z,_skip2
+	CP 17H
+	JR NZ,_loop
+	LD E,09H
+_skip:
+	LD A,B
+	CP C
+	JR Z,_loop
+	INC B
+	INC HL
+	LD (HL),E
+	JR _loop
+
+_skip2:
+	INC B
+	DEC B
+	JR Z,_loop
+	DEC B
+	DEC HL
+	JR _loop
+
+_skip3:
+	LD DE,0000H
+	INC HL
+	LD (HL),E
+	JP CRT_GOTOXY
+
+L_362F:
+	LD (720EH),A
+_loop:
+	CALL L_3711
+	CALL EDITOR_READ_KEY
+	INC D
+	DEC D
+	JR NZ,_loop
+	LD A,E
+	CP 16H
+	JR NZ,_loop
+	JP EDITOR_LOOP
+
+L_3644:
+	LD HL,(7192H)
+L_3647:
+	DEC HL
+	LD A,0DH
+	LD BC,0FFFFH
+	CPDR
+	INC HL
+	INC HL
+	RET
+
+L_3652:
+	LD HL,(7192H)
+L_3655:
+	LD A,(HL)
+	PUSH AF
+	LD (HL),0DH
+	CALL L_3647
+	LD D,H
+	LD E,L
+	LD BC,0000H
+_loop:
+	LD A,(HL)
+	INC HL
+	CP 0DH
+	JR Z,_skip2
+	INC BC
+	CP 09H
+	JR NZ,_loop
+	LD A,C
+	ADD A,07H
+	JR NC,_skip
+	INC B
+_skip:
+	AND 0F8H
+	LD C,A
+	JR _loop
+
+_skip2:
+	DEC HL
+	POP AF
+	LD (HL),A
+	RET
+
+L_367B:
+	LD BC,0FFFFH
+	LD A,0DH
+	CPIR
+	RET
+
+L_3683:
+	LD A,(CFG_HEIGHT)
+	SRL A
+	DEC A
+	LD HL,(71F8H)
+	PUSH HL
+_loop:
+	PUSH AF
+	CALL ED_LINE_DOWN
+	POP AF
+	DEC A
+	JR NZ,_loop
+	POP DE
+	LD HL,(71F8H)
+	OR A
+	SBC HL,DE
+_loop2:
+	LD A,H
+	OR L
+	RET Z
+	PUSH HL
+	CALL ED_CHAR_LEFT
+	POP HL
+	DEC HL
+	JR _loop2
+
+; --- 36A7H ---
+EDITOR_STATUS_LINE:
+	LD HL,(71F5H)
+	LD DE,(71FCH)
+	LD A,(ED_XSTEP)
+	LD C,A
+	LD B,00H
+_loop:
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR NC,_skip
+	EX DE,HL
+	OR A
+	SBC HL,BC
+	EX DE,HL
+	JR _loop
+
+_skip:
+	PUSH BC
+	LD A,(CFG_WIDTH)
+	DEC A
+	LD C,A
+	SBC HL,BC
+	POP BC
+	JR C,_skip2
+_loop2:
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	JR C,_skip2
+	EX DE,HL
+	ADD HL,BC
+	EX DE,HL
+	JR _loop2
+
+_skip2:
+	LD (71FCH),DE
+	RET
+
+; --- 36DCH ---
+EDITOR_SCREEN_UPD:
+	LD HL,(71F5H)
+	LD DE,(71FCH)
+	OR A
+	SBC HL,DE
+	LD E,00H
+	LD A,(71F7H)
+	LD D,A
+	RET C
+	LD A,(CFG_WIDTH)
+	DEC A
+	LD E,A
+	INC H
+	DEC H
+	SCF
+	RET NZ
+	DEC A
+	CP L
+	RET C
+	LD E,L
+	RET
+
+L_36FB:
+	CALL EDITOR_SCREEN_UPD
+	PUSH DE
+	LD A,(CFG_WIDTH)
+	LD E,A
+	LD A,D
+	CALL L_2C2C
+	POP DE
+	LD D,00H
+	ADD HL,DE
+	LD DE,(718CH)
+	ADD HL,DE
+	RET
+
+L_3711:
+	CALL L_385F
+	LD A,(720EH)
+	CP 09H
+	LD A,(HL)
+	JR NC,_skip
+	ADD A,17H
+	JR _next
+
+_skip:
+	LD HL,7080H
+	ADD A,(HL)
+_next:
+	LD E,A
+	LD D,00H
+	RET
+
+L_3728:
+	LD E,00H
+	LD HL,CFG_DELLIN
+	LD A,(HL)
+	OR A
+	JR NZ,_skip
+	LD A,D
+	DEC A
+	RET NZ
+	LD A,(CFG_HEIGHT)
+	DEC A
+	LD D,A
+	CALL CRT_GOTOXY
+	CALL L_2A37
+	LD D,00H
+	JR _next
+
+_skip:
+	CALL CRT_GOTOXY
+	CALL WRITE_STRING_LEN
+_next:
+	LD A,(CFG_WIDTH)
+	LD E,A
+	LD A,(CFG_HEIGHT)
+	DEC A
+	SUB D
+	CALL L_2C2C
+	LD B,H
+	LD C,L
+	LD HL,(718EH)
+	OR A
+	SBC HL,BC
+	PUSH HL
+	SBC HL,DE
+	EX DE,HL
+	POP HL
+	LD A,B
+	OR C
+	JR Z,L_3768
+	LDIR
+L_3768:
+	LD A,(CFG_WIDTH)
+	LD B,A
+	LD A,20H
+_loop:
+	LD (DE),A
+	INC DE
+	DJNZ _loop
+	RET
+
+L_3773:
+	LD HL,CFG_INSLIN
+	LD A,(HL)
+	OR A
+	RET Z
+	LD E,00H
+	CALL CRT_GOTOXY
+	CALL WRITE_STRING_LEN
+	LD A,(CFG_WIDTH)
+	LD E,A
+	LD A,(CFG_HEIGHT)
+	DEC A
+	SUB D
+	CALL L_2C2C
+	LD B,H
+	LD C,L
+	LD HL,(718EH)
+	DEC HL
+	PUSH HL
+	OR A
+	SBC HL,DE
+	POP DE
+	LD A,B
+	OR C
+	JR Z,_skip
+	LDDR
+_skip:
+	INC HL
+	EX DE,HL
+	JR L_3768
+
+L_37A2:
+	LD A,(7208H)
+	OR A
+	RET Z
+	CP 07H
+	JR NC,_skip
+_loop:
+	PUSH AF
+	LD D,01H
+	CALL L_3773
+	POP AF
+	DEC A
+	JR NZ,_loop
+	JR _skip2
+
+_skip:
+	CP 0FAH
+	JR C,_skip2
+_loop2:
+	PUSH AF
+	LD D,01H
+	CALL L_3728
+	POP AF
+	INC A
+	JR NZ,_loop2
+_skip2:
+	XOR A
+	LD (7208H),A
+	RET
+
+L_37CA:
+	LD DE,(7192H)
+	XOR A
+	LD (DE),A
+	LD DE,(7194H)
+	EXX
+	LD HL,(71FCH)
+	LD D,A
+	LD E,A
+	EXX
+	LD A,(CFG_WIDTH)
+	DEC A
+	LD C,A
+_loop:
+	LD A,(HL)
+	OR A
+	JR NZ,_skip
+	LD HL,(71F8H)
+	LD A,(HL)
+_skip:
+	INC HL
+	CP 09H
+	JR Z,_skip3
+	CP 0DH
+	JR Z,_skip4
+	LD B,01H
+_loop2:
+	EXX
+	DEC HL
+	INC DE
+	BIT 7,H
+	EXX
+	JR Z,_skip2
+	INC C
+	DEC C
+	JR Z,_skip2
+	LD (DE),A
+	INC DE
+	DEC C
+_skip2:
+	DJNZ _loop2
+	JR _loop
+
+_skip3:
+	EXX
+	LD A,E
+	EXX
+	CPL
+	AND 07H
+	INC A
+	LD B,A
+	LD A,20H
+	JR _loop2
+
+_skip4:
+	LD B,C
+	LD A,20H
+	INC B
+	DEC B
+	JR NZ,_skip5
+	LD A,1DH
+_skip5:
+	INC B
+_loop3:
+	LD (DE),A
+	INC DE
+	DJNZ _loop3
+	LD DE,(71FAH)
+	OR A
+	SBC HL,DE
+	ADD HL,DE
+	RET C
+	EX DE,HL
+	RET
+
+L_382B:
+	LD A,02H
+	CALL L_3A70
+	CALL L_385F
+	LD A,(720EH)
+	CP 09H
+	JR NC,_skip
+	PUSH HL
+	LD HL,ED_MSG_STRINGS
+	CALL L_3A3A
+	POP HL
+_skip:
+	CALL L_3A3A
+	LD A,(720EH)
+	CP 09H
+	JR NC,_skip2
+	LD HL,3877H
+	JP L_3A3A
+
+_skip2:
+	LD HL,7080H
+	LD B,(HL)
+	INC B
+_loop:
+	DEC B
+	RET Z
+	INC HL
+	LD A,(HL)
+	LD (DE),A
+	INC DE
+	JR _loop
+
+L_385F:
+	LD A,(720EH)
+	LD HL,3888H
+_loop:
+	DEC A
+	RET Z
+	LD C,(HL)
+	LD B,00H
+	INC BC
+	ADD HL,BC
+	JR _loop
+
+; --- 386EH..39A8H: Editor status/prompt/error message strings ---
+ED_MSG_STRINGS:
+	db	07H, 'ERROR: ', 00H
+	db	10H, '. Press <RETURN>', 13H, 'Help file not found', 11H, 'No such help text', 11H, 'No room to insert', 12H, 'No block is marked', 0CH, 'No such file', 0CH, 'File too big', 10H, 'Invalid filename', 0CH, 'Disk is full', 11H, 'Read which file? ', 15H, 'Write to which file? ', 06H, 'Find? ', 0EH, 'Replace with? ', 13H, 'Options (G,N,U,W)? ', 0FH, 'Replace (Y/N)? ', 15H, 'PolyPascal-80   Line ', 05H, ' Col ', 05H, 'Used ', 06H, ' Free ', 04H, 'INS ', 04H, 'AUT ', 04H, 'TAB ', 03H, 'ADJ'
+L_39A9:
+	LD A,01H
+	CALL L_3A70
+	LD HL,396DH
+	CALL L_3A3A
+	LD HL,(7206H)
+	CALL L_3A41
+	LD HL,3983H
+	CALL L_3A3A
+	LD HL,(71F5H)
+	INC HL
+	CALL L_3A41
+	LD HL,(7194H)
+	LD DE,0023H
+	ADD HL,DE
+	EX DE,HL
+	LD HL,3989H
+	CALL L_3A3A
+	PUSH DE
+	LD HL,(7192H)
+	LD DE,(7190H)
+	OR A
+	SBC HL,DE
+	PUSH HL
+	LD HL,(71FAH)
+	LD DE,(71F8H)
+	OR A
+	SBC HL,DE
+	POP DE
+	ADD HL,DE
+	POP DE
+	CALL L_3A41
+	LD HL,398FH
+	CALL L_3A3A
+	PUSH DE
+	LD HL,(71F8H)
+	LD DE,(7192H)
+	OR A
+	SBC HL,DE
+	POP DE
+	CALL L_3A41
+	LD HL,(7194H)
+	LD DE,003BH
+	ADD HL,DE
+	EX DE,HL
+	LD A,(71F2H)
+	OR A
+	JR Z,_skip
+	LD HL,3996H
+	CALL L_3A3A
+_skip:
+	LD A,(71F3H)
+	OR A
+	JR Z,_skip2
+	LD HL,399BH
+	CALL L_3A3A
+_skip2:
+	LD A,(71F4H)
+	OR A
+	JR Z,_skip3
+	LD HL,39A0H
+	CALL L_3A3A
+_skip3:
+	LD A,(7209H)
+	OR A
+	RET Z
+	LD HL,39A5H
+L_3A3A:
+	LD C,(HL)
+	LD B,00H
+	INC HL
+	LDIR
+	RET
+
+L_3A41:
+	XOR A
+	LD (DE),A
+	LD BC,2710H
+	CALL _next
+	LD BC,03E8H
+	CALL _next
+	LD BC,0064H
+	CALL _next
+	LD C,0AH
+	CALL _next
+	LD A,L
+	JR _skip
+
+_next:
+	XOR A
+_loop:
+	INC A
+	SBC HL,BC
+	JR NC,_loop
+	ADD HL,BC
+	DEC A
+	JR NZ,_skip
+	LD A,(DE)
+	OR A
+	RET Z
+	XOR A
+_skip:
+	ADD A,30H
+	LD (DE),A
+	INC DE
+	RET
+
+L_3A70:
+	LD HL,720FH
+	CP (HL)
+	LD (HL),A
+	JR Z,_skip
+	LD HL,(718CH)
+	LD C,00H
+	CALL _next
+_skip:
+	LD HL,(7194H)
+	LD D,H
+	LD E,L
+	LD C,20H
+_next:
+	LD A,(CFG_WIDTH)
+	LD B,A
+_loop:
+	LD (HL),C
+	INC HL
+	DJNZ _loop
+	RET
+
+L_3A8F:
+	LD D,00H
+L_3A91:
+	PUSH DE
+	LD A,(CFG_WIDTH)
+	LD E,A
+	LD A,D
+	CALL L_2C2C
+	LD B,D
+	LD C,E
+	LD DE,(718CH)
+	ADD HL,DE
+	LD DE,(7194H)
+_loop:
+	LD A,(DE)
+	CP (HL)
+	JR NZ,_skip
+	INC HL
+	INC DE
+	DEC C
+	JR NZ,_loop
+	POP DE
+	RET
+
+_skip:
+	PUSH HL
+	PUSH DE
+	ADD HL,BC
+	EX DE,HL
+	ADD HL,BC
+	EX DE,HL
+	LD B,C
+_loop2:
+	DEC HL
+	DEC DE
+	LD A,(DE)
+	CP (HL)
+	JR NZ,_skip2
+	DEC C
+	JR _loop2
+
+_skip2:
+	POP HL
+	POP DE
+	PUSH HL
+	PUSH BC
+	LD B,00H
+	LDIR
+	POP BC
+	POP HL
+	POP DE
+	LD A,(CFG_WIDTH)
+	SUB B
+	LD E,A
+	CALL CRT_GOTOXY
+	LD B,C
+_loop3:
+	LD A,(HL)
+	CALL L_3AE9
+	INC HL
+	DJNZ _loop3
+	RET
+
+L_3ADC:
+	LD C,A
+	CALL EDITOR_SCREEN_UPD
+	RET C
+	CALL CRT_GOTOXY
+	CALL L_36FB
+	LD A,C
+	LD (HL),A
+L_3AE9:
+	CP ' '
+	JP NC,CON_OUT_A
+	PUSH HL
+	PUSH BC
+	CP 1DH
+	LD C,2BH
+	JR Z,_skip
+	CP 1EH
+	LD C,3EH
+	JR Z,_skip
+	CP 1FH
+	LD C,3CH
+	JR Z,_skip
+	LD C,49H
+_skip:
+	LD A,C
+	PUSH AF
+	CALL L_2D19
+	POP AF
+	CALL CON_OUT_A
+	CALL L_2D1E
+	POP BC
+	POP HL
+	RET
+
+L_3B13:
+	XOR A
+	LD (7210H),A
+L_3B17:
+	LD A,(7210H)
+	OR A
+	JR NZ,_skip2
+	CALL L_37A2
+	LD A,(720EH)
+	OR A
+	JR Z,_skip
+	CALL L_382B
+	CALL L_3A8F
+_skip:
+	CALL L_3644
+	CALL L_37CA
+	LD HL,(71FEH)
+	LD A,(71F7H)
+	JR _next
+
+_skip2:
+	LD HL,CFG_HEIGHT
+	CP (HL)
+	RET Z
+	LD HL,(7200H)
+	CALL L_37CA
+	LD A,(7210H)
+_next:
+	LD (7200H),HL
+	LD D,A
+	CALL L_3A91
+	LD HL,7210H
+	INC (HL)
+	LD A,(CFG_HEIGHT)
+	CP (HL)
+	RET NZ
+	LD A,(720EH)
+	OR A
+	RET NZ
+	CALL L_39A9
+	CALL L_2D19
+	CALL L_3A8F
+	JP L_2D1E
+
+L_3B69:
+	CALL CON_IN_A
+	LD (7213H),A
+	CALL TOUPPER
+	LD HL,7217H
+	LD C,(HL)
+	INC C
+	DEC C
+	JR Z,_skip
+	CP 01H
+	JR C,_loop2
+	CP 1BH
+	JR NC,_skip
+	ADD A,40H
+_skip:
+	LD B,00H
+	LD HL,7218H
+	ADD HL,BC
+	LD (HL),A
+	INC C
+	LD HL,7217H
+	LD (HL),C
+	LD HL,ED_ALTKEY
+	XOR A
+_loop:
+	PUSH AF
+_loop2:
+	LD B,(HL)
+	INC B
+	DEC B
+	JR Z,_skip3
+	PUSH BC
+	INC HL
+	LD B,(HL)
+	INC HL
+	INC B
+	DEC B
+	JR Z,_skip2
+	LD DE,7218H
+_loop3:
+	LD A,(DE)
+	CP (HL)
+	JR NZ,_loop4
+	INC HL
+	INC DE
+	DEC B
+	JR Z,_skip5
+	DEC C
+	JR NZ,_loop3
+	POP BC
+	POP AF
+	OR A
+	RET
+
+_loop4:
+	INC HL
+	DJNZ _loop4
+_skip2:
+	POP BC
+	JR _loop2
+
+_skip3:
+	POP AF
+	OR A
+	JR NZ,_skip4
+	DEC A
+	LD HL,ED_STDKEY
+	JR _loop
+
+_skip4:
+	LD A,(7213H)
+	LD E,A
+	LD D,01H
+	JR _next
+
+_skip5:
+	POP BC
+	POP AF
+	LD E,B
+	LD D,00H
+_next:
+	SCF
+	RET
+
+; --- 3BD4H ---
+EDITOR_READ_KEY:
+	LD (7211H),DE
+	LD A,(720CH)
+	LD B,A
+	XOR A
+	LD (7210H),A
+	LD (7217H),A
+	LD (720CH),A
+	LD A,B
+	OR A
+	JR NZ,_skip
+_loop:
+	LD DE,(7211H)
+	CALL CRT_GOTOXY
+_loop2:
+	CALL KEYPRESS
+	LD A,H
+	OR L
+	JR NZ,_skip2
+_skip:
+	LD A,(7210H)
+	PUSH AF
+	CALL L_3B17
+	POP AF
+	OR A
+	JR Z,_loop
+	LD A,(7210H)
+	LD HL,CFG_HEIGHT
+	CP (HL)
+	JR NZ,_loop2
+	LD DE,(7211H)
+	CALL CRT_GOTOXY
+_skip2:
+	CALL L_3B69
+	JR NC,_loop2
+	INC D
+	DEC D
+	JR Z,_skip4
+	LD A,E
+	CP ' '
+	JR C,_skip3
+	CP 7FH
+	JR NZ,_skip4
+_skip3:
+	XOR A
+	LD (7217H),A
+	JR _loop2
+
+_skip4:
+	XOR A
+	LD (7208H),A
+	RET

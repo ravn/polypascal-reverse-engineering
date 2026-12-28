@@ -99,7 +99,10 @@ from INSTALL.DAT slot 3 (patch offset 22, mem `01EC`):
 ```
 
 = two routines of `LD A,n / LD (F788h),A / LD (F7C8h),A / ...` —
-writing the Regnecentralen RC-702 video/attribute registers. This is
+remapping the 4 Regnecentralen RC-702 arrow keys in the BIOS keyboard
+translation tables (`F788H..F79AH` and `+40H` at `F7C8H..F7DAH`) to
+WordStar cursor keys (`^S`/`^D`/`^E`/`^X`) on PolyPascal entry and
+restoring RC-702 defaults (`^H`/`^X`/`^Z`/`^J`) on exit. This is
 PolyData's own reference driver: "unconfigured ⇒ install a driver",
 demonstrated inside the shipped database. Only the RC-702/703 DAT
 record carries a non-empty patch; COMPAS-80 V3.03 records similarly

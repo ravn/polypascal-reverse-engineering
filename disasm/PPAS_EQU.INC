@@ -1,0 +1,132 @@
+; ============================================================================
+; PPAS_EQU.INC -- CP/M Zero-Page, BDOS & PolyPascal-80 V3.10 Runtime Equates
+; ============================================================================
+; Derived from TP-EQU.INC (tp3-decompiler / Herbert Oppmann, TP 3.00) and
+; adjusted for PolyPascal-80 V3.10's +10H zero-page layout (00B0H..00F7H).
+; ============================================================================
+
+BDOS		equ	00000h		; CP/M warm boot alias
+
+; --- CP/M Zero-Page (0000H..00FFH) ---
+CPM_WBOOT	equ	00000h		; Warm boot / BIOS jump vector (+01H/+02H)
+CPM_WBOOT_VEC	equ	00001h		; 16-bit BIOS WBOOT address (operand of JP at 0000H)
+CPM_CURRDU	equ	00004h		; Current drive / user number
+CPM_BDOS	equ	00005h		; BDOS call entry point
+CPM_TPA_TOP	equ	00006h		; Top of free TPA memory below BDOS (address word of JP BDOS)
+RST38_VEC	equ	00038h		; RST 38h breakpoint / {$U+} vector
+DEFAULT_FCB	equ	0005Ch		; Default CP/M FCB
+CONV_BUF	equ	0005Dh		; Conversion buffer (ASCII <-> INT/REAL)
+DEFAULT_FCB_EXT	equ	00065h		; Default FCB extension (t1..t3, DEFAULT_FCB+9)
+DEFAULT_FCB_EX	equ	00068h		; Default FCB extent/tail (DEFAULT_FCB+12..35)
+DEFAULT_FCB_R0	equ	0007Dh		; Default FCB random record number (r0..r2, DEFAULT_FCB+33)
+CMD_LINE	equ	00080h		; Default DMA / CP/M command line tail
+
+; --- ASCII Control Characters ---
+CTRL_C		equ	003h		; ^C (user interrupt)
+CTRL_S		equ	013h		; ^S (XOFF pause output)
+
+; --- CP/M 2.2 BDOS Function Numbers ---
+BDOS_CONIO	equ	006h		; Direct console I/O
+BDOS_CONSTR	equ	009h		; Print '$'-terminated string
+BDOS_VERSION	equ	00Ch		; Return version number
+BDOS_RESET	equ	00Dh		; Reset disk system
+BDOS_SELDSK	equ	00Eh		; Select disk
+BDOS_OPEN	equ	00Fh		; Open file
+BDOS_CLOSE	equ	010h		; Close file
+BDOS_SFIRST	equ	011h		; Search for first
+BDOS_SNEXT	equ	012h		; Search for next
+BDOS_DELETE	equ	013h		; Delete file
+BDOS_READSEQ	equ	014h		; Read sequential
+BDOS_WRITESEQ	equ	015h		; Write sequential
+BDOS_MAKE	equ	016h		; Make file
+BDOS_RENAME	equ	017h		; Rename file
+BDOS_GETDRV	equ	019h		; Return current disk
+BDOS_SETDMA	equ	01Ah		; Set DMA address
+BDOS_USER	equ	020h		; Get/set user code
+BDOS_READRND	equ	021h		; Read random
+BDOS_WRITERND	equ	022h		; Write random
+BDOS_FILESIZE	equ	023h		; Compute file size
+
+; --- Low-Level I/O Jump Table (00B0H..00C7H, 24 B) ---
+IO_VEC_TBL	equ	000B0h		; RAM I/O jump table base (8 x JP)
+IO_VEC_SIZE	equ	00018h
+KEYPRESS	equ	000B0h		; = JP_CONSTAT
+JP_CONSTAT	equ	000B0h		; Console status
+JP_CONIN	equ	000B3h		; Console input
+JP_CONOUT	equ	000B6h		; Console output
+JP_LISTOUT	equ	000B9h		; List / printer output
+JP_AUXOUT	equ	000BCh		; Auxiliary output
+JP_AUXIN	equ	000BFh		; Auxiliary input
+JP_USROUT	equ	000C2h		; User output
+JP_USRIN	equ	000C5h		; User input
+
+; --- Standard Device FIB Words (00C8H..00D3H, 12 B) ---
+DEV_FIB_TBL	equ	000C8h		; Device FIB table base (6 words)
+DEV_FIB_SIZE	equ	0000Ch
+FIB_CON		equ	000C8h		; CON/TRM
+FIB_KBD		equ	000CAh		; KBD
+FIB_LST		equ	000CCh		; LST
+FIB_AUX		equ	000CEh		; AUX
+FIB_USR		equ	000D0h		; USR
+FIB_STDIO	equ	000D2h		; INPUT/OUTPUT default (CON)
+
+; --- PolyPascal Global Runtime Variables (00D4H..00EFH) ---
+HEAP_PTR	equ	000D4h		; Pointer to top of heap
+RECUR_PTR	equ	000D6h		; Pointer to end of recursion stack
+RND_SEED	equ	000D8h		; 32-bit LCG PRNG seed (LoWord)
+RND_SEED_HI	equ	000DAh		; 32-bit LCG PRNG seed (HiWord)
+PROG_START	equ	000DCh		; Program start address (behind INITMEM)
+REL_ERR_POS	equ	000DEh		; Error PC relative to PROG_START
+IO_RES		equ	000E0h		; IOResult (last I/O error code)
+BUF_LEN		equ	000E1h		; Max input line length (BufLen)
+BUF_POS		equ	000E2h		; Line buffer base pointer
+BUF_NEXT	equ	000E4h		; Next char pointer in line buffer
+BUF_LAST	equ	000E6h		; End-of-line pointer in line buffer
+STAND_ALONE	equ	000E8h		; 1 = standalone .COM, 0 = interactive PPAS
+ERR_ENTRY	equ	000E9h		; JP opcode to error handler
+ERR_PTR		equ	000EAh		; User ErrorPtr address
+OVR_DRV		equ	000ECh		; Overlay drive (OvDrive)
+PENDING_KEY	equ	000EDh		; 1-byte lookahead key buffer (non-^S key)
+POLL_COUNTER	equ	000EEh		; CONOUT keyboard-poll counter (every 4th char)
+CBREAK_FLAG	equ	000EFh		; {$C+} / CBREAK flag (00h = off, FFh = on)
+
+; --- File I/O & Temporary Runtime Variables (00F0H..00F7H) ---
+FILE_PTR	equ	000F0h		; Current FIB pointer
+FIO_PC		equ	000F2h		; Saved caller PC for file I/O errors
+FIO_VAR		equ	000F4h		; Multi-purpose file I/O temporary
+FIO_FLAG1	equ	000F6h		; Multi-purpose file I/O flag 1
+FIO_FLAG2	equ	000F7h		; Multi-purpose file I/O flag 2
+STR_VAL_TMP	equ	000F8h		; STR max length (byte) / VAL dest ptr (word)
+VAL_TYPE_FLAG	equ	000FAh		; VAL mode flag (00h = integer, non-zero = real)
+OLD_FILE_PTR	equ	000FBh		; Saved FILE_PTR during STR/VAL
+
+; --- Runtime Execution Error Codes (D=2, E=code) ---
+ERR_STR_OVERFLOW equ	001h		; String length overflow
+ERR_STR_INDEX	equ	002h		; String index out of range
+ERR_FP_OVERFLOW	equ	003h		; Floating-point overflow
+ERR_DIV_BY_ZERO	equ	004h		; Division by zero
+ERR_SQRT_ARG	equ	005h		; Sqrt argument < 0
+ERR_LN_ARG	equ	006h		; Ln argument <= 0
+ERR_TRUNC_OVERFLOW equ	007h		; Trunc/Round integer overflow
+ERR_INDEX_RANGE	equ	008h		; Array index out of range
+ERR_SUBRANGE	equ	009h		; Subrange / scalar value out of range
+ERR_HEAP_STACK	equ	00Ah		; Heap / stack collision
+ERR_OVERLAY_READ equ	00Bh		; Overlay file read/open error
+
+; --- Runtime I/O Error Codes (Appendix F; D=1, IO_RES / E=code) ---
+IOERR_REC_LEN	equ	001h		; Record length mismatch (reset)
+IOERR_NOT_FOUND	equ	002h		; File does not exist
+IOERR_DIR_FULL	equ	003h		; Directory full (rewrite)
+IOERR_FILE_GONE	equ	004h		; File disappeared (close)
+IOERR_NO_READ	equ	005h		; File not open for input
+IOERR_NO_WRITE	equ	006h		; File not open for output
+IOERR_TEXT_WRITE equ	008h		; Text buffer write error (V3.10 CP/M)
+IOERR_NUM_FMT	equ	009h		; Numeric format error in read/readln
+IOERR_FILE_OVF	equ	00Bh		; File overflow (> 65535 records)
+IOERR_READ_EOF	equ	00Ch		; Read past end of file
+IOERR_WRITE_FULL equ	00Dh		; Write error (disk full)
+IOERR_SEEK_RANGE equ	00Eh		; Seek past end of file
+IOERR_NOT_OPEN	equ	00Fh		; File not open
+IOERR_LOGICAL_DEV equ	010h		; Logical I/O device not allowed here
+IOERR_NO_CHAIN	equ	011h		; Chain/Execute not allowed under RUN
+IOERR_BAD_ASSIGN equ	012h		; Assign not allowed on standard file

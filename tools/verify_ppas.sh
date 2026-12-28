@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hard byte-identity gate for disasm/PPAS.ASM (+ includes).
-# Assembles with pasmo --alocal in Docker and compares against all
-# 28,416 bytes (0100H..6FFFH) of org/PPAS.COM.
+# Assembles with sjasmplus in Docker (SAVEBIN -> work/ppas_rebuilt.com)
+# and compares against all 28,416 bytes (0100H..6FFFH) of org/PPAS.COM.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,18 +13,8 @@ fi
 
 rm -f work/ppas_rebuilt.com
 
-# Filter harmless unused-label warnings while preserving pasmo's exit code.
-set +e
-pasmo_out=$(docker run --rm -w /work/disasm -v "$PWD":/work pasmo \
-    pasmo --alocal /work/disasm/PPAS.ASM /work/work/ppas_rebuilt.com 2>&1)
-pasmo_rc=$?
-set -e
-
-printf '%s\n' "$pasmo_out" | grep -v "^WARNING: Var .* is never used" || true
-if [ "$pasmo_rc" -ne 0 ]; then
-    echo "ERROR: pasmo assembly failed (exit $pasmo_rc)" >&2
-    exit "$pasmo_rc"
-fi
+docker run --rm -w /work/disasm -v "$PWD":/work sjasmplus \
+    sjasmplus --nologo /work/disasm/PPAS.ASM
 
 python3 -c '
 import sys

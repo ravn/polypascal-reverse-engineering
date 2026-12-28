@@ -6,6 +6,8 @@
 ; Verification: ./tools/verify_ppas.sh
 ; ============================================================================
 
+	DEVICE	NOSLOT64K
+
 	include	"PPAS_EQU.INC"
 
 	org	0100h
@@ -19,4 +21,9 @@
 	include	"07_COMPILER_EXPR.ASM"	; Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
 	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
 	include	"09_TABLES.ASM"	; Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
+
+PPAS_END:
+	ASSERT	PPAS_END == 7000h
+	SAVEBIN	"../work/ppas_rebuilt.com", 0100h, PPAS_END - 0100h
+
 	include	"10_WORKRAM.ASM"	; Uninitialized Work RAM Layout (7000H..72C0H)

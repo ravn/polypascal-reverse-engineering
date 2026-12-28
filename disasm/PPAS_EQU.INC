@@ -151,45 +151,27 @@ IOERR_BAD_ASSIGN equ	012h		; Assign not allowed on standard file
 ; Error messages in org/PPAS.ERM; Appendix H (s. 207..212):
 ; docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255
 ; ----------------------------------------------------------------------------
-COMP_ERR	MACRO	code
+	MACRO	COMP_ERR code
 	CALL	ERROR_CODE_AFTER_CALL
 	db	code
 	ENDM
 
-COMP_ERR_C	MACRO	code
+	MACRO	COMP_ERR_C code
 	CALL	ERR_IF_C
 	db	code
 	ENDM
 
-COMP_ERR_NC	MACRO	code
+	MACRO	COMP_ERR_NC code
 	CALL	ERR_IF_NC
 	db	code
 	ENDM
 
-COMP_ERR_Z	MACRO	code
+	MACRO	COMP_ERR_Z code
 	CALL	ERR_IF_Z
 	db	code
 	ENDM
 
-COMP_ERR_NZ	MACRO	code
+	MACRO	COMP_ERR_NZ code
 	CALL	ERR_IF_NZ
 	db	code
-	ENDM
-
-
-; ----------------------------------------------------------------------------
-; Zero-emission RAM workspace reservation macros (for 10_WORKRAM.ASM)
-; pasmo emits zero-filled bytes for `ds`, which would extend PPAS.COM past
-; 6FFFH. Using `org $+n` advances the location counter without emitting bytes.
-; ----------------------------------------------------------------------------
-DB_RAM	MACRO
-	org	$+1
-	ENDM
-
-DW_RAM	MACRO
-	org	$+2
-	ENDM
-
-DS_RAM	MACRO	n
-	org	$+n
 	ENDM

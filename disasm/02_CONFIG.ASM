@@ -9,7 +9,7 @@
 
 ; --- 1F01H (edofs+0000H): System entry point ---
 SYS_ENTRY:
-	JP	MONITOR_STARTUP
+	JP	MONITOR.STARTUP
 
 ; --- 1F04H..1F05H (edofs+0003H): Replace prompt delay (INSTALL.PAS: rdelay) ---
 ED_KEYBIND_CFG:

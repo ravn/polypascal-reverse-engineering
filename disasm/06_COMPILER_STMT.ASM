@@ -2,6 +2,8 @@
 ; 06_COMPILER_STMT.ASM -- Compiler: Statements & 35 Built-in Procedures (4A60H..5527H)
 ; ============================================================================
 
+	MODULE	COMPILER
+
 
 ; --- 4A60H ---
 STMT_BEGIN:
@@ -1565,3 +1567,5 @@ PARSE_INDEXED_ASSIGN:
 	CALL BRACKET_EXPR_WRAP
 	CALL EXPECT_ASSIGN
 	CALL EMIT_PUSH_HL
+
+	ENDMODULE	; COMPILER

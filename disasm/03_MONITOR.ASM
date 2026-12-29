@@ -2,11 +2,13 @@
 ; 03_MONITOR.ASM -- Interactive Monitor & Shared FCB Helpers (20D0H..2C39H)
 ; ============================================================================
 
+	MODULE	MONITOR
+
 
 ; --- 20D0H ---
 ; Cold-start entry from PPAS.COM: reserves stack/screen mirror below TPA,
 ; initializes I/O and workfile buffers, loads PPAS.ERM, and enters prompt.
-MONITOR_STARTUP:
+STARTUP:
 	LD HL,(CPM_TPA_TOP)
 	LD SP,HL
 	LD DE,0FC00H
@@ -33,12 +35,12 @@ MONITOR_STARTUP:
 	LD HL,CMD_LINE
 	LD A,(HL)
 	SUB 02H
-	JR C,MONITOR_INIT_IO
+	JR C,INIT_IO
 	INC HL
 	INC HL
 	LD A,(HL)
 	SUB 2AH
-MONITOR_INIT_IO:
+INIT_IO:
 	LD HL,(CPM_TPA_TOP)
 	LD SP,HL
 	PUSH AF
@@ -47,7 +49,7 @@ MONITOR_INIT_IO:
 	CALL ENTRY_INIT1
 	POP AF
 	OR A
-	JP Z,MONITOR_PROMPT
+	JP Z,PROMPT
 	LD HL,ERM_BUF
 	LD (TEXT_START),HL
 	LD (TEXT_END),HL
@@ -87,25 +89,25 @@ MONITOR_INIT_IO:
 	db	'Enter ', 27H, 'HELP', 27H, ' or ', 27H, 48H, 27H, ' for help', 0DH, 0AH, 00H
 ; Interactive '>>' command loop: reads a line into LINE_BUF, dispatches
 ; via MONITOR_CMD_TBL (DE = argument pointer), and loops on return.
-MONITOR_PROMPT:
+PROMPT:
 	LD SP,(CPM_TPA_TOP)
-	LD HL,MONITOR_PROMPT
+	LD HL,PROMPT
 	PUSH HL
 	CALL WRITE_STRINGZ
 	db	'>>', 00H
 	CALL EDITINP_NO_EOF
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 	LD HL,LINE_BUF
 	LD A,(HL)
 	CP 1AH
 	RET Z
 	CALL TOUPPER
 	PUSH HL
-	LD HL,MONITOR_CMD_TBL
+	LD HL,CMD_TBL
 	CALL LOOKUP_CMD_TBL
 	EX DE,HL
 	POP DE
-	JR C,MON_WHAT_ERR
+	JR C,WHAT_ERR
 	PUSH HL
 .loop:
 	INC DE
@@ -125,10 +127,10 @@ CHECK_CMD_EOL:
 	LD A,(DE)
 	CP 1AH
 	RET Z
-MON_WHAT_ERR:
+WHAT_ERR:
 	CALL WRITE_STRINGZ
 	db	'What?', 0DH, 0AH, 00H
-	JR MONITOR_PROMPT
+	JR PROMPT
 
 ASK_YES_NO:
 	CALL WRITE_STRINGZ
@@ -141,7 +143,7 @@ ASK_YES_NO:
 	LD A,4EH
 .skip:
 	CALL CON_OUT_A
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 	POP AF
 	RET
 
@@ -161,7 +163,7 @@ LOOKUP_CMD_TBL:
 	RET
 
 ; --- 227FH..22AFH: Monitor 16-entry command dispatch table (char + dw handler) ---
-MONITOR_CMD_TBL:
+CMD_TBL:
 	db	'H'			; 'H' command
 	dw	CMD_HELP
 	db	'L'			; 'L' command
@@ -196,7 +198,7 @@ MONITOR_CMD_TBL:
 	dw	CMD_QUIT
 	db	000h			; end of command table
 ; Call BDOS function C on DEFAULT_FCB
-MON_BDOS_FCB:
+BDOS_FCB:
 	LD DE,DEFAULT_FCB
 	JP 0005H
 
@@ -214,12 +216,12 @@ CMD_HELP:
 	JR NZ,.skip2
 	CALL WRITE_STRINGZ
 	db	'Help file not found', 00H
-	JP MON_WRITE_CRLF
+	JP WRITE_CRLF
 
 .skip2:
 	CALL WRITE_STRINGZ
 	db	'No such help text', 00H
-	JP MON_WRITE_CRLF
+	JP WRITE_CRLF
 
 SHOW_HELP_TOPIC:
 	LD (LINE_BUF),A
@@ -247,7 +249,7 @@ SHOW_HELP_TOPIC:
 	JR NZ,.loop
 	PUSH BC
 	PUSH HL
-	CALL CRT_CLRHOM
+	CALL EDITOR.CRT_CLRHOM
 	POP HL
 	POP BC
 .loop2:
@@ -264,7 +266,7 @@ SHOW_HELP_TOPIC:
 	DEC B
 	JR NZ,.skip3
 	LD C,BDOS_READSEQ
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	OR A
 	JR Z,.skip2
 	LD A,1AH
@@ -345,7 +347,7 @@ READ_TEXT_FILE:
 	PUSH DE
 	PUSH HL
 	LD C,BDOS_READSEQ
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP HL
 	OR A
 	JR NZ,.skip3
@@ -404,7 +406,7 @@ OPEN_FCB_USER0:
 	RES 7,(HL)
 	PUSH BC
 	LD C,BDOS_OPEN
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP BC
 	INC A
 	RET NZ
@@ -480,13 +482,13 @@ WRITE_TEXT_FILE:
 
 .skip:
 	LD C,BDOS_DELETE
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 .next:
 	LD DE,MON_DMA_BUF
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
 	LD C,BDOS_MAKE
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP HL
 	POP DE
 	INC A
@@ -510,7 +512,7 @@ WRITE_TEXT_FILE:
 	PUSH BC
 	PUSH HL
 	LD C,BDOS_WRITESEQ
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP HL
 	POP BC
 	OR A
@@ -544,7 +546,7 @@ WRITE_TEXT_FILE:
 CLOSE_DEFAULT_FCB:
 	PUSH AF
 	LD C,BDOS_CLOSE
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP AF
 	RET
 
@@ -572,7 +574,7 @@ CMD_NEW:
 	db	'Current file is ', 00H
 PRINT_DEFAULT_FCB_LN:
 	CALL PRINT_DEFAULT_FCB
-	JP MON_WRITE_CRLF
+	JP WRITE_CRLF
 
 ; --- 2597H: 'W' command -- edit workfile at last error offset ---
 CMD_WORKFILE:
@@ -602,7 +604,7 @@ ENTER_EDITOR:
 	PUSH HL
 	CALL .next
 	POP HL
-	CALL EDITOR_MAIN
+	CALL EDITOR.MAIN
 .next:
 	LD A,(INC_FLAG)
 	OR A
@@ -617,7 +619,7 @@ ENTER_EDITOR:
 	CALL LOAD_FROM_BAK_FCB
 	RET NC
 .skip2:
-	JP MONITOR_PROMPT
+	JP PROMPT
 
 ; --- 25DFH: 'O' command -- compile to .CHN chain file ---
 CMD_OPTIONS:
@@ -690,9 +692,9 @@ COMPILE_TO_FILE:
 PRINT_DISK_IO_ERR:
 	CALL WRITE_STRINGZ
 	db	'Disk I/O error', 00H
-MON_CRLF_PROMPT:
-	CALL MON_WRITE_CRLF
-	JP MONITOR_PROMPT
+CRLF_PROMPT:
+	CALL WRITE_CRLF
+	JP PROMPT
 
 ; --- 268AH: 'F' command -- locate runtime error by hex offset (COMPILE_MODE=2) ---
 CMD_FIND_ERR:
@@ -720,7 +722,7 @@ CMD_COMPILE:
 ; Invokes COMPILE_ENTRY according to COMPILE_MODE (0=mem, 1=.COM, 2=Find)
 ; and prints line count, memory summary, or formatted error + PPAS.ERM msg.
 RUN_COMPILER:
-	CALL COMPILE_ENTRY
+	CALL COMPILER.ENTRY
 	LD A,0DH
 	CALL CON_OUT_A
 	LD A,(COMPILE_ERR)
@@ -735,7 +737,7 @@ RUN_COMPILER:
 	JR NZ,.skip
 	CALL WRITE_STRINGZ
 	db	'Target address not found', 00H
-	JP MON_CRLF_PROMPT
+	JP CRLF_PROMPT
 
 .skip:
 	OR A
@@ -756,27 +758,27 @@ RUN_COMPILER:
 	JR NZ,.skip4
 	CALL WRITE_STRINGZ
 	db	'Interrupted', 00H
-	JP MON_CRLF_PROMPT
+	JP CRLF_PROMPT
 
 .skip4:
 	CP 0FAH
 	JP NC,PRINT_DISK_IO_ERR
 	CP 0C8H
-	JR NC,MONITOR_FOUND_PRINT
+	JR NC,FOUND_PRINT
 
 ; --- 274AH ---
-MONITOR_ERR_PRINT:
+ERR_PRINT:
 	LD L,A
 	LD H,00H
 	CALL WRITE_STRINGZ
 	db	'Error ', 00H
 	CALL PRINT_DEC
-	JR MONITOR_LOC_PRINT
+	JR LOC_PRINT
 
-MONITOR_FOUND_PRINT:
+FOUND_PRINT:
 	CALL WRITE_STRINGZ
 	db	'Found', 00H
-MONITOR_LOC_PRINT:
+LOC_PRINT:
 	CALL WRITE_STRINGZ
 	db	' in', 00H
 	LD A,(INC_FLAG)
@@ -791,7 +793,7 @@ MONITOR_LOC_PRINT:
 	db	' line ', 00H
 	LD HL,(ERR_LINE)
 	CALL PRINT_DEC
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 	LD HL,ERM_BUF
 	LD A,(COMPILE_ERR)
 	LD B,A
@@ -868,9 +870,9 @@ MONITOR_LOC_PRINT:
 	JR .loop4
 
 .skip5:
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 .skip6:
-	CALL PRINT_PRESS_RET
+	CALL EDITOR.PRINT_PRESS_RET
 	CALL WRITE_STRINGZ
 	db	' to edit or <ESC> to abort', 00H
 .loop8:
@@ -879,13 +881,13 @@ MONITOR_LOC_PRINT:
 	JR Z,.skip7
 	CP 1BH
 	JR NZ,.loop8
-	JP MON_CRLF_PROMPT
+	JP CRLF_PROMPT
 
 .skip7:
 	LD SP,(CPM_TPA_TOP)
-	LD HL,MONITOR_PROMPT
+	LD HL,PROMPT
 	PUSH HL
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 	LD HL,(ERR_OFFSET)
 	JP ENTER_EDITOR
 
@@ -942,12 +944,12 @@ CMD_RUN:
 	CALL WRITE_STRINGZ
 	db	'Running', 0DH, 0AH, 00H
 	LD HL,(CODE_START)
-MON_JP_HL:
+JP_HL:
 	JP (HL)
 
-MONITOR_REENTER:
+REENTER:
 	XOR A
-	JP MONITOR_INIT_IO
+	JP INIT_IO
 
 ; --- 2893H: 'D' command -- list matching CP/M directory entries ---
 CMD_DIR:
@@ -965,7 +967,7 @@ CMD_DIR:
 	LD C,11H
 .loop:
 	PUSH DE
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	POP DE
 	LD C,A
 	INC A
@@ -1029,7 +1031,7 @@ CMD_DIR:
 	JR .skip4
 
 .skip3:
-	CALL MON_WRITE_CRLF
+	CALL WRITE_CRLF
 .skip4:
 	LD C,12H
 	JR .loop
@@ -1037,12 +1039,12 @@ CMD_DIR:
 .skip5:
 	INC E
 	DEC E
-	JP NZ,MON_WRITE_CRLF
+	JP NZ,WRITE_CRLF
 	INC D
 	RET Z
 	CALL WRITE_STRINGZ
 	db	'No file', 00H
-	JP MON_WRITE_CRLF
+	JP WRITE_CRLF
 
 ; --- 2933H: 'U' command -- switch default drive and/or CP/M user area ---
 CMD_USER:
@@ -1068,9 +1070,9 @@ CMD_USER:
 .loop:
 	LD A,(DE)
 	SUB 30H
-	JP C,MON_WHAT_ERR
+	JP C,WHAT_ERR
 	CP 0AH
-	JP NC,MON_WHAT_ERR
+	JP NC,WHAT_ERR
 	LD C,A
 	LD A,B
 	ADD A,A
@@ -1123,7 +1125,7 @@ CMD_USER:
 .skip3:
 	ADD A,30H
 	CALL CON_OUT_A
-	JP MON_WRITE_CRLF
+	JP WRITE_CRLF
 
 ; --- 29CDH: 'M' command -- print free/code/data memory ranges ---
 CMD_MEM:
@@ -1168,7 +1170,7 @@ PRINT_MEM_RANGE:
 	CALL HEXW
 	LD A,29H
 	CALL CON_OUT_A
-MON_WRITE_CRLF:
+WRITE_CRLF:
 	CALL WRITE_STRINGZ
 	db	0DH, 0AH, 00H
 	RET
@@ -1198,7 +1200,7 @@ CMD_ZAP:
 	db	'Erasing ', 00H
 	CALL PRINT_DEFAULT_FCB_LN
 	LD C,BDOS_DELETE
-	CALL MON_BDOS_FCB
+	CALL BDOS_FCB
 	OR A
 	RET Z
 	JP PRINT_NO_SUCH_FILE
@@ -1224,14 +1226,14 @@ CLEAR_COMPILE_FLAG:
 PRINT_UNCONFIGURED:
 	CALL WRITE_STRINGZ
 	db	0AH, '***** This is an unconfigured copy of PolyPascal *****', 0DH, 0AH, 0AH, 'You cannot run PolyPascal until it has been configured', 0DH, 0AH, 'for your specific computer system. To do that, run the', 0DH, 0AH, 'INSTALL program on the distribution disk.', 0DH, 0AH, 00H
-	JR MON_EXIT_CPM
+	JR EXIT_CPM
 
 ; --- 2B7EH: 'Q' command -- prompt to save if dirty, then warm-boot CP/M ---
 CMD_QUIT:
 	CALL CHECK_CMD_EOL
 	CALL PROMPT_SAVE_MODIFIED
 	RET C
-MON_EXIT_CPM:
+EXIT_CPM:
 	JP CPM_WBOOT		; exit program (CP/M warm boot)
 
 ; --- 2B88H ---
@@ -1374,3 +1376,5 @@ MUL_A_E:
 .skip:
 	DJNZ .loop
 	RET
+
+	ENDMODULE	; MONITOR

@@ -2,11 +2,13 @@
 ; 05_COMPILER_DECL.ASM -- Compiler: Entry, Scopes, Declarations & Types (3C30H..4A5FH)
 ; ============================================================================
 
+	MODULE	COMPILER
+
 
 ; --- 3C30H ---
 ; Compiler entry: saves SP in COMP_SAVED_SP, initializes symbol table,
 ; lexer, and forward-patch table, then compiles program/overlay block.
-COMPILE_ENTRY:
+ENTRY:
 	LD (COMP_SAVED_SP),SP
 	LD HL,(TEXT_END)
 	INC HL
@@ -2041,3 +2043,5 @@ COMPILE_BLOCK_BODY:
 	JP NZ,PATCH_WORD_HERE
 	DEC HL
 	JP SET_CODE_PTR
+
+	ENDMODULE	; COMPILER

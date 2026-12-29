@@ -11,11 +11,11 @@ EMIT_INLINE_BYTES:
 	PUSH BC
 	LD B,(HL)
 	INC HL
-.loop:
+.emit_loop:
 	LD A,(HL)
 	CALL EMIT_BYTE
 	INC HL
-	DJNZ .loop
+	DJNZ .emit_loop
 	POP BC
 	EX (SP),HL
 	RET
@@ -26,13 +26,13 @@ EMIT_STR_WITH_LEN:
 EMIT_STR_BYTES:
 	LD HL,STR_BUF
 	INC C
-.loop:
+.char_loop:
 	DEC C
 	RET Z
 	LD A,(HL)
 	INC HL
 	CALL EMIT_BYTE
-	JR .loop
+	JR .char_loop
 
 EMIT_PUSH_HL:
 	LD A,0E5H
@@ -92,16 +92,16 @@ EMIT_BYTE:
 	LD B,A
 	LD A,(COMPILE_MODE)
 	OR A
-	JR NZ,.skip
+	JR NZ,.not_mem
 	LD (IY+0),B
-.skip:
+.not_mem:
 	INC IY
 	OR A
-	JR Z,.skip3
+	JR Z,.chk_ovf
 	PUSH HL
 	PUSH DE
 	DEC A
-	JR Z,.skip2
+	JR Z,.to_com
 	PUSH IY
 	POP DE
 	DEC DE
@@ -109,14 +109,14 @@ EMIT_BYTE:
 	OR A
 	SBC HL,DE
 	COMP_ERR_Z 200		; Monitor FIND: target PC reached (03_MONITOR.ASM)
-	JR .next
+	JR .pop_done
 
-.skip2:
+.to_com:
 	CALL WRITE_COM_BYTE
-.next:
+.pop_done:
 	POP DE
 	POP HL
-.skip3:
+.chk_ovf:
 	POP BC
 
 ; --- 623DH ---
@@ -127,16 +127,16 @@ CHECK_MEM_OVERFLOW:
 	POP DE
 	LD A,(COMPILE_MODE)
 	OR A
-	JR Z,.skip
+	JR Z,.chk_bounds
 	LD DE,(PATCH_TBL_BASE)
 	DEC A
-	JR NZ,.skip
+	JR NZ,.chk_bounds
 	LD DE,(PATCH_TBL_END)
 	LD A,(INC_FLAG)
 	OR A
-	JR Z,.skip
+	JR Z,.chk_bounds
 	LD DE,(INC_BUF_END)
-.skip:
+.chk_bounds:
 	LD HL,(SYM_PTR)
 	SCF
 	SBC HL,DE
@@ -156,12 +156,12 @@ WRITE_COM_BYTE:
 	LD HL,COM_BUF_FLAGS
 	SET 1,(HL)
 	BIT 0,(HL)
-	JR Z,.skip
+	JR Z,.buf_ready
 	RES 0,(HL)
 	PUSH BC
 	CALL READ_COM_SECTOR
 	POP BC
-.skip:
+.buf_ready:
 	LD A,(COM_BUF_POS)
 	LD E,A
 	LD D,00H
@@ -169,13 +169,13 @@ WRITE_COM_BYTE:
 	ADD HL,DE
 	LD (HL),B
 	INC A
-	JP P,.skip2
+	JP P,.save_pos
 	CALL FLUSH_COM_BUFFER
 	LD HL,(OUT_FCB.R0)
 	INC HL
 	LD (OUT_FCB.R0),HL
 	XOR A
-.skip2:
+.save_pos:
 	LD (COM_BUF_POS),A
 	RET
 
@@ -196,7 +196,7 @@ PATCH_WORD_HERE:
 PATCH_WORD:
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR Z,.skip
+	JR Z,.com_fixup
 	PUSH IY
 	PUSH HL
 	POP IY
@@ -204,7 +204,7 @@ PATCH_WORD:
 	POP IY
 	RET
 
-.skip:
+.com_fixup:
 	PUSH BC
 	PUSH DE
 	PUSH HL
@@ -212,9 +212,9 @@ PATCH_WORD:
 	LD A,(PATCH_TBL_CNT)
 	LD B,A
 	INC B
-.loop:
+.find_slot:
 	DEC B
-	JR Z,.skip3
+	JR Z,.insert_entry
 	LD E,(HL)
 	INC HL
 	LD D,(HL)
@@ -223,13 +223,13 @@ PATCH_WORD:
 	SBC HL,DE
 	ADD HL,DE
 	EX (SP),HL
-	JR C,.skip2
+	JR C,.shift_tail
 	INC HL
 	INC HL
 	INC HL
-	JR .loop
+	JR .find_slot
 
-.skip2:
+.shift_tail:
 	DEC HL
 	EX DE,HL
 	LD L,B
@@ -247,7 +247,7 @@ PATCH_WORD:
 	INC DE
 	LDDR
 	INC HL
-.skip3:
+.insert_entry:
 	POP DE
 	LD (HL),E
 	INC HL
@@ -275,7 +275,7 @@ APPLY_PATCH_TBL:
 	PUSH IY
 	LD B,A
 	LD HL,(PATCH_TBL_BASE)
-.loop:
+.patch_loop:
 	PUSH BC
 	LD E,(HL)
 	INC HL
@@ -296,7 +296,7 @@ APPLY_PATCH_TBL:
 	CALL WRITE_COM_BYTE
 	POP HL
 	POP BC
-	DJNZ .loop
+	DJNZ .patch_loop
 	POP HL
 	POP DE
 	POP BC
@@ -327,12 +327,12 @@ SET_CODE_PTR:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR Z,.exit
+	JR Z,.same_rec
 	PUSH HL
 	CALL FLUSH_COM_BUFFER
 	POP HL
 	LD (OUT_FCB.R0),HL
-.exit:
+.same_rec:
 	POP BC
 	POP DE
 	RET
@@ -449,18 +449,18 @@ PARSE_NEW_IDENT_CHK:
 STORE_IDENT_NAME:
 	CALL SCAN_KW_TABLE
 	LD A,(IX+0)
-.loop:
+.char_loop:
 	CP 'a'
-	JR C,.skip
+	JR C,.upper_ok
 	CP 'z'+1
-	JR NC,.skip
+	JR NC,.upper_ok
 	SUB 20H
-.skip:
+.upper_ok:
 	CALL SYM_PUT_BYTE
 	INC IX
 	LD A,(IX+0)
 	CALL IS_IDENT_CHAR
-	JR NC,.loop
+	JR NC,.char_loop
 	LD HL,(SYM_PTR)
 	INC HL
 	SET 7,(HL)
@@ -495,22 +495,22 @@ SYM_FIND_COMMON:
 	LD (SYM_STOP_PTR),HL
 	LD A,(SYM_CACHE_LEN)
 	CP C
-	JR Z,.skip5
+	JR Z,.cache_hit
 	LD A,C
 	LD (SYM_CACHE_LEN),A
 	LD HL,(SYM_SEARCH_TOP)
-.loop:
+.scan_entries:
 	LD DE,(SYM_STOP_PTR)
 	XOR A
 	SBC HL,DE
 	ADD HL,DE
-	JR NZ,.skip
+	JR NZ,.chk_entry
 	XOR A
 	LD (SYM_CACHE_KIND),A
 	DEC A
 	RET
 
-.skip:
+.chk_entry:
 	INC HL
 	LD E,(HL)
 	INC HL
@@ -518,19 +518,19 @@ SYM_FIND_COMMON:
 	ADD HL,DE
 	LD A,(HL)
 	OR A
-	JR Z,.loop
+	JR Z,.scan_entries
 	DEC HL
 	LD A,(HL)
 	INC HL
 	CP C
-	JR NZ,.loop
+	JR NZ,.scan_entries
 	PUSH IX
 	POP DE
 	PUSH BC
 	PUSH HL
 	DEC HL
 	DEC HL
-.loop2:
+.cmp_name:
 	LD B,(HL)
 	LD A,(DE)
 	DEC HL
@@ -538,31 +538,31 @@ SYM_FIND_COMMON:
 	LD C,B
 	RES 7,B
 	CP 'a'
-	JR C,.skip2
+	JR C,.upper_ok
 	CP 'z'+1
-	JR NC,.skip2
+	JR NC,.upper_ok
 	SUB 20H
-.skip2:
+.upper_ok:
 	CP B
-	JR NZ,.skip3
+	JR NZ,.mismatch
 	BIT 7,C
-	JR Z,.loop2
+	JR Z,.cmp_name
 	LD A,(DE)
 	CALL IS_IDENT_CHAR
-	JR C,.skip4
-.skip3:
+	JR C,.found
+.mismatch:
 	POP HL
 	POP BC
-	JR .loop
+	JR .scan_entries
 
-.skip4:
+.found:
 	LD (SYM_CACHE_HL),HL
 	LD (SYM_CACHE_DE),DE
 	POP HL
 	POP BC
 	LD A,(HL)
 	LD (SYM_CACHE_KIND),A
-.skip5:
+.cache_hit:
 	LD HL,(SYM_CACHE_HL)
 	LD DE,(SYM_CACHE_DE)
 	LD A,(SYM_CACHE_KIND)
@@ -590,10 +590,10 @@ MATCH_KW_TBL_HL:
 	CALL MATCH_KW_HL
 	RET Z
 	DEC HL
-.loop:
+.skip_str:
 	BIT 7,(HL)
 	INC HL
-	JR Z,.loop
+	JR Z,.skip_str
 	LD B,00H
 	ADD HL,BC
 	LD A,(HL)
@@ -616,7 +616,7 @@ MATCH_KW_HL:
 	POP DE
 	LD A,(HL)
 	CALL IS_IDENT_START
-	JR C,.skip
+	JR C,.punct_kw
 	CALL CMP_KW_STR
 	RET NZ
 	LD A,(DE)
@@ -625,7 +625,7 @@ MATCH_KW_HL:
 	OR A
 	RET
 
-.skip:
+.punct_kw:
 	CALL CMP_KW_STR
 	RET NZ
 ADVANCE_IX_SKIP_WS:
@@ -635,7 +635,7 @@ ADVANCE_IX_SKIP_WS:
 
 CMP_KW_STR:
 	PUSH BC
-.loop:
+.cmp_loop:
 	LD B,(HL)
 	LD A,(DE)
 	INC HL
@@ -643,24 +643,24 @@ CMP_KW_STR:
 	LD C,B
 	RES 7,B
 	CP 'a'
-	JR C,.skip
+	JR C,.upper_ok
 	CP 'z'+1
-	JR NC,.skip
+	JR NC,.upper_ok
 	SUB 20H
-.skip:
+.upper_ok:
 	CP B
-	JR NZ,.exit
+	JR NZ,.done
 	BIT 7,C
-	JR Z,.loop
+	JR Z,.cmp_loop
 	XOR A
-.exit:
+.done:
 	POP BC
 	RET
 
 ; --- 652EH ---
 SCAN_KW_TABLE:
 	LD HL,KW_INDEX_TBL
-.loop:
+.tbl_loop:
 	LD C,(HL)
 	INC C
 	RET Z
@@ -674,7 +674,7 @@ SCAN_KW_TABLE:
 	EX DE,HL
 	CALL MATCH_KW_TBL_HL
 	POP HL
-	JR NZ,.loop
+	JR NZ,.tbl_loop
 	COMP_ERR 91		; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 CHECK_DUP_IDENT:
 	LD A,(REC_SCOPE_ID)
@@ -685,7 +685,7 @@ CHECK_DUP_IDENT:
 	RET Z
 	COMP_ERR 4		; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 MATCH_LBRACK:
-	LD A,5BH
+	LD A,'['
 	CALL MATCH_CHAR
 	RET Z
 	LD A,(IX+0)
@@ -699,7 +699,7 @@ ADVANCE_2_SKIP_WS:
 	JP NEXT_CHAR_SKIP_WS
 
 MATCH_RBRACK:
-	LD A,5DH
+	LD A,']'
 	CALL MATCH_CHAR
 	RET Z
 	LD A,(IX+0)
@@ -711,35 +711,35 @@ MATCH_RBRACK:
 	JR ADVANCE_2_SKIP_WS
 
 MATCH_COLON:
-	LD A,3AH
+	LD A,':'
 	JR MATCH_CHAR
 
 MATCH_SEMI:
-	LD A,3BH
+	LD A,';'
 	JR MATCH_CHAR
 
 MATCH_COMMA:
-	LD A,2CH
+	LD A,','
 	JR MATCH_CHAR
 
 MATCH_DOT:
-	LD A,2EH
+	LD A,'.'
 	JR MATCH_CHAR
 
 MATCH_LPAREN:
-	LD A,28H
+	LD A,'('
 	JR MATCH_CHAR
 
 MATCH_RPAREN:
-	LD A,29H
+	LD A,')'
 	JR MATCH_CHAR
 
 MATCH_EQ:
-	LD A,3DH
+	LD A,'='
 	JR MATCH_CHAR
 
 MATCH_CARET:
-	LD A,5EH
+	LD A,'^'
 MATCH_CHAR:
 	CP (IX+0)
 	RET NZ
@@ -812,150 +812,150 @@ SKIP_WS_AND_COMMENTS:
 	CP 09H
 	JR Z,NEXT_CHAR_SKIP_WS
 	CP '('
-	JR Z,.skip
+	JR Z,.chk_paren_star
 	CP '{'
-	JR Z,.skip2
-.loop:
+	JR Z,.in_comment
+.ws_done:
 	XOR A
 	RET
 
-.skip:
+.chk_paren_star:
 	LD A,(IX+1)
 	CP '*'
-	JR NZ,.loop
+	JR NZ,.ws_done
 	CALL GET_SRC_CHAR
-.skip2:
+.in_comment:
 	PUSH BC
 	LD B,(IX+0)
 	LD A,(IX+1)
 	CP '$'
-	JR Z,.skip4
-.loop2:
+	JR Z,.parse_directives
+.cmt_next:
 	CALL GET_SRC_CHAR
-.loop3:
+.cmt_chk_end:
 	LD A,B
 	CP '*'
 	LD A,(IX+0)
-	JR NZ,.skip3
+	JR NZ,.chk_brace
 	CP B
-	JR NZ,.loop2
+	JR NZ,.cmt_next
 	LD A,(IX+1)
 	CP ')'
-	JR NZ,.loop2
+	JR NZ,.cmt_next
 	CALL GET_SRC_CHAR
-	JR .next
+	JR .cmt_done
 
-.skip3:
+.chk_brace:
 	CP '}'
-	JR NZ,.loop2
-.next:
+	JR NZ,.cmt_next
+.cmt_done:
 	POP BC
 	JR NEXT_CHAR_SKIP_WS
 
-.skip4:
+.parse_directives:
 	PUSH BC
 	PUSH DE
 	PUSH HL
 	CALL GET_SRC_CHAR
-.loop4:
+.dir_next:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	CALL TOUPPER
 	CP 'I'
 	LD B,01H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'R'
 	LD B,02H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'A'
 	LD B,04H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'U'
 	LD B,08H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'S'
 	LD B,10H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'V'
 	LD B,20H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'B'
 	LD B,40H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'C'
 	LD B,80H
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'W'
-	JR Z,.skip7
+	JR Z,.dir_w
 	LD B,00H
 	CP 'K'
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'D'
-	JR Z,.skip5
+	JR Z,.dir_flag
 	CP 'F'
-	JR Z,.loop8
+	JR Z,.dir_skip_digits
 	CP 'G'
-	JR Z,.loop8
+	JR Z,.dir_skip_digits
 	CP 'P'
-	JR Z,.loop8
-.loop5:
+	JR Z,.dir_skip_digits
+.dir_done:
 	POP HL
 	POP DE
 	POP BC
-	JR .loop3
+	JR .cmt_chk_end
 
-.skip5:
+.dir_flag:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	LD C,00H
 	CP '+'
-	JR Z,.skip6
+	JR Z,.dir_set_flag
 	DEC C
 	CP '-'
-	JR Z,.skip6
+	JR Z,.dir_set_flag
 	DEC B
-	JR NZ,.loop5
-	JR .loop9
+	JR NZ,.dir_done
+	JR .inc_skip_sp		; {$I filename} include directive
 
-.skip6:
+.dir_set_flag:
 	LD HL,COMP_DIRECTIVES
 	LD A,(HL)
 	XOR C
 	OR B
 	XOR C
 	LD (HL),A
-.loop6:
+.dir_adv:
 	CALL GET_SRC_CHAR
-.loop7:
+.dir_chk_comma:
 	LD A,(IX+0)
 	CP ','
-	JR Z,.loop4
-	JR .loop5
+	JR Z,.dir_next
+	JR .dir_done
 
-.skip7:
+.dir_w:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	CALL IS_DIGIT
-	JR C,.loop5
-	SUB 30H
+	JR C,.dir_done
+	SUB '0'
 	LD (COMP_WITH_MAX),A
-	JR .loop6
+	JR .dir_adv
 
-.loop8:
+.dir_skip_digits:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	CALL IS_DIGIT
-	JR NC,.loop8
-	JR .loop7
+	JR NC,.dir_skip_digits
+	JR .dir_chk_comma
 
-.loop9:
+.inc_skip_sp:
 	CP ' '
-	JR NZ,.skip8
+	JR NZ,.inc_open
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
-	JR .loop9
+	JR .inc_skip_sp
 
-.skip8:
+.inc_open:
 	PUSH IX
 	POP DE
 	CALL MONITOR.SET_EXT_PAS
@@ -973,14 +973,14 @@ SKIP_WS_AND_COMMENTS:
 	LDIR
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR Z,.skip9
+	JR Z,.inc_dma_buf
 	LD HL,MON_DMA_BUF
 	LD (INC_BUF_START),HL
 	LD HL,LINE_BUF
 	LD A,01H
-	JR .next2
+	JR .inc_activate
 
-.skip9:
+.inc_dma_buf:
 	LD HL,(SYM_PTR)
 	LD DE,(PATCH_TBL_END)
 	LD (INC_BUF_START),DE
@@ -999,7 +999,7 @@ SKIP_WS_AND_COMMENTS:
 	LD A,H
 	POP HL
 	ADD HL,DE
-.next2:
+.inc_activate:
 	LD (INC_BUF_END),HL
 	LD (INC_BUF_PTR),HL
 	LD (INC_BUF_SECS),A
@@ -1013,7 +1013,7 @@ SKIP_WS_AND_COMMENTS:
 	LD (INC_SAVED_FLAGS),A
 	LD A,(COMP_WITH_MAX)
 	LD (INC_SAVED_WITH_MAX),A
-	JP .loop5
+	JP .dir_done
 
 ; Returns next raw source char in A and advances IX (refills LINE_BUF on NUL).
 GET_SRC_CHAR:
@@ -1038,46 +1038,46 @@ GET_SRC_CHAR:
 	LD HL,(INC_BYTE_OFF)
 	LD (INC_LINE_OFF),HL
 	LD IX,LINE_BUF
-	CALL .next3
+	CALL .tick_progress
 	LD HL,LINE_BUF
 	LD B,7FH
-.loop:
+.line_loop:
 	PUSH HL
 	PUSH BC
-	CALL .next
+	CALL .read_raw_char
 	POP BC
 	POP HL
 	CP 0DH
-	JR Z,.skip4
+	JR Z,.eol
 	CP 1AH
-	JR Z,.skip3
+	JR Z,.eof
 	CP 09H
-	JR Z,.skip
+	JR Z,.store_ch
 	CP ' '
-	JR C,.loop
-.skip:
-	DJNZ .skip2
+	JR C,.line_loop
+.store_ch:
+	DJNZ .buf_ok
 	INC B
-	JR .loop
+	JR .line_loop
 
-.skip2:
+.buf_ok:
 	LD (HL),A
 	INC HL
-	JR .loop
+	JR .line_loop
 
-.skip3:
+.eof:
 	LD (SRC_EOF_FLAG),A
-.skip4:
+.eol:
 	LD (HL),00H
 	POP HL
 	POP DE
 	POP BC
 	RET
 
-.next:
+.read_raw_char:
 	LD A,(INC_FLAG)
 	OR A
-	JR NZ,.loop2
+	JR NZ,.from_include
 	LD HL,(SRC_PTR)
 	LD A,(HL)
 	CP 1AH
@@ -1086,17 +1086,17 @@ GET_SRC_CHAR:
 	LD (SRC_PTR),HL
 	RET
 
-.loop2:
+.from_include:
 	LD HL,(INC_BUF_PTR)
 	LD DE,(INC_BUF_END)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR C,.skip6
+	JR C,.inc_byte_ready
 	LD DE,(INC_BUF_START)
 	LD A,(INC_BUF_SECS)
 	LD B,A
-.loop3:
+.inc_read_sec:
 	PUSH BC
 	PUSH DE
 	LD C,BDOS_SETDMA
@@ -1107,32 +1107,32 @@ GET_SRC_CHAR:
 	POP DE
 	POP BC
 	OR A
-	JR NZ,.skip5
-	LD HL,CMD_LINE
+	JR NZ,.inc_eof_sec
+	LD HL,0080H		; 128-byte CP/M sector size
 	ADD HL,DE
 	EX DE,HL
-	DJNZ .loop3
-	JR .next2
+	DJNZ .inc_read_sec
+	JR .inc_buf_reset
 
-.skip5:
+.inc_eof_sec:
 	LD A,1AH
 	LD (DE),A
 	INC DE
 	LD (INC_BUF_END),DE
-.next2:
+.inc_buf_reset:
 	LD HL,(INC_BUF_START)
-.skip6:
+.inc_byte_ready:
 	LD A,(HL)
 	INC HL
 	LD (INC_BUF_PTR),HL
 	CP ' '
-	JR NC,.skip7
+	JR NC,.inc_count_byte
 	CP 0DH
-	JR Z,.skip7
+	JR Z,.inc_count_byte
 	CP 09H
-	JR Z,.skip7
+	JR Z,.inc_count_byte
 	CP 1AH
-	JR NZ,.loop2
+	JR NZ,.from_include
 	XOR A
 	LD (INC_FLAG),A
 	LD HL,(INC_SAVED_LINE)
@@ -1144,13 +1144,13 @@ GET_SRC_CHAR:
 	LD A,0DH
 	RET
 
-.skip7:
+.inc_count_byte:
 	LD HL,(INC_BYTE_OFF)
 	INC HL
 	LD (INC_BYTE_OFF),HL
 	RET
 
-.next3:
+.tick_progress:
 	LD HL,LINE_PROG_CNT
 	INC (HL)
 	LD A,(HL)
@@ -1211,14 +1211,14 @@ CMP_HL_DE_SIGNED:
 	LD A,H
 	XOR D
 	LD A,H
-	JP M,.skip
+	JP M,.diff_sign
 	CP D
 	RET NZ
 	LD A,L
 	CP E
 	RET
 
-.skip:
+.diff_sign:
 	RLA
 	RET
 
@@ -1227,18 +1227,18 @@ MUL16_HL_DE:
 	LD C,L
 	LD HL,0000H
 	LD A,10H
-.loop:
+.bit_loop:
 	ADD HL,HL
 	RET C
 	EX DE,HL
 	ADD HL,HL
 	EX DE,HL
-	JR NC,.skip
+	JR NC,.no_add
 	ADD HL,BC
 	RET C
-.skip:
+.no_add:
 	DEC A
-	JR NZ,.loop
+	JR NZ,.bit_loop
 	RET
 
 ; --- 68F0H ---
@@ -1250,18 +1250,18 @@ DIV16_UNUSED:
 	LD H,A
 	LD L,A
 	LD A,11H
-.loop:
+.bit_loop:
 	ADC HL,HL
 	SBC HL,BC
-	JR NC,.skip
+	JR NC,.sub_ok
 	ADD HL,BC
 	SCF
-.skip:
+.sub_ok:
 	CCF
 	RL E
 	RL D
 	DEC A
-	JR NZ,.loop
+	JR NZ,.bit_loop
 	EX DE,HL
 	RET
 
@@ -1313,7 +1313,7 @@ ERROR_CODE_AFTER_CALL:
 ERROR_ABORT:
 	LD (COMPILE_ERR),A
 	OR A
-	JR Z,.skip2
+	JR Z,.close_out
 	PUSH IX
 	POP HL
 	LD DE,LINE_BUF
@@ -1321,21 +1321,21 @@ ERROR_ABORT:
 	LD DE,(INC_LINE_OFF)
 	LD A,(INC_FLAG)
 	OR A
-	JR NZ,.skip
+	JR NZ,.add_base
 	LD DE,(TEXT_START)
 	SBC HL,DE
 	LD DE,(SRC_LINE_START)
-.skip:
+.add_base:
 	ADD HL,DE
 	LD (ERR_OFFSET),HL
-.skip2:
+.close_out:
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.skip3
+	JR NZ,.restore_sp
 	LD DE,OUT_FCB
 	LD C,BDOS_CLOSE
 	CALL BDOS_WRAPPER
-.skip3:
+.restore_sp:
 	LD SP,(COMP_SAVED_SP)
 
 	ENDMODULE	; COMPILER

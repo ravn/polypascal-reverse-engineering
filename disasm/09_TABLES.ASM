@@ -79,7 +79,7 @@ _rev_i = _rev_i - 1
 ;   db 00H, cat      ; scope=00H, cat: 2=CONST, 3=TYPE, 4=VAR/FILE
 ; ----------------------------------------------------------------------------
 SYMTAB_BUILTIN_IMG:
-	db	0C9H						; symtab sentinel
+	db	0C9H			; symtab sentinel
 	SYM_TYPE       "INTEGER",  TYPEDESC_INTEGER
 	SYM_TYPE       "CHAR",     TYPEDESC_CHAR
 	SYM_TYPE       "REAL",     TYPEDESC_REAL
@@ -98,60 +98,60 @@ SYMTAB_BUILTIN_IMG:
 	SYM_VAR        "LST",      TYPEDESC_TEXT,    FIB_LST
 	SYM_VAR        "AUX",      TYPEDESC_TEXT,    FIB_AUX
 	SYM_VAR        "USR",      TYPEDESC_TEXT,    FIB_USR
-	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    BUF_LEN		; max Read/Readln line len 0..126 (s. 123)
-	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG.CLRHOM		; clear screen + home cursor (s. 49)
-	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG.CLREOS		; clear to end of screen (s. 49)
-	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG.CLREOL		; clear to end of line (s. 49)
-	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG.INSLIN		; insert line (s. 49)
-	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG.DELLIN		; delete line (s. 49)
-	SYM_VAR        "RVSON",    TYPEDESC_STR8,    CFG.REVON		; reverse video on (s. 49)
-	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    CFG.REVOFF		; reverse video off (s. 49)
-	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG.INTON		; intensity/dim on (s. 49)
-	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG.INTOFF		; intensity/dim off (s. 49)
-	SYM_VAR        "ULNON",    TYPEDESC_STR8,    CFG.UNDON		; underline on (s. 49)
-	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    CFG.UNDOFF		; underline off (s. 49)
-	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG.BLKON		; blink on (s. 49)
-	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG.BLKOFF		; blink off (s. 49)
+	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    BUF_LEN	; max Read/Readln line len 0..126 (s. 123)
+	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG.CLRHOM	; clear screen + home cursor (s. 49)
+	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG.CLREOS	; clear to end of screen (s. 49)
+	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG.CLREOL	; clear to end of line (s. 49)
+	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG.INSLIN	; insert line (s. 49)
+	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG.DELLIN	; delete line (s. 49)
+	SYM_VAR        "RVSON",    TYPEDESC_STR8,    CFG.REVON	; reverse video on (s. 49)
+	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    CFG.REVOFF	; reverse video off (s. 49)
+	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG.INTON	; intensity/dim on (s. 49)
+	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG.INTOFF	; intensity/dim off (s. 49)
+	SYM_VAR        "ULNON",    TYPEDESC_STR8,    CFG.UNDON	; underline on (s. 49)
+	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    CFG.UNDOFF	; underline off (s. 49)
+	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG.BLKON	; blink on (s. 49)
+	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG.BLKOFF	; blink off (s. 49)
 	SYM_VAR        "ALLOFF",   TYPEDESC_STR8,    CFG.ATTROFF	; all attributes off (s. 49)
-	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, HEAP_PTR		; heap pointer (s. 164, 167)
-	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, RECUR_PTR		; recursion/proc stack pointer (s. 167)
+	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, HEAP_PTR	; heap pointer (s. 164, 167)
+	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, RECUR_PTR	; recursion/proc stack pointer (s. 167)
 	SYM_VAR        "CBREAK",   TYPEDESC_BOOLEAN, CBREAK_FLAG	; {$C+} Ctrl-C break enable (s. 127)
 	SYM_VAR        "CSADDR",   TYPEDESC_INTEGER, JP_CONSTAT+1	; user CONSTAT vector addr (s. 143)
-	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1		; user CONIN vector addr (s. 143)
+	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1	; user CONIN vector addr (s. 143)
 	SYM_VAR        "COADDR",   TYPEDESC_INTEGER, JP_CONOUT+1	; user CONOUT vector addr (s. 143)
 	SYM_VAR        "LOADDR",   TYPEDESC_INTEGER, JP_LISTOUT+1	; user LISTOUT vector addr (s. 143)
 	SYM_VAR        "AOADDR",   TYPEDESC_INTEGER, JP_AUXOUT+1	; user AUXOUT vector addr (s. 143)
-	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1		; user AUXIN vector addr (s. 143)
+	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1	; user AUXIN vector addr (s. 143)
 	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1	; user USROUT vector addr (s. 143)
-	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1		; user USRIN vector addr (s. 143)
-	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, ERR_PTR		; user Error Handler Address (ErrorPtr)
+	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1	; user USRIN vector addr (s. 143)
+	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, ERR_PTR	; user Error Handler Address (ErrorPtr)
 SYMTAB_BUILTIN_END:
 
 ; --- 6BC3H..6C03H: Built-in 8-byte type descriptors (stored top-down) ---
 	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H
 TYPEDESC_INTEGER:
-	db	00AH				; INTEGER (-32768..32767, 2B)
+	db	00AH			; INTEGER (-32768..32767, 2B)
 	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
 TYPEDESC_CHAR:
-	db	00CH				; CHAR (0..255, 1B)
+	db	00CH			; CHAR (0..255, 1B)
 	db	00H, 06H, 00H, 00H, 00H, 00H, 00H
 TYPEDESC_REAL:
-	db	009H				; REAL (6B)
+	db	009H			; REAL (6B)
 	db	00H, 01H, 00H, 01H, 00H, 00H, 00H
 TYPEDESC_BOOLEAN:
-	db	00BH				; BOOLEAN (0..1, 1B)
+	db	00BH			; BOOLEAN (0..1, 1B)
 	db	00H, 0B0H, 00H, 00H, 00H, 00H, 00H
 TYPEDESC_TEXT:
-	db	006H				; TEXT (FIB, 176B = 0B0H)
+	db	006H			; TEXT (FIB, 176B = 0B0H)
 	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
 TYPEDESC_BYTE:
-	db	00AH				; BYTE (0..255, 1B)
+	db	00AH			; BYTE (0..255, 1B)
 	db	00H, 09H, 00H, 00H, 00H, 00H, 00H
 TYPEDESC_STR8:
-	db	008H				; STRING[8] (9B, CRT config strings)
+	db	008H			; STRING[8] (9B, CRT config strings)
 	db	00H, 00H, 00H, 00H, 00H, 00H, 00H
 TYPEDESC_NONE:
-	db	000H				; untyped / NIL (0B)
+	db	000H			; untyped / NIL (0B)
 
 ; --- 6C03H..6C18H: Reserved-word table index (db payload_len, dw table_addr) ---
 KW_INDEX_TBL:
@@ -370,4 +370,4 @@ KW_MEM:
 	dc	"MEM"
 	ds	188, 0
 
-	ENDMODULE	; COMPILER
+	ENDMODULE			; COMPILER

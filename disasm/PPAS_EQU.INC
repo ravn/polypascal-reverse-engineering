@@ -76,7 +76,7 @@ FIB_OUT_BIT	equ	6		; Bit 6 (40h): Output allowed (Rewrite)
 FIB_BUF_VALID	equ	5		; Bit 5 (20h): Buffer/lookahead valid
 FIB_BUF_DIRTY	equ	4		; Bit 4 (10h): Sector buffer dirty (typed file)
 FIB_IN		equ	1 << FIB_IN_BIT	; 80h: Input allowed (Reset)
-FIB_OUT		equ	1 << FIB_OUT_BIT ; 40h: Output allowed (Rewrite)
+FIB_OUT		equ	1 << FIB_OUT_BIT	; 40h: Output allowed (Rewrite)
 FIB_DEV_MASK	equ	00Fh		; Bits 3..0: Device code (0=disk, 1..6=logical)
 FIB_DEV_DISK	equ	0		; Disk file (FCB at +0Ch)
 FIB_DEV_CON	equ	1		; CON/TRM

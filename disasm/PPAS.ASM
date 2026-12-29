@@ -14,11 +14,11 @@
 
 	include	"01_RUNTIME.ASM"	; Runtime Library & INSTALL Config Head (0100H..1F00H)
 	ASSERT	$ == 1F01h
-	include	"02_CONFIG.ASM"	; System Entry, Editor Keybindings & Workfile Strings (1F01H..20CFH)
+	include	"02_CONFIG.ASM"		; System Entry, Editor Keybindings & Workfile Strings (1F01H..20CFH)
 	ASSERT	$ == 20D0h
 	include	"03_MONITOR.ASM"	; Interactive Monitor & Shared FCB Helpers (20D0H..2C39H)
 	ASSERT	$ == 2C3Ah
-	include	"04_EDITOR.ASM"	; Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
+	include	"04_EDITOR.ASM"		; Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
 	ASSERT	$ == 3C30h
 	include	"05_COMPILER_DECL.ASM"	; Compiler: Entry, Scopes, Declarations & Types (3C30H..4A5FH)
 	ASSERT	$ == 4A60h
@@ -28,7 +28,7 @@
 	ASSERT	$ == 61C6h
 	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
 	ASSERT	$ == 695Dh
-	include	"09_TABLES.ASM"	; Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
+	include	"09_TABLES.ASM"		; Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
 
 PPAS_END:
 	ASSERT	PPAS_END == 7000h

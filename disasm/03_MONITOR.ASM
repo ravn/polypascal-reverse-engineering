@@ -11,9 +11,9 @@
 STARTUP:
 	LD HL,(CPM_TPA_TOP)
 	LD SP,HL
-	LD DE,-1024		; Stack is 1024 bytes between MEM_TOP and end of TPA.
+	LD DE,-1024			; Stack is 1024 bytes between MEM_TOP and end of TPA.
 	ADD HL,DE
-	LD (MEM_TOP),HL		; top of usable RAM below stack
+	LD (MEM_TOP),HL			; top of usable RAM below stack
 	PUSH HL
 	LD A,(CFG.SCREEN_WIDTH)
 	LD E,A
@@ -24,9 +24,9 @@ STARTUP:
 	POP HL
 	OR A
 	SBC HL,BC
-	LD (SCR_BUF_START),HL	; MEM_TOP - (width * height) shadow screen buffer
+	LD (SCR_BUF_START),HL		; MEM_TOP - (width * height) shadow screen buffer
 	SBC HL,DE
-	LD (TEXT_MAX),HL	; SCR_BUF_START - width (1-row FLUSH_ROW work buffer)
+	LD (TEXT_MAX),HL		; SCR_BUF_START - width (1-row FLUSH_ROW work buffer)
 	LD HL,0000H
 	LD (CFG.PSTWD),HL
 	LD (ERR_OFFSET),HL
@@ -39,7 +39,7 @@ STARTUP:
 	INC HL
 	INC HL
 	LD A,(HL)
-	SUB '*'			; CLI '*' skips sign-on banner -> straight to prompt
+	SUB '*'				; CLI '*' skips sign-on banner -> straight to prompt
 INIT_IO:
 	LD HL,(CPM_TPA_TOP)
 	LD SP,HL
@@ -53,11 +53,11 @@ INIT_IO:
 	LD HL,ERM_BUF
 	LD (TEXT_START),HL
 	LD (TEXT_END),HL
-	LD A,(ED_INSMF)
+	LD A,(EDITOR.INSMF)
 	LD (CUR_INS_MODE),A
-	LD A,(ED_AUTOF)
+	LD A,(EDITOR.AUTOF)
 	LD (CUR_AUTO_MODE),A
-	LD A,(ED_TABSF)
+	LD A,(EDITOR.TABSF)
 	LD (CUR_TABS_MODE),A
 	CALL WRITE_STRINGZ
 	db	'PolyPascal-80 V3.10 (CP/M Standard Version)', 0DH, 0AH, 'Copyright (C) 1985 PolyData MicroCenter A/S', 0DH, 0AH, 00H
@@ -66,10 +66,10 @@ INIT_IO:
 	JP Z,PRINT_UNCONFIGURED
 	XOR A
 	LD (TEXT_DIRTY),A
-	LD A,(ED_ERRMOD)
+	LD A,(EDITOR.ERRMOD)
 	CP 01H
-	JR C,.skip_erm		; ED_ERRMOD=0 -> never load PPAS.ERM
-	JR NZ,.load_erm		; ED_ERRMOD=2 -> load automatically
+	JR C,.skip_erm			; EDITOR.ERRMOD=0 -> never load PPAS.ERM
+	JR NZ,.load_erm			; EDITOR.ERRMOD=2 -> load automatically
 	CALL WRITE_STRINGZ
 	db	'Include error messages', 00H
 	CALL ASK_YES_NO
@@ -448,11 +448,11 @@ SAVE_CUR_FILE:
 	SCF
 	RET
 
-; Writes [HL..DE) to DEFAULT_FCB (renaming old to .BAK if ED_BACKF!=0).
+; Writes [HL..DE) to DEFAULT_FCB (renaming old to .BAK if EDITOR.BACKF!=0).
 WRITE_TEXT_FILE:
 	PUSH DE
 	PUSH HL
-	LD A,(ED_BACKF)
+	LD A,(EDITOR.BACKF)
 	OR A
 	JR Z,.no_backup
 	LD HL,DEFAULT_FCB
@@ -674,7 +674,7 @@ COMPILE_TO_FILE:
 	SBC HL,DE
 	JR C,RUN_COMPILER
 	LD HL,(CODE_START)
-	LD (PPAS_ENTRY+1),HL	; patch JP target at 0100H for .COM header write
+	LD (PPAS_ENTRY+1),HL		; patch JP target at 0100H for .COM header write
 	PUSH DE
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
@@ -683,8 +683,8 @@ COMPILE_TO_FILE:
 	CALL CPM_BDOS
 	POP DE
 	LD HL,SYS_ENTRY
-	LD (PPAS_ENTRY+1),HL	; restore JP SYS_ENTRY target at 0100H
-	LD HL,0080H		; 128-byte CP/M sector size
+	LD (PPAS_ENTRY+1),HL		; restore JP SYS_ENTRY target at 0100H
+	LD HL,0080H			; 128-byte CP/M sector size
 	ADD HL,DE
 	EX DE,HL
 	OR A
@@ -1234,7 +1234,7 @@ CMD_QUIT:
 	CALL PROMPT_SAVE_MODIFIED
 	RET C
 EXIT_CPM:
-	JP CPM_WBOOT		; exit program (CP/M warm boot)
+	JP CPM_WBOOT			; exit program (CP/M warm boot)
 
 ; --- 2B88H ---
 PARSE_EXT:
@@ -1377,4 +1377,4 @@ MUL_A_E_INTO_HL:
 	DJNZ .bit_loop
 	RET
 
-	ENDMODULE	; MONITOR
+	ENDMODULE			; MONITOR

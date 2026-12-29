@@ -321,30 +321,20 @@ Bootstrap, in order:
   `tools/ppas_decompile.py`.
 - `z80dasm` 1.2.0 is available locally for quick linear disassembly
   of small regions (not a substitute for Ghidra).
-- **Z80 assembler for probes: `pasmo` in Docker (2026-12-25).**
-  `docker build -t pasmo:latest -f tools/pasmo.Dockerfile .`
-  (compilersoftware/pasmo; configure's config.guess predates
-  aarch64, so the Dockerfile compiles the `.cxx` sources with
-  g++ directly, `-DVERSION`). Smoke-verified: `ld de,0FC72h /
-  call 00515h / ld sp,0100h / jp 1EEBh` -> `11 72 fc cd 15 05
-  31 00 01 c3 eb 1e`. Use for hand-written Z80 probes against
-  runtime routines and a round-trip byte check of
-  `analysis/runtime-disasm.asm`. The `uasm:latest` image
-  (built by another AI) is **x86-only** — UASM v2.60 MASM-style,
-  Sybase/Open Watcom lineage; `.z80` and `ld` are syntax errors
-  even inside a segment block; its 8086 probe gives `f0 8a 46
-  07` as stated. Do not use it for Z80.
+- **Z80 assembler (historical): `pasmo` (retired 2026-12-30).**
+  `tools/pasmo.Dockerfile`, `tools/verify_runtime.sh`,
+  `samples/source/RUNTIME.ASM`, and `ppmath48*.asm` were retired on
+  2026-12-30 (preserved in git history) in favor of **`sjasmplus`**
+  and `disasm/PPAS.ASM`. See `analysis/runtime-asm.md` for historical
+  notes. (The `uasm:latest` image is **x86-only** — do not use it
+  for Z80.)
 - **llvm-objdump (llvm-z80)** uses the backend's own
   `Z80Disassembler` (`llvm/lib/Target/Z80/Disassembler/
   Z80Disassembler.cpp`); verified by the owner on a real
   clang-z80 ELF object (`autoload-in-c/clang/rom.o`): correct
   `ld a,$8`, `call`, `ret c`. Right choice for ELF/clang-z80
   objects; not a replacement for z80dasm on raw .COM prefixes
-  (unverified here). The runtime prefix is now a byte-identical
-  annotated pasmo source: `samples/source/RUNTIME.ASM` (canonical
-  hand-maintained source; `tools/disasm_to_pasmo.py` retired
-  2026-12-27; verified via `tools/verify_runtime.sh`) — see
-  `analysis/runtime-asm.md`.
+  (unverified here).
 - **Z80 assembler for `disasm/PPAS.ASM`: `sjasmplus` (2026-12-28).**
   `disasm/` (complete 28,416-byte disassembly of `org/PPAS.COM`,
   `0100H..6FFFH`, with `MODULE CFG/MONITOR/EDITOR/COMPILER`, `STRUCT`s,
@@ -354,8 +344,7 @@ Bootstrap, in order:
   binary), `PATH`, or Docker `sjasmplus:latest`
   (`tools/sjasmplus.Dockerfile`) and verifies `IDENTICAL (28416 bytes)`.
   See `analysis/random-generator.md`, `analysis/editor-architecture.md`,
-  and `analysis/compiler-codegen.md`. `pasmo` remains the assembler for
-  `samples/source/RUNTIME.ASM` and small probes.
+  and `analysis/compiler-codegen.md`.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

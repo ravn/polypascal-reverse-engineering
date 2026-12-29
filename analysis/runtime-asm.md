@@ -1,5 +1,11 @@
 # Runtime prefix as annotated assembler source (pasmo)
 
+> **Status (2026-12-30):** `samples/source/RUNTIME.ASM`, `ppmath48*.asm`,
+> `tools/pasmo.Dockerfile`, and `tools/verify_runtime.sh` were retired
+> (preserved in git history), superseded by [`disasm/01_RUNTIME.ASM`](../disasm/01_RUNTIME.ASM)
+> assembled with `sjasmplus` (`./tools/verify_ppas.sh`). This note is
+> kept for historical context.
+
 `samples/source/RUNTIME.ASM` is the PolyPascal-80 V3.10 runtime
 prefix as annotated, assembleable Z80 source. **Byte-identity is
 verified**: pasmo assembles it to the 7,694 bytes at file offsets

@@ -114,16 +114,13 @@ projects for GUI inspection; end-user walkthrough (Symbol Tree
 `ppas_*` names, plate comment, Bookmarks category "Function ID
 Analyzer") is `analysis/ghidra-fidb-guide.md`.
 
-## RUNTIME.ASM workflow (source-first, active 2026-12-27)
+## RUNTIME.ASM workflow (retired 2026-12-30)
 
-- `samples/source/RUNTIME.ASM` (plus `ppmath48.asm` and
-  `ppmath48b.asm`) is now **source-first**: edit it directly.
-  `tools/disasm_to_pasmo.py` was retired on 2026-12-27 (preserved
-  in git history).
-- Hard gate = `./tools/verify_runtime.sh` (`pasmo --alocal` +
-  byte-compare 7,694 B against `work/program.com[:0x1E0E]`).
-- Background, pasmo limits, oracle layering, and open items are
-  documented in `analysis/runtime-asm.md`.
+- `samples/source/RUNTIME.ASM`, `ppmath48*.asm`, `tools/pasmo.Dockerfile`,
+  and `tools/verify_runtime.sh` (`pasmo --alocal`) were retired on
+  2026-12-30 (preserved in git history), superseded by
+  `disasm/01_RUNTIME.ASM` + `sjasmplus` (`./tools/verify_ppas.sh`).
+- Historical background and pasmo notes remain in `analysis/runtime-asm.md`.
 
 ## PPAS.COM disassembly (`disasm/`, active 2026-12-28)
 
@@ -140,8 +137,6 @@ Analyzer") is `analysis/ghidra-fidb-guide.md`.
   `IDENTICAL (28416 bytes)` against `org/PPAS.COM`).
 - Deep-dive architecture notes: `analysis/random-generator.md`,
   `analysis/editor-architecture.md`, `analysis/compiler-codegen.md`.
-- Note: `samples/source/RUNTIME.ASM` + `./tools/verify_runtime.sh`
-  still use `pasmo --alocal`.
 
 ## Next task
 

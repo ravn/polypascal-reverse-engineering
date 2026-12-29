@@ -12,32 +12,35 @@ SYS_ENTRY:
 	JP	MONITOR.STARTUP
 
 ; --- 1F04H..1F05H (edofs+0003H): Replace prompt delay (INSTALL.PAS: rdelay) ---
-ED_KEYBIND_CFG:
-ED_RDELAY:
+	MODULE	EDITOR
+KEYBIND_CFG:
+RDELAY:
 	dw	03E8h			; 1000 decimal (typical 200..2000)
 
 ; --- 1F06H..2005H (edofs+0005H, 256 B): Alternate editor keyboard table ---
 ; Format: contiguous entries of [fn#][len][chars...], terminated by 00h.
 ; Function numbers (01h..2Ah) map into ED_JMP_TBL (2CA9H).
-ED_ALTKEY:
+ALTKEY:
 	db	10h, 01h, 7Fh		; fn 10h (#16 ^H   Delete char left)        -> DEL
 	db	12h, 02h, 11h, 7Fh	; fn 12h (#18 ^Q^H Delete to start of line) -> ^Q DEL
 	db	00h			; end of alternate key table
 	ds	248, 00h		; unused space in 256-byte altkey[0..255]
 
 ; --- 2006H..200BH (edofs+0105H, 6 B): Editor default flags ---
-ED_XSTEP:
+XSTEP:
 	db	10h			; 16  -- side scroll step (xstep)
-ED_BACKF:
+BACKF:
 	db	0FFh			; YES -- create .BAK backup on save (backf)
-ED_INSMF:
+INSMF:
 	db	0FFh			; YES -- INSERT mode on by default (insmf)
-ED_AUTOF:
+AUTOF:
 	db	0FFh			; YES -- AUTO-indent on by default (autof)
-ED_TABSF:
+TABSF:
 	db	00h			; NO  -- TABS mode off by default (tabsf)
-ED_ERRMOD:
+ERRMOD:
 	db	02h			; 2   -- error message mode (errmod)
+
+	ENDMODULE
 
 ; --- 200CH..202FH (edofs+010BH, 36 B): Default CP/M FCBs (drive + 8.3 name) ---
 HLP_FCB:
@@ -59,7 +62,8 @@ EXT_CHN:
 
 ; --- 203CH..20CFH (148 B): Standard WordStar-style editor keyboard table ---
 ; Format: [fn#][len][chars...], terminated by 00h (matches INSTCRT.PAS stdkey[1..42]).
-ED_STDKEY:
+	MODULE	EDITOR
+STDKEY:
 	db	01h, 01h, 0Ah		; 01h: ^J    Help (Hjaelp)
 	db	02h, 01h, 13h		; 02h: ^S    Char left (Tegn venstre)
 	db	03h, 01h, 04h		; 03h: ^D    Char right (Tegn hoejre)
@@ -103,3 +107,5 @@ ED_STDKEY:
 	db	29h, 02h, 0Bh, 'D'	; 29h: ^K^D  Exit editor and save (Forlad editor)
 	db	2Ah, 02h, 0Bh, 'X'	; 2Ah: ^K^X  Abort editor (Afbryd editor)
 	db	00h			; end of standard key table
+
+	ENDMODULE			; EDITOR

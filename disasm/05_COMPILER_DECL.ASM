@@ -137,7 +137,7 @@ MAIN_PARSER:
 	CALL COMPILE_BLOCK_BODY
 	LD A,(IX+0)
 	CP '.'
-	COMP_ERR_NZ 1		; '.' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 1			; '.' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD HL,EXIT_STUB
 	CALL EMIT_JP
 	POP HL
@@ -179,7 +179,7 @@ DECL_DISPATCH:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	DECL_KW_TBL		; keyword table
-	COMP_ERR_NZ 2		; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 2			; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(HL)
 .scan_loop:
 	CP 01H
@@ -212,7 +212,7 @@ DECL_DISPATCH:
 	JP NZ,PROC_FUNC_OR_BEGIN
 	LD A,(COMPILE_MODE)
 	OR A
-	COMP_ERR_Z 96		; Overlays tillades kun i programfiler (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_Z 96			; Overlays tillades kun i programfiler (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	LD HL,OUT_FCB.NAME
 	LD DE,OVR_FNAME_BUF
 	LD BC,0008H
@@ -288,7 +288,7 @@ DECL_DISPATCH:
 	LD C,BDOS_MAKE
 	CALL BDOS_WRAPPER
 	INC A
-	COMP_ERR_Z 99		; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_Z 99			; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 .alt_branch_2:
 	XOR A
 	LD (COM_BUF_FLAGS),A
@@ -302,7 +302,7 @@ PROC_FUNC_HDR:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	SUBPROG_KW_TBL		; keyword table
-	COMP_ERR_NZ 98		; PROCEDURE eller FUNCTION forventet (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_NZ 98			; PROCEDURE eller FUNCTION forventet (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	LD A,(HL)
 	PUSH IY
 	LD HL,(OUT_FCB.R0)
@@ -545,7 +545,7 @@ DECL_CONST:
 	JR C,.chk_next_2
 	CP 08H
 	JR NC,.chk_next_2
-	COMP_ERR 82		; Filer og pointere tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR 82			; Filer og pointere tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 .chk_next_2:
 	CP 01H
 	JR NZ,.chk_next_3
@@ -590,7 +590,7 @@ DECL_CONST:
 	POP DE
 	LD A,C
 	CP E
-	COMP_ERR_NZ 78		; Strenglængde stemmer ikke overens med type (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 78			; Strenglængde stemmer ikke overens med type (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	CALL EMIT_STR_BYTES
 	JR .do_call_5
 
@@ -615,14 +615,14 @@ DECL_CONST:
 	PUSH HL
 	LD B,04H
 	CALL MATCH_SYM
-	COMP_ERR_NZ 48		; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 48			; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL LOAD_VAR_AND_TYPE
 	POP DE
 	LD HL,(DESC1.ADDR)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	COMP_ERR_NZ 79		; Fejlagtig rækkefølge af feltkonstanter (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 79			; Fejlagtig rækkefølge af feltkonstanter (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,(DESC1.SIZE)
 	ADD HL,DE
 	PUSH HL
@@ -739,7 +739,7 @@ DECL_CONST:
 	CP 09H
 	JR Z,.if_match_2
 	CP 0AH
-	COMP_ERR_NZ 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_NZ 51			; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CALL INT_TO_REAL
 	EXX
 .if_match_2:
@@ -766,7 +766,7 @@ DECL_CONST:
 	CALL PARSE_CONST
 	LD A,(DESC1.TYPE_KIND)
 	CP B
-	COMP_ERR_NZ 80		; Uens typer i struktureret konstant (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 80			; Uens typer i struktureret konstant (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,(DESC1.LO_ELEM)
 	CALL CMP_HL_DE_SIGNED
 	JR C,.err_exit
@@ -775,7 +775,7 @@ DECL_CONST:
 	RET C
 	RET Z
 .err_exit:
-	COMP_ERR 81		; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR 81			; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 
 ; --- 41D4H ---
 DECL_TYPE:
@@ -863,7 +863,7 @@ PARSE_VAR_OR_PARAMS:
 	CALL SYM_PUT_WORD
 	CALL SYM_PUT_WORD
 	CALL MATCH_KW_EXACT
-	dw	KW_VAR		; expected keyword string
+	dw	KW_VAR			; expected keyword string
 	LD BC,0000H
 	JR NZ,.scan_loop_2
 	DEC C
@@ -884,7 +884,7 @@ PARSE_VAR_OR_PARAMS:
 
 .alt_branch:
 	INC C
-	COMP_ERR_NZ 58		; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_NZ 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,TYPEDESC_NONE
 	LD (DESC1.TYPE_PTR),HL
 .cont:
@@ -916,7 +916,7 @@ PARSE_VAR_OR_PARAMS:
 	CP 08H
 	JR NC,.no_carry
 	CP 04H
-	COMP_ERR_NZ 3		; Ulovlig resultattype (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 3			; Ulovlig resultattype (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .no_carry:
 	POP BC
 	POP HL
@@ -995,10 +995,10 @@ PARSE_VAR_OR_PARAMS:
 .if_match_3:
 	LD A,(HL)
 	OR A
-	COMP_ERR_Z 4		; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_Z 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(PROC_IS_OVR)
 	OR A
-	COMP_ERR_NZ 97		; Overlays kan ikke forward-erklæres (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_NZ 97			; Overlays kan ikke forward-erklæres (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	CALL ADVANCE_IX_SKIP_WS
 	POP DE
 	CALL EXPECT_SEMI
@@ -1337,7 +1337,7 @@ CHECK_FORWARD_DEFS:
 	JR Z,.scan_loop_2
 	LD A,(HL)
 	OR A
-	COMP_ERR_NZ 93		; Procedure eller funktion er ikke defineret korrekt (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_NZ 93			; Procedure eller funktion er ikke defineret korrekt (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	POP HL
 	JR .scan_loop
 
@@ -1370,12 +1370,12 @@ PARSE_VAR_TYPE_AT:
 	POP HL
 	CALL RESOLVE_PTR_TYPES
 	CALL MATCH_KW_EXACT
-	dw	KW_AT		; expected keyword string
+	dw	KW_AT			; expected keyword string
 	LD A,00H
 	JR NZ,.alt_branch
 	LD A,(REC_SCOPE_ID)
 	OR A
-	COMP_ERR_NZ 5		; Absolutte variable tillades ikke i poster (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 5			; Absolutte variable tillades ikke i poster (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD BC,0400H
 	CALL MATCH_SYM
 	JR NZ,.do_call
@@ -1400,7 +1400,7 @@ PARSE_VAR_TYPE_AT:
 ; --- 4601H ---
 PARSE_TYPE_SPEC:
 	CALL PARSE_TYPE_IDENT
-	COMP_ERR_NZ 6		; Typeidentifier forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 6			; Typeidentifier forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	XOR A
 	LD (VAR_AT_FLAG),A
 	LD A,(VAR_BYREF_FLAG)
@@ -1411,7 +1411,7 @@ PARSE_TYPE_SPEC:
 	RET C
 	CP 08H
 	RET NC
-	COMP_ERR 7		; Filer må kun være VAR parametre (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR 7			; Filer må kun være VAR parametre (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 ; Parses one `id1,id2: type [AT addr]` group and allocates symtab/data.
 PARSE_VAR_GROUP:
 	CALL PARSE_VAR_IDENT_LIST
@@ -1427,7 +1427,7 @@ PARSE_VAR_GROUP:
 	JR Z,.if_match
 	LD A,B
 	DEC A
-	COMP_ERR_NZ 95		; Ulovlig brug af AT specifikation (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR_NZ 95			; Ulovlig brug af AT specifikation (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 .if_match:
 	POP HL
 ALLOC_VAR_GROUP:
@@ -1505,7 +1505,7 @@ PARSE_TYPE:
 	RET Z
 	CALL PARSE_SUBRANGE_TYPE
 	RET Z
-	COMP_ERR 8		; Fejlagtig eller ukendt type (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR 8			; Fejlagtig eller ukendt type (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 PARSE_TYPE_IDENT:
 	LD BC,0300H
 	CALL MATCH_SYM
@@ -1538,7 +1538,7 @@ PARSE_ARRAY_TYPE:
 	INC HL
 	LD A,H
 	OR L
-	COMP_ERR_Z 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_Z 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH HL
 	INC B
 	CALL MATCH_COMMA
@@ -1555,7 +1555,7 @@ PARSE_ARRAY_TYPE:
 	POP DE
 	PUSH BC
 	CALL MUL16_HL_DE
-	COMP_ERR_C 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP BC
 	LD (DESC1.SIZE),HL
 	POP HL
@@ -1610,7 +1610,7 @@ PARSE_RECORD_TYPE:
 	CALL .cont_2
 	RET Z
 	CALL MATCH_KW_EXACT
-	dw	KW_CASE		; expected keyword string
+	dw	KW_CASE			; expected keyword string
 	JR Z,.do_call
 	CALL PARSE_VAR_GROUP
 	LD HL,(REC_CUR_OFF)
@@ -1656,20 +1656,20 @@ PARSE_RECORD_TYPE:
 	OR A
 	JP NZ,EXPECT_RPAREN
 	CALL MATCH_KW_EXACT
-	dw	KW_END		; expected keyword string
+	dw	KW_END			; expected keyword string
 	RET Z
-	COMP_ERR 9		; END forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR 9			; END forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .cont_2:
 	LD A,(REC_IN_VARIANT)
 	OR A
 	JP NZ,MATCH_RPAREN
 	CALL MATCH_KW_EXACT
-	dw	KW_END		; expected keyword string
+	dw	KW_END			; expected keyword string
 	RET
 
 PARSE_SET_TYPE:
 	CALL MATCH_KW_EXACT
-	dw	KW_SET		; expected keyword string
+	dw	KW_SET			; expected keyword string
 	RET NZ
 	CALL EXPECT_OF
 	CALL PARSE_SIMPLE_TYPE
@@ -1677,7 +1677,7 @@ PARSE_SET_TYPE:
 	LD DE,(DESC1.LO_ELEM)
 	LD A,H
 	OR D
-	COMP_ERR_NZ 10		; Mængdes grundtype er for stor (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 10			; Mængdes grundtype er for stor (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	SRL L
 	SRL L
 	SRL L
@@ -1716,10 +1716,10 @@ PARSE_POINTER_TYPE:
 
 PARSE_FILE_TYPE:
 	CALL MATCH_KW_EXACT
-	dw	KW_FILE		; expected keyword string
+	dw	KW_FILE			; expected keyword string
 	RET NZ
 	CALL MATCH_KW_EXACT
-	dw	KW_OF		; expected keyword string
+	dw	KW_OF			; expected keyword string
 	JR NZ,.alt_branch
 	CALL PARSE_TYPE
 	LD A,(DESC1.TYPE_KIND)
@@ -1727,7 +1727,7 @@ PARSE_FILE_TYPE:
 	JR C,.on_carry
 	CP 08H
 	JR NC,.on_carry
-	COMP_ERR 11		; Filelementer må ikke være filer (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR 11			; Filelementer må ikke være filer (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .on_carry:
 	LD HL,(DESC1.TYPE_PTR)
 	LD (DESC1.LO_ELEM),HL
@@ -1751,10 +1751,10 @@ PARSE_STRING_TYPE:
 	CALL PARSE_INT_CONST
 	INC H
 	DEC H
-	COMP_ERR_NZ 12		; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	INC L
 	DEC L
-	COMP_ERR_Z 12		; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_Z 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL EXPECT_RBRACK
 	INC HL
 	LD A,08H
@@ -1805,19 +1805,19 @@ PARSE_SUBRANGE_TYPE:
 	LD A,B
 	PUSH AF
 	CP 0AH
-	COMP_ERR_C 13		; Ulovlig grundtype for delinterval (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_C 13			; Ulovlig grundtype for delinterval (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	PUSH HL
 	CALL MATCH_KW_EXACT
 	dw	KW_DOTDOT		; expected keyword string
-	COMP_ERR_NZ 14		; '..' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 14			; '..' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL PARSE_CONST
 	POP DE
 	POP AF
 	PUSH AF
 	CP B
-	COMP_ERR_NZ 15		; Uens typer i intervalgrænser (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR_NZ 15			; Uens typer i intervalgrænser (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL CMP_HL_DE_SIGNED
-	COMP_ERR_C 16		; Øvre grænse større end nedre (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR_C 16			; Øvre grænse større end nedre (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	POP AF
 	JR FINISH_SCALAR_TYPE
 
@@ -1827,11 +1827,11 @@ PARSE_SIMPLE_TYPE:
 	CALL PARSE_ENUM_TYPE
 	RET Z
 	CALL PARSE_TYPE_IDENT
-	COMP_ERR_NZ 17		; Fejlagtig eller ukendt simpel type (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR_NZ 17			; Fejlagtig eller ukendt simpel type (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	LD A,(DESC1.TYPE_KIND)
 	CP 0AH
 	RET NC
-	COMP_ERR 18		; Simpel type forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR 18			; Simpel type forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 ENTER_TYPE_DESC:
 	LD DE,0800H
 	CALL SYM_PUT_WORD
@@ -1920,7 +1920,7 @@ RESOLVE_PTR_TYPES:
 	OR A
 	SBC HL,BC
 	ADD HL,BC
-	COMP_ERR_Z 19		; Ukendt pointertype i typedefinition(er) (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR_Z 19			; Ukendt pointertype i typedefinition(er) (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	INC HL
 	LD C,(HL)
 	INC HL
@@ -1995,7 +1995,7 @@ COMPILE_BLOCK_BODY:
 	LD A,(HL)
 	LD C,A
 	INC A
-	COMP_ERR_Z 20		; Udefineret label i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR_Z 20			; Udefineret label i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	DEC HL
 	LD D,(HL)
 	DEC HL
@@ -2014,7 +2014,7 @@ COMPILE_BLOCK_BODY:
 	JR .cont_2
 
 .err_exit:
-	COMP_ERR_C 21		; Ulovlig GOTO i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	COMP_ERR_C 21			; Ulovlig GOTO i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	PUSH DE
 	PUSH AF
 	CALL PATCH_WORD_HERE
@@ -2044,4 +2044,4 @@ COMPILE_BLOCK_BODY:
 	DEC HL
 	JP SET_CODE_PTR
 
-	ENDMODULE	; COMPILER
+	ENDMODULE			; COMPILER

@@ -5452,7 +5452,7 @@ EXIT_STUB:
 	CALL NZ,JP_HL
 	LD A,(STAND_ALONE)
 	OR A
-	JP Z,MONITOR_REENTER
+	JP Z,MONITOR.REENTER
 	JP CPM_WBOOT		; exit program (CP/M warm boot)
 
 ; Default ErrorPtr target (no user ErrorPtr installed): discard (err_no, err_ofs) and return

@@ -2,6 +2,8 @@
 ; 07_COMPILER_EXPR.ASM -- Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
 ; ============================================================================
 
+	MODULE	COMP
+
 
 ; --- 5528H ---
 ; Top-level expression parser: evaluates relational/boolean/arithmetic
@@ -2009,3 +2011,5 @@ TRY_PARSE_UCONST:
 	COMP_ERR_C 53		; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD B,0AH
 	JR .loop5
+
+	ENDMODULE	; COMP

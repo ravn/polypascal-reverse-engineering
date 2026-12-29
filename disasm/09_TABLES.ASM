@@ -2,6 +2,8 @@
 ; 09_TABLES.ASM -- Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
 ; ============================================================================
 
+	MODULE	COMP
+
 	MACRO	KW_ENTRY name, handler
 	dc	name
 	dw	handler
@@ -367,3 +369,5 @@ BI_FUNC_TBL:
 KW_MEM:
 	dc	"MEM"
 	ds	188, 0
+
+	ENDMODULE	; COMP

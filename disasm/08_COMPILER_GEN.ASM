@@ -2,6 +2,8 @@
 ; 08_COMPILER_GEN.ASM -- Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
 ; ============================================================================
 
+	MODULE	COMP
+
 
 ; --- 61C6H ---
 EMIT_INLINE_BYTES:
@@ -956,7 +958,7 @@ SKIP_WS_AND_COMMENTS:
 .skip8:
 	PUSH IX
 	POP DE
-	CALL SET_EXT_PAS
+	CALL MONITOR.SET_EXT_PAS
 	PUSH DE
 	POP IX
 	LD DE,005CH
@@ -1160,7 +1162,7 @@ GET_SRC_CHAR:
 	LD A,0DH
 	CALL CON_OUT_A
 	LD HL,(LINE_COUNT)
-	CALL PRINT_DEC
+	CALL MONITOR.PRINT_DEC
 	CALL KEYPRESS
 	LD A,H
 	OR L
@@ -1335,3 +1337,5 @@ ERROR_ABORT:
 	CALL BDOS_WRAPPER
 .skip3:
 	LD SP,(COMP_SAVED_SP)
+
+	ENDMODULE	; COMP

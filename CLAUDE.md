@@ -125,6 +125,20 @@ Analyzer") is `analysis/ghidra-fidb-guide.md`.
 - Background, pasmo limits, oracle layering, and open items are
   documented in `analysis/runtime-asm.md`.
 
+## PPAS.COM disassembly (`disasm/`, active 2026-12-28)
+
+- Complete modular disassembly of `org/PPAS.COM` (`28,416` bytes,
+  `0100H..6FFFH`) across `disasm/PPAS.ASM`, `PPAS_EQU.INC`, and
+  `01_RUNTIME.ASM`..`10_WORKRAM.ASM`.
+- Assembled with **`sjasmplus`** (`USE_LUA=0`): uses native
+  `tools/mac/sjasmplus` (gitignored macOS arm64 binary) if present,
+  else `PATH`, else Docker `sjasmplus:latest`
+  (`tools/sjasmplus.Dockerfile`).
+- Hard gate = `./tools/verify_ppas.sh` (`0 errors, 0 warnings`,
+  `IDENTICAL (28416 bytes)` against `org/PPAS.COM`).
+- Note: `samples/source/RUNTIME.ASM` + `./tools/verify_runtime.sh`
+  still use `pasmo --alocal`.
+
 ## Next task
 
 Fresh machine: follow `PROJECT.md` "Starting on a fresh machine"

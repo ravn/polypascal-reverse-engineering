@@ -2,6 +2,7 @@
 ; 01_RUNTIME.ASM -- Runtime Library & INSTALL Config Head (0100H..1F00H)
 ; ============================================================================
 
+PPAS_ENTRY:
 	JP SYS_ENTRY
 
 ; --- 0103H..01EBH: INSTALL config head (INSTALL.DOC / INSTALL.PAS datarec) ---
@@ -3496,7 +3497,7 @@ ASSIGN_CURSTR:
 
 .next:
 	LD B,06H
-	LD HL,1427H
+	LD HL,DEV_NAME_TBL
 .loop:
 	PUSH BC
 	PUSH HL
@@ -3533,6 +3534,7 @@ ASSIGN_CURSTR:
 	RET
 
 ; --- 1427H..143EH: CP/M logical device table (CON/TRM/KBD/LST/AUX/USR) ---
+DEV_NAME_TBL:
 	db	'CON', 0C1H, 'TRM', 0C1H, 'KBD', 82H, 'LSTC'
 	db	'AUX', 0C4H, 'USR', 0C5H
 REWRITE_TEXT:

@@ -44,7 +44,7 @@ EDITOR_MAIN:
 	LD L,A
 	LD (ED_XOFF),HL
 
-; --- 2C85H ---
+; --- 2C85H: Main editor loop -- redraw, read key, insert or dispatch cmd ---
 EDITOR_LOOP:
 	LD HL,EDITOR_LOOP
 	PUSH HL
@@ -58,7 +58,7 @@ EDITOR_LOOP:
 	INC D
 	DEC D
 	JP NZ,EDITOR_INSERT_CHAR
-	LD HL,2CA7H
+	LD HL,EDITOR_JUMP_TBL-2	; 1-based command index
 	ADD HL,DE
 	ADD HL,DE
 	LD E,(HL)
@@ -173,6 +173,7 @@ ED_CHAR_LEFT:
 	SCF
 	RET Z
 	DEC HL
+; Moves gap left until TEXT_END == HL, updating line/row/col state.
 ED_MOVE_LEFT_TO:
 	EX DE,HL
 	LD HL,(TEXT_END)
@@ -246,6 +247,7 @@ ED_CHAR_RIGHT:
 	SCF
 	RET Z
 	INC HL
+; Moves gap right until ED_GAP_END == HL, updating line/row/col state.
 ED_MOVE_RIGHT_TO:
 	LD DE,(ED_GAP_END)
 	OR A
@@ -1414,6 +1416,7 @@ ED_REMOVE_MARK:
 	LDDR
 	RET
 
+; Locates block markers; returns DE=start, HL=end, CF=1 if invalid.
 ED_FIND_BLOCK:
 	LD HL,(ED_GAP_END)
 	LD A,(HL)
@@ -2230,6 +2233,7 @@ ED_PREP_STATUS_ROW:
 	DJNZ .loop
 	RET
 
+; Compares screen row D against shadow buffer and updates changed cells.
 ED_FLUSH_ROW0:
 	LD D,00H
 ED_FLUSH_ROW:

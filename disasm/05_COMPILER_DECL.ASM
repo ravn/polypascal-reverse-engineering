@@ -74,7 +74,7 @@ COMPILE_ENTRY:
 	XOR A
 	JP ERROR_ABORT
 
-; --- 3CD3H ---
+; --- 3CD3H: Top-level program parser -- PROGRAM header, prologue & main block ---
 MAIN_PARSER:
 	CALL SKIP_WS_AND_COMMENTS
 	CALL MATCH_KW_EXACT
@@ -158,6 +158,7 @@ SCOPE_FRAME:
 	LD (SYM_PTR),HL
 	RET
 
+; Parses declaration sections (LABEL/CONST/TYPE/VAR/PROC/FUNC) & emits body JP.
 COMPILE_DECLS:
 	LD A,(COMP_WITH_MAX)
 	PUSH AF
@@ -882,7 +883,7 @@ PARSE_VAR_OR_PARAMS:
 .skip:
 	INC C
 	COMP_ERR_NZ 58		; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
-	LD HL,6C02H
+	LD HL,TYPEDESC_NONE
 	LD (DESC1.TYPE_PTR),HL
 .next:
 	POP BC
@@ -1409,6 +1410,7 @@ PARSE_TYPE_SPEC:
 	CP 08H
 	RET NC
 	COMP_ERR 7		; Filer må kun være VAR parametre (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+; Parses one `id1,id2: type [AT addr]` group and allocates symtab/data.
 PARSE_VAR_GROUP:
 	CALL PARSE_VAR_IDENT_LIST
 	PUSH HL
@@ -1875,6 +1877,7 @@ COPY_TYPE_DESC_8:
 	POP BC
 	RET
 
+; Resolves forward-referenced ^Type pointer descriptors back to HL=stop_ptr.
 RESOLVE_PTR_TYPES:
 	LD (SYM_RESOLVE_END),HL
 	LD HL,(SYM_PTR)
@@ -1954,6 +1957,7 @@ RESOLVE_PTR_TYPES:
 	POP HL
 	JP .loop
 
+; Compiles BEGIN..END body and checks/emits any forward proc/func stubs.
 COMPILE_BLOCK_BODY:
 	XOR A
 	LD (COMP_FOR_DEPTH),A

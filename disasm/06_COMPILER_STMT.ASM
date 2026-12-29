@@ -70,7 +70,7 @@ PARSE_STMT:
 	LD (HL),E
 	JR PARSE_STMT
 
-; --- 4AD8H ---
+; --- 4AD8H: IF <bool> THEN <stmt> [ELSE <stmt>] ---
 STMT_IF:
 	CALL EXPR_BOOL
 	CALL EMIT_INLINE_BYTES
@@ -95,7 +95,7 @@ STMT_IF:
 	POP HL
 	JP PATCH_WORD_HERE
 
-; --- 4B0DH ---
+; --- 4B0DH: WHILE <bool> DO <stmt> ---
 STMT_WHILE:
 	PUSH IY
 	CALL EXPR_BOOL
@@ -115,7 +115,7 @@ STMT_WHILE:
 	EX DE,HL
 	JP PATCH_WORD_HERE
 
-; --- 4B35H ---
+; --- 4B35H: REPEAT <stmts> UNTIL <bool> ---
 STMT_REPEAT:
 	PUSH IY
 .loop:
@@ -134,7 +134,7 @@ STMT_REPEAT:
 	POP HL
 	JP EMIT_WORD
 
-; --- 4B54H ---
+; --- 4B54H: FOR <var> := <expr> TO|DOWNTO <expr> DO <stmt> ---
 STMT_FOR:
 	LD BC,0400H
 	CALL MATCH_SYM
@@ -223,7 +223,7 @@ STMT_FOR:
 	INC HL
 	JP PATCH_WORD_HERE
 
-; --- 4C0AH ---
+; --- 4C0AH: CASE <simple_expr> OF <branches> [ELSE <stmts>] END ---
 STMT_CASE:
 	CALL EXPR_SIMPLE
 	LD (CASE_EXPR_TYPE),A
@@ -710,6 +710,7 @@ COMPILE_ASSIGN:
 	db	0EDH, 0B0H
 	RET
 
+; Coerces expr kind B (INT->REAL, CHAR->STRING[1], etc.) to match DESC1.
 COERCE_AND_CHECK_TYPE:
 	LD A,(DESC1.TYPE_KIND)
 	CP 09H
@@ -769,6 +770,7 @@ COERCE_AND_CHECK_TYPE:
 	RET Z
 .skip5:
 	COMP_ERR 36		; Uens typer i tilskrivning eller parameterliste (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+; Checks structural/assignment compatibility of DESC1 against expr in B.
 CHECK_STRUCT_TYPE_EQ:
 	LD A,(DESC1.TYPE_KIND)
 	CP 00H
@@ -1001,7 +1003,7 @@ TRY_PARSE_FILE_VAR:
 BI_READLN:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 5115H ---
+; --- 5115H: Built-in READ / READLN statement codegen ---
 BI_READ:
 	XOR A
 	LD (COMP_LN_FLAG),A
@@ -1101,7 +1103,7 @@ EMIT_STD_INPUT_PREP:
 BI_WRITELN:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 51CAH ---
+; --- 51CAH: Built-in WRITE / WRITELN statement codegen ---
 BI_WRITE:
 	XOR A
 	LD (COMP_LN_FLAG),A

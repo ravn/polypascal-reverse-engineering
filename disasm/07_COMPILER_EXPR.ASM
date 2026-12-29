@@ -52,7 +52,7 @@ EMIT_CHAR_TO_STR:
 	db	65H, 2EH, 01H, 0E5H
 	RET
 
-; --- 5579H ---
+; --- 5579H: Relational expression (= <> >= <= > < IN) -> B=0BH (BOOL) ---
 REL_EXPR:
 	CALL ADD_EXPR
 !REL_EXPR_TAIL:
@@ -79,7 +79,7 @@ REL_EXPR:
 	POP AF
 	LD E,A
 	LD D,00H
-	LD HL,55F9H
+	LD HL,REL_RTL_TBL
 	ADD HL,DE
 	LD A,B
 	CP 03H
@@ -160,7 +160,7 @@ REL_RTL_TBL:
 	dw	STRING_LT
 	dw	INT_LT
 
-; --- 5629H ---
+; --- 5629H: Additive expression (+ - OR EXOR) -> B=result type kind ---
 ADD_EXPR:
 	CALL MUL_EXPR
 !ADD_EXPR_TAIL:
@@ -270,7 +270,7 @@ ADD_EXPR:
 	db	7DH, 0ABH, 6FH
 	JP .loop
 
-; --- 56E5H ---
+; --- 56E5H: Multiplicative expression (* / AND DIV MOD SHL SHR) ---
 MUL_EXPR:
 	CALL .next
 !MUL_EXPR_TAIL:
@@ -422,6 +422,7 @@ FACTOR:
 .skip:
 	JP EMIT_PUSH_HL
 
+; Coerces lhs (kind D) and rhs (kind B) to common binary operand type.
 COERCE_BINOP_ARGS:
 	LD A,D
 	CP 09H
@@ -969,7 +970,7 @@ FN_IORES:
 ; --- 5B47H ---
 FN_EOF:
 	CALL PARSE_OPT_FILE_ARG
-	LD HL,5C8EH
+	LD HL,ARG_RTL_TBL
 	CALL EMIT_FILE_TBL_CALL
 FN_RET_BOOL:
 	LD B,0BH
@@ -1193,6 +1194,7 @@ ARG_RTL_TBL:
 	dw	EOF_TYPED
 	dw	TEXT_EOF
 	dw	EOF_TYPED
+; Emits store of TOS/HL/DE value into lvalue described by DESC1.
 EMIT_VAR_STORE:
 	LD A,(DESC1.ADDR_MODE)
 	LD C,A
@@ -1306,6 +1308,7 @@ EMIT_VAR_STORE:
 	CALL EMIT_WORD
 	JR .loop3
 
+; Emits load of lvalue described by DESC1 into HL/DE/string/set.
 EMIT_VAR_LOAD:
 	LD A,(DESC1.TYPE_KIND)
 	CP 0AH
@@ -1382,7 +1385,7 @@ PARSE_VAR_OR_STR_CONST:
 	LD (DESC1.ADDR),IY
 	LD A,01H
 	LD (DESC1.TYPE_KIND),A
-	LD HL,6BD2H
+	LD HL,TYPEDESC_CHAR
 	LD (DESC1.LO_ELEM),HL
 	LD HL,0000H
 	LD (DESC1.HI_IDX),HL

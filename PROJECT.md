@@ -345,6 +345,15 @@ Bootstrap, in order:
   hand-maintained source; `tools/disasm_to_pasmo.py` retired
   2026-12-27; verified via `tools/verify_runtime.sh`) — see
   `analysis/runtime-asm.md`.
+- **Z80 assembler for `disasm/PPAS.ASM`: `sjasmplus` (2026-12-28).**
+  `disasm/` (complete 28,416-byte disassembly of `org/PPAS.COM`,
+  `0100H..6FFFH`) is assembled with **`sjasmplus`** (`USE_LUA=0`,
+  `DEVICE NOSLOT64K` + `STRUCT` + `dc` + macros). `tools/verify_ppas.sh`
+  auto-detects native `tools/mac/sjasmplus` (gitignored macOS arm64
+  binary), `PATH`, or Docker `sjasmplus:latest`
+  (`tools/sjasmplus.Dockerfile`) and verifies `IDENTICAL (28416 bytes)`.
+  `pasmo` remains the assembler for `samples/source/RUNTIME.ASM` and
+  small probes.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in

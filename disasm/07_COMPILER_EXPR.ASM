@@ -2,7 +2,7 @@
 ; 07_COMPILER_EXPR.ASM -- Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
 ; ============================================================================
 
-	MODULE	COMP
+	MODULE	COMPILER
 
 
 ; --- 5528H ---
@@ -2012,4 +2012,4 @@ TRY_PARSE_UCONST:
 	LD B,0AH
 	JR .loop5
 
-	ENDMODULE	; COMP
+	ENDMODULE	; COMPILER

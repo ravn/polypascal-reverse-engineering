@@ -722,7 +722,7 @@ CMD_COMPILE:
 ; Invokes COMPILE_ENTRY according to COMPILE_MODE (0=mem, 1=.COM, 2=Find)
 ; and prints line count, memory summary, or formatted error + PPAS.ERM msg.
 RUN_COMPILER:
-	CALL COMP.ENTRY
+	CALL COMPILER.ENTRY
 	LD A,0DH
 	CALL CON_OUT_A
 	LD A,(COMPILE_ERR)

@@ -2,7 +2,7 @@
 ; 08_COMPILER_GEN.ASM -- Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
 ; ============================================================================
 
-	MODULE	COMP
+	MODULE	COMPILER
 
 
 ; --- 61C6H ---
@@ -1338,4 +1338,4 @@ ERROR_ABORT:
 .skip3:
 	LD SP,(COMP_SAVED_SP)
 
-	ENDMODULE	; COMP
+	ENDMODULE	; COMPILER

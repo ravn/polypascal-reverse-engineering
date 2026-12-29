@@ -2,7 +2,7 @@
 ; 05_COMPILER_DECL.ASM -- Compiler: Entry, Scopes, Declarations & Types (3C30H..4A5FH)
 ; ============================================================================
 
-	MODULE	COMP
+	MODULE	COMPILER
 
 
 ; --- 3C30H ---
@@ -2044,4 +2044,4 @@ COMPILE_BLOCK_BODY:
 	DEC HL
 	JP SET_CODE_PTR
 
-	ENDMODULE	; COMP
+	ENDMODULE	; COMPILER

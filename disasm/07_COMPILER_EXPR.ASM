@@ -352,10 +352,10 @@ MUL_EXPR:
 	LD HL,INT_MOD
 	DEC E
 	JR Z,.loop3
-	LD HL,SHL_
+	LD HL,DE_SHL_HL
 	DEC E
 	JR Z,.loop3
-	LD HL,SHR_
+	LD HL,DE_SHR_HL
 	JR .loop3
 
 .next:

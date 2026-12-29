@@ -129,13 +129,17 @@ Analyzer") is `analysis/ghidra-fidb-guide.md`.
 
 - Complete modular disassembly of `org/PPAS.COM` (`28,416` bytes,
   `0100H..6FFFH`) across `disasm/PPAS.ASM`, `PPAS_EQU.INC`, and
-  `01_RUNTIME.ASM`..`10_WORKRAM.ASM`.
+  `01_RUNTIME.ASM`..`10_WORKRAM.ASM`, organized into `MODULE`s
+  (`CFG`, `MONITOR`, `EDITOR`, `COMPILER`) with `0` generic local
+  labels and `ASSERT`ed module boundaries.
 - Assembled with **`sjasmplus`** (`USE_LUA=0`): uses native
   `tools/mac/sjasmplus` (gitignored macOS arm64 binary) if present,
   else `PATH`, else Docker `sjasmplus:latest`
   (`tools/sjasmplus.Dockerfile`).
 - Hard gate = `./tools/verify_ppas.sh` (`0 errors, 0 warnings`,
   `IDENTICAL (28416 bytes)` against `org/PPAS.COM`).
+- Deep-dive architecture notes: `analysis/random-generator.md`,
+  `analysis/editor-architecture.md`, `analysis/compiler-codegen.md`.
 - Note: `samples/source/RUNTIME.ASM` + `./tools/verify_runtime.sh`
   still use `pasmo --alocal`.
 

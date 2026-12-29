@@ -68,10 +68,10 @@ ENTRY:
 	CALL MAIN_PARSER
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.skip
+	JR NZ,.alt_branch
 	CALL FLUSH_PATCH_TBL
 	CALL FLUSH_COM_BUFFER
-.skip:
+.alt_branch:
 	LD (CODE_END),IY
 	XOR A
 	JP ERROR_ABORT
@@ -81,35 +81,35 @@ MAIN_PARSER:
 	CALL SKIP_WS_AND_COMMENTS
 	CALL MATCH_KW_EXACT
 	dw	KW_TABLE_START		; expected keyword string
-	JR NZ,.skip2
+	JR NZ,.alt_branch
 	CALL SCOPE_FRAME
 	CALL MATCH_LPAREN
-	JR NZ,.skip
-.loop:
+	JR NZ,.do_call
+.scan_loop:
 	CALL SCOPE_FRAME
 	CALL MATCH_COMMA
-	JR Z,.loop
+	JR Z,.scan_loop
 	CALL EXPECT_RPAREN
-.skip:
+.do_call:
 	CALL EXPECT_SEMI
-.skip2:
+.alt_branch:
 	LD A,31H
 	LD HL,0100H
 	CALL EMIT_OP_WORD
 	LD HL,LINE_BUF
 	LD A,(COMPILE_MODE)
 	OR A
-	JR Z,.skip3
+	JR Z,.emit_code
 	LD DE,0080H
 	CALL ALLOC_DATA_MEM
-.skip3:
+.emit_code:
 	CALL EMIT_LD_HL
 	LD A,(COMP_DIRECTIVES)
 	BIT 7,A
 	LD D,00H
-	JR Z,.skip4
+	JR Z,.if_match
 	DEC D
-.skip4:
+.if_match:
 	PUSH DE
 	LD A,01H
 	CALL EMIT_BYTE
@@ -181,33 +181,33 @@ DECL_DISPATCH:
 	dw	DECL_KW_TBL		; keyword table
 	COMP_ERR_NZ 2		; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(HL)
-.loop:
+.scan_loop:
 	CP 01H
-	JR NZ,.skip
+	JR NZ,.chk_next
 	CALL DECL_LABEL
 	JR DECL_DISPATCH
 
-.skip:
+.chk_next:
 	CP 02H
-	JR NZ,.skip2
+	JR NZ,.chk_next_2
 	CALL DECL_CONST
-	JR .loop
+	JR .scan_loop
 
-.skip2:
+.chk_next_2:
 	CP 03H
-	JR NZ,.skip3
+	JR NZ,.chk_next_3
 	CALL DECL_TYPE
-	JR .loop
+	JR .scan_loop
 
-.skip3:
+.chk_next_3:
 	CP 04H
-	JR NZ,.skip4
+	JR NZ,.chk_next_4
 	CALL DECL_VAR
 	LD HL,(DATA_PTR)
 	EX (SP),HL
-	JR .loop
+	JR .scan_loop
 
-.skip4:
+.chk_next_4:
 	CP 07H
 	JP NZ,PROC_FUNC_OR_BEGIN
 	LD A,(COMPILE_MODE)
@@ -224,10 +224,10 @@ DECL_DISPATCH:
 	LD (HL),30H
 	INC HL
 	LD B,2FH
-.loop2:
+.scan_loop_2:
 	INC B
 	SUB 0AH
-	JR NC,.loop2
+	JR NC,.scan_loop_2
 	LD (HL),B
 	INC HL
 	ADD A,3AH
@@ -238,19 +238,19 @@ DECL_DISPATCH:
 	CALL EMIT_WORD
 	LD HL,OVR_FNAME_BUF
 	LD B,0BH
-.loop3:
+.next_item:
 	LD A,(HL)
 	CALL EMIT_BYTE
 	INC HL
-	DJNZ .loop3
+	DJNZ .next_item
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.skip5
+	JR NZ,.alt_branch
 	CALL FLUSH_PATCH_TBL
 	XOR A
 	LD (PATCH_TBL_CNT),A
 	CALL FLUSH_COM_BUFFER
-.skip5:
+.alt_branch:
 	LD HL,(COM_BASE_REC)
 	PUSH HL
 	LD HL,(OUT_CODE_ORG)
@@ -269,17 +269,17 @@ DECL_DISPATCH:
 	LDIR
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.skip6
+	JR NZ,.alt_branch_2
 	LD HL,OVR_FNAME_BUF
 	LD DE,OUT_FCB.NAME
 	LD BC,000BH
 	LDIR
 	EX DE,HL
 	LD B,18H
-.loop4:
+.next_item_2:
 	LD (HL),00H
 	INC HL
-	DJNZ .loop4
+	DJNZ .next_item_2
 	LD DE,OUT_FCB
 	PUSH DE
 	LD C,BDOS_DELETE
@@ -289,7 +289,7 @@ DECL_DISPATCH:
 	CALL BDOS_WRAPPER
 	INC A
 	COMP_ERR_Z 99		; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
-.skip6:
+.alt_branch_2:
 	XOR A
 	LD (COM_BUF_FLAGS),A
 	LD (COM_BUF_POS),A
@@ -298,7 +298,7 @@ DECL_DISPATCH:
 ; --- 3E7FH ---
 PROC_FUNC_HDR:
 	LD (OVR_DATA_MIN),HL
-.loop:
+.next_arg:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	SUBPROG_KW_TBL		; keyword table
@@ -320,9 +320,9 @@ PROC_FUNC_HDR:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR C,.skip
+	JR C,.on_carry
 	EX DE,HL
-.skip:
+.on_carry:
 	LD (OVR_DATA_MIN),HL
 	POP HL
 	LD (DATA_PTR),HL
@@ -336,28 +336,28 @@ PROC_FUNC_HDR:
 	LD (PATCH_TBL_CNT),A
 	POP DE
 	PUSH DE
-.loop2:
+.scan_loop:
 	PUSH IY
 	POP HL
 	OR A
 	SBC HL,DE
 	LD A,L
 	AND 7FH
-	JR Z,.skip2
+	JR Z,.if_match
 	XOR A
 	CALL EMIT_BYTE
-	JR .loop2
+	JR .scan_loop
 
-.skip2:
+.if_match:
 	ADD HL,HL
 	LD E,H
 	LD D,00H
 	RL D
 	LD HL,(OVR_MAX_SECS)
 	SBC HL,DE
-	JR NC,.skip3
+	JR NC,.no_carry
 	LD (OVR_MAX_SECS),DE
-.skip3:
+.no_carry:
 	POP IY
 	POP HL
 	INC HL
@@ -366,16 +366,16 @@ PROC_FUNC_HDR:
 	LD (HL),D
 	CALL MATCH_KW_EXACT
 	dw	KW_OVERLAY		; expected keyword string
-	JR Z,.loop
+	JR Z,.next_arg
 	LD HL,(OVR_DATA_MIN)
 	LD (DATA_PTR),HL
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.skip4
+	JR NZ,.alt_branch
 	LD DE,OUT_FCB
 	LD C,BDOS_CLOSE
 	CALL BDOS_WRAPPER
-.skip4:
+.alt_branch:
 	LD HL,0000H
 	ADD HL,SP
 	LD DE,OUT_FCB
@@ -396,27 +396,27 @@ PROC_FUNC_HDR:
 	PUSH IY
 	POP HL
 	CALL SET_CODE_PTR
-.loop3:
+.scan_loop_2:
 	LD B,80H
-.loop4:
+.next_item:
 	XOR A
 	CALL EMIT_BYTE
-	DJNZ .loop4
+	DJNZ .next_item
 	DEC DE
 	LD A,D
 	OR E
-	JR NZ,.loop3
+	JR NZ,.scan_loop_2
 	JP DECL_DISPATCH
 
 ; --- 3F47H ---
 PROC_FUNC_OR_BEGIN:
 	CP 08H
-	JR Z,.skip
+	JR Z,.do_call
 	LD E,00H
 	CALL PARSE_VAR_OR_PARAMS
 	JP DECL_DISPATCH
 
-.skip:
+.do_call:
 	CALL CHECK_FORWARD_DEFS
 	POP DE
 	POP HL
@@ -428,14 +428,14 @@ PROC_FUNC_OR_BEGIN:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR Z,.skip2
+	JR Z,.if_match
 	CALL PATCH_WORD_HERE
-	JR .next
+	JR .cont
 
-.skip2:
+.if_match:
 	DEC HL
 	CALL SET_CODE_PTR
-.next:
+.cont:
 	POP DE
 	POP HL
 	LD (COMP_WITH_ADDR),HL
@@ -453,10 +453,10 @@ DECL_LABEL:
 	LD A,(COMP_BLOCK_LVL)
 	CALL SYM_PUT_BYTE
 	LD B,03H
-.loop:
+.next_item:
 	LD A,0FFH
 	CALL SYM_PUT_BYTE
-	DJNZ .loop
+	DJNZ .next_item
 	CALL SYM_LINK_ENTRY
 	CALL MATCH_COMMA
 	JR Z,DECL_LABEL
@@ -470,47 +470,47 @@ DECL_CONST:
 	CALL SYM_PUT_WORD
 	CALL PARSE_NEW_IDENT
 	CALL MATCH_EQ
-	JR NZ,.skip3
+	JR NZ,.do_call_2
 	CALL TRY_PARSE_CONST
 	LD A,B
 	CALL SYM_PUT_BYTE
 	LD A,B
 	CP 09H
-	JR NZ,.skip
+	JR NZ,.chk_next
 	EXX
 	PUSH HL
 	PUSH DE
 	PUSH BC
 	LD B,03H
-.loop:
+.next_item:
 	POP DE
 	CALL SYM_PUT_WORD
-	DJNZ .loop
-	JR .next
+	DJNZ .next_item
+	JR .do_call
 
-.skip:
+.chk_next:
 	CP 08H
-	JR NZ,.skip2
+	JR NZ,.alt_branch
 	LD HL,STR_BUF
 	LD A,C
 	INC C
-.loop2:
+.scan_loop:
 	CALL SYM_PUT_BYTE
 	LD A,(HL)
 	INC HL
 	DEC C
-	JR NZ,.loop2
-	JR .next
+	JR NZ,.scan_loop
+	JR .do_call
 
-.skip2:
+.alt_branch:
 	EX DE,HL
 	CALL SYM_PUT_WORD
-.next:
+.do_call:
 	CALL SYM_LINK_ENTRY
 	LD D,02H
-	JR .next2
+	JR .cont
 
-.skip3:
+.do_call_2:
 	CALL EXPECT_COLON
 	XOR A
 	CALL SYM_PUT_BYTE
@@ -526,9 +526,9 @@ DECL_CONST:
 	DEC HL
 	LD (HL),E
 	CALL EXPECT_EQ
-	CALL .loop3
+	CALL .scan_loop_2
 	LD D,04H
-.next2:
+.cont:
 	POP HL
 	LD (HL),D
 	CALL EXPECT_SEMI
@@ -539,16 +539,16 @@ DECL_CONST:
 	LD A,(HL)
 	RET
 
-.loop3:
+.scan_loop_2:
 	LD A,(DESC1.TYPE_KIND)
 	CP 04H
-	JR C,.skip4
+	JR C,.chk_next_2
 	CP 08H
-	JR NC,.skip4
+	JR NC,.chk_next_2
 	COMP_ERR 82		; Filer og pointere tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
-.skip4:
+.chk_next_2:
 	CP 01H
-	JR NZ,.skip8
+	JR NZ,.chk_next_3
 	CALL PUSH_DESC1
 	LD HL,(DESC1.HI_IDX)
 	CALL LOAD_TYPE_DESC2
@@ -563,28 +563,28 @@ DECL_CONST:
 	POP DE
 	LD A,(DESC1.TYPE_KIND)
 	CP 0CH
-	JR NZ,.skip5
+	JR NZ,.do_call_3
 	LD A,D
 	OR A
-	JR NZ,.skip5
+	JR NZ,.do_call_3
 	CALL MATCH_LPAREN
-	JR NZ,.skip6
-	JR .loop4
+	JR NZ,.alt_branch_2
+	JR .scan_loop_3
 
-.skip5:
+.do_call_3:
 	CALL EXPECT_LPAREN
-.loop4:
+.scan_loop_3:
 	PUSH DE
-	CALL .loop3
+	CALL .scan_loop_2
 	POP DE
 	DEC DE
 	LD A,D
 	OR E
-	JR Z,.skip7
+	JR Z,.do_call_4
 	CALL EXPECT_COMMA
-	JR .loop4
+	JR .scan_loop_3
 
-.skip6:
+.alt_branch_2:
 	PUSH DE
 	CALL PARSE_STR_CONST
 	POP DE
@@ -592,17 +592,17 @@ DECL_CONST:
 	CP E
 	COMP_ERR_NZ 78		; Strenglængde stemmer ikke overens med type (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	CALL EMIT_STR_BYTES
-	JR .next3
+	JR .do_call_5
 
-.skip7:
+.do_call_4:
 	CALL EXPECT_RPAREN
-.next3:
+.do_call_5:
 	CALL POP_DESC1
 	RET
 
-.skip8:
+.chk_next_3:
 	CP 02H
-	JR NZ,.skip10
+	JR NZ,.chk_next_4
 	CALL PUSH_DESC1
 	CALL EXPECT_LPAREN
 	LD A,(DESC1.SUBKIND)
@@ -610,7 +610,7 @@ DECL_CONST:
 	LD HL,(DESC1.SIZE)
 	PUSH HL
 	LD HL,0000H
-.loop5:
+.scan_loop_4:
 	PUSH BC
 	PUSH HL
 	LD B,04H
@@ -627,32 +627,32 @@ DECL_CONST:
 	ADD HL,DE
 	PUSH HL
 	CALL EXPECT_COLON
-	CALL .loop3
+	CALL .scan_loop_2
 	POP HL
 	POP BC
 	CALL MATCH_SEMI
-	JR Z,.loop5
+	JR Z,.scan_loop_4
 	CALL EXPECT_RPAREN
 	POP DE
 	EX DE,HL
 	OR A
 	SBC HL,DE
-.loop6:
+.scan_loop_5:
 	LD A,H
 	OR L
-	JR Z,.skip9
+	JR Z,.do_call_6
 	XOR A
 	CALL EMIT_BYTE
 	DEC HL
-	JR .loop6
+	JR .scan_loop_5
 
-.skip9:
+.do_call_6:
 	CALL POP_DESC1
 	RET
 
-.skip10:
+.chk_next_4:
 	CP 03H
-	JR NZ,.skip13
+	JR NZ,.chk_next_5
 	CALL PUSH_DESC1
 	LD HL,(DESC1.SIZE)
 	LD (DESC2.SIZE),HL
@@ -663,28 +663,28 @@ DECL_CONST:
 	CALL PUSH_EMPTY_SET
 	LD IX,(SET_SAVED_IX)
 	CALL MATCH_RBRACK
-	JR Z,.skip12
-.loop7:
-	CALL .next5
+	JR Z,.if_match
+.scan_loop_6:
+	CALL .do_call_8
 	PUSH HL
 	CALL MATCH_KW_EXACT
 	dw	KW_DOTDOT		; expected keyword string
-	JR NZ,.skip11
-	CALL .next5
+	JR NZ,.alt_branch_3
+	CALL .do_call_8
 	LD (SET_SAVED_IX),IX
 	CALL SET_FILL_RANGE
-	JR .next4
+	JR .cont_2
 
-.skip11:
+.alt_branch_3:
 	POP HL
 	LD (SET_SAVED_IX),IX
 	CALL SET_ADD_ELEM
-.next4:
+.cont_2:
 	LD IX,(SET_SAVED_IX)
 	CALL MATCH_COMMA
-	JR Z,.loop7
+	JR Z,.scan_loop_6
 	CALL EXPECT_RBRACK
-.skip12:
+.if_match:
 	LD HL,STR_BUF
 	LD BC,0020H
 	LD (SET_SAVED_IX),IX
@@ -701,87 +701,87 @@ DECL_CONST:
 	ADD HL,DE
 	LD A,(DESC2.SIZE)
 	LD B,A
-.loop8:
+.next_item_2:
 	LD A,(HL)
 	CALL EMIT_BYTE
 	INC HL
-	DJNZ .loop8
+	DJNZ .next_item_2
 	CALL POP_DESC1
 	RET
 
-.skip13:
+.chk_next_5:
 	CP 08H
-	JR NZ,.skip15
+	JR NZ,.chk_next_6
 	CALL PARSE_STR_CONST
 	LD A,(DESC1.SIZE)
 	DEC A
 	SUB C
 	LD B,A
-	JR NC,.skip14
+	JR NC,.emit_code
 	ADD A,C
 	LD C,A
 	LD B,00H
-.skip14:
+.emit_code:
 	CALL EMIT_STR_WITH_LEN
 	INC B
-.loop9:
+.next_item_3:
 	DEC B
 	RET Z
 	XOR A
 	CALL EMIT_BYTE
-	JR .loop9
+	JR .next_item_3
 
-.skip15:
+.chk_next_6:
 	CP 09H
-	JR NZ,.skip17
+	JR NZ,.do_call_7
 	CALL PARSE_CONST
 	LD A,B
 	CP 09H
-	JR Z,.skip16
+	JR Z,.if_match_2
 	CP 0AH
 	COMP_ERR_NZ 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CALL INT_TO_REAL
 	EXX
-.skip16:
+.if_match_2:
 	EXX
 	PUSH BC
 	PUSH DE
 	PUSH HL
 	LD B,03H
-.loop10:
+.next_item_4:
 	POP HL
 	CALL EMIT_WORD
-	DJNZ .loop10
+	DJNZ .next_item_4
 	RET
 
-.skip17:
-	CALL .next5
+.do_call_7:
+	CALL .do_call_8
 	LD A,(DESC1.SIZE)
 	DEC A
 	LD A,L
 	JP Z,EMIT_BYTE
 	JP EMIT_WORD
 
-.next5:
+.do_call_8:
 	CALL PARSE_CONST
 	LD A,(DESC1.TYPE_KIND)
 	CP B
 	COMP_ERR_NZ 80		; Uens typer i struktureret konstant (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,(DESC1.LO_ELEM)
 	CALL CMP_HL_DE_SIGNED
-	JR C,.skip18
+	JR C,.err_exit
 	LD DE,(DESC1.HI_IDX)
 	CALL CMP_HL_DE_SIGNED
 	RET C
 	RET Z
-.skip18:
+.err_exit:
 	COMP_ERR 81		; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 
 ; --- 41D4H ---
 DECL_TYPE:
 	LD HL,(SYM_PTR)
 	PUSH HL
-.loop:
+.scan_loop:
 	LD HL,(SYM_PTR)
 	PUSH HL
 	LD DE,0000H
@@ -804,7 +804,7 @@ DECL_TYPE:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	DECL_KW_TBL		; keyword table
-	JR NZ,.loop
+	JR NZ,.scan_loop
 	LD A,(HL)
 	POP HL
 	PUSH AF
@@ -835,7 +835,7 @@ PARSE_VAR_OR_PARAMS:
 	LD (COMP_STMT_FLAGS),A
 	PUSH BC
 	CALL SYM_FIND_LOCAL
-	JP Z,.skip8
+	JP Z,.if_match_3
 	POP DE
 	CALL SYM_PUT_WORD
 	CALL PARSE_NEW_IDENT
@@ -855,8 +855,8 @@ PARSE_VAR_OR_PARAMS:
 	CALL SYM_PUT_WORD
 	CALL MATCH_LPAREN
 	LD B,00H
-	JR NZ,.skip2
-.loop:
+	JR NZ,.alt_branch_2
+.scan_loop:
 	PUSH BC
 	LD HL,(SYM_PTR)
 	PUSH HL
@@ -865,29 +865,29 @@ PARSE_VAR_OR_PARAMS:
 	CALL MATCH_KW_EXACT
 	dw	KW_VAR		; expected keyword string
 	LD BC,0000H
-	JR NZ,.loop2
+	JR NZ,.scan_loop_2
 	DEC C
-.loop2:
+.scan_loop_2:
 	PUSH BC
 	CALL PARSE_NEW_IDENT
 	POP BC
 	INC B
 	CALL MATCH_COMMA
-	JR Z,.loop2
+	JR Z,.scan_loop_2
 	PUSH BC
 	CALL MATCH_COLON
-	JR NZ,.skip
+	JR NZ,.alt_branch
 	LD A,C
 	LD (VAR_BYREF_FLAG),A
 	CALL PARSE_TYPE_SPEC
-	JR .next
+	JR .cont
 
-.skip:
+.alt_branch:
 	INC C
 	COMP_ERR_NZ 58		; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,TYPEDESC_NONE
 	LD (DESC1.TYPE_PTR),HL
-.next:
+.cont:
 	POP BC
 	POP HL
 	LD (HL),B
@@ -901,23 +901,23 @@ PARSE_VAR_OR_PARAMS:
 	POP BC
 	INC B
 	CALL MATCH_SEMI
-	JR Z,.loop
+	JR Z,.scan_loop
 	CALL EXPECT_RPAREN
-.skip2:
+.alt_branch_2:
 	PUSH BC
 	LD A,(PROC_IS_FUNC)
 	OR A
-	JR Z,.skip4
+	JR Z,.if_match
 	CALL EXPECT_COLON
 	XOR A
 	LD (VAR_BYREF_FLAG),A
 	CALL PARSE_TYPE_SPEC
 	LD A,(DESC1.TYPE_KIND)
 	CP 08H
-	JR NC,.skip3
+	JR NC,.no_carry
 	CP 04H
 	COMP_ERR_NZ 3		; Ulovlig resultattype (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
-.skip3:
+.no_carry:
 	POP BC
 	POP HL
 	PUSH HL
@@ -928,7 +928,7 @@ PARSE_VAR_OR_PARAMS:
 	LD (HL),D
 	DEC HL
 	LD (HL),E
-.skip4:
+.if_match:
 	POP BC
 	POP DE
 	POP HL
@@ -939,24 +939,24 @@ PARSE_VAR_OR_PARAMS:
 	CALL EXPECT_SEMI
 	LD A,(PROC_IS_OVR)
 	OR A
-	JR NZ,.skip6
+	JR NZ,.alt_branch_3
 	CALL MATCH_KW_EXACT
 	dw	KW_FORWARD		; expected keyword string
-	JR NZ,.skip5
+	JR NZ,.chk_next
 	PUSH IY
 	POP DE
 	CALL EMIT_JP
 	LD A,0FFH
-	JR .next2
+	JR .cont_2
 
-.skip5:
+.chk_next:
 	CALL MATCH_KW_EXACT
 	dw	KW_EXTERNAL		; expected keyword string
-	JR NZ,.skip6
+	JR NZ,.alt_branch_3
 	CALL PARSE_INT_CONST
 	EX DE,HL
 	XOR A
-.next2:
+.cont_2:
 	POP BC
 	POP HL
 	LD (HL),A
@@ -968,7 +968,7 @@ PARSE_VAR_OR_PARAMS:
 	LD (HL),E
 	JP EXPECT_SEMI
 
-.skip6:
+.alt_branch_3:
 	POP BC
 	POP HL
 	PUSH HL
@@ -980,19 +980,19 @@ PARSE_VAR_OR_PARAMS:
 	POP DE
 	LD A,(PROC_IS_OVR)
 	OR A
-	JR Z,.skip7
+	JR Z,.if_match_2
 	EX DE,HL
 	LD BC,0FFF0H
 	ADD HL,BC
 	EX DE,HL
-.skip7:
+.if_match_2:
 	LD (HL),D
 	DEC HL
 	LD (HL),E
 	POP HL
-	JR .next3
+	JR .cont_3
 
-.skip8:
+.if_match_3:
 	LD A,(HL)
 	OR A
 	COMP_ERR_Z 4		; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
@@ -1002,14 +1002,14 @@ PARSE_VAR_OR_PARAMS:
 	CALL ADVANCE_IX_SKIP_WS
 	POP DE
 	CALL EXPECT_SEMI
-.next3:
+.cont_3:
 	EX DE,HL
 	LD A,(COMP_DIRECTIVES)
 	LD HL,(DATA_PTR)
 	BIT 2,A
-	JR Z,.skip9
+	JR Z,.if_match_4
 	LD HL,0000H
-.skip9:
+.if_match_4:
 	LD (PROC_LOCALS_HI),HL
 	LD HL,(SYM_SCOPE_END)
 	PUSH HL
@@ -1027,16 +1027,16 @@ PARSE_VAR_OR_PARAMS:
 	LD E,(HL)
 	DEC HL
 	OR A
-	JR Z,.skip10
+	JR Z,.if_match_5
 	PUSH HL
 	EX DE,HL
 	INC HL
 	CALL PATCH_WORD_HERE
 	POP HL
-.skip10:
+.if_match_5:
 	LD A,(PROC_IS_FUNC)
 	OR A
-	JR Z,.skip11
+	JR Z,.if_match_6
 	LD D,(HL)
 	DEC HL
 	LD E,(HL)
@@ -1058,20 +1058,20 @@ PARSE_VAR_OR_PARAMS:
 	DEC HL
 	LD (HL),E
 	DEC HL
-	JR .next4
+	JR .cont_4
 
-.skip11:
+.if_match_6:
 	LD DE,0FFFCH
 	ADD HL,DE
-.next4:
+.cont_4:
 	LD DE,0FFFCH
 	ADD HL,DE
 	PUSH HL
 	LD C,00H
 	LD A,B
 	OR A
-	JR Z,.skip12
-.loop3:
+	JR Z,.if_match_7
+.next_item:
 	LD A,(HL)
 	ADD A,C
 	LD C,A
@@ -1092,16 +1092,16 @@ PARSE_VAR_OR_PARAMS:
 	LD HL,(SYM_PTR)
 	EX (SP),HL
 	PUSH BC
-.loop4:
+.next_item_2:
 	PUSH BC
 	LD DE,0400H
 	CALL SYM_PUT_WORD
-.loop5:
+.scan_loop_3:
 	LD A,(HL)
 	CALL SYM_PUT_BYTE
 	BIT 7,(HL)
 	DEC HL
-	JR Z,.loop5
+	JR Z,.scan_loop_3
 	PUSH HL
 	CALL SYM_PUT_BYTE
 	CALL SYM_PUT_WORD
@@ -1109,7 +1109,7 @@ PARSE_VAR_OR_PARAMS:
 	CALL SYM_LINK_ENTRY
 	POP HL
 	POP BC
-	DJNZ .loop4
+	DJNZ .next_item_2
 	POP BC
 	EX (SP),HL
 	XOR A
@@ -1117,8 +1117,8 @@ PARSE_VAR_OR_PARAMS:
 	CALL ALLOC_VAR_GROUP
 	POP HL
 	POP BC
-	DJNZ .loop3
-.skip12:
+	DJNZ .next_item
+.if_match_7:
 	LD B,C
 	PUSH BC
 	LD HL,(SYM_PTR)
@@ -1149,24 +1149,24 @@ PARSE_VAR_OR_PARAMS:
 	LD (PROC_LOCALS_LO),DE
 	LD A,H
 	OR L
-	JR Z,.skip13
+	JR Z,.if_match_8
 	SBC HL,DE
-	JR Z,.skip13
+	JR Z,.if_match_8
 	CALL EMIT_LD_BC
 	EX DE,HL
 	CALL EMIT_LD_HL
 	LD HL,SAVE_WORK_AREA
 	CALL EMIT_CALL
-.skip13:
+.if_match_8:
 	POP HL
 	POP BC
 	INC B
 	DEC B
-	JP Z,.skip18
+	JP Z,.do_call
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): POP IY
 	db	0FDH, 0E1H
-.loop6:
+.next_item_3:
 	PUSH BC
 	INC HL
 	LD E,(HL)
@@ -1176,31 +1176,31 @@ PARSE_VAR_OR_PARAMS:
 	PUSH HL
 	DEC HL
 	DEC HL
-.loop7:
+.scan_loop_4:
 	BIT 7,(HL)
 	DEC HL
-	JR Z,.loop7
+	JR Z,.scan_loop_4
 	CALL LOAD_VAR_AND_TYPE
 	LD A,(DESC1.ADDR_MODE)
 	OR A
-	JR NZ,.skip15
+	JR NZ,.alt_branch_4
 	LD A,(DESC1.TYPE_KIND)
 	CP 03H
-	JR C,.skip14
-	JR Z,.skip17
+	JR C,.emit_code
+	JR Z,.emit_code_3
 	CP 04H
-	JR Z,.skip16
+	JR Z,.emit_code_2
 	CP 08H
-	JR C,.skip14
-	JR Z,.skip17
+	JR C,.emit_code
+	JR Z,.emit_code_3
 	CP 0AH
-	JR NC,.skip16
+	JR NC,.emit_code_2
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): POP HL; POP DE; POP BC
 	db	0E1H, 0D1H, 0C1H
-	JR .skip17
+	JR .emit_code_3
 
-.skip14:
+.emit_code:
 	CALL EMIT_POP_HL
 	LD HL,(DESC1.ADDR)
 	CALL EMIT_LD_DE
@@ -1209,37 +1209,37 @@ PARSE_VAR_OR_PARAMS:
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): LDIR
 	db	0EDH, 0B0H
-	JR .next5
+	JR .cont_5
 
-.skip15:
+.alt_branch_4:
 	XOR A
 	LD (DESC1.ADDR_MODE),A
 	LD A,04H
 	LD (DESC1.TYPE_KIND),A
 	LD HL,0002H
 	LD (DESC1.SIZE),HL
-.skip16:
+.emit_code_2:
 	CALL EMIT_POP_HL
-.skip17:
+.emit_code_3:
 	CALL EMIT_VAR_STORE
-.next5:
+.cont_5:
 	POP HL
 	POP BC
-	DJNZ .loop6
+	DJNZ .next_item_3
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): PUSH IY
 	db	0FDH, 0E5H
-.skip18:
+.do_call:
 	CALL COMPILE_BLOCK_BODY
 	LD HL,COMP_BLOCK_LVL
 	DEC (HL)
 	LD A,(PROC_IS_FUNC)
 	OR A
-	JR Z,.skip21
+	JR Z,.if_match_9
 	LD HL,(FUNC_RET_ADDR)
 	LD A,(FUNC_RET_TYPE)
 	CP 08H
-	JR NZ,.skip19
+	JR NZ,.chk_next_2
 	LD B,A
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): POP IY
@@ -1251,54 +1251,54 @@ PARSE_VAR_OR_PARAMS:
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): PUSH IY
 	db	0FDH, 0E5H
-	JR .skip21
+	JR .if_match_9
 
-.skip19:
+.chk_next_2:
 	CP 09H
-	JR NZ,.skip20
+	JR NZ,.alt_branch_5
 	LD A,21H
 	CALL EMIT_OP_WORD
 	LD HL,REAL_LOAD_FROM_HL
 	CALL EMIT_CALL
-	JR .skip21
+	JR .if_match_9
 
-.skip20:
+.alt_branch_5:
 	LD A,2AH
 	CALL EMIT_OP_WORD
 	LD A,(FUNC_RET_SIZE)
 	DEC A
-	JR NZ,.skip21
+	JR NZ,.if_match_9
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): LD H,00H
 	db	26H, 00H
-.skip21:
+.if_match_9:
 	LD HL,(PROC_LOCALS_HI)
 	LD A,H
 	OR L
-	JR Z,.skip23
+	JR Z,.emit_code_5
 	LD DE,(PROC_LOCALS_LO)
 	SBC HL,DE
-	JR Z,.skip23
+	JR Z,.emit_code_5
 	LD A,(PROC_IS_FUNC)
 	OR A
-	JR Z,.skip22
+	JR Z,.emit_code_4
 	LD A,(FUNC_RET_TYPE)
 	CP 08H
 	LD A,0D9H
 	CALL NZ,EMIT_BYTE
-.skip22:
+.emit_code_4:
 	CALL EMIT_LD_BC
 	EX DE,HL
 	CALL EMIT_LD_DE
 	LD HL,RESTORE_WORK
 	CALL EMIT_JP
-	JR .next6
+	JR .do_call_2
 
-.skip23:
+.emit_code_5:
 	CALL EMIT_INLINE_BYTES
 	db	01H			; emit 1 byte(s): RET
 	db	0C9H
-.next6:
+.do_call_2:
 	CALL EXPECT_SEMI
 	POP DE
 	POP HL
@@ -1311,7 +1311,7 @@ PARSE_VAR_OR_PARAMS:
 
 CHECK_FORWARD_DEFS:
 	LD HL,(SYM_PTR)
-.loop:
+.scan_loop:
 	LD DE,(SYM_SCOPE_END)
 	OR A
 	SBC HL,DE
@@ -1324,28 +1324,28 @@ CHECK_FORWARD_DEFS:
 	ADD HL,DE
 	LD A,(HL)
 	CP 06H
-	JR Z,.skip
+	JR Z,.if_match
 	CP 05H
-	JR NZ,.loop
-.skip:
+	JR NZ,.scan_loop
+.if_match:
 	PUSH HL
 	DEC HL
 	DEC HL
-.loop2:
+.scan_loop_2:
 	BIT 7,(HL)
 	DEC HL
-	JR Z,.loop2
+	JR Z,.scan_loop_2
 	LD A,(HL)
 	OR A
 	COMP_ERR_NZ 93		; Procedure eller funktion er ikke defineret korrekt (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	POP HL
-	JR .loop
+	JR .scan_loop
 
 PARSE_VAR_IDENT_LIST:
 	LD HL,(SYM_PTR)
 	PUSH HL
 	LD B,00H
-.loop:
+.scan_loop:
 	PUSH BC
 	LD D,04H
 	LD A,(REC_SCOPE_ID)
@@ -1359,7 +1359,7 @@ PARSE_VAR_IDENT_LIST:
 	POP BC
 	INC B
 	CALL MATCH_COMMA
-	JR Z,.loop
+	JR Z,.scan_loop
 	POP HL
 	RET
 
@@ -1372,13 +1372,13 @@ PARSE_VAR_TYPE_AT:
 	CALL MATCH_KW_EXACT
 	dw	KW_AT		; expected keyword string
 	LD A,00H
-	JR NZ,.skip2
+	JR NZ,.alt_branch
 	LD A,(REC_SCOPE_ID)
 	OR A
 	COMP_ERR_NZ 5		; Absolutte variable tillades ikke i poster (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD BC,0400H
 	CALL MATCH_SYM
-	JR NZ,.skip
+	JR NZ,.do_call
 	LD A,(HL)
 	LD (VAR_BYREF_FLAG),A
 	DEC HL
@@ -1386,14 +1386,14 @@ PARSE_VAR_TYPE_AT:
 	DEC HL
 	LD E,(HL)
 	EX DE,HL
-	JR .next
+	JR .cont
 
-.skip:
+.do_call:
 	CALL PARSE_INT_CONST
-.next:
+.cont:
 	LD (REC_CUR_OFF),HL
 	LD A,0FFH
-.skip2:
+.alt_branch:
 	LD (VAR_AT_FLAG),A
 	RET
 
@@ -1424,11 +1424,11 @@ PARSE_VAR_GROUP:
 	POP BC
 	LD A,(VAR_AT_FLAG)
 	OR A
-	JR Z,.skip
+	JR Z,.if_match
 	LD A,B
 	DEC A
 	COMP_ERR_NZ 95		; Ulovlig brug af AT specifikation (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
-.skip:
+.if_match:
 	POP HL
 ALLOC_VAR_GROUP:
 	PUSH BC
@@ -1436,33 +1436,33 @@ ALLOC_VAR_GROUP:
 	LD A,(VAR_BYREF_FLAG)
 	LD HL,0002H
 	OR A
-	JR NZ,.skip
+	JR NZ,.alt_branch
 	LD HL,(DESC1.SIZE)
-.skip:
+.alt_branch:
 	EX DE,HL
 	LD A,(REC_SCOPE_ID)
 	OR A
-	JR NZ,.skip2
+	JR NZ,.alt_branch_2
 	LD A,(VAR_AT_FLAG)
 	OR A
-	JR NZ,.skip2
+	JR NZ,.alt_branch_2
 	CALL ALLOC_DATA_MEM
-	JR .next
+	JR .cont
 
-.skip2:
+.alt_branch_2:
 	LD HL,(REC_CUR_OFF)
 	PUSH HL
 	ADD HL,DE
 	LD (REC_CUR_OFF),HL
 	POP HL
-.next:
+.cont:
 	EX DE,HL
 	POP HL
 	DEC HL
-.loop:
+.next_item:
 	DEC HL
 	BIT 7,(HL)
-	JR Z,.loop
+	JR Z,.next_item
 	DEC HL
 	LD A,(VAR_BYREF_FLAG)
 	LD (HL),A
@@ -1525,7 +1525,7 @@ PARSE_ARRAY_TYPE:
 	RET NZ
 	CALL EXPECT_LBRACK
 	LD B,00H
-.loop:
+.scan_loop:
 	PUSH BC
 	CALL PARSE_SIMPLE_TYPE
 	POP BC
@@ -1542,13 +1542,13 @@ PARSE_ARRAY_TYPE:
 	PUSH HL
 	INC B
 	CALL MATCH_COMMA
-	JR Z,.loop
+	JR Z,.scan_loop
 	PUSH BC
 	CALL EXPECT_RBRACK
 	CALL EXPECT_OF
 	CALL PARSE_TYPE
 	POP BC
-.loop2:
+.next_item:
 	LD HL,(DESC1.TYPE_PTR)
 	LD (DESC1.LO_ELEM),HL
 	LD HL,(DESC1.SIZE)
@@ -1565,7 +1565,7 @@ PARSE_ARRAY_TYPE:
 	PUSH BC
 	CALL ENTER_TYPE_DESC
 	POP BC
-	DJNZ .loop2
+	DJNZ .next_item
 	RET
 
 PARSE_RECORD_TYPE:
@@ -1589,7 +1589,7 @@ PARSE_RECORD_TYPE:
 	LD (REC_MAX_SIZE),HL
 	XOR A
 	LD (REC_IN_VARIANT),A
-	CALL .loop
+	CALL .scan_loop
 	LD HL,(REC_MAX_SIZE)
 	LD (DESC1.SIZE),HL
 	POP HL
@@ -1606,52 +1606,52 @@ PARSE_RECORD_TYPE:
 	LD (DESC1.TYPE_KIND),A
 	JP ENTER_TYPE_DESC
 
-.loop:
-	CALL .next2
+.scan_loop:
+	CALL .cont_2
 	RET Z
 	CALL MATCH_KW_EXACT
 	dw	KW_CASE		; expected keyword string
-	JR Z,.skip2
+	JR Z,.do_call
 	CALL PARSE_VAR_GROUP
 	LD HL,(REC_CUR_OFF)
 	LD DE,(REC_MAX_SIZE)
 	OR A
 	SBC HL,DE
-	JR C,.skip
+	JR C,.chk_next
 	ADD HL,DE
 	LD (REC_MAX_SIZE),HL
-.skip:
+.chk_next:
 	CALL MATCH_SEMI
-	JR Z,.loop
-	JR .next
+	JR Z,.scan_loop
+	JR .cont
 
-.skip2:
+.do_call:
 	CALL PARSE_TYPE_IDENT
 	CALL NZ,PARSE_VAR_GROUP
 	CALL EXPECT_OF
-.loop2:
-	CALL .next2
+.scan_loop_2:
+	CALL .cont_2
 	RET Z
 	LD HL,(REC_CUR_OFF)
 	PUSH HL
-.loop3:
+.scan_loop_3:
 	CALL PARSE_CONST
 	CALL MATCH_COMMA
-	JR Z,.loop3
+	JR Z,.scan_loop_3
 	CALL EXPECT_COLON
 	CALL EXPECT_LPAREN
 	LD A,(REC_IN_VARIANT)
 	PUSH AF
 	LD A,0FFH
 	LD (REC_IN_VARIANT),A
-	CALL .loop
+	CALL .scan_loop
 	POP AF
 	LD (REC_IN_VARIANT),A
 	POP HL
 	LD (REC_CUR_OFF),HL
 	CALL MATCH_SEMI
-	JR Z,.loop2
-.next:
+	JR Z,.scan_loop_2
+.cont:
 	LD A,(REC_IN_VARIANT)
 	OR A
 	JP NZ,EXPECT_RPAREN
@@ -1659,7 +1659,7 @@ PARSE_RECORD_TYPE:
 	dw	KW_END		; expected keyword string
 	RET Z
 	COMP_ERR 9		; END forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
-.next2:
+.cont_2:
 	LD A,(REC_IN_VARIANT)
 	OR A
 	JP NZ,MATCH_RPAREN
@@ -1720,22 +1720,22 @@ PARSE_FILE_TYPE:
 	RET NZ
 	CALL MATCH_KW_EXACT
 	dw	KW_OF		; expected keyword string
-	JR NZ,.skip2
+	JR NZ,.alt_branch
 	CALL PARSE_TYPE
 	LD A,(DESC1.TYPE_KIND)
 	CP 05H
-	JR C,.skip
+	JR C,.on_carry
 	CP 08H
-	JR NC,.skip
+	JR NC,.on_carry
 	COMP_ERR 11		; Filelementer må ikke være filer (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
-.skip:
+.on_carry:
 	LD HL,(DESC1.TYPE_PTR)
 	LD (DESC1.LO_ELEM),HL
 	LD A,05H
 	LD HL,FIB
 	JR STORE_TYPE_TAG_SIZE
 
-.skip2:
+.alt_branch:
 	LD A,07H
 	LD HL,FIB.SEC_BUF
 STORE_TYPE_TAG_SIZE:
@@ -1764,7 +1764,7 @@ PARSE_ENUM_TYPE:
 	CALL MATCH_LPAREN
 	RET NZ
 	LD HL,0FFFFH
-.loop:
+.scan_loop:
 	PUSH HL
 	LD DE,0200H
 	CALL SYM_PUT_WORD
@@ -1778,7 +1778,7 @@ PARSE_ENUM_TYPE:
 	CALL SYM_LINK_ENTRY
 	POP HL
 	CALL MATCH_COMMA
-	JR Z,.loop
+	JR Z,.scan_loop
 	CALL EXPECT_RPAREN
 	PUSH HL
 	LD HL,ENUM_TYPE_NEXT
@@ -1793,9 +1793,9 @@ FINISH_SCALAR_TYPE:
 	LD A,D
 	OR H
 	LD HL,0001H
-	JR Z,.skip
+	JR Z,.if_match
 	INC HL
-.skip:
+.if_match:
 	LD (DESC1.SIZE),HL
 	JP ENTER_TYPE_DESC
 
@@ -1839,11 +1839,11 @@ ENTER_TYPE_DESC:
 	LD (DESC1.TYPE_PTR),HL
 	LD HL,DESC1.TYPE_KIND
 	LD B,08H
-.loop:
+.next_item:
 	LD A,(HL)
 	CALL SYM_PUT_BYTE
 	INC HL
-	DJNZ .loop
+	DJNZ .next_item
 	CALL SYM_LINK_ENTRY
 	XOR A
 	RET
@@ -1870,12 +1870,12 @@ LOAD_TYPE_DESC:
 COPY_TYPE_DESC_8:
 	PUSH BC
 	LD B,08H
-.loop:
+.next_item:
 	LD A,(HL)
 	LD (DE),A
 	DEC HL
 	INC DE
-	DJNZ .loop
+	DJNZ .next_item
 	POP BC
 	RET
 
@@ -1883,7 +1883,7 @@ COPY_TYPE_DESC_8:
 RESOLVE_PTR_TYPES:
 	LD (SYM_RESOLVE_END),HL
 	LD HL,(SYM_PTR)
-.loop:
+.scan_loop:
 	LD BC,(SYM_RESOLVE_END)
 	OR A
 	SBC HL,BC
@@ -1896,18 +1896,18 @@ RESOLVE_PTR_TYPES:
 	ADD HL,BC
 	LD A,(HL)
 	CP 08H
-	JR NZ,.loop
+	JR NZ,.scan_loop
 	LD (HL),00H
 	PUSH HL
 	DEC HL
 	DEC HL
 	LD A,(HL)
 	CP 04H
-	JR NZ,.skip2
+	JR NZ,.alt_branch
 	DEC HL
 	LD A,(HL)
 	OR A
-	JR Z,.skip2
+	JR Z,.alt_branch
 	LD (HL),00H
 	DEC HL
 	PUSH HL
@@ -1915,7 +1915,7 @@ RESOLVE_PTR_TYPES:
 	DEC HL
 	LD D,(HL)
 	LD HL,(SYM_PTR)
-.loop2:
+.scan_loop_2:
 	LD BC,(SYM_BASE)
 	OR A
 	SBC HL,BC
@@ -1928,24 +1928,24 @@ RESOLVE_PTR_TYPES:
 	ADD HL,BC
 	LD A,(HL)
 	CP 03H
-	JR NZ,.loop2
+	JR NZ,.scan_loop_2
 	PUSH HL
 	PUSH DE
 	DEC HL
 	DEC HL
-.loop3:
+.scan_loop_3:
 	LD A,(DE)
 	CP (HL)
-	JR Z,.skip
+	JR Z,.if_match
 	POP DE
 	POP HL
-	JR .loop2
+	JR .scan_loop_2
 
-.skip:
+.if_match:
 	BIT 7,(HL)
 	DEC HL
 	DEC DE
-	JR Z,.loop3
+	JR Z,.scan_loop_3
 	POP BC
 	POP BC
 	LD B,(HL)
@@ -1955,9 +1955,9 @@ RESOLVE_PTR_TYPES:
 	LD (HL),C
 	DEC HL
 	LD (HL),B
-.skip2:
+.alt_branch:
 	POP HL
-	JP .loop
+	JP .scan_loop
 
 ; Compiles BEGIN..END body and checks/emits any forward proc/func stubs.
 COMPILE_BLOCK_BODY:
@@ -1968,12 +1968,12 @@ COMPILE_BLOCK_BODY:
 	LD (BLK_EXIT_JP),IY
 	CALL EMIT_JP
 	LD HL,(SYM_PTR)
-.loop:
+.scan_loop:
 	LD DE,(SYM_SEARCH_TOP)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR NC,.skip3
+	JR NC,.no_carry
 	INC HL
 	LD C,(HL)
 	INC HL
@@ -1989,7 +1989,7 @@ COMPILE_BLOCK_BODY:
 	LD B,A
 	LD A,D
 	OR E
-	JR Z,.skip
+	JR Z,.if_match
 	EX DE,HL
 	DEC HL
 	LD A,(HL)
@@ -2000,37 +2000,37 @@ COMPILE_BLOCK_BODY:
 	LD D,(HL)
 	DEC HL
 	LD E,(HL)
-	JR .next
+	JR .cont
 
-.skip:
+.if_match:
 	LD DE,(BLK_EXIT_JP)
 	LD C,00H
-.next:
+.cont:
 	POP HL
 	LD A,B
 	SUB C
-	JR NZ,.skip2
+	JR NZ,.err_exit
 	CALL PATCH_WORD
-	JR .next2
+	JR .cont_2
 
-.skip2:
+.err_exit:
 	COMP_ERR_C 21		; Ulovlig GOTO i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	PUSH DE
 	PUSH AF
 	CALL PATCH_WORD_HERE
 	POP AF
 	LD B,A
-.loop2:
+.next_item:
 	CALL EMIT_POP_HL
-	DJNZ .loop2
+	DJNZ .next_item
 	LD A,0C3H
 	POP HL
 	CALL EMIT_OP_WORD
-.next2:
+.cont_2:
 	POP HL
-	JR .loop
+	JR .scan_loop
 
-.skip3:
+.no_carry:
 	LD HL,(BLK_EXIT_JP)
 	INC HL
 	PUSH IY

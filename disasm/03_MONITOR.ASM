@@ -39,7 +39,7 @@ STARTUP:
 	INC HL
 	INC HL
 	LD A,(HL)
-	SUB 2AH
+	SUB '*'			; CLI '*' skips sign-on banner -> straight to prompt
 INIT_IO:
 	LD HL,(CPM_TPA_TOP)
 	LD SP,HL
@@ -68,17 +68,17 @@ INIT_IO:
 	LD (TEXT_DIRTY),A
 	LD A,(ED_ERRMOD)
 	CP 01H
-	JR C,.skip2
-	JR NZ,.skip
+	JR C,.skip_erm		; ED_ERRMOD=0 -> never load PPAS.ERM
+	JR NZ,.load_erm		; ED_ERRMOD=2 -> load automatically
 	CALL WRITE_STRINGZ
 	db	'Include error messages', 00H
 	CALL ASK_YES_NO
-	JR NZ,.skip2
-.skip:
+	JR NZ,.skip_erm
+.load_erm:
 	LD HL,ERM_FCB
 	CALL LOAD_DEFAULT_FCB
 	CALL LOAD_CUR_FILE
-.skip2:
+.skip_erm:
 	LD HL,(TEXT_END)
 	LD (HL),1AH
 	INC HL
@@ -109,18 +109,18 @@ PROMPT:
 	POP DE
 	JR C,WHAT_ERR
 	PUSH HL
-.loop:
+.skip_cmd:
 	INC DE
 	LD A,(DE)
 	CP 1AH
 	RET Z
 	CP ' '
-	JR NZ,.loop
-.loop2:
+	JR NZ,.skip_cmd
+.skip_spaces:
 	INC DE
 	LD A,(DE)
 	CP ' '
-	JR Z,.loop2
+	JR Z,.skip_spaces
 	RET
 
 CHECK_CMD_EOL:
@@ -139,9 +139,9 @@ ASK_YES_NO:
 	CALL TOUPPER
 	CP 'Y'
 	PUSH AF
-	JR Z,.skip
-	LD A,4EH
-.skip:
+	JR Z,.echo_char
+	LD A,'N'
+.echo_char:
 	CALL CON_OUT_A
 	CALL WRITE_CRLF
 	POP AF
@@ -206,19 +206,19 @@ BDOS_FCB:
 CMD_HELP:
 	LD A,(DE)
 	CP 1AH
-	JR NZ,.skip
-	LD A,20H
-.skip:
+	JR NZ,.got_topic
+	LD A,' '
+.got_topic:
 	CALL TOUPPER
 	CALL SHOW_HELP_TOPIC
 	RET NC
 	OR A
-	JR NZ,.skip2
+	JR NZ,.no_topic
 	CALL WRITE_STRINGZ
 	db	'Help file not found', 00H
 	JP WRITE_CRLF
 
-.skip2:
+.no_topic:
 	CALL WRITE_STRINGZ
 	db	'No such help text', 00H
 	JP WRITE_CRLF
@@ -233,49 +233,49 @@ SHOW_HELP_TOPIC:
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
 	LD B,00H
-.loop:
-	CALL .next
+.scan_topic:
+	CALL .get_char
 	CP '%'
-	JR Z,.skip
+	JR Z,.chk_topic
 	CP 1AH
-	JR NZ,.loop
+	JR NZ,.scan_topic
 	JP READ_FILE_OVERFLOW
 
-.skip:
-	CALL .next
+.chk_topic:
+	CALL .get_char
 	LD C,A
 	LD A,(LINE_BUF)
 	CP C
-	JR NZ,.loop
+	JR NZ,.scan_topic
 	PUSH BC
 	PUSH HL
 	CALL EDITOR.CRT_CLRHOM
 	POP HL
 	POP BC
-.loop2:
-	CALL .next
+.print_topic:
+	CALL .get_char
 	CP '%'
 	JP Z,READ_FILE_CLOSE
 	CP 1AH
 	JP Z,READ_FILE_CLOSE
 	CALL CON_OUT_A
-	JR .loop2
+	JR .print_topic
 
-.next:
+.get_char:
 	INC B
 	DEC B
-	JR NZ,.skip3
+	JR NZ,.from_buf
 	LD C,BDOS_READSEQ
 	CALL BDOS_FCB
 	OR A
-	JR Z,.skip2
+	JR Z,.refill_ok
 	LD A,1AH
 	RET
 
-.skip2:
+.refill_ok:
 	LD HL,MON_DMA_BUF
 	LD B,80H
-.skip3:
+.from_buf:
 	LD A,(HL)
 	INC HL
 	DEC B
@@ -300,13 +300,13 @@ LOAD_CUR_FILE:
 	LD HL,(TEXT_END)
 	LD DE,(TEXT_MAX)
 	CALL READ_TEXT_FILE
-	JR C,.skip
+	JR C,.load_err
 	LD (TEXT_END),HL
 	CALL SAVE_WORK_FCB
 	XOR A
 	RET
 
-.skip:
+.load_err:
 	PUSH AF
 	CALL SET_DEFAULT_WORK_FCB
 	POP AF
@@ -339,7 +339,7 @@ READ_TEXT_FILE:
 	LD BC,0FF80H
 	ADD HL,BC
 	EX DE,HL
-.loop:
+.sec_loop:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -350,29 +350,29 @@ READ_TEXT_FILE:
 	CALL BDOS_FCB
 	POP HL
 	OR A
-	JR NZ,.skip3
+	JR NZ,.eof_done
 	LD DE,MON_DMA_BUF
 	LD B,80H
-.loop2:
+.byte_loop:
 	LD A,(DE)
 	CP ' '
-	JR NC,.skip
+	JR NC,.keep_ch
 	CP 0DH
-	JR Z,.skip
+	JR Z,.keep_ch
 	CP 1AH
-	JR Z,.skip3
+	JR Z,.eof_done
 	CP 09H
-	JR NZ,.skip2
-.skip:
+	JR NZ,.drop_ctrl
+.keep_ch:
 	LD (HL),A
 	INC HL
-.skip2:
+.drop_ctrl:
 	INC DE
-	DJNZ .loop2
+	DJNZ .byte_loop
 	POP DE
-	JR .loop
+	JR .sec_loop
 
-.skip3:
+.eof_done:
 	POP DE
 	XOR A
 	JR READ_FILE_CLOSE
@@ -400,7 +400,7 @@ OPEN_FCB_USER0:
 	LD C,BDOS_USER
 	CALL CPM_BDOS
 	LD (SAVED_USER),A
-.loop:
+.try_open:
 	LD HL,DEFAULT_FCB
 	LD B,(HL)
 	RES 7,(HL)
@@ -416,7 +416,7 @@ OPEN_FCB_USER0:
 	LD E,00H
 	LD C,BDOS_USER
 	CALL CPM_BDOS
-	JR .loop
+	JR .try_open
 
 ; --- 244DH: 'S' command -- parse filename and save text buffer to disk ---
 CMD_SAVE:
@@ -429,20 +429,20 @@ SAVE_CUR_FILE:
 	LD HL,(TEXT_START)
 	LD DE,(TEXT_END)
 	CALL WRITE_TEXT_FILE
-	JR C,.skip
+	JR C,.save_err
 	XOR A
 	LD (TEXT_DIRTY),A
 	RET
 
-.skip:
+.save_err:
 	OR A
-	JR NZ,.skip2
+	JR NZ,.disk_full
 	CALL WRITE_STRINGZ
 	db	'Directory is full', 0DH, 0AH, 00H
 	SCF
 	RET
 
-.skip2:
+.disk_full:
 	CALL WRITE_STRINGZ
 	db	'Disk is full', 0DH, 0AH, 00H
 	SCF
@@ -454,7 +454,7 @@ WRITE_TEXT_FILE:
 	PUSH HL
 	LD A,(ED_BACKF)
 	OR A
-	JR Z,.skip
+	JR Z,.no_backup
 	LD HL,DEFAULT_FCB
 	LD DE,MON_DMA_BUF
 	LD BC,0009H
@@ -478,12 +478,12 @@ WRITE_TEXT_FILE:
 	LD DE,MON_DMA_BUF
 	LD C,BDOS_RENAME
 	CALL CPM_BDOS
-	JR .next
+	JR .create_file
 
-.skip:
+.no_backup:
 	LD C,BDOS_DELETE
 	CALL BDOS_FCB
-.next:
+.create_file:
 	LD DE,MON_DMA_BUF
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
@@ -501,13 +501,13 @@ WRITE_TEXT_FILE:
 	LD (DE),A
 	LD DE,MON_DMA_BUF
 	LD B,80H
-.loop:
+.char_loop:
 	LD A,(HL)
 	INC HL
-.loop2:
+.emit_byte:
 	LD (DE),A
 	INC DE
-	DJNZ .skip2
+	DJNZ .chk_cr
 	LD B,A
 	PUSH BC
 	PUSH HL
@@ -516,30 +516,30 @@ WRITE_TEXT_FILE:
 	POP HL
 	POP BC
 	OR A
-	JR NZ,.skip4
+	JR NZ,.write_err
 	LD DE,MON_DMA_BUF
 	LD A,B
 	LD B,80H
-.skip2:
+.chk_cr:
 	CP 0DH
-	JR NZ,.skip3
+	JR NZ,.chk_eof
 	LD A,0AH
-	JR .loop2
+	JR .emit_byte
 
-.skip3:
+.chk_eof:
 	CP 1AH
-	JR NZ,.loop
+	JR NZ,.char_loop
 	LD A,B
 	SUB 80H
 	LD A,1AH
-	JR NZ,.loop2
+	JR NZ,.emit_byte
 	XOR A
-	JR .next2
+	JR .close_out
 
-.skip4:
+.write_err:
 	LD A,01H
 	SCF
-.next2:
+.close_out:
 	POP HL
 	POP BC
 	LD (HL),B
@@ -585,7 +585,7 @@ CMD_WORKFILE:
 ; --- 259FH: 'E' command -- edit current workfile or temporary include file ---
 CMD_EDIT:
 	CP 1AH
-	JR Z,.skip
+	JR Z,.edit_main
 	CALL SET_EXT_PAS
 	CALL CHECK_CMD_EOL
 	CALL COPY_TO_BAK_FCB
@@ -593,7 +593,7 @@ CMD_EDIT:
 	LD A,01H
 	JR EDIT_SET_MODE
 
-.skip:
+.edit_main:
 	LD HL,0000H
 EDIT_MAIN_FILE:
 	XOR A
@@ -602,23 +602,23 @@ EDIT_SET_MODE:
 ENTER_EDITOR:
 	CALL CLEAR_COMPILE_FLAG
 	PUSH HL
-	CALL .next
+	CALL .restore_main
 	POP HL
 	CALL EDITOR.MAIN
-.next:
+.restore_main:
 	LD A,(INC_FLAG)
 	OR A
 	RET Z
 	LD A,(TEXT_DIRTY)
 	OR A
-	JR Z,.skip
+	JR Z,.reload_main
 	CALL PREP_WORK_FCB
 	CALL SAVE_CUR_FILE
-	JR C,.skip2
-.skip:
+	JR C,.abort_to_prompt
+.reload_main:
 	CALL LOAD_FROM_BAK_FCB
 	RET NC
-.skip2:
+.abort_to_prompt:
 	JP PROMPT
 
 ; --- 25DFH: 'O' command -- compile to .CHN chain file ---
@@ -663,12 +663,12 @@ COMPILE_TO_FILE:
 	JR Z,PRINT_DISK_IO_ERR
 	POP AF
 	LD HL,0100H
-	JR C,.skip
+	JR C,.org_ready
 	LD HL,(CODE_START)
-.skip:
+.org_ready:
 	LD (OUT_CODE_ORG),HL
 	EX DE,HL
-.loop:
+.hdr_loop:
 	LD HL,(CODE_START)
 	SCF
 	SBC HL,DE
@@ -684,11 +684,11 @@ COMPILE_TO_FILE:
 	POP DE
 	LD HL,SYS_ENTRY
 	LD (PPAS_ENTRY+1),HL	; restore JP SYS_ENTRY target at 0100H
-	LD HL,CMD_LINE
+	LD HL,0080H		; 128-byte CP/M sector size
 	ADD HL,DE
 	EX DE,HL
 	OR A
-	JR Z,.loop
+	JR Z,.hdr_loop
 PRINT_DISK_IO_ERR:
 	CALL WRITE_STRINGZ
 	db	'Disk I/O error', 00H
@@ -727,40 +727,40 @@ RUN_COMPILER:
 	CALL CON_OUT_A
 	LD A,(COMPILE_ERR)
 	OR A
-	JR NZ,.skip3
+	JR NZ,.handle_err
 	LD HL,(LINE_COUNT)
 	CALL PRINT_DEC
 	CALL WRITE_STRINGZ
 	db	' lines', 0DH, 0AH, 00H
 	LD A,(COMPILE_MODE)
 	CP 02H
-	JR NZ,.skip
+	JR NZ,.done_compile
 	CALL WRITE_STRINGZ
 	db	'Target address not found', 00H
 	JP CRLF_PROMPT
 
-.skip:
+.done_compile:
 	OR A
-	JR Z,.skip2
+	JR Z,.print_mem
 	LD HL,(CODE_START)
 	LD DE,SYS_ENTRY
 	OR A
 	SBC HL,DE
 	ADD HL,DE
 	CALL NZ,PRINT_FREE_MEM
-.skip2:
+.print_mem:
 	LD HL,COMPILE_MODE
 	DEC (HL)
 	JP PRINT_COMPILE_MEM
 
-.skip3:
+.handle_err:
 	CP 0FFH
-	JR NZ,.skip4
+	JR NZ,.chk_disk_err
 	CALL WRITE_STRINGZ
 	db	'Interrupted', 00H
 	JP CRLF_PROMPT
 
-.skip4:
+.chk_disk_err:
 	CP 0FAH
 	JP NC,PRINT_DISK_IO_ERR
 	CP 0C8H
@@ -783,12 +783,12 @@ LOC_PRINT:
 	db	' in', 00H
 	LD A,(INC_FLAG)
 	OR A
-	JR Z,.skip
+	JR Z,.print_line
 	CALL WRITE_STRINGZ
 	db	' file ', 00H
 	LD DE,BAK_FCB
 	CALL PRINT_FCB_NAME
-.skip:
+.print_line:
 	CALL WRITE_STRINGZ
 	db	' line ', 00H
 	LD HL,(ERR_LINE)
@@ -797,17 +797,17 @@ LOC_PRINT:
 	LD HL,ERM_BUF
 	LD A,(COMPILE_ERR)
 	LD B,A
-.loop:
+.erm_scan:
 	LD A,(HL)
 	CP 1AH
-	JR Z,.skip6
+	JR Z,.erm_done
 	LD E,00H
-.loop2:
+.erm_num:
 	LD A,(HL)
-	SUB 30H
-	JR C,.skip2
+	SUB '0'
+	JR C,.erm_chk
 	CP 0AH
-	JR NC,.skip2
+	JR NC,.erm_chk
 	LD D,A
 	LD A,E
 	ADD A,A
@@ -817,73 +817,73 @@ LOC_PRINT:
 	ADD A,D
 	LD E,A
 	INC HL
-	JR .loop2
+	JR .erm_num
 
-.skip2:
+.erm_chk:
 	LD A,E
 	CP B
-	JR Z,.loop4
-.loop3:
+	JR Z,.erm_print
+.erm_next_line:
 	LD A,(HL)
 	INC HL
 	CP 0DH
-	JR NZ,.loop3
-	JR .loop
+	JR NZ,.erm_next_line
+	JR .erm_scan
 
-.loop4:
+.erm_print:
 	LD A,(HL)
 	CP 0DH
-	JR Z,.skip5
+	JR Z,.erm_crlf
 	CP '&'
-	JR NZ,.skip3
+	JR NZ,.erm_char
 	INC HL
 	LD A,(HL)
 	LD DE,ERM_BUF
-.loop5:
+.erm_macro_scan:
 	LD A,(DE)
 	INC DE
 	CP '&'
-	JR NZ,.loop7
+	JR NZ,.erm_macro_next
 	LD A,(DE)
 	INC DE
 	CP (HL)
-	JR NZ,.loop7
-.loop6:
+	JR NZ,.erm_macro_next
+.erm_macro_out:
 	LD A,(DE)
 	CP 0DH
-	JR Z,.skip4
+	JR Z,.erm_adv
 	CALL CON_OUT_A
 	INC DE
-	JR .loop6
+	JR .erm_macro_out
 
-.loop7:
+.erm_macro_next:
 	LD A,(DE)
 	INC DE
 	CP 0DH
-	JR NZ,.loop7
-	JR .loop5
+	JR NZ,.erm_macro_next
+	JR .erm_macro_scan
 
-.skip3:
+.erm_char:
 	CALL CON_OUT_A
-.skip4:
+.erm_adv:
 	INC HL
-	JR .loop4
+	JR .erm_print
 
-.skip5:
+.erm_crlf:
 	CALL WRITE_CRLF
-.skip6:
+.erm_done:
 	CALL EDITOR.PRINT_PRESS_RET
 	CALL WRITE_STRINGZ
 	db	' to edit or <ESC> to abort', 00H
-.loop8:
+.wait_key:
 	CALL CON_IN_A
 	CP 0DH
-	JR Z,.skip7
+	JR Z,.edit_err
 	CP 1BH
-	JR NZ,.loop8
+	JR NZ,.wait_key
 	JP CRLF_PROMPT
 
-.skip7:
+.edit_err:
 	LD SP,(CPM_TPA_TOP)
 	LD HL,PROMPT
 	PUSH HL
@@ -912,19 +912,19 @@ PARSE_HEX_WORD:
 	CP ','
 	RET Z
 	LD HL,0000H
-.loop:
+.hex_loop:
 	LD A,(DE)
 	CALL TOUPPER
-	SUB 30H
+	SUB '0'
 	RET C
 	CP 0AH
-	JR C,.skip
+	JR C,.accum_hex
 	SUB 07H
 	CP 0AH
 	RET C
 	CP 10H
 	RET NC
-.skip:
+.accum_hex:
 	ADD HL,HL
 	ADD HL,HL
 	ADD HL,HL
@@ -932,7 +932,7 @@ PARSE_HEX_WORD:
 	OR L
 	LD L,A
 	INC DE
-	JR .loop
+	JR .hex_loop
 
 ; --- 2873H: 'R' command -- compile if needed and execute at CODE_START ---
 CMD_RUN:
@@ -965,13 +965,13 @@ CMD_DIR:
 	CALL CPM_BDOS
 	LD DE,0000H
 	LD C,11H
-.loop:
+.dir_loop:
 	PUSH DE
 	CALL BDOS_FCB
 	POP DE
 	LD C,A
 	INC A
-	JR Z,.skip5
+	JR Z,.dir_done
 	LD A,C
 	ADD A,A
 	ADD A,A
@@ -983,16 +983,16 @@ CMD_DIR:
 	LD HL,MON_DMA_DIR_SYS
 	ADD HL,BC
 	BIT 7,(HL)
-	JR NZ,.skip4
+	JR NZ,.dir_next
 	LD D,0FFH
 	LD HL,MON_DMA_BUF
 	ADD HL,BC
 	INC E
 	DEC E
-	JR NZ,.skip2
+	JR NZ,.print_entry
 	LD A,(DEFAULT_FCB)
 	OR A
-	JR NZ,.skip
+	JR NZ,.got_drv
 	PUSH HL
 	PUSH DE
 	LD C,BDOS_GETDRV
@@ -1000,43 +1000,43 @@ CMD_DIR:
 	POP DE
 	POP HL
 	INC A
-.skip:
+.got_drv:
 	ADD A,40H
 	CALL CON_OUT_A
 	LD A,(CFG.SCREEN_WIDTH)
 	DEC A
 	LD E,0FFH
-.loop2:
+.cols_loop:
 	INC E
 	SUB 0FH
-	JR NC,.loop2
-.skip2:
+	JR NC,.cols_loop
+.print_entry:
 	CALL WRITE_STRINGZ
 	db	': ', 00H
 	LD B,0BH
-.loop3:
+.name_loop:
 	INC HL
 	LD A,(HL)
 	AND 7FH
 	CALL CON_OUT_A
 	LD A,B
 	CP 04H
-	LD A,20H
+	LD A,' '
 	CALL Z,CON_OUT_A
-	DJNZ .loop3
+	DJNZ .name_loop
 	DEC E
-	JR Z,.skip3
-	LD A,20H
+	JR Z,.row_end
+	LD A,' '
 	CALL CON_OUT_A
-	JR .skip4
+	JR .dir_next
 
-.skip3:
+.row_end:
 	CALL WRITE_CRLF
-.skip4:
+.dir_next:
 	LD C,12H
-	JR .loop
+	JR .dir_loop
 
-.skip5:
+.dir_done:
 	INC E
 	DEC E
 	JP NZ,WRITE_CRLF
@@ -1049,27 +1049,27 @@ CMD_DIR:
 ; --- 2933H: 'U' command -- switch default drive and/or CP/M user area ---
 CMD_USER:
 	CALL TOUPPER
-	SUB 41H
-	JR C,.skip
+	SUB 'A'
+	JR C,.cur_drv
 	CP 10H
-	JR NC,.skip
+	JR NC,.cur_drv
 	INC DE
-	JR .next
+	JR .chk_user
 
-.skip:
+.cur_drv:
 	PUSH DE
 	LD C,BDOS_GETDRV
 	CALL CPM_BDOS
 	POP DE
-.next:
+.chk_user:
 	PUSH AF
 	LD A,(DE)
 	CP 1AH
-	JR Z,.skip2
+	JR Z,.cur_user
 	LD B,00H
-.loop:
+.user_loop:
 	LD A,(DE)
-	SUB 30H
+	SUB '0'
 	JP C,WHAT_ERR
 	CP 0AH
 	JP NC,WHAT_ERR
@@ -1084,15 +1084,15 @@ CMD_USER:
 	INC DE
 	LD A,(DE)
 	CP 1AH
-	JR NZ,.loop
+	JR NZ,.user_loop
 	LD A,B
-	JR .next2
+	JR .apply_user
 
-.skip2:
+.cur_user:
 	LD E,0FFH
 	LD C,BDOS_USER
 	CALL CPM_BDOS
-.next2:
+.apply_user:
 	PUSH AF
 	LD C,BDOS_RESET
 	CALL CPM_BDOS
@@ -1108,7 +1108,7 @@ CMD_USER:
 	db	'Current drive is ', 00H
 	LD C,BDOS_GETDRV
 	CALL CPM_BDOS
-	ADD A,41H
+	ADD A,'A'
 	CALL CON_OUT_A
 	CALL WRITE_STRINGZ
 	db	', user ', 00H
@@ -1116,14 +1116,14 @@ CMD_USER:
 	LD C,BDOS_USER
 	CALL CPM_BDOS
 	CP 0AH
-	JR C,.skip3
+	JR C,.user_ones
 	PUSH AF
-	LD A,31H
+	LD A,'1'
 	CALL CON_OUT_A
 	POP AF
 	SUB 0AH
-.skip3:
-	ADD A,30H
+.user_ones:
+	ADD A,'0'
 	CALL CON_OUT_A
 	JP WRITE_CRLF
 
@@ -1164,11 +1164,11 @@ PRINT_MEM_RANGE:
 	db	' bytes (', 00H
 	POP HL
 	CALL WRITE_HEX_WORD
-	LD A,2DH
+	LD A,'-'
 	CALL CON_OUT_A
 	POP HL
 	CALL WRITE_HEX_WORD
-	LD A,29H
+	LD A,')'
 	CALL CON_OUT_A
 WRITE_CRLF:
 	CALL WRITE_STRINGZ
@@ -1178,24 +1178,24 @@ WRITE_CRLF:
 ; --- 2A3EH: 'Z' command -- erase file or clear workfile buffer ---
 CMD_ZAP:
 	CP 1AH
-	JR Z,.skip2
+	JR Z,.zap_work
 	LD HL,EXT_PAS
 	CALL SET_DEFAULT_FCB_EXT
 	CALL PARSE_AFN
 	CALL CHECK_CMD_EOL
 	LD HL,CONV_BUF
 	LD B,0BH
-.loop:
+.chk_wild:
 	LD A,(HL)
 	CP '?'
-	JR NZ,.skip
+	JR NZ,.erase_file
 	INC HL
-	DJNZ .loop
+	DJNZ .chk_wild
 	CALL WRITE_STRINGZ
 	db	'Are you sure', 00H
 	CALL ASK_YES_NO
 	RET NZ
-.skip:
+.erase_file:
 	CALL WRITE_STRINGZ
 	db	'Erasing ', 00H
 	CALL PRINT_DEFAULT_FCB_LN
@@ -1205,7 +1205,7 @@ CMD_ZAP:
 	RET Z
 	JP PRINT_NO_SUCH_FILE
 
-.skip2:
+.zap_work:
 	CALL PROMPT_SAVE_MODIFIED
 	RET C
 RESET_WORKFILE:
@@ -1240,10 +1240,10 @@ EXIT_CPM:
 PARSE_EXT:
 	LD A,(DE)
 	CP 1AH
-	JR Z,.skip
+	JR Z,.use_work
 	CP ','
 	JR NZ,PARSE_FCB_WITH_EXT
-.skip:
+.use_work:
 	PUSH HL
 	CALL PREP_WORK_FCB
 	POP HL
@@ -1281,10 +1281,10 @@ LOAD_DEFAULT_FCB:
 	LD B,18H
 ZERO_B_BYTES:
 	XOR A
-.loop:
+.zero_loop:
 	LD (DE),A
 	INC DE
-	DJNZ .loop
+	DJNZ .zero_loop
 	RET
 
 ZERO_4_BYTES:
@@ -1324,19 +1324,19 @@ PRINT_FCB_NAME:
 	LD A,(DE)
 	AND 7FH
 	OR A
-	JR NZ,.skip
+	JR NZ,.got_drv
 	PUSH DE
 	LD C,BDOS_GETDRV
 	CALL CPM_BDOS
 	POP DE
 	INC A
-.skip:
+.got_drv:
 	ADD A,40H
 	CALL CON_OUT_A
-	LD A,3AH
+	LD A,':'
 	CALL CON_OUT_A
 	LD B,0BH
-.loop:
+.char_loop:
 	INC DE
 	LD A,(DE)
 	AND 7FH
@@ -1344,9 +1344,9 @@ PRINT_FCB_NAME:
 	CALL NZ,CON_OUT_A
 	LD A,B
 	CP 04H
-	LD A,2EH
+	LD A,'.'
 	CALL Z,CON_OUT_A
-	DJNZ .loop
+	DJNZ .char_loop
 	RET
 
 PRINT_DEC_5:
@@ -1368,13 +1368,13 @@ MUL_A_E_INTO_HL:
 	LD L,D
 	LD H,D
 	LD B,08H
-.loop:
+.bit_loop:
 	ADD HL,HL
 	ADD A,A
-	JR NC,.skip
+	JR NC,.no_add
 	ADD HL,DE
-.skip:
-	DJNZ .loop
+.no_add:
+	DJNZ .bit_loop
 	RET
 
 	ENDMODULE	; MONITOR

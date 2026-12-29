@@ -200,7 +200,7 @@ MON_BDOS_FCB:
 	LD DE,DEFAULT_FCB
 	JP 0005H
 
-; --- 22B6H ---
+; --- 22B6H: 'H' command -- show help topic from PPAS.HLP (char in (DE)) ---
 CMD_HELP:
 	LD A,(DE)
 	CP 1AH
@@ -279,7 +279,7 @@ SHOW_HELP_TOPIC:
 	DEC B
 	RET
 
-; --- 235BH ---
+; --- 235BH: 'L' command -- parse filename and load source into text buffer ---
 CMD_LOAD:
 	CALL PARSE_PAS_OR_WORK
 	CALL CHECK_CMD_EOL
@@ -322,6 +322,7 @@ PRINT_FILE_TOO_BIG:
 	SCF
 	RET
 
+; Reads DEFAULT_FCB into [HL..DE); returns HL=new TEXT_END, CF=1 on err.
 READ_TEXT_FILE:
 	PUSH DE
 	PUSH HL
@@ -415,7 +416,7 @@ OPEN_FCB_USER0:
 	CALL CPM_BDOS
 	JR .loop
 
-; --- 244DH ---
+; --- 244DH: 'S' command -- parse filename and save text buffer to disk ---
 CMD_SAVE:
 	CALL PARSE_PAS_OR_WORK
 	CALL CHECK_CMD_EOL
@@ -445,6 +446,7 @@ SAVE_CUR_FILE:
 	SCF
 	RET
 
+; Writes [HL..DE) to DEFAULT_FCB (renaming old to .BAK if ED_BACKF!=0).
 WRITE_TEXT_FILE:
 	PUSH DE
 	PUSH HL
@@ -561,7 +563,7 @@ PROMPT_SAVE_MODIFIED:
 	SCF
 	RET
 
-; --- 2574H ---
+; --- 2574H: 'N' command -- set current workfile name (no disk read) ---
 CMD_NEW:
 	CALL PARSE_PAS_OR_WORK
 	CALL CHECK_CMD_EOL
@@ -572,13 +574,13 @@ PRINT_DEFAULT_FCB_LN:
 	CALL PRINT_DEFAULT_FCB
 	JP MON_WRITE_CRLF
 
-; --- 2597H ---
+; --- 2597H: 'W' command -- edit workfile at last error offset ---
 CMD_WORKFILE:
 	CALL CHECK_CMD_EOL
 	LD HL,(ERR_OFFSET)
 	JR EDIT_MAIN_FILE
 
-; --- 259FH ---
+; --- 259FH: 'E' command -- edit current workfile or temporary include file ---
 CMD_EDIT:
 	CP 1AH
 	JR Z,.skip
@@ -617,13 +619,13 @@ ENTER_EDITOR:
 .skip2:
 	JP MONITOR_PROMPT
 
-; --- 25DFH ---
+; --- 25DFH: 'O' command -- compile to .CHN chain file ---
 CMD_OPTIONS:
 	LD HL,EXT_CHN
 	OR A
 	JR COMPILE_TO_FILE
 
-; --- 25E5H ---
+; --- 25E5H: 'P' command -- compile to standalone .COM executable ---
 CMD_PROG_COM:
 	LD HL,EXT_COM
 	SCF
@@ -670,7 +672,7 @@ COMPILE_TO_FILE:
 	SBC HL,DE
 	JR C,RUN_COMPILER
 	LD HL,(CODE_START)
-	LD (0101H),HL
+	LD (PPAS_ENTRY+1),HL	; patch JP target at 0100H for .COM header write
 	PUSH DE
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
@@ -679,7 +681,7 @@ COMPILE_TO_FILE:
 	CALL CPM_BDOS
 	POP DE
 	LD HL,SYS_ENTRY
-	LD (0101H),HL
+	LD (PPAS_ENTRY+1),HL	; restore JP SYS_ENTRY target at 0100H
 	LD HL,CMD_LINE
 	ADD HL,DE
 	EX DE,HL
@@ -692,7 +694,7 @@ MON_CRLF_PROMPT:
 	CALL MON_WRITE_CRLF
 	JP MONITOR_PROMPT
 
-; --- 268AH ---
+; --- 268AH: 'F' command -- locate runtime error by hex offset (COMPILE_MODE=2) ---
 CMD_FIND_ERR:
 	CALL INIT_COMPILE_BOUNDS
 	LD A,02H
@@ -707,7 +709,7 @@ CMD_FIND_ERR:
 	db	'Searching', 0DH, 0AH, 00H
 	JR RUN_COMPILER
 
-; --- 26B5H ---
+; --- 26B5H: 'C' command -- compile workfile to memory (COMPILE_MODE=0) ---
 CMD_COMPILE:
 	CALL CHECK_CMD_EOL
 	CALL INIT_COMPILE_BOUNDS
@@ -930,7 +932,7 @@ PARSE_HEX_WORD:
 	INC DE
 	JR .loop
 
-; --- 2873H ---
+; --- 2873H: 'R' command -- compile if needed and execute at CODE_START ---
 CMD_RUN:
 	LD A,(COMPILE_MODE)
 	INC A
@@ -947,7 +949,7 @@ MONITOR_REENTER:
 	XOR A
 	JP MONITOR_INIT_IO
 
-; --- 2893H ---
+; --- 2893H: 'D' command -- list matching CP/M directory entries ---
 CMD_DIR:
 	LD A,3FH
 	LD H,A
@@ -1042,7 +1044,7 @@ CMD_DIR:
 	db	'No file', 00H
 	JP MON_WRITE_CRLF
 
-; --- 2933H ---
+; --- 2933H: 'U' command -- switch default drive and/or CP/M user area ---
 CMD_USER:
 	CALL TOUPPER
 	SUB 41H
@@ -1123,7 +1125,7 @@ CMD_USER:
 	CALL CON_OUT_A
 	JP MON_WRITE_CRLF
 
-; --- 29CDH ---
+; --- 29CDH: 'M' command -- print free/code/data memory ranges ---
 CMD_MEM:
 	LD A,(COMPILE_MODE)
 	INC A
@@ -1171,7 +1173,7 @@ MON_WRITE_CRLF:
 	db	0DH, 0AH, 00H
 	RET
 
-; --- 2A3EH ---
+; --- 2A3EH: 'Z' command -- erase file or clear workfile buffer ---
 CMD_ZAP:
 	CP 1AH
 	JR Z,.skip2
@@ -1224,7 +1226,7 @@ PRINT_UNCONFIGURED:
 	db	0AH, '***** This is an unconfigured copy of PolyPascal *****', 0DH, 0AH, 0AH, 'You cannot run PolyPascal until it has been configured', 0DH, 0AH, 'for your specific computer system. To do that, run the', 0DH, 0AH, 'INSTALL program on the distribution disk.', 0DH, 0AH, 00H
 	JR MON_EXIT_CPM
 
-; --- 2B7EH ---
+; --- 2B7EH: 'Q' command -- prompt to save if dirty, then warm-boot CP/M ---
 CMD_QUIT:
 	CALL CHECK_CMD_EOL
 	CALL PROMPT_SAVE_MODIFIED

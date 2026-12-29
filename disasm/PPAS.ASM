@@ -2,7 +2,7 @@
 ; PolyPascal-80 V3.10 (CP/M-80 Z80) -- Complete Disassembly of org/PPAS.COM
 ; ============================================================================
 ; Byte-identical target: org/PPAS.COM (28,416 bytes, 0100H..6FFFH)
-; Assembler: pasmo --alocal
+; Assembler: sjasmplus
 ; Verification: ./tools/verify_ppas.sh
 ; ============================================================================
 
@@ -13,13 +13,21 @@
 	org	0100h
 
 	include	"01_RUNTIME.ASM"	; Runtime Library & INSTALL Config Head (0100H..1F00H)
+	ASSERT	$ == 1F01h
 	include	"02_CONFIG.ASM"	; System Entry, Editor Keybindings & Workfile Strings (1F01H..20CFH)
+	ASSERT	$ == 20D0h
 	include	"03_MONITOR.ASM"	; Interactive Monitor & Shared FCB Helpers (20D0H..2C39H)
+	ASSERT	$ == 2C3Ah
 	include	"04_EDITOR.ASM"	; Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
+	ASSERT	$ == 3C30h
 	include	"05_COMPILER_DECL.ASM"	; Compiler: Entry, Scopes, Declarations & Types (3C30H..4A5FH)
+	ASSERT	$ == 4A60h
 	include	"06_COMPILER_STMT.ASM"	; Compiler: Statements & 35 Built-in Procedures (4A60H..5527H)
+	ASSERT	$ == 5528h
 	include	"07_COMPILER_EXPR.ASM"	; Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
+	ASSERT	$ == 61C6h
 	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
+	ASSERT	$ == 695Dh
 	include	"09_TABLES.ASM"	; Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
 
 PPAS_END:

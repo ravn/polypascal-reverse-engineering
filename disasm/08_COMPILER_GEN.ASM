@@ -177,6 +177,7 @@ WRITE_COM_BYTE:
 	LD (COM_BUF_POS),A
 	RET
 
+; Reserves DE bytes downwards from DATA_PTR; aborts with Err 70 on OOM.
 ALLOC_DATA_MEM:
 	LD HL,(DATA_PTR)
 	OR A
@@ -265,6 +266,7 @@ FLUSH_PATCH_TBL:
 	LD A,(PATCH_TBL_CNT)
 	OR A
 	RET Z
+; Applies A entries from PATCH_TBL_BASE to the .COM output file.
 APPLY_PATCH_TBL:
 	PUSH BC
 	PUSH DE
@@ -365,6 +367,7 @@ PUSH_DESC2:
 	LD DE,DESC2.ADDR_MODE
 	JR PUSH_DESC_COMMON
 
+; Pushes 13-byte DESC1 descriptor onto CPU stack (uses EXX).
 PUSH_DESC1:
 	EXX
 	LD DE,DESC1.ADDR_MODE
@@ -388,6 +391,7 @@ POP_DESC2:
 	LD DE,DESC2.ADDR_MODE
 	JR POP_DESC_COMMON
 
+; Pops 13-byte DESC1 descriptor from CPU stack (uses EXX).
 POP_DESC1:
 	EXX
 	LD DE,DESC1.ADDR_MODE
@@ -433,6 +437,7 @@ SYM_PUT_BYTE:
 	POP HL
 	JP CHECK_MEM_OVERFLOW
 
+; Parses identifier at IX, rejects keywords/dups, stores reversed in symtab.
 PARSE_NEW_IDENT:
 	LD A,(IX+0)
 	CALL IS_IDENT_START
@@ -578,6 +583,7 @@ MATCH_KW_TBL:
 	INC HL
 	EX (SP),HL
 	EX DE,HL
+; Scans 0-terminated keyword table HL (payload len C); Z=1 + HL=payload.
 MATCH_KW_TBL_HL:
 	CALL MATCH_KW_HL
 	RET Z
@@ -1007,6 +1013,7 @@ SKIP_WS_AND_COMMENTS:
 	LD (INC_SAVED_WITH_MAX),A
 	JP .loop5
 
+; Returns next raw source char in A and advances IX (refills LINE_BUF on NUL).
 GET_SRC_CHAR:
 	LD A,(IX+0)
 	INC IX

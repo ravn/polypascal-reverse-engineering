@@ -68,7 +68,7 @@ ED_FORCE_REDRAW:	db	0		; force immediate redraw before waiting for key
 ED_FIND_FLAGS:		db	0		; find/replace option flags (bit 0=replace)
 ED_MSG_FLAG:		db	0		; prompt/message active on status row 0
 ED_STATUS_MODE:		db	0		; cached status-row mode in ED_PREP_STATUS_ROW
-ED_REDRAW_ROW:		db	0		; incremental redraw row index (0..CFG_HEIGHT)
+ED_REDRAW_ROW:		db	0		; incremental redraw row index (0..CFG.SCREEN_HEIGHT)
 ED_CURSOR_XY:		dw	0		; saved screen (X,Y) in DE for CRT_GOTOXY
 ED_LAST_KEY:		db	0		; raw last key from CON_IN_A in ED_POLL_KEY_SEQ
 ED_SAVED_SP:		dw	0		; saved SP on EDITOR_MAIN entry

@@ -143,6 +143,8 @@ RC702_PP_EXIT:
 	NOP
 	NOP
 	NOP
+; Console status driver (checks PENDING_KEY, VEC_CONSTAT, or BIOS CONST)
+; Out: HL=0001h if key ready else 0000h, A=L
 DRV_CONSTAT:
 	LD A,(PENDING_KEY)
 	OR A
@@ -165,6 +167,8 @@ DRV_CONSTAT:
 	LD H,00H
 	RET
 
+; Console input driver (reads PENDING_KEY, VEC_CONIN, or BIOS CONIN; ^C aborts if CBREAK)
+; Out: HL=00<char>, A=char
 DRV_CONIN:
 	LD HL,PENDING_KEY
 	LD A,(HL)
@@ -192,6 +196,8 @@ DRV_CONIN:
 	RET NZ
 	JP CONIN_BREAK_ERR
 
+; Console output driver (VEC_CONOUT or BIOS CONOUT) + {$C+} ^S/^C poll
+; In: stack=char (word) -> Out: pops arg, polls every 4th char
 DRV_CONOUT:
 	POP HL
 	POP BC
@@ -227,6 +233,8 @@ DRV_CONOUT:
 	LD (PENDING_KEY),A		; save non-^S key in 1-byte pending buffer
 	RET
 
+; Printer/list output driver (VEC_LISTOUT or BIOS LIST)
+; In: stack=char (word) -> Out: pops arg, char in C
 DRV_LISTOUT:
 	POP HL
 	POP BC
@@ -238,6 +246,8 @@ DRV_LISTOUT:
 	LD DE,000CH		; BIOS LIST (WBOOT+0CH, printer/list output)
 	JR CALL_BIOS
 
+; Auxiliary/punch output driver (VEC_AUXOUT or BIOS PUNCH)
+; In: stack=char (word) -> Out: pops arg, char in C
 DRV_AUXOUT:
 	POP HL
 	POP BC
@@ -249,6 +259,8 @@ DRV_AUXOUT:
 	LD DE,000FH		; BIOS PUNCH (WBOOT+0FH, auxiliary output)
 	JR CALL_BIOS
 
+; Auxiliary/reader input driver (VEC_AUXIN or BIOS READER)
+; Out: HL=00<char>, A=char
 DRV_AUXIN:
 	LD HL,(VEC_AUXIN)
 	LD A,H
@@ -272,7 +284,8 @@ CALL_BIOS:
 JP_HL:
 	JP (HL)
 
-; --- 0325H --- HL=buffer position, B=CBREAK_FLAG, C=RST38_FLAG (non-zero to install RST38 handler) ---
+; Initializes zero-page I/O vectors, device FIBs, and input line buffer
+; In: HL=BUF_POS, B=CBREAK_FLAG, C=RST38_FLAG (nonzero installs RST 38H)
 ENTRY_INIT1:
 	LD (BUF_POS),HL
 	LD A,B
@@ -371,6 +384,7 @@ WRITE_STRINGZ:
 	EX (SP),HL
 	RET
 
+; Prints CR+LF via CON_OUT_A (preserves BC, DE, HL, IX)
 WRITE_CRLF:
 	CALL WRITE_STRINGZ
 	db	0DH, 0AH, 00H
@@ -510,6 +524,8 @@ IS_FILENAME_DELIMITER:
 ; --- 046FH..047CH: Delimiter character table ---
 .file_delimiter_table:
 	db	' .,;:=?*[]<>{}'
+; Uppercases ASCII 'a'..'z' in A
+; In: A=char -> Out: A=uppercased char (flags modified)
 TOUPPER:
 	CP 'a'
 	RET C
@@ -518,10 +534,14 @@ TOUPPER:
 	SUB 20H
 	RET
 
+; Prints 16-bit word in HL as 4 uppercase hex digits
+; In: HL=word -> Out: A/HL clobbered (preserves BC, DE, IX)
 WRITE_HEX_WORD:
 	LD A,H
 	CALL WRITE_HEX_BYTE
 	LD A,L
+; Prints byte in A as 2 uppercase hex digits
+; In: A=byte -> Out: A clobbered (preserves BC, DE, HL, IX)
 WRITE_HEX_BYTE:
 	PUSH AF
 	RRA
@@ -631,7 +651,8 @@ HL_TO_A:
 	LD A,0FFH
 	RET
 
-; --- 0515H ---
+; Sets up heap/recursion stack, error handler, and jumps to program start
+; In: HL=HEAP_PTR, BC=data top/stack reserve, A=STAND_ALONE, TOS=PROG_START
 ENTRY_INIT2:
 	LD (HEAP_PTR),HL
 	LD (STAND_ALONE),A
@@ -658,7 +679,8 @@ ENTRY_INIT2:
 	LD (PROG_START),HL
 	JP (HL)
 
-; --- 0547H ---
+; Saves local/work area on recursion stack (grows RECUR_PTR downward)
+; In: HL=src, BC=byte count -> Out: checks RECUR_PTR >= HEAP_PTR (else Err 0Ah)
 SAVE_WORK_AREA:
 	PUSH HL
 	LD HL,(RECUR_PTR)
@@ -675,7 +697,8 @@ SAVE_WORK_AREA:
 	LDIR
 	RET
 
-; --- 0561H ---
+; Restores local/work area from recursion stack (grows RECUR_PTR upward)
+; In: DE=dst, BC=byte count -> Out: RECUR_PTR updated, EXX active
 RESTORE_WORK:
 	LD HL,(RECUR_PTR)
 	LDIR
@@ -683,8 +706,9 @@ RESTORE_WORK:
 	EXX
 	RET
 
-; --- 056BH ---
-REAL_LOAD_FROM_HL:		; Load 6 bytes from HL into DE, BC, then pop HL and return
+; Loads 6-byte REAL from (HL) into BC DE HL (LSB->MSB: HL=w0, DE=w1, BC=w2)
+; In: HL=ptr to 6-byte REAL -> Out: BC:DE:HL=6-byte REAL
+REAL_LOAD_FROM_HL:
 	LD E,(HL)
 	INC HL
 	LD D,(HL)
@@ -700,7 +724,8 @@ REAL_LOAD_FROM_HL:		; Load 6 bytes from HL into DE, BC, then pop HL and return
 	POP HL
 	RET
 
-; --- 0579H ---
+; Pushes Pascal string at (HL) onto CPU stack (SP -= len+1)
+; In: HL=string ptr -> Out: string on stack, returns via IX
 PUSH_HL_STRING:
 	POP IX
 	EX DE,HL
@@ -717,7 +742,8 @@ PUSH_HL_STRING:
 	LDIR
 	JP (IX)
 
-; --- 058CH ---
+; Pushes inline Pascal string after CALL onto CPU stack
+; In: TOS=inline string ptr -> Out: string on stack, jumps past string
 PUSH_INLINE_STRING:
 	POP DE
 	LD A,(DE)
@@ -768,7 +794,8 @@ PUSH_UNPACKED_SET:
 .l4:
 	JP (IX)
 
-; --- 05C0H ---
+; Pushes 32-byte empty set (all zeros) onto CPU stack
+; Out: 32 zero bytes pushed, returns via IX
 PUSH_EMPTY_SET:
 	POP IX
 	LD HL,0FFE0H
@@ -782,7 +809,8 @@ PUSH_EMPTY_SET:
 	DJNZ .l1
 	JP (IX)
 
-; --- 05D0H ---
+; Adds single ordinal element L to 32-byte set on top of stack
+; In: L=element (0..255) -> Out: bit L set in TOS set, returns via IX
 SET_ADD_ELEM:
 	POP IX
 	LD B,L
@@ -793,7 +821,8 @@ SET_OR_EXIT:
 SET_RET_IX:
 	JP (IX)
 
-; --- 05DAH ---
+; Adds ordinal range E..L to 32-byte set on top of stack
+; In: TOS=lo (E), L=hi (if hi < lo, no-op) -> Out: bits E..L set in stack set
 SET_FILL_RANGE:
 	POP IX
 	POP DE
@@ -962,7 +991,8 @@ PUSH_CHAR_ARRAY_AS_STRING:
 	LDIR
 	JP (IX)
 
-; --- 068BH ---
+; Checks unsigned array index HL < bound DE (aborts with Err 08h if >=)
+; In: HL=index, DE=count -> Out: CF=1 if valid, else jumps to EXEC_ERROR_PC
 ARR_RANGE_CHECK:
 	OR A
 	SBC HL,DE
@@ -971,7 +1001,8 @@ ARR_RANGE_CHECK:
 	LD A,ERR_INDEX_RANGE
 	JP EXEC_ERROR_PC
 
-; --- 0695H ---
+; Checks subrange value: lo <= HL < lo+BC (aborts with Err 09h if out of range)
+; In: HL=val, DE=lo, BC=len -> Out: HL preserved if valid
 VAL_RANGE_CHECK:
 	OR A
 	SBC HL,DE
@@ -986,7 +1017,8 @@ VAL_RANGE_CHECK:
 	LD A,ERR_SUBRANGE
 	JP EXEC_ERROR_PC
 
-; --- 06A5H ---
+; Computes iteration count for FOR var := DE TO HL | Pascal: count := HL - DE + 1 (0 if HL < DE)
+; In: DE=start, HL=limit -> Out: DE=unsigned loop count (0 = skip loop)
 FOR_TO_SETUP:
 	OR A
 	SBC HL,DE
@@ -1003,7 +1035,8 @@ FOR_COUNT:
 	LD DE,0000H
 	RET
 
-; --- 06B5H ---
+; Computes iteration count for FOR var := DE DOWNTO HL | Pascal: count := DE - HL + 1 (0 if DE < HL)
+; In: DE=start, HL=limit -> Out: DE=unsigned loop count (0 = skip loop)
 FOR_DOWNTO_SETUP:
 	PUSH DE
 	EX DE,HL
@@ -1013,7 +1046,7 @@ FOR_DOWNTO_SETUP:
 	POP HL
 	JR FOR_DONE
 
-; --- 06BEH ---
+; 16-bit integer equality | Pascal: DE = HL -> HL (1=true, 0=false)
 INT_EQ:
 	OR A
 	SBC HL,DE
@@ -1023,17 +1056,17 @@ TRUE_IF_Z:
 	DEC HL
 	RET
 
-; --- 06C7H ---
+; 48-bit real equality | Pascal: (DE',HL',BC') = (DE,HL,BC) -> HL (1/0)
 REAL_EQ:
 	CALL CMP
 	JR TRUE_IF_Z
 
-; --- 06CCH ---
+; Stack string equality | Pascal: s1 = s2 -> HL (1/0)
 STRING_EQ:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_Z
 
-; --- 06D1H ---
+; 16-bit integer inequality | Pascal: DE <> HL -> HL (1/0)
 INT_NE:
 	OR A
 	SBC HL,DE
@@ -1043,17 +1076,17 @@ TRUE_IF_NZ:
 	DEC HL
 	RET
 
-; --- 06DAH ---
+; 48-bit real inequality -> HL (1/0)
 REAL_NE:
 	CALL CMP
 	JR TRUE_IF_NZ
 
-; --- 06DFH ---
+; Stack string inequality -> HL (1/0)
 STRING_NE:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_NZ
 
-; --- 06E4H ---
+; Signed 16-bit >= | Pascal: DE >= HL -> HL (1/0)
 INT_GE:
 	CALL INT_CMP
 TRUE_IF_NC:
@@ -1062,17 +1095,17 @@ TRUE_IF_NC:
 	DEC HL
 	RET
 
-; --- 06EDH ---
+; 48-bit real >= -> HL (1/0)
 REAL_GE:
 	CALL CMP
 	JR TRUE_IF_NC
 
-; --- 06F2H ---
+; Stack string >= -> HL (1/0)
 STRING_GE:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_NC
 
-; --- 06F7H ---
+; Signed 16-bit <= | Pascal: DE <= HL -> HL (1/0)
 INT_LE:
 	CALL INT_CMP
 TRUE_IF_Z_OR_C:
@@ -1082,17 +1115,17 @@ TRUE_IF_Z_OR_C:
 	DEC HL
 	RET
 
-; --- 0701H ---
+; 48-bit real <= -> HL (1/0)
 REAL_LE:
 	CALL CMP
 	JR TRUE_IF_Z_OR_C
 
-; --- 0706H ---
+; Stack string <= -> HL (1/0)
 STRING_LE:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_Z_OR_C
 
-; --- 070BH ---
+; Signed 16-bit > | Pascal: DE > HL -> HL (1/0)
 INT_GT:
 	CALL INT_CMP
 TRUE_IF_NZ_AND_NC:
@@ -1102,17 +1135,17 @@ TRUE_IF_NZ_AND_NC:
 	INC HL
 	RET
 
-; --- 0715H ---
+; 48-bit real > -> HL (1/0)
 REAL_GT:
 	CALL CMP
 	JR TRUE_IF_NZ_AND_NC
 
-; --- 071AH ---
+; Stack string > -> HL (1/0)
 STRING_GT:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_NZ_AND_NC
 
-; --- 071FH ---
+; Signed 16-bit < | Pascal: DE < HL -> HL (1/0)
 INT_LT:
 	CALL INT_CMP
 TRUE_IF_C:
@@ -1121,22 +1154,22 @@ TRUE_IF_C:
 	DEC HL
 	RET
 
-; --- 0728H ---
+; 48-bit real < -> HL (1/0)
 REAL_LT:
 	CALL CMP
 	JR TRUE_IF_C
 
-; --- 072DH ---
+; Stack string < -> HL (1/0)
 STRING_LT:
 	CALL STR_CMP_ORDER
 	JR TRUE_IF_C
 
-; --- 0732H ---
+; Integer square | Pascal: Sqr(HL) -> HL := HL * HL
 INT_SQR:
 	LD D,H
 	LD E,L
 
-; --- 0734H ---
+; 16-bit multiply | Pascal: HL := HL * DE (uses 8-bit fast path if D=0)
 INT_MUL:
 	LD C,E
 	LD B,D
@@ -1160,7 +1193,7 @@ INT_MUL:
 	JR NZ,.l1
 	RET
 
-; --- 074EH ---
+; Signed 16-bit division | Pascal: HL := HL DIV DE (rem in DE; sign of quotient in AF)
 INT_DIV:
 	LD A,H
 	XOR D
@@ -1192,7 +1225,7 @@ INT_DIV:
 	RET P
 	JR NEGATE_HL
 
-; --- 0775H ---
+; Bounded random integer | Pascal: Random(HL) -> 0 <= HL < arg
 RANDOM_INT:
 	PUSH HL
 	CALL RND_STEP
@@ -1201,7 +1234,7 @@ RANDOM_INT:
 	POP DE
 	EX DE,HL
 
-; --- 077FH ---
+; Signed 16-bit modulo | Pascal: HL := HL MOD DE (sign matches dividend DE)
 INT_MOD:
 	PUSH DE
 	CALL INT_DIV
@@ -1211,7 +1244,7 @@ INT_MOD:
 	RET Z
 	JR NEGATE_HL
 
-; --- 078AH ---
+; Logical shift left | Pascal: HL := DE SHL HL (0 if count >= 16)
 SHL_:
 	CALL SHIFT_CLAMP16
 	RET Z
@@ -1220,7 +1253,7 @@ SHL_:
 	DJNZ .l1
 	RET
 
-; --- 0792H ---
+; Logical shift right | Pascal: HL := DE SHR HL (0 if count >= 16)
 SHR_:
 	CALL SHIFT_CLAMP16
 	RET Z
@@ -1265,7 +1298,7 @@ INT_CMP:
 	RLA
 	RET
 
-; --- 07BCH ---
+; Signed 16-bit absolute value | Pascal: Abs(HL) -> HL
 INT_ABS:
 	BIT 7,H
 	RET Z
@@ -1280,7 +1313,7 @@ NEGATE_HL:
 	INC HL
 	RET
 
-; --- 07C7H ---
+; Odd test | Pascal: Odd(HL) -> HL := L AND 1 (1=odd, 0=even)
 ODD:
 	LD A,L
 	AND 01H
@@ -1410,7 +1443,7 @@ READ_INT:
 	ADD A,A
 	RET
 
-; --- 0879H ---
+; Concatenates two strings on CPU stack | Pascal: s1 + s2 (Err 01h if len > 255)
 STR_CONCAT:
 	POP IX
 	POP HL
@@ -1449,7 +1482,8 @@ RAISE_STR_OVERFLOW:
 	LD A,ERR_STR_OVERFLOW
 	JP EXEC_ERROR
 
-; --- 08A7H ---
+; Extracts substring | Pascal: Copy(s, pos, len) -> stacked result
+; In: TOS=s, next=pos, HL=len -> Out: substring on stack, returns via IX
 STR_COPY:
 	POP IX
 	CALL HL_TO_A
@@ -1500,7 +1534,7 @@ STR_COPY:
 	LD SP,HL
 	JP (IX)
 
-; --- 08DFH ---
+; String length | Pascal: Length(s) -> HL (pops string from stack)
 STR_LEN:
 	POP IX
 	POP HL
@@ -1514,7 +1548,7 @@ STR_LEN:
 	LD H,00H
 	JP (IX)
 
-; --- 08EEH ---
+; Substring search | Pascal: Pos(substr, str) -> HL (1-based index, 0 if not found)
 STR_POS:
 	POP IX
 	LD HL,0000H
@@ -1572,7 +1606,8 @@ STR_POS:
 	LD SP,IY
 	JP (IX)
 
-; --- 092FH ---
+; Deletes substring in-place | Pascal: Delete(s, index, count)
+; In: TOS=var ptr, next=index, HL=count -> Out: string modified in-place
 STR_DELETE:
 	POP IX
 	CALL HL_TO_A
@@ -1611,7 +1646,8 @@ STR_DELETE:
 .l2:
 	JP (IX)
 
-; --- 095CH ---
+; Inserts source string into var s | Pascal: Insert(src, s, index)
+; In: TOS=src string, next=var ptr, B=max len, next=index -> Out: var s updated
 STR_INSERT:
 	POP IX
 	CALL STRPOS_HL_TO_A
@@ -1718,7 +1754,7 @@ STRTOCHAR:
 	LD H,00H
 	JP (IX)
 
-; --- 09DEH ---
+; Promotes stacked 1-byte CHAR into 2-byte Pascal STRING[1] on stack
 CHAR_TO_STRING:
 	LD HL,0002H
 	LD D,H
@@ -1778,6 +1814,7 @@ STR_CMP_ORDER:
 .l5:
 	db	18H		; skip-trick prefix (JR 0A00H; swallows next instruction)
 	RST 20H
+; Validates 1-based string index HL (1..255 -> A; Err 02h if 0 or >255)
 STRPOS_HL_TO_A:
 	LD A,H
 	OR A
@@ -1789,7 +1826,7 @@ STRPOS_HL_TO_A:
 	LD A,ERR_STR_INDEX
 	JP EXEC_ERROR
 
-; --- 0A25H ---
+; 48-bit real addition | Pascal: real := (BC',DE',HL') + (BC,DE,HL) (Err 03h on overflow)
 REAL_ADD:
 	CALL FPADD
 RETURN_OR_OVERFLOW_ERR:
@@ -1797,21 +1834,21 @@ RETURN_OR_OVERFLOW_ERR:
 	LD A,ERR_FP_OVERFLOW
 	JP EXEC_ERROR_PC
 
-; --- 0A2EH ---
+; 48-bit real subtraction | Pascal: real := (BC',DE',HL') - (BC,DE,HL) (Err 03h on overflow)
 REAL_ABS:
 	CALL FPSUB
 	JR RETURN_OR_OVERFLOW_ERR
 
-; --- 0A33H ---
+; 48-bit real square | Pascal: Sqr(x) -> x * x
 REAL_SQR:
 	CALL EQUAL
 
-; --- 0A36H ---
+; 48-bit real multiplication | Pascal: real := (BC',DE',HL') * (BC,DE,HL)
 REAL_MUL:
 	CALL FPMUL
 	JR RETURN_OR_OVERFLOW_ERR
 
-; --- 0A3BH ---
+; 48-bit real division | Pascal: real := (BC',DE',HL') / (BC,DE,HL) (Err 04h if divisor=0)
 REAL_DIV:
 	EXX
 	LD A,L
@@ -1822,6 +1859,7 @@ REAL_DIV:
 	CALL FPDIV
 	JR RETURN_OR_OVERFLOW_ERR
 
+; Math48: BC:DE:HL += BC':DE':HL' (CF=1 on exponent overflow)
 FPADD:
 	EXX
 	BIT 7,B
@@ -1915,6 +1953,7 @@ ADD10:
 	EXX
 	RET
 
+; Math48: BC:DE:HL := BC':DE':HL' - BC:DE:HL (CF=1 on overflow)
 FPSUB:
 	EXX
 	BIT 7,B
@@ -1935,6 +1974,7 @@ FPNEG:
 	LD B,A
 	RET
 
+; Math48: BC:DE:HL *= BC':DE':HL' (CF=1 on overflow)
 FPMUL:
 	EXX
 	LD A,L
@@ -2006,6 +2046,7 @@ MUL5A:
 	EX AF,AF'
 	RET
 
+; Math48: BC:DE:HL := BC':DE':HL' / BC:DE:HL (CF=1 on overflow)
 FPDIV:
 	LD A,L
 	OR A
@@ -2098,6 +2139,7 @@ EXPS2:
 EXPS3:
 	POP HL
 	RET C
+; Math48: zero 48-bit accumulator BC:DE:HL := 0.0
 ZERO:
 	XOR A
 	LD L,A
@@ -2108,6 +2150,7 @@ ZERO:
 	LD H,A
 	RET
 
+; Math48: 40-bit mantissa arithmetic/logical shift right (SRIGHT clears CF)
 SRIGHT:
 	OR A
 RIGHT:
@@ -2118,6 +2161,7 @@ RIGHT:
 	RR H
 	RET
 
+; Math48: 40-bit mantissa shift left (SLEFT clears CF)
 SLEFT:
 	OR A
 LEFT:
@@ -2128,6 +2172,7 @@ LEFT:
 	RL B
 	RET
 
+; Math48: 40-bit mantissa add (BC:DE:H += BC':DE':H')
 ADDAC:
 	LD A,H
 	EXX
@@ -2156,6 +2201,7 @@ ADDAC:
 	LD B,A
 	RET
 
+; Math48: 40-bit mantissa subtract (BC:DE:H -= BC':DE':H')
 SUBAC:
 	LD A,H
 	EXX
@@ -2184,6 +2230,7 @@ SUBAC:
 	LD B,A
 	RET
 
+; Math48: 40-bit unsigned mantissa compare (BC:DE:H vs BC':DE':H')
 CMPAC:
 	LD A,B
 	EXX
@@ -2211,6 +2258,7 @@ CMPAC:
 	EXX
 	RET
 
+; Math48: 48-bit signed float compare (BC':DE':HL' vs BC:DE:HL -> Z/C)
 CMP:
 	EXX
 	LD A,B
@@ -2239,7 +2287,7 @@ CMP2:
 	RET Z
 	JP CMPAC
 
-; --- 0C39H ---
+; Integer part of real | Pascal: Int(x) -> BC:DE:HL (truncated toward 0)
 REAL_INT:
 	LD A,L
 	SUB 81H
@@ -2288,7 +2336,7 @@ REAL_INT:
 REAL_RESTORE_ALT:
 	JP ADD10
 
-; --- 0C70H ---
+; Fractional part of real | Pascal: Frac(x) -> x - Int(x)
 REAL_FRAC:
 	EXX
 	PUSH BC
@@ -2302,7 +2350,7 @@ REAL_FRAC:
 	CALL FPSUB
 	JR REAL_RESTORE_ALT
 
-; --- 0C82H ---
+; Square root | Pascal: Sqrt(x) (Err 05h if x < 0)
 REAL_SQRT:
 	LD A,L
 	OR A
@@ -2346,14 +2394,14 @@ REAL_SQRT:
 	EXX
 	RET
 
-; --- 0CBBH ---
+; Cosine | Pascal: Cos(x) := Sin(Pi/2 - x)
 REAL_COS:
 	EXX
 	CALL REAL_CONST_PI
 	DEC L
 	CALL FPSUB
 
-; --- 0CC3H ---
+; Sine | Pascal: Sin(x) -> BC:DE:HL (range reduction + degree-5 polynomial)
 REAL_SIN:
 	EXX
 	CALL REAL_CONST_PI
@@ -2442,7 +2490,7 @@ REAL_SIN:
 	db	67H, 0AAH, 3FH, 2BH, 32H, 0D7H, 6EH, 0B6H, 2AH, 1DH, 0EFH, 38H, 74H, 0DH, 0D0H, 00H
 	db	0DH, 0D0H, 7AH, 88H, 88H, 88H, 88H, 08H, 7EH, 0ABH, 0AAH, 0AAH, 0AAH, 0AAH
 
-; --- 0D67H ---
+; Natural logarithm | Pascal: Ln(x) (Err 06h if x <= 0)
 REAL_LN:
 	INC L
 	DEC L
@@ -2513,7 +2561,7 @@ REAL_LN:
 	db	8EH, 63H, 7EH, 49H, 92H, 24H, 49H, 12H, 7EH, 0CDH, 0CCH, 0CCH, 0CCH, 4CH, 7FH, 0ABH
 	db	0AAH, 0AAH, 0AAH, 2AH
 
-; --- 0DF2H ---
+; Exponential | Pascal: Exp(x) (Err 03h on overflow)
 REAL_EXP:
 	EXX
 	CALL REAL_CONST_LN2
@@ -2584,7 +2632,7 @@ REAL_EXP:
 	db	84H, 21H, 77H, 53H, 3CH, 0FFH, 0C3H, 2EH, 7AH, 0D2H, 7DH, 5BH, 95H, 1DH, 7CH, 25H
 	db	0B8H, 46H, 58H, 63H, 7EH, 16H, 0FCH, 0EFH, 0FDH, 75H, 80H, 0D2H, 0F7H, 17H, 72H, 31H
 
-; --- 0E82H ---
+; Arctangent | Pascal: ArcTan(x) -> BC:DE:HL
 REAL_ARCTAN:
 	LD A,L
 	OR A
@@ -2780,10 +2828,10 @@ EQUAL:
 	POP BC
 	RET
 
-; --- 0FF0H ---
+; Random real in [0.0, 1.0) | Pascal: Random -> BC:DE:HL
 RANDOM_REAL:
 	CALL RND_STEP
-	LD HL,CMD_LINE
+	LD HL,0080H		; H=00h (mantissa LSB), L=80h (exp 2^-1)
 	LD A,20H
 .loop:
 	BIT 7,B
@@ -2800,7 +2848,7 @@ RANDOM_REAL:
 	RES 7,B
 	RET
 
-; --- 100CH ---
+; Round real to signed 16-bit integer | Pascal: Round(x) -> HL (Err 07h on overflow)
 REAL_ROUND:
 	BIT 7,B
 	EXX
@@ -2811,7 +2859,7 @@ REAL_ROUND:
 	DEC L
 	CALL FPADD
 
-; --- 101AH ---
+; Truncate real to signed 16-bit integer | Pascal: Trunc(x) -> HL (Err 07h on overflow)
 REAL_TRUNC:
 	OR A
 	BIT 7,L
@@ -2844,7 +2892,7 @@ REAL_TRUNC:
 	LD A,ERR_TRUNC_OVERFLOW
 	JP EXEC_ERROR_PC
 
-; --- 1044H ---
+; Convert signed 16-bit integer HL to 48-bit real BC:DE:HL
 INT_TO_REAL:
 	LD A,H
 	OR L
@@ -2868,6 +2916,7 @@ INT_TO_REAL:
 	RES 7,B
 	RET
 
+; Format 48-bit real (BC DE HL) to ASCII at (IX) with width/decimals in HL'
 RTOA:
 	CALL HL_TO_A
 	EX DE,HL
@@ -3249,6 +3298,7 @@ PWRTEN:
 	LD A,L
 	CALL AC1
 	EXX
+; Multiply 48-bit real (BC DE HL) by 10^A (signed A in -38..38)
 EXP10:
 	PUSH AF
 	OR A
@@ -3335,10 +3385,12 @@ MULT10:
 	RES 7,B
 	RET
 
+; Set inequality | Pascal: s1 <> s2 -> HL (1=true, 0=false) (pops 64 bytes)
 NESET:
 	LD C,01H
 	JR SET_CMP_EQ
 
+; Set equality | Pascal: s1 = s2 -> HL (1=true, 0=false) (pops 64 bytes)
 EQSET:
 	LD C,00H
 SET_CMP_EQ:
@@ -3361,10 +3413,12 @@ SET_CMP_DONE:
 	LD H,00H
 	JP (IX)
 
+; Subset | Pascal: s1 <= s2 -> HL (1=true, 0=false) (pops 64 bytes)
 LESET:
 	LD C,01H
 	JR SET_CMP_SUBSET
 
+; Superset | Pascal: s1 >= s2 -> HL (1=true, 0=false) (pops 64 bytes)
 GESET:
 	LD C,00H
 SET_CMP_SUBSET:
@@ -3385,7 +3439,7 @@ SET_CMP_SUBSET:
 	LD C,01H
 	JR SET_CMP_DONE
 
-; --- 1359H ---
+; Set union | Pascal: s1 := s1 + s2 (32 bytes in-place on stack)
 SET_UNION:
 	CALL GET_SET_PTR
 .loop:
@@ -3400,7 +3454,7 @@ SET_OP_DONE:
 	LD SP,HL
 	JP (IX)
 
-; --- 1367H ---
+; Set difference | Pascal: s1 := s1 - s2 (32 bytes in-place on stack)
 SET_DIFFERENCE:
 	CALL GET_SET_PTR
 .loop:
@@ -3413,7 +3467,7 @@ SET_DIFFERENCE:
 	DJNZ .loop
 	JR SET_OP_DONE
 
-; --- 1374H ---
+; Set intersection | Pascal: s1 := s1 * s2 (32 bytes in-place on stack)
 SET_INTERSECTION:
 	CALL GET_SET_PTR
 .loop:
@@ -3436,7 +3490,7 @@ GET_SET_PTR:
 	ADD HL,SP
 	JP (IY)
 
-; --- 1390H ---
+; Set membership | Pascal: elem IN set -> HL (1/0; pops 34 bytes)
 SET_TEST_RESULT:
 	POP IX
 	LD HL,0021H
@@ -3465,7 +3519,8 @@ SET_TEST_RESULT:
 ASSIGN_EMBEDDED:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 13B1H ---
+; Assign(f, name) with inline/stacked string | Pascal: Assign(f, s)
+; In: TOS=string, next=FIB ptr -> Out: FCB or logical dev code stored in FIB
 ASSIGN_CURSTR:
 	XOR A
 	LD (FIO_FLAG1),A
@@ -3556,7 +3611,7 @@ ASSIGN_CURSTR:
 REWRITE_TEXT:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 1440H ---
+; Opens or creates text file | Pascal: Reset(f) / Rewrite(f) (FIO_FLAG1: 0=Reset, nonzero=Rewrite)
 RESET_TEXT:
 	XOR A
 	LD (FIO_FLAG1),A
@@ -3622,7 +3677,7 @@ FILE_OPEN:
 	DJNZ .loop
 	RET
 
-; --- 14AAH ---
+; Closes file at HL (flushes CR/^Z if text output) | Pascal: Close(f)
 CLOSE_FILE:
 	LD (FILE_PTR),HL
 	LD A,(HL)
@@ -3655,7 +3710,7 @@ FILE_CLOSE:
 	LD (HL),00H
 	RET
 
-; --- 14DCH ---
+; Selects standard INPUT/OUTPUT FIB (FIB_STDIO) and saves caller PC in FIO_PC
 WRITELN_PROLOGUE:
 	EX (SP),HL
 	LD (FIO_PC),HL
@@ -3666,7 +3721,7 @@ WRITELN_PROLOGUE:
 	POP HL
 	RET
 
-; --- 14EAH ---
+; Selects text file HL for input; sets IOERR_NO_READ if not open for input
 SELECT_INPUT:
 	EX (SP),HL
 	LD (FIO_PC),HL
@@ -3678,7 +3733,7 @@ SELECT_INPUT:
 	LD (IO_RES),A
 	RET
 
-; --- 14FBH ---
+; Selects text file HL for output; sets IOERR_NO_WRITE if not open for output
 SELECT_OUTPUT:
 	EX (SP),HL
 	LD (FIO_PC),HL
@@ -3790,6 +3845,7 @@ EDITINP:
 	LD (BUF_LAST),HL
 	RET
 
+; Reads single char from (FILE_PTR) into A (returns 1Ah on EOF/error)
 READ_TEXT:
 	LD HL,(FILE_PTR)
 	LD A,(IO_RES)
@@ -3948,7 +4004,7 @@ CHECK_NUM_TOKEN_END:
 	SCF
 	RET
 
-; --- 1674H ---
+; Reads 1 char from (FILE_PTR) into (HL) | Pascal: Read(f, ch)
 READ_CHAR:
 	PUSH HL
 	CALL READ_TEXT
@@ -3960,7 +4016,7 @@ READ_CHAR:
 READBYTE:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 167EH ---
+; Reads signed 16-bit integer from (FILE_PTR) into (HL) | Pascal: Read(f, int)
 READ_INTEGER:
 	XOR A
 	LD C,A
@@ -3989,7 +4045,7 @@ READ_INTEGER:
 	EX DE,HL
 	RET
 
-; --- 16A2H ---
+; Reads 48-bit real from (FILE_PTR) into (HL) | Pascal: Read(f, r)
 READ_REAL:
 	CALL READ_TOKEN_005D
 	CALL TOKEN_CHECK_SIGN
@@ -4008,7 +4064,7 @@ READ_REAL:
 	EXX
 	JP REAL_STORE_AT_HL
 
-; --- 16BEH ---
+; Reads up to B chars (until CR/^Z) from (FILE_PTR) into (HL) | Pascal: Read(f, s)
 READ_STRING:
 	PUSH HL
 	EX DE,HL
@@ -4033,7 +4089,7 @@ READ_STRING:
 	LD (HL),C
 	RET
 
-; --- 16DBH ---
+; Skips remainder of current input line up to CR/LF or ^Z | Pascal: ReadLn
 READLN_SKIP:
 	CALL READ_TEXT
 	CP 1AH
@@ -4050,6 +4106,7 @@ READLN_SKIP:
 .exit:
 	RET
 
+; Writes char in A to (FILE_PTR) (disk buffer, logical dev, or Str() buffer)
 OUT_CHAR:
 	LD HL,(FILE_PTR)
 	LD C,A
@@ -4101,6 +4158,7 @@ OUT_CHAR:
 	LD (HL),C
 	RET
 
+; Flushes text output sector buffer at (FILE_PTR) via BDOS_WRITESEQ
 FLUSH_TEXT_BUF:
 	LD HL,(FILE_PTR)
 	INC HL
@@ -4116,7 +4174,7 @@ FLUSH_TEXT_BUF:
 	LD (IO_RES),A
 	RET
 
-; --- 1752H ---
+; Writes char in L to (FILE_PTR) | Pascal: Write(f, ch)
 WRITE_CHAR:
 	LD A,L
 	JP OUT_CHAR
@@ -4184,7 +4242,7 @@ FWRITE_RIGHT_ALIGNED:
 	INC HL
 	JR .nextchar
 
-; --- 17A9H ---
+; Writes 48-bit real (6 bytes on stack) to (FILE_PTR) | Pascal: Write(f, r:w:d)
 WRITE_REAL:
 	POP BC
 	POP DE
@@ -4199,7 +4257,7 @@ WRITE_REAL:
 	CALL RTOA
 	JR FWRITE_BUF_ALIGNED
 
-; --- 17BBH ---
+; Writes 'TRUE' or 'FALSE' to (FILE_PTR) | Pascal: Write(f, bool:w)
 WRITE_BOOLEAN:
 	POP BC
 	POP DE
@@ -4219,7 +4277,7 @@ WRITE_BOOLEAN:
 STR_FALSE:
 	db	'FALSE'
 
-; --- 17DAH ---
+; Writes stacked Pascal string to (FILE_PTR) | Pascal: Write(f, s:w)
 WRITE_STRING:
 	CALL HL_TO_A
 	LD HL,0002H
@@ -4253,7 +4311,7 @@ FWRITE_INLINE_STR:
 .exit:
 	JP (HL)
 
-; --- 17FDH ---
+; Writes CR+LF to (FILE_PTR) | Pascal: WriteLn
 WRITE_CR_NL:
 	LD A,0DH
 	CALL OUT_CHAR
@@ -4310,7 +4368,7 @@ TEXT_EOF_EOLN:
 TYPED_REWRITE:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 1841H ---
+; Opens typed/untyped file (FILE_PTR) with record size DE | Pascal: Reset/Rewrite(f, recsize)
 TYPED_RESET:
 	XOR A
 	LD (FIO_FLAG1),A
@@ -4377,7 +4435,7 @@ TYPED_RESET:
 	LD A,03H
 	JP FILE_RW
 
-; --- 18AAH ---
+; Flushes & closes typed/untyped file at HL | Pascal: Close(f)
 TYPED_CLOSE:
 	LD (FILE_PTR),HL
 	LD A,(HL)
@@ -4402,7 +4460,7 @@ TYPED_CLOSE:
 	CALL TYPED_WRITE_RECORD
 	JP FILE_CLOSE
 
-; --- 18D4H ---
+; Selects typed/untyped file HL; sets IOERR_NOT_OPEN if neither read nor write open
 TYPED_SELECT:
 	EX (SP),HL
 	LD (FIO_PC),HL
@@ -4416,7 +4474,7 @@ IORES_SET_0F:
 	LD (IO_RES),A
 	RET
 
-; --- 18E6H ---
+; Reads 1 record from typed file (FILE_PTR) into (HL) | Pascal: Read(f, var)
 TYPED_READ_INT:
 	LD A,(IO_RES)
 	OR A
@@ -4445,7 +4503,7 @@ IORES_SET_EOF:
 	LD (IO_RES),A
 	RET
 
-; --- 190CH ---
+; Writes 1 record from (HL) to typed file (FILE_PTR) | Pascal: Write(f, val)
 TYPED_WRITE_INT:
 	LD A,(IO_RES)
 	OR A
@@ -4587,7 +4645,7 @@ FILE_RW_SWAP_DIR:
 	POP AF
 	RET
 
-; --- 19D5H ---
+; Flushes dirty random-access sector buffer for file HL | Pascal: Flush(f)
 FLUSH:
 	LD (FILE_PTR),HL
 	CALL TYPED_WRITE_RECORD
@@ -4619,7 +4677,7 @@ FILE_BDOS:
 	OR A
 	RET
 
-; --- 1A05H ---
+; Seeks typed file (TOS=FIB ptr) to record HL | Pascal: Seek(f, n)
 SEEK_TYPED:
 	POP BC
 	POP DE
@@ -4710,7 +4768,7 @@ MULT32:
 	JR NZ,.loop
 	RET
 
-; --- 1A79H ---
+; Typed/untyped end-of-file test | Pascal: Eof(f) -> HL (1=at end, 0=more)
 EOF_TYPED:
 	CALL FILE_LENGTH
 	OR A
@@ -4720,6 +4778,7 @@ EOF_TYPED:
 	INC HL
 	RET
 
+; Current record number of typed/untyped file | Pascal: FilePos(f) -> HL
 FILE_POS:
 	CALL FILE_LENGTH
 	EX DE,HL
@@ -4728,7 +4787,7 @@ FILE_POS:
 UNPACK_DESC:
 	LD HL,(FILE_PTR)
 
-; --- 1A8DH ---
+; Total records in typed/untyped file | Pascal: FileSize(f) -> HL (DE=cur rec)
 FILE_LENGTH:
 	LD DE,FIB.REC_SIZE
 	ADD HL,DE
@@ -4750,7 +4809,7 @@ FILE_LENGTH:
 REWRITE_UNTYPED:
 	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
 
-; --- 1AA0H ---
+; Opens untyped file (FILE_PTR) with 128-byte blocks | Pascal: Reset/Rewrite(f)
 UNTYPED_RESET:
 	XOR A
 	LD (FIO_FLAG1),A
@@ -4794,7 +4853,7 @@ UNTYPED_RESET:
 	LD (HL),A
 	RET
 
-; --- 1AE0H ---
+; Closes untyped file at HL | Pascal: Close(f)
 UNTYPED_CLOSE:
 	LD (FILE_PTR),HL
 	LD A,(HL)
@@ -4802,12 +4861,12 @@ UNTYPED_CLOSE:
 	RET Z
 	JP FILE_CLOSE
 
-; --- 1AEAH ---
+; BlockWrite(f, buf, count [, result]) via BDOS_WRITERND | Pascal: BlockWrite
 BLOCKWRITE:
 	LD A,BDOS_WRITERND
 	JR BLOCK_RW
 
-; --- 1AEEH ---
+; BlockRead(f, buf, count [, result]) via BDOS_READRND | Pascal: BlockRead
 BLOCKREAD:
 	LD A,BDOS_READRND
 BLOCK_RW:
@@ -4894,7 +4953,7 @@ BLOCK_RW:
 	LD (HL),B
 	RET
 
-; --- 1B69H ---
+; Seeks untyped file (TOS=FIB ptr) to 128-byte block HL | Pascal: Seek(f, n)
 SEEK_UNTYPED:
 	POP BC
 	POP DE
@@ -4919,7 +4978,7 @@ SEEK_UNTYPED:
 	LD (HL),D
 	RET
 
-; --- 1B8DH ---
+; Deletes CP/M disk file at FIB HL | Pascal: Erase(f)
 ERASE:
 	CALL HL_TO_FPOINTER
 	RET NZ
@@ -4932,7 +4991,7 @@ ERASE:
 	RET NZ
 	JR CHAIN_FILE_NOT_FOUND
 
-; --- 1B9FH ---
+; Renames disk file at FIB HL to stacked string | Pascal: Rename(f, newname)
 RENAME:
 	POP IY
 	LD HL,(BUF_POS)
@@ -5045,7 +5104,7 @@ HL_TO_FPOINTER:
 	LD (IO_RES),A
 	RET
 
-; --- 1C53H ---
+; Loads overlay procedure/function code from .COM/.CHN file into memory
 OVERLAY_LOAD:
 	LD (FIO_VAR),HL
 	LD (FIO_FLAG1),DE
@@ -5121,7 +5180,7 @@ OVERLAY_LOAD_ERR:
 	LD A,ERR_OVERLAY_READ
 	JP EXEC_ERROR
 
-; --- 1CD5H ---
+; Sets overlay drive (0=default, 1=A:..16=P:) | Pascal: OvDrive(HL)
 OVDRIVE:
 	CALL HL_TO_A
 	CP 11H
@@ -5129,7 +5188,7 @@ OVDRIVE:
 	LD (OVR_DRV),A
 	RET
 
-; --- 1CDFH ---
+; Allocates DE bytes on heap and stores ptr in (HL) | Pascal: New(p) / GetMem(p, DE)
 HEAP_ALLOC:
 	PUSH HL
 	LD HL,(HEAP_PTR)
@@ -5152,12 +5211,12 @@ RAISE_HEAP_STACK:
 	LD A,ERR_HEAP_STACK
 	JP EXEC_ERROR_PC
 
-; --- 1CFCH ---
+; Saves current HEAP_PTR into (HL) | Pascal: Mark(p)
 SAVE_HEAP:
 	LD DE,(HEAP_PTR)
 	JR STORE_DE_AT_HL
 
-; --- 1D02H ---
+; Restores HEAP_PTR from (HL) | Pascal: Release(p)
 RESTORE_HEAP:
 	LD E,(HL)
 	INC HL
@@ -5165,7 +5224,7 @@ RESTORE_HEAP:
 	LD (HEAP_PTR),DE
 	RET
 
-; --- 1D0AH ---
+; Free memory between HEAP_PTR and min(SP, RECUR_PTR) | Pascal: MemAvail -> HL
 MEMAVAIL:
 	LD HL,0000H
 	ADD HL,SP
@@ -5324,7 +5383,7 @@ MOVE:
 	LDDR
 	JP (IX)
 
-; --- 1DE1H ---
+; Positions cursor at (X, Y) = (TOS, HL) (0-based) | Pascal: GotoXY(x, y)
 GOTOXY:
 	POP BC
 	POP DE
@@ -5339,7 +5398,7 @@ GOTOXY:
 	LD D,B
 	JP CRT_GOTOXY
 
-; --- 1DF3H ---
+; Calls CP/M BIOS entry DE (0=BOOT, 1=WBOOT, 2=CONST, ...) | Pascal: Bios(fn)
 BIOS_CALL:
 	LD HL,(CPM_WBOOT_VEC)
 	ADD HL,DE
@@ -5347,7 +5406,7 @@ BIOS_CALL:
 	ADD HL,DE
 	JP (HL)
 
-; --- 1DFAH ---
+; Returns and clears last I/O error code | Pascal: IOResult -> HL
 IORES:
 	LD HL,IO_RES
 	LD A,(HL)
@@ -5383,7 +5442,7 @@ USER_BREAK_ERR:
 	LD DE,0001H
 	JR RUNTIME_ERR_DISPATCH
 
-; --- 1E2AH ---
+; Checks IO_RES after I/O call; aborts via RUNTIME_ERR_DISPATCH if nonzero
 IORES_CHECK:
 	LD A,(IO_RES)
 	OR A
@@ -5460,7 +5519,7 @@ PRINT_TERMINATED:
 	CALL WRITE_STRINGZ
 	db	0DH, 0AH, 'Program terminated', 0DH, 0AH, 00H
 
-; --- 1EEBH ---
+; Program exit: calls VEC_PP_EXIT if set, then warm-boots or returns to PPAS monitor
 EXIT_STUB:
 	LD HL,(VEC_PP_EXIT)
 	LD A,H

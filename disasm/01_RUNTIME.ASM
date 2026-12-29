@@ -11,10 +11,10 @@ PSTWD:
 	dw	9090h			; 9090h magic required by INSTALL.COM
 					; Overwritten by runtime at start with 0.
 RESERVED:
-	db	0A7H, 9BH, 0A4H, 87H, 87H, 87H, 87H ; f2[1..7]
+	db	0A7H, 9BH, 0A4H, 87H, 87H, 87H, 87H	; f2[1..7]
 	ds	20, 00h			; f2[8..27] (unused reserved bytes)
 TERMNAME:
-	db	1Ch, 'Regnecentralen RC-702/RC-703', '33', 00h ; str31 terminal name
+	db	1Ch, 'Regnecentralen RC-702/RC-703', '33', 00h	; str31 terminal name
 SCREEN_WIDTH:
 	db	4Fh			; 79 -- screen width minus 1
 SCREEN_HEIGHT:
@@ -69,7 +69,7 @@ BLKOFF:
 ATTROFF:
 	ds	9, 00h			; All attributes off
 
-	ENDMODULE	; CFG
+	ENDMODULE			; CFG
 
 ; Machine-code driver vectors (0000h = CP/M BIOS fallback)
 VEC_GOTOXY:
@@ -104,31 +104,31 @@ VEC_ED_EXIT:
 ;   F79AH/F7DAH: 05H (^E Up)    <-> 1AH (^Z)
 ;   F78AH/F7CAH: 18H (^X Down)  <-> 0AH (^J / LF)
 RC702_PP_ENTRY:
-	LD A,13H		; ^S (WordStar char left)
+	LD A,13H			; ^S (WordStar char left)
 	LD (0F788H),A
 	LD (0F7C8H),A
-	LD A,04H		; ^D (WordStar char right)
+	LD A,04H			; ^D (WordStar char right)
 	LD (0F798H),A
 	LD (0F7D8H),A
-	LD A,05H		; ^E (WordStar line up)
+	LD A,05H			; ^E (WordStar line up)
 	LD (0F79AH),A
 	LD (0F7DAH),A
-	LD A,18H		; ^X (WordStar line down)
+	LD A,18H			; ^X (WordStar line down)
 	LD (0F78AH),A
 	LD (0F7CAH),A
 	RET
 
 RC702_PP_EXIT:
-	LD A,08H		; ^H / BS (RC-702 default left)
+	LD A,08H			; ^H / BS (RC-702 default left)
 	LD (0F788H),A
 	LD (0F7C8H),A
-	LD A,18H		; ^X (RC-702 default right)
+	LD A,18H			; ^X (RC-702 default right)
 	LD (0F798H),A
 	LD (0F7D8H),A
-	LD A,1AH		; ^Z (RC-702 default up)
+	LD A,1AH			; ^Z (RC-702 default up)
 	LD (0F79AH),A
 	LD (0F7DAH),A
-	LD A,0AH		; ^J / LF (RC-702 default down)
+	LD A,0AH			; ^J / LF (RC-702 default down)
 	LD (0F78AH),A
 	LD (0F7CAH),A
 	RET
@@ -158,7 +158,7 @@ DRV_CONSTAT:
 	JR .mask
 
 .bios:
-	LD DE,0003H		; BIOS CONST (WBOOT+03H, console status)
+	LD DE,0003H			; BIOS CONST (WBOOT+03H, console status)
 	CALL CALL_BIOS
 .mask:
 	AND 01H
@@ -183,7 +183,7 @@ DRV_CONIN:
 	JR .done
 
 .bios:
-	LD DE,0006H		; BIOS CONIN (WBOOT+06H, console input)
+	LD DE,0006H			; BIOS CONIN (WBOOT+06H, console input)
 	CALL CALL_BIOS
 .done:
 	LD L,A
@@ -192,7 +192,7 @@ DRV_CONIN:
 	OR A
 	RET Z
 	LD A,L
-	CP CTRL_C		; ^C?
+	CP CTRL_C			; ^C?
 	RET NZ
 	JP CONIN_BREAK_ERR
 
@@ -210,7 +210,7 @@ DRV_CONOUT:
 	JR .conout_poll_ctrl
 
 .bios:
-	LD DE,0009H		; BIOS CONOUT (WBOOT+09H, console output)
+	LD DE,0009H			; BIOS CONOUT (WBOOT+09H, console output)
 	CALL CALL_BIOS
 ; {$C+} / CBREAK console poll: check every 4th output char for ^S (pause) or ^C (abort)
 .conout_poll_ctrl:
@@ -220,16 +220,16 @@ DRV_CONOUT:
 	LD HL,POLL_COUNTER		; output poll counter
 	LD A,(HL)
 	INC (HL)
-	AND 03H			; poll keyboard every 4th character
+	AND 03H				; poll keyboard every 4th character
 	RET NZ
 	CALL DRV_CONSTAT
 	LD A,H
 	OR L
 	RET Z
-	CALL DRV_CONIN		; reads key (also aborts on ^C = 03H)
+	CALL DRV_CONIN			; reads key (also aborts on ^C = 03H)
 	LD A,L
-	CP CTRL_S		; ^S (XOFF)?
-	JR Z,DRV_CONIN		; yes -> block until next keypress
+	CP CTRL_S			; ^S (XOFF)?
+	JR Z,DRV_CONIN			; yes -> block until next keypress
 	LD (PENDING_KEY),A		; save non-^S key in 1-byte pending buffer
 	RET
 
@@ -243,7 +243,7 @@ DRV_LISTOUT:
 	LD A,H
 	OR L
 	JP NZ,JP_HL
-	LD DE,000CH		; BIOS LIST (WBOOT+0CH, printer/list output)
+	LD DE,000CH			; BIOS LIST (WBOOT+0CH, printer/list output)
 	JR CALL_BIOS
 
 ; Auxiliary/punch output driver (VEC_AUXOUT or BIOS PUNCH)
@@ -256,7 +256,7 @@ DRV_AUXOUT:
 	LD A,H
 	OR L
 	JP NZ,JP_HL
-	LD DE,000FH		; BIOS PUNCH (WBOOT+0FH, auxiliary output)
+	LD DE,000FH			; BIOS PUNCH (WBOOT+0FH, auxiliary output)
 	JR CALL_BIOS
 
 ; Auxiliary/reader input driver (VEC_AUXIN or BIOS READER)
@@ -270,7 +270,7 @@ DRV_AUXIN:
 	JR .ret_a_in_hl
 
 .bios:
-	LD DE,0012H		; BIOS READER (WBOOT+12H, auxiliary input)
+	LD DE,0012H			; BIOS READER (WBOOT+12H, auxiliary input)
 	CALL CALL_BIOS
 .ret_a_in_hl:
 	LD L,A
@@ -293,30 +293,30 @@ ENTRY_INIT1:
 	LD A,C
 	OR A
 	JR Z,.no_rst38
-	LD A,0C3H		; Install RST38 handler (RST38_HANDLER) at RST38_VEC (0038H)
+	LD A,0C3H			; Install RST38 handler (RST38_HANDLER) at RST38_VEC (0038H)
 	LD (RST38_VEC),A
 	LD HL,RST38_HANDLER
 	LD (RST38_VEC+1),HL
 .no_rst38:
-	LD HL,(VEC_PP_ENTRY)	;  if VEC_PP_ENTRY != 0000H, call PolyPascal entry routine (01ECH)
+	LD HL,(VEC_PP_ENTRY)		;  if VEC_PP_ENTRY != 0000H, call PolyPascal entry routine (01ECH)
 	LD A,H
 	OR L
 	CALL NZ,JP_HL
 INIT_IO_TABLES:
-	LD HL,.io_vec_init	; copy 8 JP entries (24 B) -> 00B0H..00C7H
+	LD HL,.io_vec_init		; copy 8 JP entries (24 B) -> 00B0H..00C7H
 	LD DE,IO_VEC_TBL
 	LD BC,IO_VEC_SIZE
 	LDIR
-	LD HL,DEV_FIB_INIT	; copy 6 device FIB words (12 B) -> 00C8H..00D3H
+	LD HL,DEV_FIB_INIT		; copy 6 device FIB words (12 B) -> 00C8H..00D3H
 	LD DE,DEV_FIB_TBL
 	LD BC,DEV_FIB_SIZE
 	LDIR
 	XOR A
 	LD L,A
 	LD H,A
-	LD (PENDING_KEY),A	; clear 1-byte pending key buffer
-	LD (IO_RES),A		; clear 1-byte I/O result code
-	LD (BUF_NEXT),HL	; set buffer to 126 chars and empty.
+	LD (PENDING_KEY),A		; clear 1-byte pending key buffer
+	LD (IO_RES),A			; clear 1-byte I/O result code
+	LD (BUF_NEXT),HL		; set buffer to 126 chars and empty.
 	LD (BUF_LAST),HL
 	LD A,7EH
 	LD (BUF_LEN),A
@@ -325,14 +325,14 @@ INIT_IO_TABLES:
 ; --- 036EH..0385H: RAM I/O jump table template (copied to 00B0H..00C7H) ---
 ; Address bytes (+1 of each JP) are PolyPascal's built-in *ADDR variables.
 .io_vec_init:
-	JP DRV_CONSTAT		; 00B0H (CSADDR = 00B1H): console status
-	JP DRV_CONIN		; JP_CONIN (CIADDR = 00B4H): console input
-	JP DRV_CONOUT		; JP_CONOUT (COADDR = 00B7H): console output
-	JP DRV_LISTOUT		; JP_LISTOUT (LOADDR = 00BAH): list/printer output
-	JP DRV_AUXOUT		; JP_AUXOUT (AOADDR = 00BDH): auxiliary output
-	JP DRV_AUXIN		; JP_AUXIN (AIADDR = 00C0H): auxiliary input
-	JP DRV_CONOUT		; JP_USROUT (UOADDR = 00C3H): user output (default CONOUT)
-	JP DRV_CONIN		; JP_USRIN (UIADDR = 00C6H): user input  (default CONIN)
+	JP DRV_CONSTAT			; 00B0H (CSADDR = 00B1H): console status
+	JP DRV_CONIN			; JP_CONIN (CIADDR = 00B4H): console input
+	JP DRV_CONOUT			; JP_CONOUT (COADDR = 00B7H): console output
+	JP DRV_LISTOUT			; JP_LISTOUT (LOADDR = 00BAH): list/printer output
+	JP DRV_AUXOUT			; JP_AUXOUT (AOADDR = 00BDH): auxiliary output
+	JP DRV_AUXIN			; JP_AUXIN (AIADDR = 00C0H): auxiliary input
+	JP DRV_CONOUT			; JP_USROUT (UOADDR = 00C3H): user output (default CONOUT)
+	JP DRV_CONIN			; JP_USRIN (UIADDR = 00C6H): user input  (default CONIN)
 
 ; --- 0386H..0391H: Initial device FIB flag words (copied to 00C8H..00D3H) ---
 DEV_FIB_INIT:
@@ -374,7 +374,7 @@ CON_IN_A:
 WRITE_STRINGZ:
 	EX (SP),HL
 .char_loop:
-	LD A,(HL)		; loop over chars: exit on NUL, print otherwise
+	LD A,(HL)			; loop over chars: exit on NUL, print otherwise
 	INC HL
 	OR A
 	JR Z,.done
@@ -412,7 +412,7 @@ PARSE_FCB_INIT:
 	POP DE
 ; Parse optional A:..P: drive, 8.3 name, and zero-fill FCB tail (0068H..007FH)
 PARSE_FCB:
-	LD A,(DE)		; if first char is A..P, followed by ':', store drive in FCB[0], otherwise current drive (00H)
+	LD A,(DE)			; if first char is A..P, followed by ':', store drive in FCB[0], otherwise current drive (00H)
 	CALL TOUPPER
 	CP 'A'
 	JR C,.no_drv
@@ -507,18 +507,18 @@ FILL:
 IS_FILENAME_DELIMITER:
 	CALL TOUPPER
 	CP ' '
-	JR C,.is_sep		; control char (< ' ') is a separator
+	JR C,.is_sep			; control char (< ' ') is a separator
 	PUSH HL
 	PUSH BC
 	LD HL,.file_delimiter_table
-	LD BC,000EH		; 14 delimiter chars
-	CPIR			; Z=1 if found, Z=0 if not found
+	LD BC,000EH			; 14 delimiter chars
+	CPIR				; Z=1 if found, Z=0 if not found
 	POP BC
 	POP HL
 	RET
 
 .is_sep:
-	CP A			; force Z=1
+	CP A				; force Z=1
 	RET
 
 ; --- 046FH..047CH: Delimiter character table ---
@@ -772,7 +772,7 @@ PUSH_UNPACKED_SET:
 	PUSH BC
 	INC B
 	DEC B
-	JR Z,.copy_bytes	; skip leading zeros if B=0
+	JR Z,.copy_bytes		; skip leading zeros if B=0
 	XOR A
 .zero_lead:
 	LD (DE),A
@@ -784,7 +784,7 @@ PUSH_UNPACKED_SET:
 	LD A,20H
 	SUB B
 	SUB C
-	JR Z,.done		; skip trailing zeros if B+C=32
+	JR Z,.done			; skip trailing zeros if B+C=32
 	LD B,A
 	XOR A
 .zero_tail:
@@ -837,11 +837,11 @@ SET_FILL_RANGE:
 	LD B,C
 	XOR A
 .bit_loop:
-	OR E			; accumulate bit into current byte
+	OR E				; accumulate bit into current byte
 	SLA E
-	JR NC,.next_bit		; still within same byte
+	JR NC,.next_bit			; still within same byte
 	OR (HL)
-	LD (HL),A		; flush byte and advance to next set byte
+	LD (HL),A			; flush byte and advance to next set byte
 	INC HL
 	XOR A
 	LD E,01H
@@ -908,14 +908,14 @@ STR_COPY_TAIL:
 	INC HL
 	EX (SP),HL
 	CP C
-	JR C,.len_clamped	; truncate to dst capacity A
+	JR C,.len_clamped		; truncate to dst capacity A
 	LD A,C
 .len_clamped:
 	LD (DE),A
 	INC DE
 	INC HL
 	OR A
-	JR Z,.done		; empty string -> skip LDIR
+	JR Z,.done			; empty string -> skip LDIR
 	LD C,A
 	LDIR
 .done:
@@ -1008,7 +1008,7 @@ VAL_RANGE_CHECK:
 	SBC HL,DE
 	OR A
 	SBC HL,BC
-	JR NC,.out_of_range	; HL < lo or HL >= lo + len
+	JR NC,.out_of_range		; HL < lo or HL >= lo + len
 	ADD HL,BC
 	ADD HL,DE
 	RET
@@ -1179,7 +1179,7 @@ INT_MUL:
 	OR A
 	LD A,10H
 	JR NZ,.bit_loop
-	LD D,E			; fast path: multiplier fits in 8 bits
+	LD D,E				; fast path: multiplier fits in 8 bits
 	LD A,08H
 .bit_loop:
 	ADD HL,HL
@@ -1212,7 +1212,7 @@ INT_DIV:
 	ADC HL,HL
 	SBC HL,BC
 	JR NC,.sub_ok
-	ADD HL,BC		; restore remainder if < divisor
+	ADD HL,BC			; restore remainder if < divisor
 	SCF
 .sub_ok:
 	CCF
@@ -1301,7 +1301,7 @@ INT_CMP:
 
 ; Signed 16-bit absolute value | Pascal: Abs(HL) -> HL
 INT_ABS:
-	BIT 7,H		; IF HL < 0 THEN HL := -HL
+	BIT 7,H				; IF HL < 0 THEN HL := -HL
 	RET Z
 ; Two's complement HL := -HL
 NEGATE_HL:
@@ -1383,7 +1383,7 @@ INT_TO_DECIMALS:
 	JR NZ,EMIT_DEC_DIGIT
 	DEC B
 	RET Z
-EMIT_DEC_DIGIT:			; store decimal digit as ascii in IX-buffer and advance IX
+EMIT_DEC_DIGIT:				; store decimal digit as ascii in IX-buffer and advance IX
 	ADD A,'0'
 	LD (IX+0),A
 	INC IX
@@ -1393,7 +1393,7 @@ EMIT_DEC_DIGIT:			; store decimal digit as ascii in IX-buffer and advance IX
 ; In: IX=ASCII ptr -> Out: HL=value, IX past last digit, CF=1 on overflow
 READ_INT:
 	LD A,(IX+0)
-	SUB '$'			; C=0 -> $hex mode; C!=0 -> decimal mode
+	SUB '$'				; C=0 -> $hex mode; C!=0 -> decimal mode
 	LD C,A
 	LD HL,0000H
 	JR NZ,.parse_digit
@@ -1403,46 +1403,46 @@ READ_INT:
 	LD A,(IX+0)
 	CALL TOUPPER
 	SUB '0'
-	JR C,.done		; < '0' -> end of number
+	JR C,.done			; < '0' -> end of number
 	CP 0AH
-	JR C,.accum_digit	; '0'..'9'
-	INC C			; 'A'..'F' only valid in $hex mode (C=0)
+	JR C,.accum_digit		; '0'..'9'
+	INC C				; 'A'..'F' only valid in $hex mode (C=0)
 	DEC C
 	JR NZ,.done
-	SUB 07H			; map 'A'..'F' to 10..15
+	SUB 07H				; map 'A'..'F' to 10..15
 	CP 0AH
-	JR C,.done		; reject ':'..'@'
+	JR C,.done			; reject ':'..'@'
 	CP 10H
-	JR NC,.done		; reject > 'F'
+	JR NC,.done			; reject > 'F'
 .accum_digit:
-	LD D,H			; DE = old HL
+	LD D,H				; DE = old HL
 	LD E,L
-	ADD HL,HL		; HL = 2 * old
+	ADD HL,HL			; HL = 2 * old
 	RET C
-	ADD HL,HL		; HL = 4 * old
+	ADD HL,HL			; HL = 4 * old
 	RET C
 	INC C
 	DEC C
-	JR NZ,.mul_finish	; decimal: keep DE = old HL -> (4+1)*2 = *10
-	LD D,H			; hex: set DE = 4 * old -> (4+4)*2 = *16
+	JR NZ,.mul_finish		; decimal: keep DE = old HL -> (4+1)*2 = *10
+	LD D,H				; hex: set DE = 4 * old -> (4+4)*2 = *16
 	LD E,L
 .mul_finish:
-	ADD HL,DE		; *5 (dec) or *8 (hex)
+	ADD HL,DE			; *5 (dec) or *8 (hex)
 	RET C
-	ADD HL,HL		; *10 (dec) or *16 (hex)
+	ADD HL,HL			; *10 (dec) or *16 (hex)
 	RET C
 	LD E,A
 	LD D,00H
-	ADD HL,DE		; + digit
+	ADD HL,DE			; + digit
 	RET C
 	JR .next_char
 
 .done:
 	LD A,C
 	OR A
-	RET Z			; $hex allows full 0..FFFFh (CF=0)
+	RET Z				; $hex allows full 0..FFFFh (CF=0)
 	LD A,H
-	ADD A,A			; decimal > 32767 (bit 7 of H set) -> CF=1 overflow
+	ADD A,A				; decimal > 32767 (bit 7 of H set) -> CF=1 overflow
 	RET
 
 ; Concatenates two strings on CPU stack | Pascal: s1 + s2 (Err 01h if len > 255)
@@ -1489,20 +1489,20 @@ RAISE_STR_OVERFLOW:
 STR_COPY:
 	POP IX
 	CALL HL_TO_A
-	LD D,A			; D = max count
+	LD D,A				; D = max count
 	POP HL
 	CALL STRPOS_HL_TO_A
-	LD E,A			; E = 1-based start index
+	LD E,A				; E = 1-based start index
 	POP HL
 	PUSH HL
-	LD A,L			; L = source string length
+	LD A,L				; L = source string length
 	SUB E
-	JR C,.empty		; start > len(s) -> empty
+	JR C,.empty			; start > len(s) -> empty
 	INC D
 	DEC D
-	JR Z,.empty		; count = 0 -> empty
+	JR Z,.empty			; count = 0 -> empty
 	CP D
-	JR C,.clamped		; remaining chars <= count
+	JR C,.clamped			; remaining chars <= count
 	LD C,D
 	LD B,00H
 	LD H,B
@@ -1516,7 +1516,7 @@ STR_COPY:
 	LD H,B
 	ADD HL,SP
 	LD A,C
-	LDDR			; slide substring to top of stack
+	LDDR				; slide substring to top of stack
 	EX DE,HL
 	JR .set_len
 
@@ -1557,24 +1557,24 @@ STR_POS:
 	LD D,H
 	ADD HL,SP
 	LD E,(HL)
-	LD C,E			; C = len(str)
+	LD C,E				; C = len(str)
 	INC HL
 	PUSH HL
 	ADD HL,DE
 	LD E,(HL)
-	LD B,E			; B = len(substr)
+	LD B,E				; B = len(substr)
 	INC HL
 	PUSH HL
 	ADD HL,DE
 	PUSH HL
-	POP IY			; IY = SP after popping both strings
-	POP DE			; DE = substr chars
-	POP HL			; HL = str chars
+	POP IY				; IY = SP after popping both strings
+	POP DE				; DE = substr chars
+	POP HL				; HL = str chars
 	LD A,C
 	SUB B
-	JR C,.not_found		; len(str) < len(substr)
+	JR C,.not_found			; len(str) < len(substr)
 	INC A
-	LD C,A			; C = number of start positions to try
+	LD C,A				; C = number of start positions to try
 .try_pos:
 	PUSH BC
 	PUSH DE
@@ -1603,7 +1603,7 @@ STR_POS:
 	LD HL,0000H
 	ADD HL,SP
 	EX DE,HL
-	SBC HL,DE		; HL = 1-based match offset
+	SBC HL,DE			; HL = 1-based match offset
 .done:
 	LD SP,IY
 	JP (IX)
@@ -1613,19 +1613,19 @@ STR_POS:
 STR_DELETE:
 	POP IX
 	CALL HL_TO_A
-	LD C,A			; C = count
+	LD C,A				; C = count
 	POP HL
 	CALL STRPOS_HL_TO_A
-	LD E,A			; E = 1-based index
-	POP HL			; HL = string ptr
+	LD E,A				; E = 1-based index
+	POP HL				; HL = string ptr
 	LD A,(HL)
 	SUB E
-	JR C,.done		; index > len(s) -> no-op
+	JR C,.done			; index > len(s) -> no-op
 	INC C
 	DEC C
-	JR Z,.done		; count = 0 -> no-op
+	JR Z,.done			; count = 0 -> no-op
 	SUB C
-	JR C,.truncate		; index + count > len(s) -> truncate at index-1
+	JR C,.truncate			; index + count > len(s) -> truncate at index-1
 	PUSH AF
 	LD A,(HL)
 	SUB C
@@ -1639,7 +1639,7 @@ STR_DELETE:
 	POP AF
 	INC A
 	LD C,A
-	LDIR			; shift tail left over deleted slice
+	LDIR				; shift tail left over deleted slice
 	JR .done
 
 .truncate:
@@ -1653,9 +1653,9 @@ STR_DELETE:
 STR_INSERT:
 	POP IX
 	CALL STRPOS_HL_TO_A
-	LD C,A			; C = 1-based index
+	LD C,A				; C = 1-based index
 	POP DE
-	LD (FIO_FLAG1),DE	; save dst string ptr
+	LD (FIO_FLAG1),DE		; save dst string ptr
 	LD HL,0000H
 	ADD HL,SP
 	LD A,(DE)
@@ -1667,14 +1667,14 @@ STR_INSERT:
 .clamp_len:
 	LD A,B
 .store_len:
-	LD (DE),A		; new len = min(len(dst) + len(src), max)
+	LD (DE),A			; new len = min(len(dst) + len(src), max)
 	POP AF
-	LD D,A			; D = old len(dst)
-	LD E,(HL)		; E = len(src)
+	LD D,A				; D = old len(dst)
+	LD E,(HL)			; E = len(src)
 	SUB C
-	JR C,.append_pos	; index > old len(dst)
+	JR C,.append_pos		; index > old len(dst)
 	INC A
-	LD L,A			; L = tail bytes after index
+	LD L,A				; L = tail bytes after index
 	LD A,D
 	ADD A,E
 	JR C,.clip_tail
@@ -1708,7 +1708,7 @@ STR_INSERT:
 	EX DE,HL
 	POP HL
 	LD C,A
-	LDDR			; open gap for src
+	LDDR				; open gap for src
 	POP DE
 	POP BC
 	JR .copy_src
@@ -1735,7 +1735,7 @@ STR_INSERT:
 	LD HL,0001H
 	ADD HL,SP
 	LD C,A
-	LDIR			; copy src into gap
+	LDIR				; copy src into gap
 .pop_src:
 	LD HL,0000H
 	LD D,H
@@ -1814,7 +1814,7 @@ STR_CMP_ORDER:
 	DEC B
 	DEC C
 .dummy_skip:
-	db	18H		; skip-trick prefix (JR 0A00H; swallows next instruction)
+	db	18H			; skip-trick prefix (JR 0A00H; swallows next instruction)
 	RST 20H
 ; Validates 1-based string index HL (1..255 -> A; Err 02h if 0 or >255)
 STRPOS_HL_TO_A:
@@ -2832,7 +2832,7 @@ EQUAL:
 ; Random real in [0.0, 1.0) | Pascal: Random -> BC:DE:HL
 RANDOM_REAL:
 	CALL RND_STEP
-	LD HL,0080H		; H=00h (mantissa LSB), L=80h (exp 2^-1)
+	LD HL,0080H			; H=00h (mantissa LSB), L=80h (exp 2^-1)
 	LD A,20H
 .norm_loop:
 	BIT 7,B
@@ -2844,7 +2844,7 @@ RANDOM_REAL:
 	DEC L
 	DEC A
 	JR NZ,.norm_loop
-	LD L,A			; all 32 bits 0 -> exponent 0 (0.0)
+	LD L,A				; all 32 bits 0 -> exponent 0 (0.0)
 .done:
 	RES 7,B
 	RET
@@ -2855,7 +2855,7 @@ REAL_ROUND:
 	EXX
 	CALL AC1
 	JR Z,.pos_half
-	SET 7,B			; subtract 0.5 for negative x
+	SET 7,B				; subtract 0.5 for negative x
 .pos_half:
 	DEC L
 	CALL FPADD
@@ -2864,14 +2864,14 @@ REAL_ROUND:
 REAL_TRUNC:
 	OR A
 	BIT 7,L
-	JR Z,.ret_zero		; |x| < 1.0 -> 0
+	JR Z,.ret_zero			; |x| < 1.0 -> 0
 	BIT 7,B
 	EX AF,AF'
 	SET 7,B
 .shift_loop:
 	LD A,8FH
 	CP L
-	JR C,.overflow		; exp > 14 (|x| >= 32768)
+	JR C,.overflow			; exp > 14 (|x| >= 32768)
 	JR Z,.shift_done
 	CALL SRIGHT
 	INC L
@@ -3195,7 +3195,7 @@ PARSE_REAL:
 	EXX
 	BIT 6,B
 	SCF
-	RET NZ			; second '.' -> syntax error
+	RET NZ				; second '.' -> syntax error
 	SET 6,B
 	EXX
 .next_char:
@@ -3222,7 +3222,7 @@ PARSE_REAL:
 	RET C
 	BIT 6,B
 	JR Z,.int_digit
-	DEC C			; fractional digit decrements base-10 exponent
+	DEC C				; fractional digit decrements base-10 exponent
 .int_digit:
 	EXX
 	JR .next_char
@@ -3498,7 +3498,7 @@ SET_TEST_RESULT:
 	ADD HL,SP
 	LD A,(HL)
 	OR A
-	JR Z,.test_bit		; elem <= 255 -> test bit in stack set
+	JR Z,.test_bit			; elem <= 255 -> test bit in stack set
 	XOR A
 	JR .pop_set
 
@@ -3518,7 +3518,7 @@ SET_TEST_RESULT:
 	JP (IX)
 
 ASSIGN_EMBEDDED:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; Assign(f, name) with inline/stacked string | Pascal: Assign(f, s)
 ; In: TOS=string, next=FIB ptr -> Out: FCB or logical dev code stored in FIB
@@ -3610,7 +3610,7 @@ ASSIGN_CURSTR:
 	db	'AUX', FIB_IN | FIB_OUT | FIB_DEV_AUX
 	db	'USR', FIB_IN | FIB_OUT | FIB_DEV_USR
 REWRITE_TEXT:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; Opens or creates text file | Pascal: Reset(f) / Rewrite(f) (FIO_FLAG1: 0=Reset, nonzero=Rewrite)
 RESET_TEXT:
@@ -3632,9 +3632,9 @@ RESET_TEXT:
 	LD HL,(FILE_PTR)
 	LD A,(FIO_FLAG1)
 	OR A
-	LD BC,8080H		; Reset: flags=FIB_IN, buf_pos=80h (empty/unloaded)
+	LD BC,8080H			; Reset: flags=FIB_IN, buf_pos=80h (empty/unloaded)
 	JR Z,.set_flags
-	LD BC,0040H		; Rewrite: flags=FIB_OUT, buf_pos=00h
+	LD BC,0040H			; Rewrite: flags=FIB_OUT, buf_pos=00h
 .set_flags:
 	LD (HL),C
 	INC HL
@@ -3650,13 +3650,13 @@ FILE_OPEN:
 	EX DE,HL
 	LD A,(FIO_FLAG1)
 	OR A
-	LD BC,020FH		; B=IOERR_NOT_FOUND, C=BDOS_OPEN
+	LD BC,020FH			; B=IOERR_NOT_FOUND, C=BDOS_OPEN
 	JR Z,.do_bdos
 	PUSH DE
 	LD C,BDOS_DELETE
 	CALL CPM_BDOS
 	POP DE
-	LD BC,0316H		; B=IOERR_DIR_FULL, C=BDOS_MAKE
+	LD BC,0316H			; B=IOERR_DIR_FULL, C=BDOS_MAKE
 .do_bdos:
 	PUSH BC
 	CALL CPM_BDOS
@@ -3748,7 +3748,7 @@ SELECT_OUTPUT:
 
 ; --- 150CH ---
 INPUT_SELECT:
-	db	03Eh		; skip-trick prefix (LD A, 0AFh; swallows XOR A)
+	db	03Eh			; skip-trick prefix (LD A, 0AFh; swallows XOR A)
 PREPINPUT:
 	XOR A
 	EX (SP),HL
@@ -3787,19 +3787,19 @@ EDITINP:
 .read_key:
 	CALL CON_IN_A
 	LD (HL),A
-	LD E,01H		; E=1 -> erase 1 char; E=0 -> erase whole line
-	CP 08H			; BS?
+	LD E,01H			; E=1 -> erase 1 char; E=0 -> erase whole line
+	CP 08H				; BS?
 	JR Z,.erase
-	CP 7FH			; DEL?
+	CP 7FH				; DEL?
 	JR Z,.erase
 	DEC E
-	CP 18H			; ^X (clear line)?
+	CP 18H				; ^X (clear line)?
 	JR Z,.erase
-	CP 1BH			; ESC (clear line)?
+	CP 1BH				; ESC (clear line)?
 	JR Z,.erase
-	CP 1AH			; ^Z (EOF)?
+	CP 1AH				; ^Z (EOF)?
 	JR Z,.ctrl_z
-	CP 0DH			; CR (Enter)?
+	CP 0DH				; CR (Enter)?
 	JR Z,.enter
 	CP ' '
 	JR C,.read_key
@@ -3894,7 +3894,7 @@ READ_TEXT:
 READ_TEXT_DEV:
 	DEC A
 	JR NZ,.dev_kbd
-	LD HL,(BUF_NEXT)	; CON/TRM (dev 1): line-buffered input
+	LD HL,(BUF_NEXT)		; CON/TRM (dev 1): line-buffered input
 	LD DE,(BUF_LAST)
 	OR A
 	SBC HL,DE
@@ -3909,14 +3909,14 @@ READ_TEXT_DEV:
 	JR FIB_STORE_LOOKAHEAD
 
 .dev_kbd:
-	DEC A			; KBD (dev 2): unbuffered console input
+	DEC A				; KBD (dev 2): unbuffered console input
 	JR NZ,.dev_aux
 	CALL JP_CONIN
 	LD A,L
 	JR FIB_STORE_LOOKAHEAD
 
 .dev_aux:
-	DEC A			; skip LST (dev 3, output-only) -> AUX (dev 4)
+	DEC A				; skip LST (dev 3, output-only) -> AUX (dev 4)
 	DEC A
 	JR NZ,.dev_usr
 	CALL JP_AUXIN
@@ -3924,7 +3924,7 @@ READ_TEXT_DEV:
 	JR FIB_STORE_LOOKAHEAD
 
 .dev_usr:
-	CALL JP_USRIN		; USR (dev 5)
+	CALL JP_USRIN			; USR (dev 5)
 	LD A,L
 FIB_STORE_LOOKAHEAD:
 	LD HL,(FILE_PTR)
@@ -3950,7 +3950,7 @@ READ_TOKEN_005D:
 	LD A,(HL)
 	AND 0FH
 	CP 06H
-	JR Z,.done		; Str/Val pseudo-file already has token in DEFAULT_FCB
+	JR Z,.done			; Str/Val pseudo-file already has token in DEFAULT_FCB
 .skip_ws:
 	CALL READ_TEXT
 	CP '!'
@@ -4015,7 +4015,7 @@ READ_CHAR:
 	RET
 
 READBYTE:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; Reads signed 16-bit integer from (FILE_PTR) into (HL) | Pascal: Read(f, int)
 READ_INTEGER:
@@ -4189,7 +4189,7 @@ WRITE_INTEGER:
 	LD IX,(BUF_POS)
 	BIT 7,H
 	JR Z,.signed_val
-	CALL NEGATE_HL		; negative width -> unsigned value
+	CALL NEGATE_HL			; negative width -> unsigned value
 	EX DE,HL
 	JR .format_int
 
@@ -4321,22 +4321,22 @@ WRITE_CR_NL:
 
 ; --- 1807H ---
 TEXT_SEOLN:
-	LD DE,010DH		; D=1 (skip blanks/ctrl), E=CR (SeekEoln)
+	LD DE,010DH			; D=1 (skip blanks/ctrl), E=CR (SeekEoln)
 	JR TEXT_EOF_EOLN
 
 ; --- 180CH ---
 EOLN:
-	LD DE,000DH		; D=0 (no skip), E=CR (Eoln)
+	LD DE,000DH			; D=0 (no skip), E=CR (Eoln)
 	JR TEXT_EOF_EOLN
 
 ; --- 1811H ---
 TEXT_SEOF:
-	LD DE,011AH		; D=1 (skip blanks/ctrl), E=^Z (SeekEof)
+	LD DE,011AH			; D=1 (skip blanks/ctrl), E=^Z (SeekEof)
 	JR TEXT_EOF_EOLN
 
 ; --- 1816H ---
 TEXT_EOF:
-	LD DE,001AH		; D=0 (no skip), E=^Z (Eof)
+	LD DE,001AH			; D=0 (no skip), E=^Z (Eof)
 ; Shared Eof/Eoln/SeekEof/SeekEoln check on text FIB at HL
 TEXT_EOF_EOLN:
 	LD (FILE_PTR),HL
@@ -4344,30 +4344,30 @@ TEXT_EOF_EOLN:
 	JR Z,.false
 .peek_loop:
 	PUSH DE
-	CALL READ_TEXT		; peek next char (also returns 1AH on CP/M sector EOF)
+	CALL READ_TEXT			; peek next char (also returns 1AH on CP/M sector EOF)
 	POP DE
-	CP E			; matches CR (0DH) or ^Z (1AH)?
+	CP E				; matches CR (0DH) or ^Z (1AH)?
 	JR Z,.true
-	CP 1AH			; EOF (^Z) also implies EOLN=TRUE
+	CP 1AH				; EOF (^Z) also implies EOLN=TRUE
 	JR Z,.true
-	CP '!'			; printable non-space char (>= 21H) -> FALSE
+	CP '!'				; printable non-space char (>= 21H) -> FALSE
 	JR NC,.false
-	INC D			; D=0 -> return FALSE; D=1 -> consume blank/ctrl & loop
+	INC D				; D=0 -> return FALSE; D=1 -> consume blank/ctrl & loop
 	DEC D
 	JR Z,.false
 	RES FIB_BUF_VALID,(HL)		; advance past blank/control char
 	JR .peek_loop
 
 .true:
-	LD HL,0001H		; TRUE
+	LD HL,0001H			; TRUE
 	RET
 
 .false:
-	LD HL,0000H		; FALSE
+	LD HL,0000H			; FALSE
 	RET
 
 TYPED_REWRITE:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; Opens typed/untyped file (FILE_PTR) with record size DE | Pascal: Reset/Rewrite(f, recsize)
 TYPED_RESET:
@@ -4629,7 +4629,7 @@ FILE_RW_NEXT:
 
 FILE_RW_EOF_ERR:
 	LD A,IOERR_READ_EOF
-	db	01H		; skip-trick prefix (LD BC,0D3EH; swallows next instruction)
+	db	01H			; skip-trick prefix (LD BC,0D3EH; swallows next instruction)
 IORES_SET_WRITE_FULL:
 	LD A,IOERR_WRITE_FULL
 	LD (IO_RES),A
@@ -4807,7 +4807,7 @@ FILE_LENGTH:
 	RET
 
 REWRITE_UNTYPED:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; Opens untyped file (FILE_PTR) with 128-byte blocks | Pascal: Reset/Rewrite(f)
 UNTYPED_RESET:
@@ -4914,7 +4914,7 @@ BLOCK_RW:
 	INC (HL)
 .r0_ok:
 	POP DE
-	LD HL,0080H		; advance DMA by 128-byte sector
+	LD HL,0080H			; advance DMA by 128-byte sector
 	ADD HL,DE
 	EX DE,HL
 	LD HL,(FIO_VAR)
@@ -5036,9 +5036,9 @@ CHAIN_SET_IORES:
 
 ; Pascal Execute(f) / Chain(f): open file, relocate CHAIN_EXEC_STUB to IO_VEC_TBL (00B0H) and run
 EXECUTE_FILE:
-	db	03Eh		; skip-trick prefix (LD A, 0AFh; swallows XOR A -> .COM at 0100H)
+	db	03Eh			; skip-trick prefix (LD A, 0AFh; swallows XOR A -> .COM at 0100H)
 CHAIN_FILE:
-	XOR A			; A=00h -> CHAIN (.CHN at (0101H), keeping runtime)
+	XOR A				; A=00h -> CHAIN (.CHN at (0101H), keeping runtime)
 	LD (FIO_FLAG1),A
 	CALL HL_TO_FPOINTER
 	RET NZ
@@ -5065,10 +5065,10 @@ CHAIN_FILE:
 	LD A,(FIO_FLAG1)
 	OR A
 	JR NZ,.load_addr_ok
-	LD DE,(0101H)		; CHAIN target = byte after JP at 0100H (keeps runtime)
+	LD DE,(0101H)			; CHAIN target = byte after JP at 0100H (keeps runtime)
 .load_addr_ok:
 	LD SP,0100H
-	JP IO_VEC_TBL		; execute relocated CHAIN_EXEC_STUB at 00B0H
+	JP IO_VEC_TBL			; execute relocated CHAIN_EXEC_STUB at 00B0H
 
 ; ============================================================================
 ; CHAIN / EXECUTE relocatable loader stub (25 B, 1C2DH..1C45H)
@@ -5086,12 +5086,12 @@ CHAIN_EXEC_STUB:
 	LD C,BDOS_READSEQ
 	CALL CPM_BDOS
 	POP DE
-	LD HL,0080H		; advance DMA by 128-byte sector
+	LD HL,0080H			; advance DMA by 128-byte sector
 	ADD HL,DE
 	EX DE,HL
 	OR A
 	JR Z,.read_loop
-	JR 0100H		; relocated to 00B0H -> jumps to 0100H
+	JR 0100H			; relocated to 00B0H -> jumps to 0100H
 	ENT
 CHAIN_EXEC_STUB_END:
 
@@ -5159,7 +5159,7 @@ OVERLAY_LOAD:
 	LD HL,(DEFAULT_FCB_R0)
 	INC HL
 	LD (DEFAULT_FCB_R0),HL
-	LD HL,0080H		; advance DMA by 128-byte sector
+	LD HL,0080H			; advance DMA by 128-byte sector
 	ADD HL,DE
 	EX DE,HL
 	DEC BC
@@ -5242,7 +5242,7 @@ MEMAVAIL:
 
 ; Pascal Str(real, s): format real via WRITE_REAL into string buffer (STR_FIB_DUMMY)
 REAL_TO_STR:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; --- 1D22H ---
 ; Pascal Str(int, s): format integer via WRITE_INTEGER into string buffer
@@ -5278,7 +5278,7 @@ STR_VAL_RESTORE_FIB:
 
 ; Pascal Val(s, real, code): parse string via READ_REAL using STR_FIB_DUMMY
 STR_TO_REAL:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; --- 1D58H ---
 ; Pascal Val(s, int, code): parse string via READ_INTEGER using STR_FIB_DUMMY
@@ -5329,12 +5329,12 @@ STR_TO_INT:
 	JR STR_VAL_RESTORE_FIB
 
 STR_FIB_DUMMY:
-	dw	00C6H		; pseudo-FIB for STR/VAL (in+out, dev 6)
+	dw	00C6H			; pseudo-FIB for STR/VAL (in+out, dev 6)
 
 ; --- 1DACH ---
 RANDOMIZE:
 	LD A,R
-	LD (RND_SEED_HI+1),A	; seed top byte of 32-bit RND_SEED (00D8H..00DBH) from Z80 R reg
+	LD (RND_SEED_HI+1),A		; seed top byte of 32-bit RND_SEED (00D8H..00DBH) from Z80 R reg
 	RET
 
 ; --- 1DB2H ---
@@ -5429,7 +5429,7 @@ RST38_HANDLER:
 	POP AF
 	LD (CBREAK_FLAG),A
 	LD A,L
-	CP CTRL_C		; ^C?
+	CP CTRL_C			; ^C?
 	RET NZ
 	POP IX
 	JR USER_BREAK_ERR
@@ -5528,7 +5528,7 @@ EXIT_STUB:
 	LD A,(STAND_ALONE)
 	OR A
 	JP Z,MONITOR.REENTER
-	JP CPM_WBOOT		; exit program (CP/M warm boot)
+	JP CPM_WBOOT			; exit program (CP/M warm boot)
 
 ; Default ErrorPtr target (no user ErrorPtr installed): discard (err_no, err_ofs) and return
 ERR_DEFAULT_HANDLER:

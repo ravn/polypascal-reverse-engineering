@@ -108,7 +108,7 @@ EMIT_BYTE:
 	LD HL,(REL_ERR_POS)
 	OR A
 	SBC HL,DE
-	COMP_ERR_Z 200		; Monitor FIND: target PC reached (03_MONITOR.ASM)
+	COMP_ERR_Z 200			; Monitor FIND: target PC reached (03_MONITOR.ASM)
 	JR .pop_done
 
 .to_com:
@@ -140,14 +140,14 @@ CHECK_MEM_OVERFLOW:
 	LD HL,(SYM_PTR)
 	SCF
 	SBC HL,DE
-	COMP_ERR_C 69		; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_C 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH IY
 	POP DE
 	LD HL,(DATA_PTR)
 	DEC H
 	DEC H
 	SBC HL,DE
-	COMP_ERR_C 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP DE
 	POP HL
 	RET
@@ -184,7 +184,7 @@ ALLOC_DATA_MEM:
 	LD HL,(DATA_PTR)
 	OR A
 	SBC HL,DE
-	COMP_ERR_C 70		; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD (DATA_PTR),HL
 	JR CHECK_MEM_OVERFLOW
 
@@ -363,7 +363,7 @@ COM_SECTOR_IO:
 	RET Z
 	CP 03H
 	RET Z
-	COMP_ERR 250		; Disk/output write error (03_MONITOR.ASM)
+	COMP_ERR 250			; Disk/output write error (03_MONITOR.ASM)
 PUSH_DESC2:
 	EXX
 	LD DE,DESC2.ADDR_MODE
@@ -444,7 +444,7 @@ PARSE_NEW_IDENT:
 	LD A,(IX+0)
 	CALL IS_IDENT_START
 PARSE_NEW_IDENT_CHK:
-	COMP_ERR_C 55		; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_C 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CALL CHECK_DUP_IDENT
 STORE_IDENT_NAME:
 	CALL SCAN_KW_TABLE
@@ -469,7 +469,7 @@ STORE_IDENT_NAME:
 PARSE_IDENT_NODUP:
 	LD A,(IX+0)
 	CALL IS_IDENT_START
-	COMP_ERR_C 55		; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_C 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	JR STORE_IDENT_NAME
 
 SYM_LINK_ENTRY:
@@ -675,7 +675,7 @@ SCAN_KW_TABLE:
 	CALL MATCH_KW_TBL_HL
 	POP HL
 	JR NZ,.tbl_loop
-	COMP_ERR 91		; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	COMP_ERR 91			; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 CHECK_DUP_IDENT:
 	LD A,(REC_SCOPE_ID)
 	LD C,A
@@ -683,7 +683,7 @@ CHECK_DUP_IDENT:
 	LD A,(SYM_CACHE_KIND)
 	OR A
 	RET Z
-	COMP_ERR 4		; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	COMP_ERR 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 MATCH_LBRACK:
 	LD A,'['
 	CALL MATCH_CHAR
@@ -748,53 +748,53 @@ MATCH_CHAR:
 EXPECT_LBRACK:
 	CALL MATCH_LBRACK
 	RET Z
-	COMP_ERR 56		; '[' eller '(.' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 56			; '[' eller '(.' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_RBRACK:
 	CALL MATCH_RBRACK
 	RET Z
-	COMP_ERR 57		; ']' eller '.)' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 57			; ']' eller '.)' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_COLON:
 	CALL MATCH_COLON
 	RET Z
-	COMP_ERR 58		; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_SEMI:
 	CALL MATCH_SEMI
 	RET Z
 ERR_SEMI_EXP:
-	COMP_ERR 59		; ';' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 59			; ';' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_STMT_SEMI:
 	CALL MATCH_SEMI
 	RET Z
 	LD A,(COMP_STMT_EMPTY)
 	OR A
 	JR Z,ERR_SEMI_EXP
-	COMP_ERR 60		; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 60			; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_COMMA:
 	CALL MATCH_COMMA
 	RET Z
-	COMP_ERR 61		; ',' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 61			; ',' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_LPAREN:
 	CALL MATCH_LPAREN
 	RET Z
-	COMP_ERR 62		; '(' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 62			; '(' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_RPAREN:
 	CALL MATCH_RPAREN
 	RET Z
-	COMP_ERR 63		; ')' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 63			; ')' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_EQ:
 	CALL MATCH_EQ
 	RET Z
-	COMP_ERR 64		; '=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 64			; '=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_ASSIGN:
 	CALL MATCH_KW_EXACT
 	dw	KW_ASSIGN		; expected keyword string
 	RET Z
-	COMP_ERR 65		; ':=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 65			; ':=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_OF:
 	CALL MATCH_KW_EXACT
-	dw	KW_OF		; expected keyword string
+	dw	KW_OF			; expected keyword string
 	RET Z
-	COMP_ERR 66		; OF forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 66			; OF forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 NEXT_CHAR_SKIP_WS:
 	CALL GET_SRC_CHAR
 
@@ -915,7 +915,7 @@ SKIP_WS_AND_COMMENTS:
 	JR Z,.dir_set_flag
 	DEC B
 	JR NZ,.dir_done
-	JR .inc_skip_sp		; {$I filename} include directive
+	JR .inc_skip_sp			; {$I filename} include directive
 
 .dir_set_flag:
 	LD HL,COMP_DIRECTIVES
@@ -967,7 +967,7 @@ SKIP_WS_AND_COMMENTS:
 	CALL BDOS_WRAPPER
 	POP HL
 	INC A
-	COMP_ERR_Z 68		; Fil findes ikke (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_Z 68			; Fil findes ikke (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,BAK_FCB
 	LD BC,CPM_FCB
 	LDIR
@@ -990,7 +990,7 @@ SKIP_WS_AND_COMMENTS:
 	RR L
 	LD A,H
 	OR A
-	COMP_ERR_Z 69		; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_Z 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD A,L
 	AND 80H
 	LD L,A
@@ -1026,7 +1026,7 @@ GET_SRC_CHAR:
 	PUSH HL
 	LD A,(SRC_EOF_FLAG)
 	OR A
-	COMP_ERR_NZ 67		; Programmet kan ikke slutte her (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_NZ 67			; Programmet kan ikke slutte her (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,(LINE_COUNT)
 	INC HL
 	LD (LINE_COUNT),HL
@@ -1108,7 +1108,7 @@ GET_SRC_CHAR:
 	POP BC
 	OR A
 	JR NZ,.inc_eof_sec
-	LD HL,0080H		; 128-byte CP/M sector size
+	LD HL,0080H			; 128-byte CP/M sector size
 	ADD HL,DE
 	EX DE,HL
 	DJNZ .inc_read_sec
@@ -1170,7 +1170,7 @@ GET_SRC_CHAR:
 	POP IY
 	POP IX
 	CP 03H
-	COMP_ERR_Z 255		; User Ctrl-C interrupt during compile (03_MONITOR.ASM)
+	COMP_ERR_Z 255			; User Ctrl-C interrupt during compile (03_MONITOR.ASM)
 	LD (PENDING_KEY),A
 	RET
 
@@ -1338,4 +1338,4 @@ ERROR_ABORT:
 .restore_sp:
 	LD SP,(COMP_SAVED_SP)
 
-	ENDMODULE	; COMPILER
+	ENDMODULE			; COMPILER

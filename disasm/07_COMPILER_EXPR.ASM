@@ -13,7 +13,7 @@ EXPR_TOP:
 	LD A,B
 	CP 0AH
 	RET Z
-	COMP_ERR 37		; Udtryk er ikke af typen integer (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 37			; Udtryk er ikke af typen integer (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 EXPR_NUM:
 	CALL REL_EXPR
 	LD A,B
@@ -21,13 +21,13 @@ EXPR_NUM:
 	RET Z
 	CP 09H
 	RET Z
-	COMP_ERR 84		; Integer eller real udtryk forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR 84			; Integer eller real udtryk forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 EXPR_BOOL:
 	CALL REL_EXPR
 	LD A,B
 	CP 0BH
 	RET Z
-	COMP_ERR 38		; Udtryk er ikke af typen boolean (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 38			; Udtryk er ikke af typen boolean (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 EXPR_SIMPLE:
 	CALL REL_EXPR
 CHECK_SIMPLE_EXPR:
@@ -35,7 +35,7 @@ CHECK_SIMPLE_EXPR:
 	CP 0AH
 	RET NC
 	CP 08H
-	COMP_ERR_NZ 39		; Udtryk er ikke af en simpel type (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 39			; Udtryk er ikke af en simpel type (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD B,0CH
 	LD HL,STRTOCHAR
 	JP EMIT_CALL
@@ -46,7 +46,7 @@ EXPR_STR:
 	CP 08H
 	RET Z
 	CP 0CH
-	COMP_ERR_NZ 40		; Udtryk er ikke af en strengtype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 40			; Udtryk er ikke af en strengtype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 EMIT_CHAR_TO_STR:
 	LD B,08H
 	CALL EMIT_INLINE_BYTES
@@ -102,7 +102,7 @@ REL_EXPR:
 	LD D,(HL)
 	LD A,D
 	OR E
-	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_Z 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	EX DE,HL
 	JR .emit_code
 
@@ -111,7 +111,7 @@ REL_EXPR:
 	CP 0AH
 	JR NC,.no_carry
 	CP 08H
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,STRTOCHAR
 	CALL EMIT_CALL
 	LD B,0CH
@@ -122,12 +122,12 @@ REL_EXPR:
 	POP DE
 	LD A,B
 	CP 03H
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,C
 	OR A
 	JR Z,.if_match_3
 	CP D
-	COMP_ERR_NZ 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 41			; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .if_match_3:
 	LD HL,SET_TEST_RESULT
 .emit_code:
@@ -175,7 +175,7 @@ ADD_EXPR:
 	RET NZ
 	LD A,B
 	CP 04H
-	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_Z 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,(HL)
 	PUSH AF
 	PUSH BC
@@ -211,7 +211,7 @@ ADD_EXPR:
 	CP 08H
 	JR Z,.if_match_2
 	CP 0AH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	POP AF
 	DEC A
 	JR Z,.emit_code
@@ -238,7 +238,7 @@ ADD_EXPR:
 .if_match_2:
 	POP AF
 	DEC A
-	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_Z 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,STR_CONCAT
 	JR .scan_loop_2
 
@@ -248,7 +248,7 @@ ADD_EXPR:
 	CP 0BH
 	JR Z,.emit_code_2
 	CP 0AH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; OR D; LD H,A
 	db	7CH, 0B2H, 67H
@@ -262,7 +262,7 @@ ADD_EXPR:
 	CP 0BH
 	JR Z,.emit_code_3
 	CP 0AH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; XOR D; LD H,A
 	db	7CH, 0AAH, 67H
@@ -285,7 +285,7 @@ MUL_EXPR:
 	RET NZ
 	LD A,B
 	CP 04H
-	COMP_ERR_Z 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_Z 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,(HL)
 	PUSH AF
 	PUSH BC
@@ -319,7 +319,7 @@ MUL_EXPR:
 	LD HL,REAL_MUL
 .scan_loop_2:
 	CP 09H
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .scan_loop_3:
 	CALL EMIT_CALL
 	JR .scan_loop
@@ -333,7 +333,7 @@ MUL_EXPR:
 	CP 0BH
 	JR Z,.emit_code
 	CP 0AH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	03H			; emit 3 byte(s): LD A,H; AND D; LD H,A
 	db	7CH, 0A2H, 67H
@@ -345,7 +345,7 @@ MUL_EXPR:
 
 .chk_next:
 	CP 0AH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,INT_DIV
 	DEC E
 	JR Z,.scan_loop_3
@@ -360,14 +360,14 @@ MUL_EXPR:
 
 .chk_next_2:
 	CALL MATCH_KW_EXACT
-	dw	KW_NOT		; expected keyword string
+	dw	KW_NOT			; expected keyword string
 	JR NZ,.alt_branch_2
 	CALL .alt_branch_2
 	LD A,B
 	CP 0AH
 	JR Z,.emit_code_2
 	CP 0BH
-	COMP_ERR_NZ 42		; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_INLINE_BYTES
 	db	04H			; emit 4 byte(s): LD A,L; XOR 01H; LD L,A
 	db	7DH, 0EEH, 01H, 6FH
@@ -496,7 +496,7 @@ COERCE_BINOP_ARGS:
 .on_carry:
 	LD A,B
 	CP D
-	COMP_ERR_NZ 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 41			; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CP 03H
 	JR NZ,.chk_next_3
 	LD A,E
@@ -508,7 +508,7 @@ COERCE_BINOP_ARGS:
 	LD C,E
 	OR A
 	RET Z
-	COMP_ERR 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 41			; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .chk_next_3:
 	CP 04H
 	RET NZ
@@ -522,7 +522,7 @@ COERCE_BINOP_ARGS:
 	RET Z
 	SBC HL,DE
 	RET Z
-	COMP_ERR 41		; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 41			; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 EXPR_FROM_CONST:
 	LD DE,REL_EXPR_TAIL
 	PUSH DE
@@ -615,20 +615,20 @@ EMIT_VAR_EXPR:
 
 .chk_next:
 	CP 01H
-	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 43			; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL EMIT_VAR_ADDR
 	LD HL,(DESC1.LO_ELEM)
 	LD A,(HL)
 	CP 0CH
-	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 43			; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(DESC1.HI_IDX)
 	LD A,(HL)
 	CP 0AH
-	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 43			; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(DESC1.SIZE)
 	LD A,H
 	OR A
-	COMP_ERR_NZ 43		; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 43			; Strukturerede variable tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD H,L
 	LD L,06H
 	CALL EMIT_WORD
@@ -656,7 +656,7 @@ PARSE_SET_OR_ATOM:
 	LD C,A
 .chk_next:
 	CP C
-	COMP_ERR_NZ 44		; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 44			; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	PUSH BC
 	CALL MATCH_KW_EXACT
 	dw	KW_DOTDOT		; expected keyword string
@@ -668,7 +668,7 @@ PARSE_SET_OR_ATOM:
 	POP BC
 	PUSH BC
 	CP C
-	COMP_ERR_NZ 44		; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 44			; Uens typer i mængde (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,SET_FILL_RANGE
 .emit_code:
 	CALL EMIT_CALL
@@ -697,7 +697,7 @@ PARSE_SET_OR_ATOM:
 
 .chk_next_4:
 	CALL MATCH_KW_EXACT
-	dw	KW_NIL		; expected keyword string
+	dw	KW_NIL			; expected keyword string
 	JR NZ,.alt_branch
 	LD HL,0000H
 	CALL EMIT_LD_HL
@@ -706,13 +706,13 @@ PARSE_SET_OR_ATOM:
 .alt_branch:
 	LD BC,0300H
 	CALL MATCH_SYM
-	COMP_ERR_NZ 45		; Syntaksfejl eller ukendt identifier i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 45			; Syntaksfejl eller ukendt identifier i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD D,(HL)
 	DEC HL
 	LD E,(HL)
 	LD A,(DE)
 	CP 0AH
-	COMP_ERR_C 83		; Fejlagtig brug af retype-facilitet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_C 83			; Fejlagtig brug af retype-facilitet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH AF
 	CALL ARG_SIMPLE_WRAP
 	POP AF
@@ -824,7 +824,7 @@ FN_PWRTEN:
 FN_SUCC:
 	LD A,23H
 .cont:
-	db	11H		; skip-trick prefix (LD DE,2B3EH; swallows next instruction)
+	db	11H			; skip-trick prefix (LD DE,2B3EH; swallows next instruction)
 
 ; --- 5A70H ---
 FN_PRED:
@@ -995,7 +995,7 @@ FN_TEXT_FILE_BOOL:
 	PUSH HL
 	CALL PARSE_OPT_FILE_ARG
 	CP 06H
-	COMP_ERR_NZ 73		; Tekstfil forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 73			; Tekstfil forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP HL
 	CALL EMIT_CALL
 	JR FN_RET_BOOL
@@ -1017,7 +1017,7 @@ FN_BINARY_FILE_INT:
 	POP DE
 	POP HL
 	CP 06H
-	COMP_ERR_Z 75		; Tekstfiler tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_Z 75			; Tekstfiler tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	CP 05H
 	JR Z,FN_EMIT_INT_CALL
 	EX DE,HL
@@ -1029,7 +1029,7 @@ FN_MEMAVAIL:
 	JR FN_EMIT_INT_CALL
 
 FN_BIOS:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; --- 5B98H ---
 FN_BIOSB:
@@ -1062,7 +1062,7 @@ FN_BIOS_BDOS_TAIL:
 	RET
 
 FN_BDOS:
-	db	3EH		; skip-trick prefix (LD A,AFH; swallows next instruction)
+	db	3EH			; skip-trick prefix (LD A,AFH; swallows next instruction)
 
 ; --- 5BCDH ---
 FN_BDOSB:
@@ -1185,7 +1185,7 @@ PARSE_OPT_FILE_ARG:
 
 .do_call:
 	CALL TRY_PARSE_FILE_VAR
-	COMP_ERR_NZ 74		; Filvariabel forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 74			; Filvariabel forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH AF
 	CALL EXPECT_RPAREN
 	POP AF
@@ -1380,7 +1380,7 @@ PARSE_VAR_OR_STR_CONST:
 	JR NZ,PARSE_VAR_ADDR
 	LD A,B
 	CP 08H
-	COMP_ERR_NZ 46		; Konstanter tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 46			; Konstanter tillades ikke her (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD L,18H
 	LD H,C
 	CALL EMIT_WORD
@@ -1401,7 +1401,7 @@ PARSE_VAR_OR_STR_CONST:
 PARSE_VAR_ADDR:
 	CALL .do_call
 	RET Z
-	COMP_ERR 34		; Fejlagtig eller ukendt variabel (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 34			; Fejlagtig eller ukendt variabel (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .do_call:
 	CALL TRY_PARSE_VAR
 	RET NZ
@@ -1464,7 +1464,7 @@ TRY_PARSE_VAR:
 
 .chk_next:
 	CALL MATCH_KW_EXACT
-	dw	KW_MEM		; expected keyword string
+	dw	KW_MEM			; expected keyword string
 	RET NZ
 	CALL BRACKET_EXPR_WRAP
 	LD A,0AH
@@ -1521,7 +1521,7 @@ TRY_PARSE_VAR:
 	CALL LOAD_TYPE_DESC2
 	LD A,(DESC2.TYPE_KIND)
 	CP B
-	COMP_ERR_NZ 47		; Udtrykstype er forskellig fra indextype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 47			; Udtrykstype er forskellig fra indextype (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD HL,(DESC2.LO_ELEM)
 	LD A,H
 	OR A
@@ -1667,7 +1667,7 @@ TRY_PARSE_VAR:
 	LD C,A
 	LD B,04H
 	CALL MATCH_SYM
-	COMP_ERR_NZ 48		; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR_NZ 48			; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .do_call_4:
 	CALL LOAD_VAR_AND_TYPE
 	LD HL,(DESC1.ADDR)
@@ -1760,20 +1760,20 @@ TRY_PARSE_VAR:
 PARSE_CONST:
 	CALL TRY_PARSE_CONST
 	RET Z
-	COMP_ERR 49		; Fejlagtig eller ukendt konstant (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 49			; Fejlagtig eller ukendt konstant (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 PARSE_INT_CONST:
 	CALL PARSE_CONST
 	LD A,B
 	CP 0AH
 	RET Z
-	COMP_ERR 50		; Integer konstant forventet (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	COMP_ERR 50			; Integer konstant forventet (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 PARSE_STR_CONST:
 	CALL PARSE_CONST
 	LD A,B
 	CP 08H
 	RET Z
 	CP 0CH
-	COMP_ERR_NZ 77		; Strengkonstant forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	COMP_ERR_NZ 77			; Strengkonstant forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD B,08H
 	RET
 
@@ -1787,7 +1787,7 @@ TRY_PARSE_CONST:
 	JR Z,APPLY_CONST_SIGN
 	INC E
 	DEC E
-	COMP_ERR_NZ 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_NZ 51			; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	DEC E
 	RET
 
@@ -1842,7 +1842,7 @@ CHECK_UNARY_SIGN:
 	RET
 
 .err_exit:
-	COMP_ERR 51		; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR 51			; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 TRY_PARSE_UCONST:
 	CALL .cont
 	RET Z
@@ -1922,7 +1922,7 @@ TRY_PARSE_UCONST:
 	INC IX
 	LD A,(IX+0)
 	OR A
-	COMP_ERR_Z 52		; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_Z 52			; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CP "'"
 	JR NZ,.alt_branch_2
 	INC IX
@@ -1939,7 +1939,7 @@ TRY_PARSE_UCONST:
 	INC IX
 	LD A,(IX+0)
 	OR A
-	COMP_ERR_Z 52		; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_Z 52			; Strengkonstant ikke afsluttet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	XOR 40H
 	INC IX
 .scan_loop_2:
@@ -1956,7 +1956,7 @@ TRY_PARSE_UCONST:
 	LD A,L
 	POP HL
 	POP BC
-	COMP_ERR_C 53		; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_C 53			; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	JR .scan_loop_2
 
 .alt_branch_3:
@@ -2001,15 +2001,15 @@ TRY_PARSE_UCONST:
 	JR Z,.do_call_2
 .do_call:
 	CALL PARSE_REAL
-	COMP_ERR_C 54		; Fejl i real konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_C 54			; Fejl i real konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	EXX
 	LD B,09H
 	JR .scan_loop_3
 
 .do_call_2:
 	CALL READ_INT
-	COMP_ERR_C 53		; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	COMP_ERR_C 53			; Fejl i integer konstant (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD B,0AH
 	JR .scan_loop_3
 
-	ENDMODULE	; COMPILER
+	ENDMODULE			; COMPILER

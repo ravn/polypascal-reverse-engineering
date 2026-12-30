@@ -58,17 +58,17 @@ COL:			dw	0	; 0-based cursor column
 ROW:			db	0	; 1-based cursor screen row
 GAP_END:		dw	0	; gap-buffer upper start (right half of text)
 BUF_END:		dw	0	; end of text in upper half of gap buffer
-XOFF:		dw	0		; horizontal scroll offset
+XOFF:			dw	0	; horizontal scroll offset
 TOP_PTR:		dw	0	; pointer to first visible line on screen
 DRAW_PTR:		dw	0	; current text ptr during incremental redraw
 BLK_START:		dw	0	; block begin marker (1EH) pointer
 BLK_END:		dw	0	; block end marker (1FH) pointer
 LINE_NUM:		dw	0	; current 1-based line number
-SCROLL_DELTA:	db	0		; signed pending vertical scroll line count
+SCROLL_DELTA:		db	0	; signed pending vertical scroll line count
 ADJ_MODE:		db	0	; block-indent adjust mode flag (FFh=active)
 ADJ_SHIFT:		db	0	; signed indent delta in ED_TOGGLE_ADJ
 ADJ_DIR:		db	0	; locked vertical dir (08h/09h) in ED_TOGGLE_ADJ
-FORCE_REDRAW:	db	0		; force immediate redraw before waiting for key
+FORCE_REDRAW:		db	0	; force immediate redraw before waiting for key
 FIND_FLAGS:		db	0	; find/replace option flags (bit 0=replace)
 MSG_FLAG:		db	0	; prompt/message active on status row 0
 STATUS_MODE:		db	0	; cached status-row mode in ED_PREP_STATUS_ROW
@@ -84,15 +84,27 @@ KEY_BUF:		ds	8	; multi-key sequence buffer (ALT_KEY_TBL/STD_KEY_TBL)
 ; ----------------------------------------------------------------------------
 ; 3. Compiler RAM Workspace (71F5H..728CH -> 72C0H ERM_BUF)
 ; ----------------------------------------------------------------------------
+TK_NONE		equ	00H		; TYPE_KIND: untyped / NIL
+TK_ARRAY	equ	01H		; TYPE_KIND: ARRAY
+TK_RECORD	equ	02H		; TYPE_KIND: RECORD
+TK_SET		equ	03H		; TYPE_KIND: SET
+TK_POINTER	equ	04H		; TYPE_KIND: ^pointer
+TK_TEXT		equ	06H		; TYPE_KIND: TEXT file
+TK_STRING	equ	08H		; TYPE_KIND: STRING[n]
+TK_REAL		equ	09H		; TYPE_KIND: REAL
+TK_INTEGER	equ	0AH		; TYPE_KIND: INTEGER / BYTE / subrange (>= ordinal)
+TK_BOOLEAN	equ	0BH		; TYPE_KIND: BOOLEAN
+TK_CHAR		equ	0CH		; TYPE_KIND: CHAR (0Dh+ = user enums)
+
 	STRUCT	TYPE_DESC
-ADDR_MODE:	db	0		; +00h: addr mode (0=direct, 1=stack/ind, 2=VAR-ptr)
-ADDR:		dw	0		; +01h: variable address / field offset
-TYPE_PTR:	dw	0		; +03h: pointer to type descriptor in symbol table
-TYPE_KIND:	db	0		; +05h: type kind (1=arr..C=char, D+=enum)
-SUBKIND:	db	0		; +06h: type subkind (record scope ID / modifier)
-LO_ELEM:	dw	0		; +07h: scalar lo-bound / elem type ptr / str max len
-HI_IDX:		dw	0		; +09h: scalar hi-bound / array index or target type
-SIZE:		dw	0		; +0Bh: type size in bytes
+ADDR_MODE:		db	0	; +00h: addr mode (0=direct, 1=stack/ind, 2=VAR-ptr)
+ADDR:			dw	0	; +01h: variable address / field offset
+TYPE_PTR:		dw	0	; +03h: pointer to type descriptor in symbol table
+TYPE_KIND:		db	0	; +05h: type kind (1=arr..C=char, D+=enum)
+SUBKIND:		db	0	; +06h: type subkind (record scope ID / modifier)
+LO_ELEM:		dw	0	; +07h: scalar lo-bound / elem type ptr / str max len
+HI_IDX:			dw	0	; +09h: scalar hi-bound / array index or target type
+SIZE:			dw	0	; +0Bh: type size in bytes
 	ENDS
 
 	org	71F5h
@@ -130,15 +142,15 @@ BLOCK_LVL:		db	0	; current block/procedure nesting level
 FOR_DEPTH:		db	0	; active FOR-loop stack depth (for GOTO check)
 OVR_FILE_SEQ:		db	0	; overlay file sequence counter (.000, .001)
 PROC_IS_FUNC:		db	0	; 0=PROCEDURE, non-zero=FUNCTION
-STMT_EMPTY:	db	0		; FFh at PARSE_STMT entry, cleared on any token
+STMT_EMPTY:		db	0	; FFh at PARSE_STMT entry, cleared on any token
 PROC_IS_OVR:		db	0	; FFh when compiling OVERLAY proc/func
 REC_IN_VARIANT:		db	0	; FFh when inside record CASE variant part
 CASE_LAST_JP:		db	0	; last CASE comparison jump opcode (CAh/DAh)
 CASE_EXPR_TYPE:		db	0	; CASE selector expression type kind
-DIRECTIVES:	db	0		; compiler directive bits (def E3h)
-STMT_FLAGS:	db	0		; DIRECTIVES snapshot for stmt/proc
+DIRECTIVES:		db	0	; compiler directive bits (def E3h)
+STMT_FLAGS:		db	0	; DIRECTIVES snapshot for stmt/proc
 INC_SAVED_FLAGS:	db	0	; saved DIRECTIVES across {$I file}
-RST38_USED:	db	0		; FFh if any stmt emitted RST 38h ({$U+})
+RST38_USED:		db	0	; FFh if any stmt emitted RST 38h ({$U+})
 EXPR_UNARY_SIGN:	db	0	; pending unary +/- sign in FACTOR
 SRC_EOF_FLAG:		db	0	; non-zero (1Ah) after main source EOF reached
 LN_FLAG:		db	0	; 0=READ/WRITE, non-zero=READLN/WRITELN
@@ -159,12 +171,12 @@ SYM_CACHE_LEN:		db	0	; cached ident length in SYM_FIND_COMMON
 SYM_CACHE_KIND:		db	0	; cached symbol kind (0=not found)
 SYM_CACHE_HL:		dw	0	; cached HL result from SYM_FIND_COMMON
 SYM_CACHE_DE:		dw	0	; cached DE result from SYM_FIND_COMMON
-BLK_WITH_MAX:	db	0		; current block max WITH nesting depth
+BLK_WITH_MAX:		db	0	; current block max WITH nesting depth
 WITH_MAX:		db	0	; {$W n} max WITH nesting depth (default 4)
 INC_SAVED_WITH_MAX:	db	0	; saved WITH_MAX across {$I file}
-WITH_DEPTH:	db	0		; active WITH nesting depth
+WITH_DEPTH:		db	0	; active WITH nesting depth
 WITH_ADDR:		dw	0	; base data addr of current block WITH ptr tbl
-WITH_SCOPES:	ds	9		; record scope IDs for active WITH levels
+WITH_SCOPES:		ds	9	; record scope IDs for active WITH levels
 DESC_RET:		dw	0	; saved return addr during PUSH/POP_DESC1/2
 SRC_PTR:		dw	0	; current char pointer in main source buffer
 SRC_LINE_START:		dw	0	; start-of-current-line ptr in main source

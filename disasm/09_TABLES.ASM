@@ -14,6 +14,21 @@
 	db	tag
 	ENDM
 
+; Emits an 8-byte type descriptor top-down for COPY_TYPE_DESC_8 (DEC HL -> DESC1/2).
+	MACRO	BUILTIN_TYPE label, kind, subkind, lo, hi, size
+	db	((size) >> 8) & 0FFH, (size) & 0FFH
+	db	((hi) >> 8) & 0FFH, (hi) & 0FFH
+	db	((lo) >> 8) & 0FFH, (lo) & 0FFH
+	db	subkind
+label:
+	db	kind
+	ENDM
+
+	MACRO	KW_INDEX payload_len, table_addr
+	db	payload_len
+	dw	table_addr
+	ENDM
+
 	MACRO	STR_LEN_TMP str
 _rev_cur = $
 	org	0F000h
@@ -80,96 +95,73 @@ _rev_i = _rev_i - 1
 ; ----------------------------------------------------------------------------
 SYMTAB_BUILTIN_IMG:
 	db	0C9H			; symtab sentinel
-	SYM_TYPE       "INTEGER",  TYPEDESC_INTEGER
-	SYM_TYPE       "CHAR",     TYPEDESC_CHAR
-	SYM_TYPE       "REAL",     TYPEDESC_REAL
-	SYM_TYPE       "BOOLEAN",  TYPEDESC_BOOLEAN
-	SYM_TYPE       "TEXT",     TYPEDESC_TEXT
-	SYM_TYPE       "BYTE",     TYPEDESC_BYTE
-	SYM_CONST_WORD "TRUE",     0001H, 0BH
-	SYM_CONST_WORD "FALSE",    0000H, 0BH
-	SYM_CONST_WORD "MAXINT",   7FFFH, 0AH
+	SYM_TYPE       "INTEGER",  INTEGER
+	SYM_TYPE       "CHAR",     CHAR
+	SYM_TYPE       "REAL",     REAL
+	SYM_TYPE       "BOOLEAN",  BOOLEAN
+	SYM_TYPE       "TEXT",     TEXT
+	SYM_TYPE       "BYTE",     BYTE_TYPE
+	SYM_CONST_WORD "TRUE",     0001H, TK_BOOLEAN
+	SYM_CONST_WORD "FALSE",    0000H, TK_BOOLEAN
+	SYM_CONST_WORD "MAXINT",   7FFFH, TK_INTEGER
 	SYM_CONST_REAL "PI",       82H, 21H, 0A2H, 0DAH, 0FH, 49H
-	SYM_VAR        "OUTPUT",   TYPEDESC_TEXT,    FIB_STDIO
-	SYM_VAR        "INPUT",    TYPEDESC_TEXT,    FIB_STDIO
-	SYM_VAR        "CON",      TYPEDESC_TEXT,    FIB_CON
-	SYM_VAR        "TRM",      TYPEDESC_TEXT,    FIB_CON
-	SYM_VAR        "KBD",      TYPEDESC_TEXT,    FIB_KBD
-	SYM_VAR        "LST",      TYPEDESC_TEXT,    FIB_LST
-	SYM_VAR        "AUX",      TYPEDESC_TEXT,    FIB_AUX
-	SYM_VAR        "USR",      TYPEDESC_TEXT,    FIB_USR
-	SYM_VAR        "BUFLEN",   TYPEDESC_BYTE,    BUF_LEN	; max Read/Readln line len 0..126 (s. 123)
-	SYM_VAR        "CLRHOM",   TYPEDESC_STR8,    CFG.CLRHOM	; clear screen + home cursor (s. 49)
-	SYM_VAR        "CLREOS",   TYPEDESC_STR8,    CFG.CLREOS	; clear to end of screen (s. 49)
-	SYM_VAR        "CLREOL",   TYPEDESC_STR8,    CFG.CLREOL	; clear to end of line (s. 49)
-	SYM_VAR        "INSLIN",   TYPEDESC_STR8,    CFG.INSLIN	; insert line (s. 49)
-	SYM_VAR        "DELLIN",   TYPEDESC_STR8,    CFG.DELLIN	; delete line (s. 49)
-	SYM_VAR        "RVSON",    TYPEDESC_STR8,    CFG.REVON	; reverse video on (s. 49)
-	SYM_VAR        "RVSOFF",   TYPEDESC_STR8,    CFG.REVOFF	; reverse video off (s. 49)
-	SYM_VAR        "INTON",    TYPEDESC_STR8,    CFG.INTON	; intensity/dim on (s. 49)
-	SYM_VAR        "INTOFF",   TYPEDESC_STR8,    CFG.INTOFF	; intensity/dim off (s. 49)
-	SYM_VAR        "ULNON",    TYPEDESC_STR8,    CFG.UNDON	; underline on (s. 49)
-	SYM_VAR        "ULNOFF",   TYPEDESC_STR8,    CFG.UNDOFF	; underline off (s. 49)
-	SYM_VAR        "BLKON",    TYPEDESC_STR8,    CFG.BLKON	; blink on (s. 49)
-	SYM_VAR        "BLKOFF",   TYPEDESC_STR8,    CFG.BLKOFF	; blink off (s. 49)
-	SYM_VAR        "ALLOFF",   TYPEDESC_STR8,    CFG.ATTROFF	; all attributes off (s. 49)
-	SYM_VAR        "HPTR",     TYPEDESC_INTEGER, HEAP_PTR	; heap pointer (s. 164, 167)
-	SYM_VAR        "RPTR",     TYPEDESC_INTEGER, RECUR_PTR	; recursion/proc stack pointer (s. 167)
-	SYM_VAR        "CBREAK",   TYPEDESC_BOOLEAN, CBREAK_FLAG	; {$C+} Ctrl-C break enable (s. 127)
-	SYM_VAR        "CSADDR",   TYPEDESC_INTEGER, JP_CONSTAT+1	; user CONSTAT vector addr (s. 143)
-	SYM_VAR        "CIADDR",   TYPEDESC_INTEGER, JP_CONIN+1	; user CONIN vector addr (s. 143)
-	SYM_VAR        "COADDR",   TYPEDESC_INTEGER, JP_CONOUT+1	; user CONOUT vector addr (s. 143)
-	SYM_VAR        "LOADDR",   TYPEDESC_INTEGER, JP_LISTOUT+1	; user LISTOUT vector addr (s. 143)
-	SYM_VAR        "AOADDR",   TYPEDESC_INTEGER, JP_AUXOUT+1	; user AUXOUT vector addr (s. 143)
-	SYM_VAR        "AIADDR",   TYPEDESC_INTEGER, JP_AUXIN+1	; user AUXIN vector addr (s. 143)
-	SYM_VAR        "UOADDR",   TYPEDESC_INTEGER, JP_USROUT+1	; user USROUT vector addr (s. 143)
-	SYM_VAR        "UIADDR",   TYPEDESC_INTEGER, JP_USRIN+1	; user USRIN vector addr (s. 143)
-	SYM_VAR        "EHADDR",   TYPEDESC_INTEGER, ERR_PTR	; user Error Handler Address (ErrorPtr)
+	SYM_VAR        "OUTPUT",   TEXT,         FIB_STDIO
+	SYM_VAR        "INPUT",    TEXT,         FIB_STDIO
+	SYM_VAR        "CON",      TEXT,         FIB_CON
+	SYM_VAR        "TRM",      TEXT,         FIB_CON
+	SYM_VAR        "KBD",      TEXT,         FIB_KBD
+	SYM_VAR        "LST",      TEXT,         FIB_LST
+	SYM_VAR        "AUX",      TEXT,         FIB_AUX
+	SYM_VAR        "USR",      TEXT,         FIB_USR
+	SYM_VAR        "BUFLEN",   BYTE_TYPE,    BUF_LEN	; max Read/Readln line len 0..126 (s. 123)
+	SYM_VAR        "CLRHOM",   STR8,         CFG.CLRHOM	; clear screen + home cursor (s. 49)
+	SYM_VAR        "CLREOS",   STR8,         CFG.CLREOS	; clear to end of screen (s. 49)
+	SYM_VAR        "CLREOL",   STR8,         CFG.CLREOL	; clear to end of line (s. 49)
+	SYM_VAR        "INSLIN",   STR8,         CFG.INSLIN	; insert line (s. 49)
+	SYM_VAR        "DELLIN",   STR8,         CFG.DELLIN	; delete line (s. 49)
+	SYM_VAR        "RVSON",    STR8,         CFG.REVON	; reverse video on (s. 49)
+	SYM_VAR        "RVSOFF",   STR8,         CFG.REVOFF	; reverse video off (s. 49)
+	SYM_VAR        "INTON",    STR8,         CFG.INTON	; intensity/dim on (s. 49)
+	SYM_VAR        "INTOFF",   STR8,         CFG.INTOFF	; intensity/dim off (s. 49)
+	SYM_VAR        "ULNON",    STR8,         CFG.UNDON	; underline on (s. 49)
+	SYM_VAR        "ULNOFF",   STR8,         CFG.UNDOFF	; underline off (s. 49)
+	SYM_VAR        "BLKON",    STR8,         CFG.BLKON	; blink on (s. 49)
+	SYM_VAR        "BLKOFF",   STR8,         CFG.BLKOFF	; blink off (s. 49)
+	SYM_VAR        "ALLOFF",   STR8,         CFG.ATTROFF	; all attributes off (s. 49)
+	SYM_VAR        "HPTR",     INTEGER,      HEAP_PTR	; heap pointer (s. 164, 167)
+	SYM_VAR        "RPTR",     INTEGER,      RECUR_PTR	; recursion/proc stack pointer (s. 167)
+	SYM_VAR        "CBREAK",   BOOLEAN,      CBREAK_FLAG	; {$C+} Ctrl-C break enable (s. 127)
+	SYM_VAR        "CSADDR",   INTEGER,      JP_CONSTAT+1	; user CONSTAT vector addr (s. 143)
+	SYM_VAR        "CIADDR",   INTEGER,      JP_CONIN+1	; user CONIN vector addr (s. 143)
+	SYM_VAR        "COADDR",   INTEGER,      JP_CONOUT+1	; user CONOUT vector addr (s. 143)
+	SYM_VAR        "LOADDR",   INTEGER,      JP_LISTOUT+1	; user LISTOUT vector addr (s. 143)
+	SYM_VAR        "AOADDR",   INTEGER,      JP_AUXOUT+1	; user AUXOUT vector addr (s. 143)
+	SYM_VAR        "AIADDR",   INTEGER,      JP_AUXIN+1	; user AUXIN vector addr (s. 143)
+	SYM_VAR        "UOADDR",   INTEGER,      JP_USROUT+1	; user USROUT vector addr (s. 143)
+	SYM_VAR        "UIADDR",   INTEGER,      JP_USRIN+1	; user USRIN vector addr (s. 143)
+	SYM_VAR        "EHADDR",   INTEGER,      ERR_PTR	; user Error Handler Address (ErrorPtr)
 SYMTAB_BUILTIN_END:
 
 ; --- 6BC3H..6C03H: Built-in 8-byte type descriptors (stored top-down) ---
-	db	00H, 02H, 7FH, 0FFH, 80H, 00H, 00H
-TYPEDESC_INTEGER:
-	db	00AH			; INTEGER (-32768..32767, 2B)
-	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
-TYPEDESC_CHAR:
-	db	00CH			; CHAR (0..255, 1B)
-	db	00H, 06H, 00H, 00H, 00H, 00H, 00H
-TYPEDESC_REAL:
-	db	009H			; REAL (6B)
-	db	00H, 01H, 00H, 01H, 00H, 00H, 00H
-TYPEDESC_BOOLEAN:
-	db	00BH			; BOOLEAN (0..1, 1B)
-	db	00H, 0B0H, 00H, 00H, 00H, 00H, 00H
-TYPEDESC_TEXT:
-	db	006H			; TEXT (FIB, 176B = 0B0H)
-	db	00H, 01H, 00H, 0FFH, 00H, 00H, 00H
-TYPEDESC_BYTE:
-	db	00AH			; BYTE (0..255, 1B)
-	db	00H, 09H, 00H, 00H, 00H, 00H, 00H
-TYPEDESC_STR8:
-	db	008H			; STRING[8] (9B, CRT config strings)
-	db	00H, 00H, 00H, 00H, 00H, 00H, 00H
-TYPEDESC_NONE:
-	db	000H			; untyped / NIL (0B)
+	BUILTIN_TYPE INTEGER,      TK_INTEGER, 0, -32768, 32767,   2	; INTEGER (-32768..32767, 2B)
+	BUILTIN_TYPE CHAR,         TK_CHAR,    0,      0,   255,   1	; CHAR (0..255, 1B)
+	BUILTIN_TYPE REAL,         TK_REAL,    0,      0,     0,   6	; REAL (6B)
+	BUILTIN_TYPE BOOLEAN,      TK_BOOLEAN, 0,      0,     1,   1	; BOOLEAN (0..1, 1B)
+	BUILTIN_TYPE TEXT,         TK_TEXT,    0,      0,     0, 176	; TEXT (FIB, 176B = 0B0H)
+	BUILTIN_TYPE BYTE_TYPE,    TK_INTEGER, 0,      0,   255,   1	; BYTE (0..255, 1B)
+	BUILTIN_TYPE STR8,         TK_STRING,  0,      0,     0,   9	; STRING[8] (9B, CRT config strings)
+	BUILTIN_TYPE NONE,         TK_NONE,    0,      0,     0,   0	; untyped / NIL (0B)
 
 ; --- 6C03H..6C18H: Reserved-word table index (db payload_len, dw table_addr) ---
 KW_INDEX_TBL:
-	db	00H
-	dw	KW_TABLE_START
-	db	01H
-	dw	DECL_KW_TBL
-	db	02H
-	dw	STMT_KW_TBL
-	db	01H
-	dw	FOR_DIR_KW_TBL
-	db	01H
-	dw	MUL_KW_TBL
-	db	01H
-	dw	ADD_KW_TBL
-	db	01H
-	dw	REL_KW_TBL
-	db	0FFH
+	KW_INDEX 00H, KW_TABLE_START	; 0: pure keywords (no payload)
+	KW_INDEX 01H, DECL_KW_TBL	; 1: 1-byte tag/opcode
+	KW_INDEX 02H, STMT_KW_TBL	; 2: 2-byte handler addr
+	KW_INDEX 01H, FOR_DIR_KW_TBL	; 1: 1-byte tag (TO/DOWNTO)
+	KW_INDEX 01H, MUL_KW_TBL	; 1: 1-byte opcode
+	KW_INDEX 01H, ADD_KW_TBL	; 1: 1-byte opcode
+	KW_INDEX 01H, REL_KW_TBL	; 1: 1-byte opcode
+	db	0FFH			; end-of-table sentinel
 
 ; --- 6C19H..6C76H: Standalone keywords & tokens ---
 KW_TABLE_START:
@@ -246,36 +238,45 @@ KW_CASE:
 	db	00H
 
 ; --- 6CE6H..6D29H: FOR direction & operator tables ---
+; FOR_DIR_KW_TBL tags are raw Z80 opcodes emitted directly by STMT_FOR.
+; Each *_OP_TBL falls through into *_KW_TBL (no 00H between them), so
+; KW_INDEX_TBL only rejects word operators as reserved words while the
+; expression parser matches both symbols and keywords.
+; MUL_* (0..6) and ADD_* (0..3) are sequential operator indices;
+; REL_OP_TBL tags are computed directly as byte offsets into REL_RTL_TBL;
+; 0FFH is the sentinel for IN (handled outside REL_RTL_TBL).
+REL_OP_IN	equ	0FFH		; special sentinel for IN (bypasses REL_RTL_TBL)
+
 FOR_DIR_KW_TBL:
-	KW_TAG	"TO", 23H
-	KW_TAG	"DOWNTO", 2BH
+	KW_TAG	"TO",     OP_INC_HL	; emits INC HL
+	KW_TAG	"DOWNTO", OP_DEC_HL	; emits DEC HL
 	db	00H
 MUL_OP_TBL:
-	KW_TAG	"*", 00H
-	KW_TAG	"/", 01H
+	KW_TAG	"*",      00H		; op index 0
+	KW_TAG	"/",      01H		; op index 1
 MUL_KW_TBL:
-	KW_TAG	"AND", 02H
-	KW_TAG	"DIV", 03H
-	KW_TAG	"MOD", 04H
-	KW_TAG	"SHL", 05H
-	KW_TAG	"SHR", 06H
+	KW_TAG	"AND",    02H		; op index 2
+	KW_TAG	"DIV",    03H		; op index 3
+	KW_TAG	"MOD",    04H		; op index 4
+	KW_TAG	"SHL",    05H		; op index 5
+	KW_TAG	"SHR",    06H		; op index 6
 	db	00H
 ADD_OP_TBL:
-	KW_TAG	"+", 00H
-	KW_TAG	"-", 01H
+	KW_TAG	"+",      00H		; op index 0
+	KW_TAG	"-",      01H		; op index 1
 ADD_KW_TBL:
-	KW_TAG	"OR", 02H
-	KW_TAG	"EXOR", 03H
+	KW_TAG	"OR",     02H		; op index 2
+	KW_TAG	"EXOR",   03H		; op index 3
 	db	00H
 REL_OP_TBL:
-	KW_TAG	"=", 00H
-	KW_TAG	"<>", 08H
-	KW_TAG	">=", 10H
-	KW_TAG	"<=", 18H
-	KW_TAG	">", 20H
-	KW_TAG	"<", 28H
+	KW_TAG	"=",      REL_RTL_EQ - REL_RTL_TBL
+	KW_TAG	"<>",     REL_RTL_NE - REL_RTL_TBL
+	KW_TAG	">=",     REL_RTL_GE - REL_RTL_TBL
+	KW_TAG	"<=",     REL_RTL_LE - REL_RTL_TBL
+	KW_TAG	">",      REL_RTL_GT - REL_RTL_TBL
+	KW_TAG	"<",      REL_RTL_LT - REL_RTL_TBL
 REL_KW_TBL:
-	KW_TAG	"IN", 0FFH
+	KW_TAG	"IN",     REL_OP_IN	; 0FFh: scalar IN set
 	db	00H
 
 ; --- 6D2AH..6E2EH: Built-in procedure table (35 entries) ---

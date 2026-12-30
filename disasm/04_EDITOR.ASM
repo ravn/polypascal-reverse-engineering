@@ -69,50 +69,50 @@ LOOP:
 	EX DE,HL
 	JP (HL)
 
-; --- 2CA9H..2CFCH: Editor 42-entry jump table (dw handler) ---
+; --- 2CA9H..2CFCH: Editor 42-entry jump table (1-based cmd index -> handler) ---
 JUMP_TBL:
-	dw	HELP			; ED_HELP (2D2BH)
-	dw	CHAR_LEFT		; ED_CHAR_LEFT (2D55H)
-	dw	CHAR_RIGHT		; ED_CHAR_RIGHT (2DC8H)
-	dw	WORD_LEFT		; ED_WORD_LEFT (2E3FH)
-	dw	WORD_RIGHT		; ED_WORD_RIGHT (2E67H)
-	dw	LINE_START		; ED_LINE_START (2EA0H)
-	dw	LINE_END		; ED_LINE_END (2EE6H)
-	dw	LINE_UP			; ED_LINE_UP (2EA5H)
-	dw	LINE_DOWN		; ED_LINE_DOWN (2EEBH)
-	dw	TOP_SCR			; ED_TOP_SCR (2E99H)
-	dw	BOT_SCR			; ED_BOT_SCR (2EDBH)
-	dw	PAGE_UP			; ED_PAGE_UP (2E8CH)
-	dw	PAGE_DOWN		; ED_PAGE_DOWN (2ED1H)
-	dw	GO_TEXT_START		; ED_TEXT_START (2F28H)
-	dw	GO_TEXT_END		; ED_TEXT_END (2F53H)
-	dw	DEL_LEFT		; ED_DEL_LEFT (30DCH)
-	dw	DEL_RIGHT		; ED_DEL_RIGHT (30E5H)
-	dw	DEL_TO_BOL		; ED_DEL_TO_BOL (3124H)
-	dw	DEL_TO_EOL		; ED_DEL_TO_EOL (3134H)
-	dw	DEL_WORD		; ED_DEL_WORD (3140H)
-	dw	DEL_LINE		; ED_DEL_LINE (3165H)
-	dw	NEW_LINE		; ED_NEW_LINE (2FE7H)
-	dw	TAB			; ED_TAB (2FB5H)
-	dw	INSERT_CR		; ED_INSERT_CR (309EH)
-	dw	TOGGLE_INS		; ED_TOGGLE_INS (2FA4H)
-	dw	TOGGLE_AUTO		; ED_TOGGLE_AUTO (2FABH)
-	dw	TOGGLE_TABS		; ED_TOGGLE_TABS (2FB0H)
-	dw	TOGGLE_ADJ		; ED_TOGGLE_ADJ (3524H)
-	dw	FIND			; ED_FIND (316EH)
-	dw	FIND_REPLACE		; ED_FIND_REPLACE (3171H)
-	dw	REPEAT_FIND		; ED_REPEAT_FIND (31DEH)
-	dw	BLOCK_BEGIN		; ED_BLOCK_BEGIN (3326H)
-	dw	BLOCK_END		; ED_BLOCK_END (332AH)
-	dw	BLOCK_DEL		; ED_BLOCK_DEL (3339H)
-	dw	BLOCK_COPY		; ED_BLOCK_COPY (33A3H)
-	dw	BLOCK_MOVE		; ED_BLOCK_MOVE (3336H)
-	dw	BLOCK_PRINT		; ED_BLOCK_PRINT (33B3H)
-	dw	BLOCK_READ		; ED_BLOCK_READ (33F1H)
-	dw	BLOCK_WRITE		; ED_BLOCK_WRITE (3421H)
-	dw	BLOCK_HIDE		; ED_BLOCK_HIDE (344DH)
-	dw	EXIT_SAVE		; ED_EXIT_SAVE (35C8H)
-	dw	ABORT			; ED_ABORT (35C4H)
+	dw	HELP			; 01h: ^J    Help
+	dw	CHAR_LEFT		; 02h: ^S    Char left
+	dw	CHAR_RIGHT		; 03h: ^D    Char right
+	dw	WORD_LEFT		; 04h: ^A    Word left
+	dw	WORD_RIGHT		; 05h: ^F    Word right
+	dw	LINE_START		; 06h: ^Q^S  Start of line
+	dw	LINE_END		; 07h: ^Q^D  End of line
+	dw	LINE_UP			; 08h: ^E    Line up
+	dw	LINE_DOWN		; 09h: ^X    Line down
+	dw	TOP_SCR			; 0Ah: ^Q^E  Top of screen
+	dw	BOT_SCR			; 0Bh: ^Q^X  Bottom of screen
+	dw	PAGE_UP			; 0Ch: ^R    Page up
+	dw	PAGE_DOWN		; 0Dh: ^C    Page down
+	dw	GO_TEXT_START		; 0Eh: ^Q^R  Start of text
+	dw	GO_TEXT_END		; 0Fh: ^Q^C  End of text
+	dw	DEL_LEFT		; 10h: ^H    Delete char left / BS
+	dw	DEL_RIGHT		; 11h: ^G    Delete char right
+	dw	DEL_TO_BOL		; 12h: ^Q^H  Delete to start of line
+	dw	DEL_TO_EOL		; 13h: ^Q^Y  Delete to end of line
+	dw	DEL_WORD		; 14h: ^T    Delete word right
+	dw	DEL_LINE		; 15h: ^Y    Delete line
+	dw	NEW_LINE		; 16h: ^M    New line / RETURN
+	dw	TAB			; 17h: ^I    Tab
+	dw	INSERT_CR		; 18h: ^N    Insert CR / split line
+	dw	TOGGLE_INS		; 19h: ^V    Toggle INSERT mode
+	dw	TOGGLE_AUTO		; 1Ah: ^Z    Toggle AUTO-indent
+	dw	TOGGLE_TABS		; 1Bh: ^B    Toggle TABS mode
+	dw	TOGGLE_ADJ		; 1Ch: ^W    Toggle ADJUST mode
+	dw	FIND			; 1Dh: ^Q^F  Find string
+	dw	FIND_REPLACE		; 1Eh: ^Q^A  Find and replace
+	dw	REPEAT_FIND		; 1Fh: ^L    Repeat find/replace
+	dw	BLOCK_BEGIN		; 20h: ^K^B  Mark block begin
+	dw	BLOCK_END		; 21h: ^K^K  Mark block end
+	dw	BLOCK_DEL		; 22h: ^K^Y  Delete block
+	dw	BLOCK_COPY		; 23h: ^K^C  Copy block
+	dw	BLOCK_MOVE		; 24h: ^K^V  Move block
+	dw	BLOCK_PRINT		; 25h: ^K^P  Print block
+	dw	BLOCK_READ		; 26h: ^K^R  Read block from file
+	dw	BLOCK_WRITE		; 27h: ^K^W  Write block to file
+	dw	BLOCK_HIDE		; 28h: ^K^H  Hide block markers
+	dw	EXIT_SAVE		; 29h: ^K^D  Exit editor and save
+	dw	ABORT			; 2Ah: ^K^X  Abort editor
 ; Clears shadow screen buffer [SCR_BUF_START..MEM_TOP) with spaces via
 ; overlapping LDIR (seed byte 0 with ' ', copy byte[i] -> byte[i+1]),
 ; resets STATUS_MODE, and sends terminal home/clear sequence.

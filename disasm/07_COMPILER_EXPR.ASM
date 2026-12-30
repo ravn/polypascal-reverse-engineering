@@ -66,7 +66,7 @@ REL_EXPR:
 	RET NZ
 	LD A,(HL)
 	INC A
-	JR Z,.if_match_2
+	JR Z,.op_in			; tag == 0FFH (REL_OP_IN) -> scalar IN set
 	DEC A
 	PUSH AF
 	PUSH BC
@@ -81,22 +81,22 @@ REL_EXPR:
 	POP AF
 	LD E,A
 	LD D,00H
-	LD HL,REL_RTL_TBL
+	LD HL,REL_RTL_TBL		; row = op offset (0, 8, ..., 40)
 	ADD HL,DE
 	LD A,B
-	CP 03H
-	JR Z,.if_match
+	CP TK_SET			; col +0: SET
+	JR Z,.found_type
 	INC HL
 	INC HL
-	CP 09H
-	JR Z,.if_match
+	CP TK_REAL			; col +2: REAL
+	JR Z,.found_type
 	INC HL
 	INC HL
-	CP 08H
-	JR Z,.if_match
+	CP TK_STRING			; col +4: STRING
+	JR Z,.found_type
+	INC HL				; col +6: scalar / pointer
 	INC HL
-	INC HL
-.if_match:
+.found_type:
 	LD E,(HL)
 	INC HL
 	LD D,(HL)
@@ -106,61 +106,44 @@ REL_EXPR:
 	EX DE,HL
 	JR .emit_code
 
-.if_match_2:
+.op_in:
 	LD A,B
-	CP 0AH
-	JR NC,.no_carry
-	CP 08H
+	CP TK_INTEGER			; >= TK_INTEGER: already ordinal/scalar
+	JR NC,.in_scalar
+	CP TK_STRING
 	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
-	LD HL,STRTOCHAR
+	LD HL,STRTOCHAR			; allow 1-char STRING as CHAR
 	CALL EMIT_CALL
-	LD B,0CH
-.no_carry:
+	LD B,TK_CHAR
+.in_scalar:
 	PUSH BC
 	CALL EMIT_PUSH_HL
 	CALL ADD_EXPR
 	POP DE
 	LD A,B
-	CP 03H
+	CP TK_SET
 	COMP_ERR_NZ 42			; Operandtype(r) stemmer ikke overens med operator (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	LD A,C
 	OR A
-	JR Z,.if_match_3
+	JR Z,.in_emit
 	CP D
 	COMP_ERR_NZ 41			; Uens typer i udtryk (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
-.if_match_3:
+.in_emit:
 	LD HL,SET_TEST_RESULT
 .emit_code:
 	CALL EMIT_CALL
-	LD B,0BH
+	LD B,TK_BOOLEAN
 	RET
 
 ; --- 55F9H..5628H: Relational operator RTL address table (24 words) ---
+; Row offsets are referenced directly by REL_OP_TBL; columns: SET, REAL, STRING, scalar.
 REL_RTL_TBL:
-	dw	EQSET
-	dw	REAL_EQ
-	dw	STRING_EQ
-	dw	INT_EQ
-	dw	NESET
-	dw	REAL_NE
-	dw	STRING_NE
-	dw	INT_NE
-	dw	GESET
-	dw	REAL_GE
-	dw	STRING_GE
-	dw	INT_GE
-	dw	LESET
-	dw	REAL_LE
-	dw	STRING_LE
-	dw	INT_LE
-	dw	0000H
-	dw	REAL_GT
-	dw	STRING_GT
-	dw	INT_GT
-	dw	0000H
-	dw	REAL_LT
-	dw	STRING_LT
-	dw	INT_LT
+REL_RTL_EQ:	dw	EQSET, REAL_EQ, STRING_EQ, INT_EQ	; +00h (=)
+REL_RTL_NE:	dw	NESET, REAL_NE, STRING_NE, INT_NE	; +08h (<>)
+REL_RTL_GE:	dw	GESET, REAL_GE, STRING_GE, INT_GE	; +10h (>=)
+REL_RTL_LE:	dw	LESET, REAL_LE, STRING_LE, INT_LE	; +18h (<=)
+REL_RTL_GT:	dw	0000H, REAL_GT, STRING_GT, INT_GT	; +20h (>)
+REL_RTL_LT:	dw	0000H, REAL_LT, STRING_LT, INT_LT	; +28h (<)
 
 ; --- 5629H: Additive expression (+ - OR EXOR) -> B=result type kind ---
 ADD_EXPR:
@@ -1228,14 +1211,14 @@ EMIT_VAR_STORE:
 	JR Z,.scan_loop_2
 	EX DE,HL
 .scan_loop:
-	LD A,21H
+	LD A,OP_LD_HL_NN
 	INC C
 	JR Z,.if_match
-	LD A,2AH
+	LD A,OP_LD_HL_IND
 .if_match:
 	PUSH HL
 	LD HL,(DESC1.ADDR)
-	CALL EMIT_OP_WORD
+	CALL EMIT_OPCODE_HL
 	POP HL
 .scan_loop_2:
 	JP EMIT_CALL
@@ -1298,14 +1281,14 @@ EMIT_VAR_STORE:
 	JR NZ,.emit_code_2
 	LD A,(DESC1.SIZE)
 	DEC A
-	LD A,22H
+	LD A,OP_LD_NN_HL
 	JR NZ,.emit_code
 	CALL EMIT_INLINE_BYTES
 	db	01H			; emit 1 byte(s): LD A,L
 	db	7DH
-	LD A,32H
+	LD A,OP_LD_NN_A
 .emit_code:
-	JP EMIT_OP_WORD
+	JP EMIT_OPCODE_HL
 
 .emit_code_2:
 	CALL EMIT_INLINE_BYTES
@@ -1339,9 +1322,9 @@ EMIT_VAR_LOAD:
 	LD A,(VAR_ADDR_MODE)
 	OR A
 	JR NZ,.emit_code_2
-	LD A,2AH
+	LD A,OP_LD_HL_IND
 	LD HL,(VAR_ADDR_VAL)
-	CALL EMIT_OP_WORD
+	CALL EMIT_OPCODE_HL
 	LD A,(DESC1.SIZE)
 	DEC A
 	RET NZ
@@ -1391,16 +1374,16 @@ PARSE_VAR_OR_STR_CONST:
 	LD (DESC1.ADDR),IY
 	LD A,01H
 	LD (DESC1.TYPE_KIND),A
-	LD HL,TYPEDESC_CHAR
+	LD HL,CHAR
 	LD (DESC1.LO_ELEM),HL
 	LD HL,0000H
 	LD (DESC1.HI_IDX),HL
 	LD L,C
 	LD (DESC1.SIZE),HL
 	CALL EMIT_STR_BYTES
-	LD A,21H
+	LD A,OP_LD_HL_NN
 	LD HL,(DESC1.ADDR)
-	JP EMIT_OP_WORD
+	JP EMIT_OPCODE_HL
 
 ; Parses variable reference and emits address load into HL/DE (Err 34 if invalid).
 PARSE_VAR_ADDR:
@@ -1416,18 +1399,18 @@ EMIT_VAR_ADDR:
 	BIT 1,A
 	JR NZ,.alt_branch
 	BIT 0,A
-	LD A,21H
+	LD A,OP_LD_HL_NN
 	JR Z,.emit_code
-	LD A,2AH
+	LD A,OP_LD_HL_IND
 .emit_code:
-	CALL EMIT_OP_WORD
+	CALL EMIT_OPCODE_HL
 	JR .cont
 
 .alt_branch:
 	BIT 0,A
 	JR NZ,.cont
-	LD A,11H
-	CALL EMIT_OP_WORD
+	LD A,OP_LD_DE_NN
+	CALL EMIT_OPCODE_HL
 	CALL EMIT_INLINE_BYTES
 	db	01H			; emit 1 byte(s): ADD HL,DE
 	db	19H

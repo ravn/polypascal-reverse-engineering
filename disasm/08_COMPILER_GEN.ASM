@@ -53,30 +53,43 @@ EMIT_WORD_DE:
 	LD A,D
 	JR EMIT_BYTE
 
-; Emits Z80 opcodes: JP nn, CALL nn, LD BC/DE/HL,nn, or raw word HL.
+; Z80 opcode bytes emitted by EMIT_OPCODE_HL / STMT_FOR
+OP_LD_BC_NN	equ	01H		; LD BC,nn
+OP_LD_DE_NN	equ	11H		; LD DE,nn
+OP_LD_HL_NN	equ	21H		; LD HL,nn
+OP_LD_NN_HL	equ	22H		; LD (nn),HL
+OP_INC_HL	equ	23H		; INC HL (TO)
+OP_LD_HL_IND	equ	2AH		; LD HL,(nn)
+OP_DEC_HL	equ	2BH		; DEC HL (DOWNTO)
+OP_LD_SP_NN	equ	31H		; LD SP,nn
+OP_LD_NN_A	equ	32H		; LD (nn),A
+OP_JP		equ	0C3H		; JP nn
+OP_CALL		equ	0CDH		; CALL nn
+
+; Emits Z80 opcodes: JP nn, CALL nn, LD BC/DE/HL,nn, or opcode A + word HL.
 EMIT_JP:
-	LD A,0C3H
-	JR EMIT_OP_WORD
+	LD A,OP_JP
+	JR EMIT_OPCODE_HL
 
 ; --- 61FCH ---
 EMIT_CALL:
-	LD A,0CDH
-	JR EMIT_OP_WORD
+	LD A,OP_CALL
+	JR EMIT_OPCODE_HL
 
 ; --- 6200H ---
 EMIT_LD_BC:
-	LD A,01H
-	JR EMIT_OP_WORD
+	LD A,OP_LD_BC_NN
+	JR EMIT_OPCODE_HL
 
 ; --- 6204H ---
 EMIT_LD_DE:
-	LD A,11H
-	JR EMIT_OP_WORD
+	LD A,OP_LD_DE_NN
+	JR EMIT_OPCODE_HL
 
 ; --- 6208H ---
 EMIT_LD_HL:
-	LD A,21H
-EMIT_OP_WORD:
+	LD A,OP_LD_HL_NN
+EMIT_OPCODE_HL:
 	CALL EMIT_BYTE
 
 ; --- 620DH ---

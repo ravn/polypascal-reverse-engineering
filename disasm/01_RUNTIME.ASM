@@ -286,7 +286,7 @@ JP_HL:
 
 ; Initializes zero-page I/O vectors, device FIBs, and input line buffer
 ; In: HL=BUF_POS, B=CBREAK_FLAG, C=RST38_FLAG (nonzero installs RST 38H)
-ENTRY_INIT1:
+INIT_ZEROPAGE:
 	LD (BUF_POS),HL
 	LD A,B
 	LD (CBREAK_FLAG),A
@@ -653,7 +653,7 @@ HL_TO_A:
 
 ; Sets up heap/recursion stack, error handler, and jumps to program start
 ; In: HL=HEAP_PTR, BC=data top/stack reserve, A=STAND_ALONE, TOS=PROG_START
-ENTRY_INIT2:
+INIT_PROGRAM_RUNTIME:
 	LD (HEAP_PTR),HL
 	LD (STAND_ALONE),A
 	LD HL,(CPM_TPA_TOP)

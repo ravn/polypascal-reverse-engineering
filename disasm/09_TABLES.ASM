@@ -208,18 +208,27 @@ KW_ASSIGN:
 	dc	":="
 
 ; --- 6C77H..6CADH: Declaration & subprogram keyword tables ---
+TOKEN_LABEL	equ	01H
+TOKEN_CONST	equ	02H
+TOKEN_TYPE	equ	03H
+TOKEN_VAR	equ	04H
+TOKEN_PROCEDURE	equ	05H
+TOKEN_FUNCTION	equ	06H
+TOKEN_OVERLAY	equ	07H
+TOKEN_BEGIN	equ	08H
+
 DECL_KW_TBL:
-	kw_tag	"LABEL", 01H
-	kw_tag	"CONST", 02H
-	kw_tag	"TYPE", 03H
+	kw_tag	"LABEL",     TOKEN_LABEL
+	kw_tag	"CONST",     TOKEN_CONST
+	kw_tag	"TYPE",      TOKEN_TYPE
 KW_VAR:
-	kw_tag	"VAR", 04H
-	kw_tag	"BEGIN", 08H
+	kw_tag	"VAR",       TOKEN_VAR
+	kw_tag	"BEGIN",     TOKEN_BEGIN
 KW_OVERLAY:
-	kw_tag	"OVERLAY", 07H
+	kw_tag	"OVERLAY",   TOKEN_OVERLAY
 SUBPROG_KW_TBL:
-	kw_tag	"PROCEDURE", 05H
-	kw_tag	"FUNCTION", 06H
+	kw_tag	"PROCEDURE", TOKEN_PROCEDURE
+	kw_tag	"FUNCTION",  TOKEN_FUNCTION
 	db	00H
 
 ; --- 6CAEH..6CE5H: Statement keyword dispatch table ---

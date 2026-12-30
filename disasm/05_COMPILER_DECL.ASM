@@ -114,34 +114,34 @@ MAIN_PARSER:
 	JR Z,.if_match
 	DEC D
 .if_match:
-	PUSH DE
+	PUSH DE				; [1] save D=CBREAK flag
 	emit1 Z80.LD_BC
-	PUSH IY
+	PUSH IY				; [2] patch addr: ld bc,<CBREAK/RST38>
 	CALL EMIT_HL			; -> ld bc,<CBREAK/RST38> (patched at end)
-	emit_call ENTRY_INIT1
+	emit_call INIT_ZEROPAGE
 	emit1 Z80.LD_HL
-	PUSH IY
+	PUSH IY				; [3] patch addr: ld hl,<CODE_END>
 	CALL EMIT_HL			; -> ld hl,<CODE_END> (patched at end)
 	emit1 Z80.LD_DE
-	PUSH IY
+	PUSH IY				; [4] patch addr: ld de,<DATA_PTR>
 	CALL EMIT_HL			; -> ld de,<DATA_PTR> (patched at end)
 	LD HL,(DATA_TOP)
 	CALL EMIT_LD_BC			; -> ld bc,(DATA_TOP)
 	emit2 Z80.LD_A, (COMPILE_MODE)	; -> ld a,<COMPILE_MODE>
-	emit_call ENTRY_INIT2
+	emit_call INIT_PROGRAM_RUNTIME
 	CALL COMPILE_DECLS		; <block> ::= <declaration part> <statement part>
 	CALL COMPILE_BLOCK_BODY
-	LD A,(IX+0)
-	CP '.'				; trailing '.' of <program>
+	LD A,(IX+0)			; trailing '.' of <program>?
+	CP '.'
 	comp_err_nz 1			; '.' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	emit_jp EXIT_STUB
-	POP HL
+	POP HL				; [4] patch ld de,<DATA_PTR>
 	LD DE,(DATA_PTR)
 	CALL PATCH_DE_AT_HL
-	POP HL
+	POP HL				; [3] patch ld hl,<CODE_END> (= IY)
 	CALL PATCH_IY_AT_HL
-	POP HL
-	POP DE
+	POP HL				; [2] patch ld bc,<CBREAK/RST38>
+	POP DE				; [1] restore D=CBREAK flag
 	LD A,(RST38_USED)
 	LD E,A
 	JP PATCH_DE_AT_HL
@@ -179,31 +179,31 @@ DECL_DISPATCH:
 	dw	DECL_KW_TBL		; keyword table
 	comp_err_nz 2			; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(HL)
-.scan_loop:
-	CP 01H
-	JR NZ,.chk_next
+.dispatch_tok:				; DECL_CONST/TYPE/VAR return next token in A
+	CP TOKEN_LABEL
+	JR NZ,.chk_const
 	CALL DECL_LABEL			; <label declaration part>
 	JR DECL_DISPATCH
 
-.chk_next:
-	CP 02H
-	JR NZ,.chk_next_2
+.chk_const:
+	CP TOKEN_CONST
+	JR NZ,.chk_type
 	CALL DECL_CONST			; <constant definition part>
-	JR .scan_loop
+	JR .dispatch_tok
 
-.chk_next_2:
-	CP 03H
-	JR NZ,.chk_next_3
+.chk_type:
+	CP TOKEN_TYPE
+	JR NZ,.chk_var
 	CALL DECL_TYPE			; <type definition part>
-	JR .scan_loop
+	JR .dispatch_tok
 
-.chk_next_3:
-	CP 04H
-	JR NZ,.chk_next_4
+.chk_var:
+	CP TOKEN_VAR
+	JR NZ,.chk_overlay
 	CALL DECL_VAR			; <variable declaration part>
 	LD HL,(DATA_PTR)
 	EX (SP),HL
-	JR .scan_loop
+	JR .dispatch_tok
 
 ; <procedure and function declaration part> (OVERLAY group):
 ; Compiles an OVERLAY PROCEDURE/FUNCTION group into a .000..099 file:
@@ -211,13 +211,13 @@ DECL_DISPATCH:
 ; saves outer OUT_FCB/OUT_CODE_ORG/COM_BASE_REC/OVR_MAX_SECS on stack
 ; (allowing nested overlays), compiles all procs to stub+10h, shares
 ; static data via OVR_DATA_MIN, and reserves OVR_MAX_SECS*128B in .COM.
-.chk_next_4:
-	CP 07H
+.chk_overlay:
+	CP TOKEN_OVERLAY
 	JP NZ,PROC_FUNC_OR_BEGIN
 	LD A,(COMPILE_MODE)
 	OR A
 	comp_err_z 96			; Overlays tillades kun i programfiler (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
-	LD HL,OUT_FCB.NAME
+	LD HL,OUT_FCB.NAME		; generate overlay filename as xxxxxx.0NN (N=OVR_FILE_SEQ)
 	LD DE,OVR_FNAME_BUF
 	LD BC,0008H
 	LDIR
@@ -248,12 +248,12 @@ DECL_DISPATCH:
 	DJNZ .next_item
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.alt_branch
+	JR NZ,.skip_com_flush		; skip disk I/O in CMODE_FIND_ERR
 	CALL FLUSH_PATCH_TBL		; flush .COM before switching to .00N
 	XOR A
 	LD (PATCH_TBL_CNT),A
 	CALL FLUSH_COM_BUFFER
-.alt_branch:
+.skip_com_flush:
 	LD HL,(COM_BASE_REC)		; save outer .COM/overlay state on stack
 	PUSH HL
 	LD HL,(OUT_CODE_ORG)
@@ -272,7 +272,7 @@ DECL_DISPATCH:
 	LDIR
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.alt_branch_2
+	JR NZ,.skip_ovr_open		; skip disk I/O in CMODE_FIND_ERR
 	LD HL,OVR_FNAME_BUF		; open/create .00N overlay file
 	LD DE,OUT_FCB.NAME
 	LD BC,000BH
@@ -292,7 +292,7 @@ DECL_DISPATCH:
 	CALL BDOS_WRAPPER
 	INC A
 	comp_err_z 99			; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
-.alt_branch_2:
+.skip_ovr_open:
 	XOR A
 	LD (COM_BUF_FLAGS),A
 	LD (COM_BUF_POS),A
@@ -375,11 +375,11 @@ PROC_FUNC_HDR:
 	LD (DATA_PTR),HL		; commit lowest DATA_PTR used by group
 	LD A,(COMPILE_MODE)
 	DEC A
-	JR NZ,.alt_branch
+	JR NZ,.skip_ovr_close		; skip disk I/O in CMODE_FIND_ERR
 	LD DE,OUT_FCB
 	LD C,BDOS_CLOSE
 	CALL BDOS_WRAPPER
-.alt_branch:
+.skip_ovr_close:
 	LD HL,0000H			; restore outer OUT_FCB and overlay state
 	ADD HL,SP
 	LD DE,OUT_FCB
@@ -414,13 +414,13 @@ PROC_FUNC_HDR:
 
 ; --- 3F47H ---
 PROC_FUNC_OR_BEGIN:
-	CP 08H
-	JR Z,.do_call
+	CP TOKEN_BEGIN
+	JR Z,.on_begin
 	LD E,00H
 	CALL PARSE_VAR_OR_PARAMS
 	JP DECL_DISPATCH
 
-.do_call:
+.on_begin:
 	CALL CHECK_FORWARD_DEFS
 	POP DE
 	POP HL
@@ -432,11 +432,11 @@ PROC_FUNC_OR_BEGIN:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR Z,.if_match
+	JR Z,.no_decls
 	CALL PATCH_IY_AT_HL
 	JR .cont
 
-.if_match:
+.no_decls:				; no procs emitted: rewind PC over entry JP
 	DEC HL
 	CALL SET_PC_TO_HL
 .cont:
@@ -836,7 +836,7 @@ DECL_VAR:
 PARSE_VAR_OR_PARAMS:
 	LD B,A
 	LD C,00H
-	SUB 05H
+	SUB TOKEN_PROCEDURE		; 0=PROCEDURE, 1=FUNCTION
 	LD (PROC_IS_FUNC),A
 	LD A,E
 	LD (PROC_IS_OVR),A

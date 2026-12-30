@@ -1,13 +1,34 @@
 ; ============================================================================
 ; 04_EDITOR.ASM -- Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
 ; ============================================================================
+;
+; RAM layout (low -> high address):
+;
+;   0100H..6FFFH    PPAS.COM (runtime, monitor, editor, compiler, tables)
+;   7000H..72BFH    WORKRAM (editor/compiler overlay at 71F5H)
+;   72C0H..         PPAS.ERM error messages (ends before TEXT_LOW_START)
+;   --------------------------------------------------------------------------
+;   During Editing (gap buffer)          | After EXIT_SAVE / In-RAM Compile
+;   -------------------------------------+------------------------------------
+;   TEXT_LOW_START-1 : 0Dh sentinel      | TEXT_LOW_START..TEXT_LOW_END-1: src
+;   TEXT_LOW_START   : text before cursor| TEXT_LOW_END   : 1Ah (EOF)
+;                    :                   | CODE_START (TEXT_LOW_END+1): code
+;   TEXT_LOW_END     : [ GAP (free RAM) ]|   ..CODE_END   : compiled (up ->)
+;   TEXT_HIGH_START  : char @ cursor..   | CODE_END..DATA_PTR-1 : free / heap
+;   TEXT_HIGH_END    : 0Dh sentinel      |   (symtab grows down during compile)
+;     (= TEXT_MAX-1)                     | DATA_PTR..DATA_TOP   : static data
+;   TEXT_MAX         : FLUSH_ROW (W B)   |   (grows down <- from CPM_TPA_TOP)
+;   SCR_BUF_START    : shadow scr (W*H)  |
+;   MEM_TOP          : Z80 stack (1024 B)|
+;   CPM_TPA_TOP      : BDOS / top of TPA | CPM_TPA_TOP    : BDOS / TPA
+;
 
 	MODULE	EDITOR
 
 
 ; --- 2C3AH ---
-; Enters screen editor with HL = cursor offset from TEXT_START.
-; Sets up gap buffer (TEXT_END..ED_GAP_END), clears mirror, runs loop.
+; Enters screen editor with HL = cursor offset from TEXT_LOW_START.
+; Sets up gap buffer (TEXT_LOW_END..TEXT_HIGH_START), clears mirror, runs loop.
 MAIN:
 	LD (SAVED_SP),SP
 	PUSH HL
@@ -15,20 +36,20 @@ MAIN:
 	LD A,H
 	OR L
 	CALL NZ,MONITOR.JP_HL
-	LD HL,(TEXT_START)
+	LD HL,(TEXT_LOW_START)
 	DEC HL
 	LD (HL),0DH
 	LD HL,(TEXT_MAX)
 	DEC HL
 	LD (HL),0DH
-	LD (GAP_END),HL
-	LD (BUF_END),HL
+	LD (TEXT_HIGH_START),HL
+	LD (TEXT_HIGH_END),HL
 	CALL GO_TEXT_START
 	POP HL
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	ADD HL,DE
 	EX DE,HL
-	LD HL,(BUF_END)
+	LD HL,(TEXT_HIGH_END)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -53,7 +74,7 @@ LOOP:
 	XOR A
 	LD (ADJ_MODE),A
 	LD (MSG_FLAG),A
-	CALL STATUS_LINE
+	CALL ADJUST_XOFF
 	CALL SCREEN_UPD
 	CALL READ_KEY
 	LD A,E
@@ -171,26 +192,26 @@ PRINT_PRESS_RET:
 	db	'Press <RETURN>', 00H
 	RET
 
-; --- 2D55H: ^S Char left -- moves gap 1 byte left (CF=1 if at TEXT_START) ---
+; --- 2D55H: ^S Char left -- moves gap 1 byte left (CF=1 if at TEXT_LOW_START) ---
 CHAR_LEFT:
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
 	SCF
 	RET Z
 	DEC HL
-; Moves gap left until TEXT_END == HL, updating line/row/col state.
+; Moves gap left until TEXT_LOW_END == HL, updating line/row/col state.
 MOVE_LEFT_TO:
 	EX DE,HL
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	OR A
 	SBC HL,DE
 	RET C
 	EXX
-	LD HL,(TEXT_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_HIGH_START)
 	LD BC,(COL)
 .scan_loop:
 	EXX
@@ -240,30 +261,30 @@ MOVE_LEFT_TO:
 	JR .scan_loop
 
 SAVE_GAP_L:
-	LD (TEXT_END),HL
-	LD (GAP_END),DE
+	LD (TEXT_LOW_END),HL
+	LD (TEXT_HIGH_START),DE
 	LD (COL),BC
 	RET
 
-; --- 2DC8H: ^D Char right -- moves gap 1 byte right (CF=1 if at BUF_END) ---
+; --- 2DC8H: ^D Char right -- moves gap 1 byte right (CF=1 if at TEXT_HIGH_END) ---
 CHAR_RIGHT:
-	LD HL,(GAP_END)
-	LD DE,(BUF_END)
+	LD HL,(TEXT_HIGH_START)
+	LD DE,(TEXT_HIGH_END)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
 	SCF
 	RET Z
 	INC HL
-; Moves gap right until ED_GAP_END == HL, updating line/row/col state.
+; Moves gap right until TEXT_HIGH_START == HL, updating line/row/col state.
 MOVE_RIGHT_TO:
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 	RET C
 	EXX
-	LD HL,(GAP_END)
-	LD DE,(TEXT_END)
+	LD HL,(TEXT_HIGH_START)
+	LD DE,(TEXT_LOW_END)
 	LD BC,(COL)
 .scan_loop:
 	EXX
@@ -313,20 +334,20 @@ MOVE_RIGHT_TO:
 	JR .scan_loop
 
 SAVE_GAP_R:
-	LD (GAP_END),HL
-	LD (TEXT_END),DE
+	LD (TEXT_HIGH_START),HL
+	LD (TEXT_LOW_END),DE
 	LD (COL),BC
 	RET
 
 ; --- 2E3FH: ^A Word left -- skips whitespace then non-whitespace left ---
 WORD_LEFT:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
 	LD A,(HL)
 	CP 0DH
 	JP Z,CHAR_LEFT
 .scan_loop:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
 	LD A,(HL)
 	CP '!'
@@ -337,7 +358,7 @@ WORD_LEFT:
 	JR .scan_loop
 
 .scan_loop_2:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
 	LD A,(HL)
 	CP '!'
@@ -347,12 +368,12 @@ WORD_LEFT:
 
 ; --- 2E67H: ^F Word right -- skips non-whitespace then whitespace right ---
 WORD_RIGHT:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	JP Z,CHAR_RIGHT
 .scan_loop:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP '!'
 	JR C,.scan_loop_2
@@ -360,7 +381,7 @@ WORD_RIGHT:
 	JR .scan_loop
 
 .scan_loop_2:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP '!'
 	RET NC
@@ -399,7 +420,7 @@ LINE_UP:
 UP_N_LINES:
 	LD DE,(COL)
 UP_N_TO_COL:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	LD B,A
 .scan_loop:
 	PUSH BC
@@ -409,7 +430,7 @@ UP_N_TO_COL:
 	OR A
 	JR Z,.if_match_2
 	PUSH BC
-	LD BC,(TEXT_START)
+	LD BC,(TEXT_LOW_START)
 	SBC HL,BC
 	ADD HL,BC
 	POP BC
@@ -452,12 +473,12 @@ LINE_DOWN:
 	LD A,01H
 DOWN_N_LINES:
 	LD DE,(COL)
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD B,A
 .next_item:
 	PUSH BC
 	CALL NEXT_LINE
-	LD BC,(BUF_END)
+	LD BC,(TEXT_HIGH_END)
 	OR A
 	SBC HL,BC
 	ADD HL,BC
@@ -467,7 +488,7 @@ DOWN_N_LINES:
 	JR .cont
 
 .no_carry:
-	LD HL,(BUF_END)
+	LD HL,(TEXT_HIGH_END)
 	LD DE,0FFFFH
 .cont:
 	PUSH DE
@@ -478,7 +499,7 @@ ADVANCE_TO_COL:
 	OR A
 	SBC HL,DE
 	RET NC
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	RET Z
@@ -487,16 +508,16 @@ ADVANCE_TO_COL:
 	POP DE
 	JR ADVANCE_TO_COL
 
-; --- 2F28H: ^Q^R Start of text -- slides [TEXT_START..TEXT_END) right via LDDR ---
+; --- 2F28H: ^Q^R Start of text -- slides [TEXT_LOW_START..TEXT_LOW_END) right via LDDR ---
 GO_TEXT_START:
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	LD B,H
 	LD C,L
 	ADD HL,DE
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	JR Z,.do_call
 	DEC HL
 	DEC DE
@@ -512,15 +533,15 @@ GO_TEXT_START:
 	LD (LINE_NUM),HL
 	RET
 
-; --- 2F53H: ^Q^C End of text -- slides [GAP_END..BUF_END) left via LDIR, recounts lines ---
+; --- 2F53H: ^Q^C End of text -- slides [TEXT_HIGH_START..TEXT_HIGH_END) left via LDIR, recounts lines ---
 GO_TEXT_END:
-	LD HL,(BUF_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_HIGH_END)
+	LD DE,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 	LD B,H
 	LD C,L
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	EX DE,HL
 	JR Z,.if_match
 	LDIR
@@ -539,8 +560,8 @@ GO_TEXT_END:
 	XOR A
 	LD (SCROLL_DELTA),A
 RECOUNT_LINE:
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	LD B,H
@@ -583,7 +604,7 @@ TAB:
 	OR A
 	JR NZ,.alt_branch
 .scan_loop:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	JR Z,.alt_branch
@@ -621,7 +642,7 @@ NEW_LINE:
 	LD A,(CUR_AUTO_MODE)
 	OR A
 	RET Z
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
 	CALL FIND_LINE_START
 	EX DE,HL
@@ -647,7 +668,7 @@ INSERT_CHAR:
 	LD A,(CUR_INS_MODE)
 	OR A
 	JR NZ,.alt_branch
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	JR Z,.alt_branch
@@ -701,25 +722,25 @@ INSERT_CHAR:
 .if_match:
 	JP CHAR_RIGHT
 
-; Allocates 1 byte from gap (shrinks GAP_END by 1); sets TEXT_DIRTY.
+; Allocates 1 byte from gap (shrinks TEXT_HIGH_START by 1); sets TEXT_DIRTY.
 ALLOC_1_BYTE:
 	LD BC,0001H
-; Reserves BC bytes at top of gap (GAP_END -= BC; shows Error 03 if full).
+; Reserves BC bytes at top of gap (TEXT_HIGH_START -= BC; shows Error 03 if full).
 ALLOC_GAP:
 	LD HL,TEXT_DIRTY
 	LD (HL),0FFH
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	OR A
 	SBC HL,BC
 	JR C,.on_carry
 	PUSH DE
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)
 	SBC HL,DE
 	ADD HL,DE
 	POP DE
 	JR C,.on_carry
 	JR Z,.on_carry
-	LD (GAP_END),HL
+	LD (TEXT_HIGH_START),HL
 	RET
 
 .on_carry:
@@ -734,7 +755,7 @@ INSERT_CR:
 	OR A
 	JR Z,.scan_loop_2
 .scan_loop:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	OR A
 	SBC HL,DE
 	JR Z,.scan_loop_2
@@ -775,10 +796,10 @@ DEL_LEFT:
 	LD A,' '
 	CALL DRAW_CHAR_AT_CUR
 
-; --- 30E5H: ^G Delete char right -- removes char at GAP_END, scrolls if CR ---
+; --- 30E5H: ^G Delete char right -- removes char at TEXT_HIGH_START, scrolls if CR ---
 DEL_RIGHT:
-	LD HL,(GAP_END)
-	LD DE,(BUF_END)
+	LD HL,(TEXT_HIGH_START)
+	LD DE,(TEXT_HIGH_END)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -807,19 +828,19 @@ DEL_RIGHT:
 .if_match_2:
 	JP SCROLL_DEL_LINE
 
-; Removes 1 byte at GAP_END (returns char in A) and marks buffer dirty.
+; Removes 1 byte at TEXT_HIGH_START (returns char in A) and marks buffer dirty.
 DEL_GAP_CHAR:
 	LD HL,TEXT_DIRTY
 	LD (HL),0FFH
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	INC HL
-	LD (GAP_END),HL
+	LD (TEXT_HIGH_START),HL
 	RET
 
 ; --- 3124H: ^Q^H Delete to start of line -- deletes backward until CR ---
 DEL_TO_BOL:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
 	LD A,(HL)
 	CP 0DH
@@ -830,7 +851,7 @@ DEL_TO_BOL:
 
 ; --- 3134H: ^Q^Y Delete to end of line -- deletes forward until CR ---
 DEL_TO_EOL:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	RET Z
@@ -839,12 +860,12 @@ DEL_TO_EOL:
 
 ; --- 3140H: ^T Delete word right -- deletes non-whitespace then whitespace ---
 DEL_WORD:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	JP Z,DEL_RIGHT
 .scan_loop:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP '!'
 	JR C,.scan_loop_2
@@ -852,7 +873,7 @@ DEL_WORD:
 	JR .scan_loop
 
 .scan_loop_2:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP '!'
 	RET NC
@@ -1018,8 +1039,8 @@ REPEAT_FIND:
 	OR A
 	SCF
 	RET Z
-	LD HL,(BUF_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_HIGH_END)
+	LD DE,(TEXT_HIGH_START)
 	PUSH DE
 	OR A
 	SBC HL,DE
@@ -1030,7 +1051,7 @@ REPEAT_FIND:
 	LD C,L
 	POP HL
 	RET C
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)
 	DEC DE
 	LD A,(DE)
 	DEC HL
@@ -1185,7 +1206,7 @@ BLOCK_DEL:
 	JR NC,.no_carry
 	EX DE,HL
 	PUSH HL
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	OR A
 	SBC HL,DE
 	LD B,H
@@ -1195,7 +1216,7 @@ BLOCK_DEL:
 	JR Z,.if_match
 	LDIR
 .if_match:
-	LD (TEXT_END),DE
+	LD (TEXT_LOW_END),DE
 	CALL CUR_COL
 	LD (COL),BC
 	LD HL,ROW
@@ -1205,7 +1226,7 @@ BLOCK_DEL:
 .next_item:
 	DEC A
 	JR Z,.if_match_2
-	LD DE,(TEXT_START)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -1227,7 +1248,7 @@ BLOCK_DEL:
 .no_carry:
 	EX DE,HL
 	PUSH DE
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 	LD B,H
@@ -1240,7 +1261,7 @@ BLOCK_DEL:
 	LDDR
 	INC DE
 .if_match_3:
-	LD (GAP_END),DE
+	LD (TEXT_HIGH_START),DE
 MARK_DIRTY:
 	LD A,0FFH
 	LD (TEXT_DIRTY),A
@@ -1311,22 +1332,22 @@ BLOCK_PRINT:
 BLOCK_READ:
 	LD A,09H
 	CALL PROMPT_FNAME
-	LD HL,(TEXT_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_HIGH_START)
 	CALL MONITOR.READ_TEXT_FILE
 	JR C,.on_carry
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)
 	OR A
 	SBC HL,DE
 	LD B,H
 	LD C,L
 	ADD HL,DE
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	DEC HL
 	DEC DE
 	LDDR
 	INC DE
-	LD (GAP_END),DE
+	LD (TEXT_HIGH_START),DE
 	JP MARK_DIRTY
 
 .on_carry:
@@ -1368,8 +1389,8 @@ BLOCK_HIDE:
 	LD A,1FH
 ; Searches both gap halves for marker byte A and closes the 1-byte hole.
 REMOVE_MARK:
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	JR Z,.if_match
@@ -1379,9 +1400,9 @@ REMOVE_MARK:
 	CPIR
 	JR NZ,.if_match
 	EX DE,HL
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	DEC HL
-	LD (TEXT_END),HL
+	LD (TEXT_LOW_END),HL
 	LD HL,(TOP_PTR)
 	OR A
 	SBC HL,DE
@@ -1403,8 +1424,8 @@ REMOVE_MARK:
 	RET
 
 .if_match:
-	LD HL,(BUF_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_HIGH_END)
+	LD DE,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 	RET Z
@@ -1413,9 +1434,9 @@ REMOVE_MARK:
 	EX DE,HL
 	CPIR
 	RET NZ
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	INC DE
-	LD (GAP_END),DE
+	LD (TEXT_HIGH_START),DE
 	OR A
 	SBC HL,DE
 	RET Z
@@ -1431,7 +1452,7 @@ REMOVE_MARK:
 
 ; Locates block markers; returns DE=start, HL=end, CF=1 if invalid.
 FIND_BLOCK:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 1FH
 	JR NZ,.do_call
@@ -1440,18 +1461,18 @@ FIND_BLOCK:
 	CALL .cont
 	JR NZ,.alt_branch
 	LD HL,(BLK_END)
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)
 	SCF
 	SBC HL,DE
 	LD HL,(BLK_START)
 	JR C,.on_carry
-	LD DE,(GAP_END)
+	LD DE,(TEXT_HIGH_START)
 	SBC HL,DE
 	ADD HL,DE
 	JR NC,.on_carry
 	DEC HL
 	CALL MOVE_LEFT_TO
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	INC HL
 	OR A
 .on_carry:
@@ -1464,13 +1485,13 @@ FIND_BLOCK:
 	JP SHOW_ERROR
 
 .cont:
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	LD A,1EH
 	CALL .cont_2
 	RET Z
-	LD HL,(BUF_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_HIGH_END)
+	LD DE,(TEXT_HIGH_START)
 .cont_2:
 	OR A
 	SBC HL,DE
@@ -1585,18 +1606,18 @@ TOGGLE_ADJ:
 	RET
 
 .cont_2:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP ' '
 	SCF
 	RET NZ
 	INC HL
-	LD (GAP_END),HL
+	LD (TEXT_HIGH_START),HL
 	XOR A
 	RET
 
 .cont_3:
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 	CP 0DH
 	RET Z
@@ -1612,8 +1633,8 @@ ABORT:
 ; --- 35C8H: ^K^D Exit editor -- hides block, closes gap, saves ERR_OFFSET ---
 EXIT_SAVE:
 	CALL BLOCK_HIDE
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	LD (ERR_OFFSET),HL
@@ -1690,9 +1711,9 @@ SHOW_ERROR:
 	JR NZ,.scan_loop
 	JP LOOP
 
-; Finds start of line containing TEXT_END (or HL) via backward CPDR for CR.
+; Finds start of line containing TEXT_LOW_END (or HL) via backward CPDR for CR.
 CUR_LINE_START:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 FIND_LINE_START:
 	DEC HL
 	LD A,0DH
@@ -1702,9 +1723,9 @@ FIND_LINE_START:
 	INC HL
 	RET
 
-; Computes 0-based visual column BC (expanding TABs to 8-col stops) for TEXT_END (or HL).
+; Computes 0-based visual column BC (expanding TABs to 8-col stops) for TEXT_LOW_END (or HL).
 CUR_COL:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 CALC_COL:
 	LD A,(HL)
 	PUSH AF
@@ -1748,7 +1769,7 @@ CENTER_CURSOR:
 	LD A,(CFG.SCREEN_HEIGHT)
 	SRL A
 	DEC A
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	PUSH HL
 .scan_loop:
 	PUSH AF
@@ -1757,7 +1778,7 @@ CENTER_CURSOR:
 	DEC A
 	JR NZ,.scan_loop
 	POP DE
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 .scan_loop_2:
@@ -1771,42 +1792,42 @@ CENTER_CURSOR:
 	JR .scan_loop_2
 
 ; --- 36A7H: Adjusts horizontal scroll XOFF by SCROLL_X_STEP to keep COL visible ---
-STATUS_LINE:
+ADJUST_XOFF:
 	LD HL,(COL)
 	LD DE,(XOFF)
 	LD A,(SCROLL_X_STEP)
 	LD C,A
 	LD B,00H
-.scan_loop:
+.scroll_left:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR NC,.no_carry
+	JR NC,.chk_right		; COL >= XOFF: no need to scroll left
 	EX DE,HL
 	OR A
-	SBC HL,BC
+	SBC HL,BC			; XOFF -= SCROLL_X_STEP
 	EX DE,HL
-	JR .scan_loop
+	JR .scroll_left
 
-.no_carry:
+.chk_right:
 	PUSH BC
 	LD A,(CFG.SCREEN_WIDTH)
 	DEC A
 	LD C,A
-	SBC HL,BC
+	SBC HL,BC			; HL = COL - (SCREEN_WIDTH - 1)
 	POP BC
-	JR C,.on_carry
-.scan_loop_2:
+	JR C,.done			; COL < SCREEN_WIDTH - 1: fits at XOFF=0
+.scroll_right:
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	JR C,.on_carry
+	JR C,.done			; COL - (SCREEN_WIDTH - 1) < XOFF: visible
 	EX DE,HL
-	ADD HL,BC
+	ADD HL,BC			; XOFF += SCROLL_X_STEP
 	EX DE,HL
-	JR .scan_loop_2
+	JR .scroll_right
 
-.on_carry:
+.done:
 	LD (XOFF),DE
 	RET
 
@@ -1983,7 +2004,7 @@ APPLY_SCROLL:
 ; Renders source line starting at HL across the gap into TEXT_MAX work buffer,
 ; expanding TABs and XOFF horizontal scroll; returns HL=next line start.
 RENDER_LINE:
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)
 	XOR A
 	LD (DE),A
 	LD DE,(TEXT_MAX)
@@ -1999,7 +2020,7 @@ RENDER_LINE:
 	LD A,(HL)
 	OR A
 	JR NZ,.alt_branch
-	LD HL,(GAP_END)
+	LD HL,(TEXT_HIGH_START)
 	LD A,(HL)
 .alt_branch:
 	INC HL
@@ -2049,7 +2070,7 @@ RENDER_LINE:
 	LD (DE),A
 	INC DE
 	DJNZ .next_item_2
-	LD DE,(BUF_END)
+	LD DE,(TEXT_HIGH_END)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -2151,13 +2172,13 @@ BUILD_STATUS_LINE:
 	LD HL,STR_USED
 	CALL COPY_PSTR
 	PUSH DE
-	LD HL,(TEXT_END)
-	LD DE,(TEXT_START)
+	LD HL,(TEXT_LOW_END)
+	LD DE,(TEXT_LOW_START)
 	OR A
 	SBC HL,DE
 	PUSH HL
-	LD HL,(BUF_END)
-	LD DE,(GAP_END)
+	LD HL,(TEXT_HIGH_END)
+	LD DE,(TEXT_HIGH_START)
 	OR A
 	SBC HL,DE
 	POP DE
@@ -2167,8 +2188,8 @@ BUILD_STATUS_LINE:
 	LD HL,STR_FREE
 	CALL COPY_PSTR
 	PUSH DE
-	LD HL,(GAP_END)
-	LD DE,(TEXT_END)
+	LD HL,(TEXT_HIGH_START)
+	LD DE,(TEXT_LOW_END)
 	OR A
 	SBC HL,DE
 	POP DE

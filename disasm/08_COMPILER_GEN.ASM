@@ -119,10 +119,10 @@ EMIT_BYTE:
 	PUSH IY
 	POP DE
 	DEC DE
-	LD HL,(REL_ERR_POS)
+	LD HL,(REL_ERR_POS)		; Always check if "Find" target PC is reached.
 	OR A
 	SBC HL,DE
-	COMP_ERR_Z 200			; Monitor FIND: target PC reached (03_MONITOR.ASM)
+	COMP_ERR_Z 200			; If yes, compiler error 200 (03_MONITOR.ASM)
 	JR .pop_done
 
 .to_com:
@@ -169,10 +169,10 @@ CHECK_MEM_OVERFLOW:
 ; Buffers byte B into 128-byte MON_DMA_BUF for .COM/.CHN output, flushing sectors.
 WRITE_COM_BYTE:
 	LD HL,COM_BUF_FLAGS
-	SET 1,(HL)
-	BIT 0,(HL)
+	SET COM_BUF_DIRTY_BIT,(HL)
+	BIT COM_BUF_READ_BIT,(HL)
 	JR Z,.buf_ready
-	RES 0,(HL)
+	RES COM_BUF_READ_BIT,(HL)
 	PUSH BC
 	CALL READ_COM_SECTOR
 	POP BC
@@ -203,12 +203,12 @@ ALLOC_DATA_MEM:
 	LD (DATA_PTR),HL
 	JR CHECK_MEM_OVERFLOW
 
-PATCH_WORD_HERE:
+PATCH_IY_AT_HL:
 	PUSH IY
 	POP DE
 ; Patches 16-bit word DE at emitted code address HL (directly in RAM
 ; or via sorted 4-byte fixup table PATCH_TBL_BASE when writing .COM).
-PATCH_WORD:
+PATCH_DE_AT_HL:
 	LD A,(COMPILE_MODE)
 	DEC A
 	JR Z,.com_fixup
@@ -298,7 +298,7 @@ APPLY_PATCH_TBL:
 	INC HL
 	PUSH HL
 	EX DE,HL
-	CALL SET_CODE_PTR
+	CALL SET_PC_TO_HL
 	POP HL
 	LD B,(HL)
 	INC HL
@@ -317,7 +317,7 @@ APPLY_PATCH_TBL:
 	POP BC
 
 ; Sets output code PC to HL (and seeks .COM output record if COMPILE_MODE=1).
-SET_CODE_PTR:
+SET_PC_TO_HL:
 	PUSH HL
 	POP IY
 	LD A,(COMPILE_MODE)
@@ -353,17 +353,17 @@ SET_CODE_PTR:
 	RET
 
 READ_COM_SECTOR:
-	LD C,21H
+	LD C,BDOS_READRND
 	JR COM_SECTOR_IO
 
 ; Writes dirty 128-byte .COM sector buffer to OUT_FCB via BDOS_WRITERND.
 FLUSH_COM_BUFFER:
 	LD HL,COM_BUF_FLAGS
-	SET 0,(HL)
-	BIT 1,(HL)
+	SET COM_BUF_READ_BIT,(HL)
+	BIT COM_BUF_DIRTY_BIT,(HL)
 	RET Z
-	RES 1,(HL)
-	LD C,22H
+	RES COM_BUF_DIRTY_BIT,(HL)
+	LD C,BDOS_WRITERND
 COM_SECTOR_IO:
 	PUSH BC
 	LD DE,MON_DMA_BUF
@@ -479,7 +479,7 @@ STORE_IDENT_NAME:
 	JR NC,.char_loop
 	LD HL,(SYM_PTR)
 	INC HL
-	SET 7,(HL)
+	SET 7,(HL)			; mark last char in identifier with bit 7 set.
 	JP SKIP_WS_AND_COMMENTS
 
 PARSE_IDENT_NODUP:
@@ -703,7 +703,8 @@ CHECK_DUP_IDENT:
 	RET Z
 	COMP_ERR 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 ; Token matchers ('[' / '(.' , ']' / '.)' , ':' , ';' , ',' , '.' , '(' , ')' , '=' , '^').
-MATCH_LBRACK:
+
+MATCH_LBRACK:			; both [ and (. are valid opening brackets for array indexing
 	LD A,'['
 	CALL MATCH_CHAR
 	RET Z
@@ -717,7 +718,7 @@ ADVANCE_2_SKIP_WS:
 	INC IX
 	JP NEXT_CHAR_SKIP_WS
 
-MATCH_RBRACK:
+MATCH_RBRACK:			; both ] and .) are valid closing brackets for array indexing
 	LD A,']'
 	CALL MATCH_CHAR
 	RET Z
@@ -834,17 +835,17 @@ SKIP_WS_AND_COMMENTS:
 	CP '('
 	JR Z,.chk_paren_star
 	CP '{'
-	JR Z,.in_comment
+	JR Z,.enter_comment
 .ws_done:
 	XOR A
 	RET
 
 .chk_paren_star:
-	LD A,(IX+1)
+	LD A,(IX+1)		; peek at next char after '(' to
 	CP '*'
 	JR NZ,.ws_done
 	CALL GET_SRC_CHAR
-.in_comment:
+.enter_comment:
 	PUSH BC
 	LD B,(IX+0)
 	LD A,(IX+1)
@@ -857,7 +858,7 @@ SKIP_WS_AND_COMMENTS:
 	CP '*'
 	LD A,(IX+0)
 	JR NZ,.chk_brace
-	CP B
+	CP B			; If "(*" comment, check for closing "*)"
 	JR NZ,.cmt_next
 	LD A,(IX+1)
 	CP ')'
@@ -866,52 +867,54 @@ SKIP_WS_AND_COMMENTS:
 	JR .cmt_done
 
 .chk_brace:
-	CP '}'
+	CP '}'			; i
 	JR NZ,.cmt_next
 .cmt_done:
 	POP BC
 	JR NEXT_CHAR_SKIP_WS
 
+; {$I filename} include directive, {$U}, {$V}, {$B}, {$C}, {$W}, {$K}, {$D}, {$F}, {$G}, {$P}
 .parse_directives:
 	PUSH BC
 	PUSH DE
 	PUSH HL
-	CALL GET_SRC_CHAR
+	CALL GET_SRC_CHAR	; skip '$'
 .dir_next:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	CALL TOUPPER
 	CP 'I'
-	LD B,01H
-	JR Z,.dir_flag
+	LD B,DIR_I_IOCHECK
+	JR Z,.dir_flag_onoff
 	CP 'R'
-	LD B,02H
-	JR Z,.dir_flag
+	LD B,DIR_R_RANGE
+	JR Z,.dir_flag_onoff
 	CP 'A'
-	LD B,04H
-	JR Z,.dir_flag
+	LD B,DIR_A_ABSCODE
+	JR Z,.dir_flag_onoff
 	CP 'U'
-	LD B,08H
-	JR Z,.dir_flag
+	LD B,DIR_U_USERINT
+	JR Z,.dir_flag_onoff
 	CP 'S'
-	LD B,10H
-	JR Z,.dir_flag
+	LD B,DIR_S_SPEED
+	JR Z,.dir_flag_onoff
 	CP 'V'
-	LD B,20H
-	JR Z,.dir_flag
+	LD B,DIR_V_VARSTR
+	JR Z,.dir_flag_onoff
 	CP 'B'
-	LD B,40H
-	JR Z,.dir_flag
+	LD B,DIR_B_BUFIO
+	JR Z,.dir_flag_onoff
 	CP 'C'
-	LD B,80H
-	JR Z,.dir_flag
+	LD B,DIR_C_CBREAK
+	JR Z,.dir_flag_onoff
 	CP 'W'
 	JR Z,.dir_w
 	LD B,00H
 	CP 'K'
-	JR Z,.dir_flag
+	JR Z,.dir_flag_onoff
 	CP 'D'
-	JR Z,.dir_flag
+	JR Z,.dir_flag_onoff
+	; skip MS-DOS specific directives {$F}, {$G}, {$P} (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CP 'F'
 	JR Z,.dir_skip_digits
 	CP 'G'
@@ -924,20 +927,21 @@ SKIP_WS_AND_COMMENTS:
 	POP BC
 	JR .cmt_chk_end
 
-.dir_flag:
+.dir_flag_onoff:
 	CALL GET_SRC_CHAR
 	LD A,(IX+0)
 	LD C,00H
 	CP '+'
-	JR Z,.dir_set_flag
+	JR Z,.dir_flag_bit_b_from_c
 	DEC C
 	CP '-'
-	JR Z,.dir_set_flag
+	JR Z,.dir_flag_bit_b_from_c
 	DEC B
 	JR NZ,.dir_done
 	JR .inc_skip_sp			; {$I filename} include directive
 
-.dir_set_flag:
+; De Morgan bit update: C=00h (+) -> A | B; C=FFh (-) -> ~(~A | B) = A & ~B
+.dir_flag_bit_b_from_c:
 	LD HL,DIRECTIVES
 	LD A,(HL)
 	XOR C
@@ -1345,7 +1349,7 @@ ERROR_ABORT:
 	LD A,(INC_FLAG)
 	OR A
 	JR NZ,.add_base
-	LD DE,(TEXT_START)
+	LD DE,(TEXT_LOW_START)
 	SBC HL,DE
 	LD DE,(SRC_LINE_START)
 .add_base:

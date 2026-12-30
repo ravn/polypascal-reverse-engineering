@@ -23,17 +23,21 @@ STR_BUF:		ds	32	; 128B editor Find str (32B) / compiler buf
 REPL_BUF:		ds	96	; +20h: 32B editor Replace string buffer
 	ENDMODULE
 
+CMODE_MEMORY		equ	00H	; compile to RAM (C) / no valid in-RAM build
+CMODE_TODISK		equ	01H	; compile to .COM file (P: OUT_FCB, PATCH_TBL_BASE, overlays)
+CMODE_FIND_ERR		equ	02H	; Find runtime error by hex offset (F: tracks PC only)
+CMODE_READY		equ	0FFH	; valid compiled program in RAM (DEC after C: 0->FFh; R, M)
 COMPILE_MODE:		db	0	; 0=mem, 1=.COM, 2=Find err, FFh=compiled-in-mem
 COMPILE_ERR:		db	0	; compiler result/error code (0=ok, FFh=^C)
 OUT_CODE_ORG:		dw	0	; base code origin for .COM/overlay sector calc
-CODE_START:		dw	0	; compiled code start addr (TEXT_END+1 or 1F01H)
+CODE_START:		dw	0	; compiled code start addr (TEXT_LOW_END+1 or 1F01H)
 CODE_END:		dw	0	; compiled code end addr (saved IY)
 DATA_PTR:		dw	0	; downward-growing static data allocation ptr
 DATA_TOP:		dw	0	; top of data area (default CPM_TPA_TOP)
 SCR_BUF_START:		dw	0	; editor screen mirror base (MEM_TOP - W*H)
 MEM_TOP:		dw	0	; top of usable RAM (CPM_TPA_TOP - 0400H)
-TEXT_START:		dw	0	; start of source text buffer
-TEXT_END:		dw	0	; current end of source text / gap-left ptr
+TEXT_LOW_START:		dw	0	; start of source text buffer
+TEXT_LOW_END:		dw	0	; end of source text / gap left edge
 TEXT_MAX:		dw	0	; max end of text buffer (SCR_BUF_START-W)
 WORK_FCB_SAV:		ds	12	; saved workfile drive+name+ext (7196H..71A1H)
 INC_FLAG:		db	0	; non-zero when inside {$I file} include
@@ -56,8 +60,8 @@ CUR_TABS_MODE:		db	0	; active editor tabs mode (init ED_TABSF)
 
 COL:			dw	0	; 0-based cursor column
 ROW:			db	0	; 1-based cursor screen row
-GAP_END:		dw	0	; gap-buffer upper start (right half of text)
-BUF_END:		dw	0	; end of text in upper half of gap buffer
+TEXT_HIGH_START:	dw	0	; gap right edge (char @ cursor, upper block)
+TEXT_HIGH_END:		dw	0	; end of upper block (0Dh sentinel = TEXT_MAX-1)
 XOFF:			dw	0	; horizontal scroll offset
 TOP_PTR:		dw	0	; pointer to first visible line on screen
 DRAW_PTR:		dw	0	; current text ptr during incremental redraw
@@ -147,6 +151,14 @@ PROC_IS_OVR:		db	0	; FFh when compiling OVERLAY proc/func
 REC_IN_VARIANT:		db	0	; FFh when inside record CASE variant part
 CASE_LAST_JP:		db	0	; last CASE comparison jump opcode (CAh/DAh)
 CASE_EXPR_TYPE:		db	0	; CASE selector expression type kind
+DIR_I_IOCHECK		equ	01H	; bit 0: {$I+/-} I/O error check (or {$I file})
+DIR_R_RANGE		equ	02H	; bit 1: {$R+/-} range/index check
+DIR_A_ABSCODE		equ	04H	; bit 2: {$A+/-} absolute/non-recursive code
+DIR_U_USERINT		equ	08H	; bit 3: {$U+/-} user interrupt (RST 38h)
+DIR_S_SPEED		equ	10H	; bit 4: {$S+/-} speed-opt inline array mul
+DIR_V_VARSTR		equ	20H	; bit 5: {$V+/-} VAR-string length check
+DIR_B_BUFIO		equ	40H	; bit 6: {$B+/-} buffered console I/O
+DIR_C_CBREAK		equ	80H	; bit 7: {$C+/-} Ctrl-C break check
 DIRECTIVES:		db	0	; compiler directive bits (def E3h)
 STMT_FLAGS:		db	0	; DIRECTIVES snapshot for stmt/proc
 INC_SAVED_FLAGS:	db	0	; saved DIRECTIVES across {$I file}
@@ -180,10 +192,12 @@ WITH_SCOPES:		ds	9	; record scope IDs for active WITH levels
 DESC_RET:		dw	0	; saved return addr during PUSH/POP_DESC1/2
 SRC_PTR:		dw	0	; current char pointer in main source buffer
 SRC_LINE_START:		dw	0	; start-of-current-line ptr in main source
+COM_BUF_READ_BIT	equ	0	; bit 0: sector not yet loaded (call READ_COM_SECTOR)
+COM_BUF_DIRTY_BIT	equ	1	; bit 1: sector modified (needs BDOS_WRITERND flush)
 COM_BUF_FLAGS:		db	0	; COM sector buf flags (bit0=read, bit1=dirty)
 COM_BUF_POS:		db	0	; byte offset (0..7Fh) in MON_DMA_BUF for .COM
 COM_BASE_REC:		dw	0	; base CP/M record number for .COM/overlay
-PATCH_TBL_BASE:		dw	0	; 1KB forward-patch table start (TEXT_END+1)
+PATCH_TBL_BASE:		dw	0	; 1KB forward-patch table start (TEXT_LOW_END+1)
 PATCH_TBL_END:		dw	0	; forward-patch table end (+0400H)
 PATCH_TBL_CNT:		db	0	; number of 4-byte entries in forward-patch tbl
 INC_BUF_START:		dw	0	; {$I} include read buffer start addr

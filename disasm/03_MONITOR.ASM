@@ -51,8 +51,8 @@ INIT_IO:
 	OR A
 	JP Z,PROMPT
 	LD HL,ERM_BUF
-	LD (TEXT_START),HL
-	LD (TEXT_END),HL
+	LD (TEXT_LOW_START),HL
+	LD (TEXT_LOW_END),HL
 	LD A,(EDITOR.INSERT_MODE_FLAG)
 	LD (CUR_INS_MODE),A
 	LD A,(EDITOR.AUTO_INDENT_FLAG)
@@ -79,11 +79,11 @@ INIT_IO:
 	CALL LOAD_DEFAULT_FCB
 	CALL LOAD_CUR_FILE
 .skip_erm:
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	LD (HL),1AH
 	INC HL
 	INC HL
-	LD (TEXT_START),HL
+	LD (TEXT_LOW_START),HL
 	CALL RESET_WORKFILE
 	CALL WRITE_STRINGZ
 	db	'Enter ', 27H, 'HELP', 27H, ' or ', 27H, 48H, 27H, ' for help', 0DH, 0AH, 00H
@@ -293,17 +293,17 @@ LOAD_FROM_BAK_FCB:
 	LD HL,BAK_FCB
 	CALL LOAD_DEFAULT_FCB
 	CALL COPY_WORK_TO_BAK_FCB
-; Clears text buffer, loads DEFAULT_FCB into [TEXT_START..TEXT_MAX), saves WORK_FCB.
+; Clears text buffer, loads DEFAULT_FCB into [TEXT_LOW_START..TEXT_MAX), saves WORK_FCB.
 LOAD_CUR_FILE:
 	CALL CLEAR_TEXT_BUF
 	CALL WRITE_STRINGZ
 	db	'Loading ', 00H
 	CALL PRINT_DEFAULT_FCB_LN
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	LD DE,(TEXT_MAX)
 	CALL READ_TEXT_FILE
 	JR C,.load_err
-	LD (TEXT_END),HL
+	LD (TEXT_LOW_END),HL
 	CALL SAVE_WORK_FCB
 	XOR A
 	RET
@@ -326,7 +326,7 @@ PRINT_FILE_TOO_BIG:
 	SCF
 	RET
 
-; Reads DEFAULT_FCB into [HL..DE); returns HL=new TEXT_END, CF=1 on err.
+; Reads DEFAULT_FCB into [HL..DE); returns HL=new TEXT_LOW_END, CF=1 on err.
 READ_TEXT_FILE:
 	PUSH DE
 	PUSH HL
@@ -429,8 +429,8 @@ SAVE_CUR_FILE:
 	CALL WRITE_STRINGZ
 	db	'Saving ', 00H
 	CALL PRINT_DEFAULT_FCB_LN
-	LD HL,(TEXT_START)
-	LD DE,(TEXT_END)
+	LD HL,(TEXT_LOW_START)
+	LD DE,(TEXT_LOW_END)
 	CALL WRITE_TEXT_FILE
 	JR C,.save_err
 	XOR A
@@ -639,7 +639,7 @@ COMPILE_TO_FILE:
 	PUSH AF
 	CALL PARSE_EXT
 	CALL INIT_COMPILE_BOUNDS
-	LD A,01H
+	LD A,CMODE_TODISK
 	LD (COMPILE_MODE),A
 	LD HL,SYS_ENTRY
 	CALL PARSE_OPT_HEX_ARG
@@ -703,12 +703,12 @@ CRLF_PROMPT:
 ; --- 268AH: 'F' command -- locate runtime error by hex offset (COMPILE_MODE=2) ---
 CMD_FIND_ERR:
 	CALL INIT_COMPILE_BOUNDS
-	LD A,02H
+	LD A,CMODE_FIND_ERR
 	LD (COMPILE_MODE),A
 	LD HL,0000H
 	LD (CODE_START),HL
 	LD HL,(REL_ERR_POS)
-	CALL PARSE_HEX_WORD
+	CALL PARSE_HEX_WORD_AT_DE
 	LD (REL_ERR_POS),HL
 	CALL CHECK_CMD_EOL
 	CALL WRITE_STRINGZ
@@ -719,7 +719,7 @@ CMD_FIND_ERR:
 CMD_COMPILE:
 	CALL CHECK_CMD_EOL
 	CALL INIT_COMPILE_BOUNDS
-	XOR A
+	XOR A				; CMODE_MEMORY
 	LD (COMPILE_MODE),A
 	CALL WRITE_STRINGZ
 	db	'Compiling', 0DH, 0AH, 00H
@@ -737,7 +737,7 @@ RUN_COMPILER:
 	CALL WRITE_STRINGZ
 	db	' lines', 0DH, 0AH, 00H
 	LD A,(COMPILE_MODE)
-	CP 02H
+	CP CMODE_FIND_ERR
 	JR NZ,.done_compile
 	CALL WRITE_STRINGZ
 	db	'Target address not found', 00H
@@ -754,7 +754,7 @@ RUN_COMPILER:
 	CALL NZ,PRINT_FREE_MEM
 .print_mem:
 	LD HL,COMPILE_MODE
-	DEC (HL)
+	DEC (HL)			; CMODE_MEMORY->CMODE_READY, CMODE_TODISK->CMODE_MEMORY
 	JP PRINT_COMPILE_MEM
 
 .handle_err:
@@ -897,11 +897,11 @@ LOC_PRINT:
 	LD HL,(ERR_OFFSET)
 	JP ENTER_EDITOR
 
-; Sets DATA_TOP=CPM_TPA_TOP, places 1Ah EOF sentinel at TEXT_END, sets CODE_START.
+; Sets DATA_TOP=CPM_TPA_TOP, places 1Ah EOF sentinel at TEXT_LOW_END, sets CODE_START.
 INIT_COMPILE_BOUNDS:
 	LD HL,(CPM_TPA_TOP)
 	LD (DATA_TOP),HL
-	LD HL,(TEXT_END)
+	LD HL,(TEXT_LOW_END)
 	LD (HL),1AH
 	INC HL
 	LD (CODE_START),HL
@@ -913,7 +913,7 @@ PARSE_OPT_HEX_ARG:
 	CP ','
 	RET NZ
 	INC DE
-PARSE_HEX_WORD:
+PARSE_HEX_WORD_AT_DE:
 	LD A,(DE)
 	CP 1AH
 	RET Z
@@ -945,7 +945,7 @@ PARSE_HEX_WORD:
 ; --- 2873H: 'R' command -- compile if needed and execute at CODE_START ---
 CMD_RUN:
 	LD A,(COMPILE_MODE)
-	INC A
+	INC A				; Compiled already in memory?
 	CALL NZ,CMD_COMPILE
 	XOR A
 	LD (CMD_LINE),A
@@ -972,7 +972,7 @@ CMD_DIR:
 	LD C,BDOS_SETDMA
 	CALL CPM_BDOS
 	LD DE,0000H
-	LD C,11H
+	LD C,BDOS_SFIRST		; C=BDOS_SFIRST / BDOS_SNEXT in .dir_loop
 .dir_loop:
 	PUSH DE
 	CALL BDOS_FCB
@@ -991,7 +991,7 @@ CMD_DIR:
 	LD HL,MON_DMA_DIR_SYS
 	ADD HL,BC
 	BIT 7,(HL)
-	JR NZ,.dir_next
+	JR NZ,.dir_next			; skip hidden/system files
 	LD D,0FFH
 	LD HL,MON_DMA_BUF
 	ADD HL,BC
@@ -1001,7 +1001,7 @@ CMD_DIR:
 	LD A,(DEFAULT_FCB)
 	OR A
 	JR NZ,.got_drv
-	PUSH HL
+	PUSH HL				; if default drive, get current drive from BDOS
 	PUSH DE
 	LD C,BDOS_GETDRV
 	CALL CPM_BDOS
@@ -1025,7 +1025,7 @@ CMD_DIR:
 .name_loop:
 	INC HL
 	LD A,(HL)
-	AND 7FH
+	AND 7FH				; strip high bits used for file attributes
 	CALL CON_OUT_A
 	LD A,B
 	CP 04H
@@ -1041,7 +1041,7 @@ CMD_DIR:
 .row_end:
 	CALL WRITE_CRLF
 .dir_next:
-	LD C,12H
+	LD C,BDOS_SNEXT
 	JR .dir_loop
 
 .dir_done:
@@ -1138,16 +1138,16 @@ CMD_USER:
 ; --- 29CDH: 'M' command -- print free/code/data memory ranges ---
 CMD_MEM:
 	LD A,(COMPILE_MODE)
-	INC A
+	INC A				; == CMODE_READY?
 	JR Z,PRINT_COMPILE_MEM
-	LD DE,(TEXT_END)
+	LD DE,(TEXT_LOW_END)		; if not compiled to memory, print free memory range only
 	LD HL,(CPM_TPA_TOP)
 PRINT_FREE_MEM:
 	CALL WRITE_STRINGZ
 	db	'Free: ', 00H
 	JR PRINT_MEM_RANGE
 
-PRINT_COMPILE_MEM:
+PRINT_COMPILE_MEM:			; prints code/data memory ranges for COMPILE_MODE=1 or 2 (COM or FindErr)
 	LD DE,(CODE_START)
 	LD HL,(CODE_END)
 	PUSH HL
@@ -1184,7 +1184,7 @@ WRITE_CRLF:
 	db	0DH, 0AH, 00H
 	RET
 
-; --- 2A3EH: 'Z' command -- erase file or clear workfile buffer ---
+; --- 2A3EH: 'Z' command -- erase file on disk or clear workfile buffer ---
 CMD_ZAP:
 	CP 1AH
 	JR Z,.zap_work
@@ -1226,16 +1226,19 @@ CLEAR_TEXT_BUF:
 	LD H,A
 	LD L,A
 	LD (ERR_OFFSET),HL
-	LD HL,(TEXT_START)
-	LD (TEXT_END),HL
+	LD HL,(TEXT_LOW_START)
+	LD (TEXT_LOW_END),HL
 CLEAR_COMPILE_FLAG:
-	XOR A
+	XOR A				; CMODE_MEMORY
 	LD (COMPILE_MODE),A
 	RET
 
 PRINT_UNCONFIGURED:
 	CALL WRITE_STRINGZ
-	db	0AH, '***** This is an unconfigured copy of PolyPascal *****', 0DH, 0AH, 0AH, 'You cannot run PolyPascal until it has been configured', 0DH, 0AH, 'for your specific computer system. To do that, run the', 0DH, 0AH, 'INSTALL program on the distribution disk.', 0DH, 0AH, 00H
+	db	0AH, '***** This is an unconfigured copy of PolyPascal *****', 0DH, 0AH, 0AH
+	db	'You cannot run PolyPascal until it has been configured', 0DH, 0AH
+	db	'for your specific computer system. To do that, run the', 0DH, 0AH
+	db	'INSTALL program on the distribution disk.', 0DH, 0AH, 00H
 	JR EXIT_CPM
 
 ; --- 2B7EH: 'Q' command -- prompt to save if dirty, then warm-boot CP/M ---
@@ -1379,9 +1382,9 @@ MUL_A_E_INTO_HL:
 	LD D,00H
 	LD L,D
 	LD H,D
-	LD B,08H
+	LD B,08H	; repeat 8 times for 8 bits in A
 .bit_loop:
-	ADD HL,HL
+	ADD HL,HL	; HL=HL*2, add to DE if next bit is set in A
 	ADD A,A
 	JR NC,.no_add
 	ADD HL,DE

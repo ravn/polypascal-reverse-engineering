@@ -18,4 +18,7 @@ work_noerm/
 # 207 MB) - local reference cache only; provenance in
 # analysis/pascal-decompiler-survey.md.
 archive_cache/pcode_research/
+# Herbert Oppmann's Z80 CP/M Turbo Pascal disassembly — local reference cache
+# only; provenance in archive_cache/PROVENANCE.md.
+archive_cache/oppmann_tpsource/
 tools/mac/sjasmplus

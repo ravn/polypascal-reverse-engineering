@@ -9,7 +9,7 @@
 ; Compiler entry: saves SP in COMP_SAVED_SP, initializes symbol table,
 ; lexer, and forward-patch table, then compiles program/overlay block.
 ENTRY:
-	LD (COMP_SAVED_SP),SP
+	LD (SAVED_SP),SP
 	LD HL,(TEXT_END)
 	INC HL
 	LD (PATCH_TBL_BASE),HL
@@ -25,9 +25,9 @@ ENTRY:
 	LD L,A
 	LD (REC_SCOPE_ID),A
 	LD (REC_SCOPE_NEXT),A
-	LD (COMP_BLOCK_LVL),A
+	LD (BLOCK_LVL),A
 	LD (SRC_EOF_FLAG),A
-	LD (COMP_RST38_USED),A
+	LD (RST38_USED),A
 	LD (PATCH_TBL_CNT),A
 	LD (INC_FLAG),A
 	LD (OVR_FILE_SEQ),A
@@ -41,9 +41,9 @@ ENTRY:
 	LD A,0DH
 	LD (ENUM_TYPE_NEXT),A
 	LD A,0E3H
-	LD (COMP_DIRECTIVES),A
+	LD (DIRECTIVES),A
 	LD A,04H
-	LD (COMP_WITH_MAX),A
+	LD (WITH_MAX),A
 	LD HL,(TEXT_START)
 	LD (SRC_PTR),HL
 	LD (SRC_LINE_START),HL
@@ -104,7 +104,7 @@ MAIN_PARSER:
 	CALL ALLOC_DATA_MEM
 .emit_code:
 	CALL EMIT_LD_HL
-	LD A,(COMP_DIRECTIVES)
+	LD A,(DIRECTIVES)
 	BIT 7,A
 	LD D,00H
 	JR Z,.if_match
@@ -147,7 +147,7 @@ MAIN_PARSER:
 	CALL PATCH_WORD_HERE
 	POP HL
 	POP DE
-	LD A,(COMP_RST38_USED)
+	LD A,(RST38_USED)
 	LD E,A
 	JP PATCH_WORD
 
@@ -162,7 +162,7 @@ SCOPE_FRAME:
 
 ; Parses declaration sections (LABEL/CONST/TYPE/VAR/PROC/FUNC) & emits body JP.
 COMPILE_DECLS:
-	LD A,(COMP_WITH_MAX)
+	LD A,(WITH_MAX)
 	PUSH AF
 	ADD A,A
 	LD E,A
@@ -438,19 +438,19 @@ PROC_FUNC_OR_BEGIN:
 .cont:
 	POP DE
 	POP HL
-	LD (COMP_WITH_ADDR),HL
+	LD (WITH_ADDR),HL
 	POP AF
-	LD (COMP_BLK_WITH_MAX),A
+	LD (BLK_WITH_MAX),A
 	RET
 
-; --- 3F77H ---
+; --- 3F77H: Parses LABEL decl list (`LABEL id1, id2;`) into symtab ---
 DECL_LABEL:
 	LD DE,0100H
 	CALL SYM_PUT_WORD
 	LD A,(IX+0)
 	CALL IS_IDENT_CHAR
 	CALL PARSE_NEW_IDENT_CHK
-	LD A,(COMP_BLOCK_LVL)
+	LD A,(BLOCK_LVL)
 	CALL SYM_PUT_BYTE
 	LD B,03H
 .next_item:
@@ -462,7 +462,7 @@ DECL_LABEL:
 	JR Z,DECL_LABEL
 	JP EXPECT_SEMI
 
-; --- 3FA0H ---
+; --- 3FA0H: Parses CONST decls (`id = const_expr;`), emits inline/symtab ---
 DECL_CONST:
 	LD HL,(SYM_PTR)
 	PUSH HL
@@ -777,7 +777,7 @@ DECL_CONST:
 .err_exit:
 	COMP_ERR 81			; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 
-; --- 41D4H ---
+; --- 41D4H: Parses TYPE decls (`id = type;`), then resolves forward ^ptr types ---
 DECL_TYPE:
 	LD HL,(SYM_PTR)
 	PUSH HL
@@ -812,7 +812,7 @@ DECL_TYPE:
 	POP AF
 	RET
 
-; --- 4213H ---
+; --- 4213H: Parses VAR decls (`id1, id2: type;`) via PARSE_VAR_GROUP ---
 DECL_VAR:
 	CALL PARSE_VAR_GROUP
 	CALL EXPECT_SEMI
@@ -831,8 +831,8 @@ PARSE_VAR_OR_PARAMS:
 	LD (PROC_IS_FUNC),A
 	LD A,E
 	LD (PROC_IS_OVR),A
-	LD A,(COMP_DIRECTIVES)
-	LD (COMP_STMT_FLAGS),A
+	LD A,(DIRECTIVES)
+	LD (STMT_FLAGS),A
 	PUSH BC
 	CALL SYM_FIND_LOCAL
 	JP Z,.if_match_3
@@ -1004,7 +1004,7 @@ PARSE_VAR_OR_PARAMS:
 	CALL EXPECT_SEMI
 .cont_3:
 	EX DE,HL
-	LD A,(COMP_DIRECTIVES)
+	LD A,(DIRECTIVES)
 	LD HL,(DATA_PTR)
 	BIT 2,A
 	JR Z,.if_match_4
@@ -1133,7 +1133,7 @@ PARSE_VAR_OR_PARAMS:
 	PUSH AF
 	LD A,(PROC_IS_FUNC)
 	PUSH AF
-	LD HL,COMP_BLOCK_LVL
+	LD HL,BLOCK_LVL
 	INC (HL)
 	CALL COMPILE_DECLS
 	POP AF
@@ -1231,7 +1231,7 @@ PARSE_VAR_OR_PARAMS:
 	db	0FDH, 0E5H
 .do_call:
 	CALL COMPILE_BLOCK_BODY
-	LD HL,COMP_BLOCK_LVL
+	LD HL,BLOCK_LVL
 	DEC (HL)
 	LD A,(PROC_IS_FUNC)
 	OR A
@@ -1397,7 +1397,7 @@ PARSE_VAR_TYPE_AT:
 	LD (VAR_AT_FLAG),A
 	RET
 
-; --- 4601H ---
+; --- 4601H: Parses named type identifier; rejects value file params (Err 7) ---
 PARSE_TYPE_SPEC:
 	CALL PARSE_TYPE_IDENT
 	COMP_ERR_NZ 6			; Typeidentifier forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
@@ -1568,6 +1568,7 @@ PARSE_ARRAY_TYPE:
 	DJNZ .next_item
 	RET
 
+; Parses RECORD ... [CASE ... OF] ... END, computing field offsets & SIZE.
 PARSE_RECORD_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_RECORD		; expected keyword string
@@ -1760,6 +1761,7 @@ PARSE_STRING_TYPE:
 	LD A,08H
 	JR STORE_TYPE_TAG_SIZE
 
+; Parses enumerated type `(id1, id2, ...)` and assigns next ENUM_TYPE_NEXT kind.
 PARSE_ENUM_TYPE:
 	CALL MATCH_LPAREN
 	RET NZ
@@ -1799,6 +1801,7 @@ FINISH_SCALAR_TYPE:
 	LD (DESC1.SIZE),HL
 	JP ENTER_TYPE_DESC
 
+; Parses subrange type `lo..hi` and validates matching scalar bounds.
 PARSE_SUBRANGE_TYPE:
 	CALL TRY_PARSE_CONST
 	RET NZ
@@ -1848,10 +1851,12 @@ ENTER_TYPE_DESC:
 	XOR A
 	RET
 
+; Loads 8-byte type descriptor at (HL) into DESC2 (LOAD_TYPE_DESC2) or DESC1.
 LOAD_TYPE_DESC2:
 	LD DE,DESC2.TYPE_KIND
 	JR COPY_TYPE_DESC_8
 
+; Loads var addr/mode + 8-byte type descriptor from symtab entry HL into DESC1.
 LOAD_VAR_AND_TYPE:
 	LD A,(HL)
 	DEC HL
@@ -1962,8 +1967,8 @@ RESOLVE_PTR_TYPES:
 ; Compiles BEGIN..END body and checks/emits any forward proc/func stubs.
 COMPILE_BLOCK_BODY:
 	XOR A
-	LD (COMP_FOR_DEPTH),A
-	LD (COMP_WITH_DEPTH),A
+	LD (FOR_DEPTH),A
+	LD (WITH_DEPTH),A
 	CALL STMT_BEGIN
 	LD (BLK_EXIT_JP),IY
 	CALL EMIT_JP

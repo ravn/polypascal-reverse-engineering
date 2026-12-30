@@ -407,7 +407,7 @@ MUL_EXPR:
 	LD (EXPR_UNARY_SIGN),A
 	RET
 
-; --- 57D9H ---
+; --- 57D9H: Saves LHS expression value (stack/EXX) before RHS in binary ops ---
 FACTOR:
 	LD A,B
 	CP 0AH
@@ -541,6 +541,7 @@ EXPR_FROM_VAR:
 	PUSH DE
 	JR EMIT_VAR_EXPR
 
+; Parses primary expression: constant literal, variable, function call, or `(expr)`.
 PARSE_PRIMARY:
 	CALL TRY_PARSE_UCONST
 	JR NZ,PARSE_FUNC_OR_VAR
@@ -720,6 +721,7 @@ PARSE_SET_OR_ATOM:
 	RET
 
 ; --- 59F1H ---
+; --- 59E5H..5D7FH: Built-in math, string, ordinal & I/O functions (Sqr..SPtr) ---
 FN_SQR:
 	CALL ARG_NUM_WRAP
 	LD HL,INT_SQR
@@ -970,6 +972,7 @@ FN_IORES:
 	JR FN_EMIT_INT_CALL
 
 ; --- 5B47H ---
+; Built-in `EOF`/`SEOF`/`SEOLN`/`EOLN` & `FilePos`/`FileSize` functions.
 FN_EOF:
 	CALL PARSE_OPT_FILE_ARG
 	LD HL,ARG_RTL_TBL
@@ -1024,6 +1027,7 @@ FN_BINARY_FILE_INT:
 	JR FN_EMIT_INT_CALL
 
 ; --- 5B92H ---
+; Built-in `MemAvail`, `Bios`/`BiosB`, `Bdos`/`BdosB`, `Addr`, `SizeOf`, `Port`, `SPtr`.
 FN_MEMAVAIL:
 	LD HL,MEMAVAIL
 	JR FN_EMIT_INT_CALL
@@ -1251,7 +1255,7 @@ EMIT_VAR_STORE:
 .chk_next_3:
 	CP 04H
 	JR Z,.if_match_2
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 1,A
 	JR Z,.if_match_2
 	LD HL,(DESC1.LO_ELEM)
@@ -1398,6 +1402,7 @@ PARSE_VAR_OR_STR_CONST:
 	LD HL,(DESC1.ADDR)
 	JP EMIT_OP_WORD
 
+; Parses variable reference and emits address load into HL/DE (Err 34 if invalid).
 PARSE_VAR_ADDR:
 	CALL .do_call
 	RET Z
@@ -1478,7 +1483,7 @@ TRY_PARSE_VAR:
 	JP .cont_3
 
 .cont:
-	LD A,(COMP_WITH_DEPTH)
+	LD A,(WITH_DEPTH)
 	LD B,A
 .next_item:
 	DEC B
@@ -1486,7 +1491,7 @@ TRY_PARSE_VAR:
 	PUSH BC
 	LD E,B
 	LD D,00H
-	LD HL,COMP_WITH_SCOPES
+	LD HL,WITH_SCOPES
 	ADD HL,DE
 	LD A,(HL)
 	LD C,A
@@ -1499,7 +1504,7 @@ TRY_PARSE_VAR:
 	ADD A,A
 	LD E,A
 	LD D,00H
-	LD HL,(COMP_WITH_ADDR)
+	LD HL,(WITH_ADDR)
 	ADD HL,DE
 	LD (VAR_ADDR_VAL),HL
 	LD HL,VAR_ADDR_MODE
@@ -1563,7 +1568,7 @@ TRY_PARSE_VAR:
 	db	01H			; emit 1 byte(s): ADD HL,DE
 	db	19H
 .if_match_2:
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 1,A
 	JR Z,.if_match_3
 	LD HL,(DESC2.HI_IDX)
@@ -1600,7 +1605,7 @@ TRY_PARSE_VAR:
 	JR .emit_code
 
 .alt_branch_2:
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 4,A
 	JR NZ,.do_call_2
 	CALL EMIT_LD_DE
@@ -1733,7 +1738,7 @@ TRY_PARSE_VAR:
 	PUSH HL
 	CALL EXPR_TOP
 	POP HL
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 1,A
 	JR Z,.emit_code_3
 	CALL EMIT_LD_DE
@@ -1757,6 +1762,7 @@ TRY_PARSE_VAR:
 	XOR A
 	RET
 
+; Parses constant expression (Err 49/50/77 if wrong type or syntax).
 PARSE_CONST:
 	CALL TRY_PARSE_CONST
 	RET Z

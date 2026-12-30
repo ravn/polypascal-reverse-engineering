@@ -53,11 +53,11 @@ INIT_IO:
 	LD HL,ERM_BUF
 	LD (TEXT_START),HL
 	LD (TEXT_END),HL
-	LD A,(EDITOR.INSMF)
+	LD A,(EDITOR.INSERT_MODE_FLAG)
 	LD (CUR_INS_MODE),A
-	LD A,(EDITOR.AUTOF)
+	LD A,(EDITOR.AUTO_INDENT_FLAG)
 	LD (CUR_AUTO_MODE),A
-	LD A,(EDITOR.TABSF)
+	LD A,(EDITOR.TABS_MODE_FLAG)
 	LD (CUR_TABS_MODE),A
 	CALL WRITE_STRINGZ
 	db	'PolyPascal-80 V3.10 (CP/M Standard Version)', 0DH, 0AH, 'Copyright (C) 1985 PolyData MicroCenter A/S', 0DH, 0AH, 00H
@@ -66,10 +66,10 @@ INIT_IO:
 	JP Z,PRINT_UNCONFIGURED
 	XOR A
 	LD (TEXT_DIRTY),A
-	LD A,(EDITOR.ERRMOD)
+	LD A,(EDITOR.ERR_MSG_MODE)
 	CP 01H
-	JR C,.skip_erm			; EDITOR.ERRMOD=0 -> never load PPAS.ERM
-	JR NZ,.load_erm			; EDITOR.ERRMOD=2 -> load automatically
+	JR C,.skip_erm			; EDITOR.ERR_MSG_MODE=0 -> never load PPAS.ERM
+	JR NZ,.load_erm			; EDITOR.ERR_MSG_MODE=2 -> load automatically
 	CALL WRITE_STRINGZ
 	db	'Include error messages', 00H
 	CALL ASK_YES_NO
@@ -223,6 +223,7 @@ CMD_HELP:
 	db	'No such help text', 00H
 	JP WRITE_CRLF
 
+; Reads PPAS.HLP for section '%<A>' and prints it to console (CF=1 on error).
 SHOW_HELP_TOPIC:
 	LD (LINE_BUF),A
 	LD HL,HLP_FCB
@@ -292,6 +293,7 @@ LOAD_FROM_BAK_FCB:
 	LD HL,BAK_FCB
 	CALL LOAD_DEFAULT_FCB
 	CALL COPY_WORK_TO_BAK_FCB
+; Clears text buffer, loads DEFAULT_FCB into [TEXT_START..TEXT_MAX), saves WORK_FCB.
 LOAD_CUR_FILE:
 	CALL CLEAR_TEXT_BUF
 	CALL WRITE_STRINGZ
@@ -395,6 +397,7 @@ RESTORE_USER_AREA:
 	POP AF
 	RET
 
+; Opens DEFAULT_FCB in current user area, falling back to CP/M user 0 if not found.
 OPEN_FCB_USER0:
 	LD E,0FFH
 	LD C,BDOS_USER
@@ -448,11 +451,11 @@ SAVE_CUR_FILE:
 	SCF
 	RET
 
-; Writes [HL..DE) to DEFAULT_FCB (renaming old to .BAK if EDITOR.BACKF!=0).
+; Writes [HL..DE) to DEFAULT_FCB (renaming old to .BAK if EDITOR.BACKUP_FLAG!=0).
 WRITE_TEXT_FILE:
 	PUSH DE
 	PUSH HL
-	LD A,(EDITOR.BACKF)
+	LD A,(EDITOR.BACKUP_FLAG)
 	OR A
 	JR Z,.no_backup
 	LD HL,DEFAULT_FCB
@@ -550,6 +553,7 @@ CLOSE_DEFAULT_FCB:
 	POP AF
 	RET
 
+; Prompts "Save (Y/N)?" if TEXT_DIRTY != 0; returns CF=1 if aborted.
 PROMPT_SAVE_MODIFIED:
 	LD A,(TEXT_DIRTY)
 	OR A
@@ -778,6 +782,8 @@ ERR_PRINT:
 FOUND_PRINT:
 	CALL WRITE_STRINGZ
 	db	'Found', 00H
+; Prints " in [file <BAK_FCB>] line <ERR_LINE>" and expands PPAS.ERM message
+; (including '&x' macro substitutions inside PPAS.ERM).
 LOC_PRINT:
 	CALL WRITE_STRINGZ
 	db	' in', 00H
@@ -891,6 +897,7 @@ LOC_PRINT:
 	LD HL,(ERR_OFFSET)
 	JP ENTER_EDITOR
 
+; Sets DATA_TOP=CPM_TPA_TOP, places 1Ah EOF sentinel at TEXT_END, sets CODE_START.
 INIT_COMPILE_BOUNDS:
 	LD HL,(CPM_TPA_TOP)
 	LD (DATA_TOP),HL
@@ -900,6 +907,7 @@ INIT_COMPILE_BOUNDS:
 	LD (CODE_START),HL
 	RET
 
+; Parses 1..4 hex digits from (DE) into HL (optional ',' prefix in PARSE_OPT_HEX_ARG).
 PARSE_OPT_HEX_ARG:
 	LD A,(DE)
 	CP ','
@@ -1154,6 +1162,7 @@ PRINT_COMPILE_MEM:
 	LD HL,(DATA_TOP)
 	CALL WRITE_STRINGZ
 	db	'Data: ', 00H
+; Prints "<HL-DE> bytes (<DE>-<HL>)" memory range followed by CR+LF.
 PRINT_MEM_RANGE:
 	PUSH HL
 	PUSH DE
@@ -1208,6 +1217,7 @@ CMD_ZAP:
 .zap_work:
 	CALL PROMPT_SAVE_MODIFIED
 	RET C
+; Resets workfile FCB to WORK.PAS and clears text buffer + COMPILE_MODE.
 RESET_WORKFILE:
 	CALL SET_DEFAULT_WORK_FCB
 CLEAR_TEXT_BUF:
@@ -1236,7 +1246,7 @@ CMD_QUIT:
 EXIT_CPM:
 	JP CPM_WBOOT			; exit program (CP/M warm boot)
 
-; --- 2B88H ---
+; Parses optional ",filename" (or uses WORK_FCB) and applies 3-char ext HL.
 PARSE_EXT:
 	LD A,(DE)
 	CP 1AH
@@ -1319,7 +1329,7 @@ COPY_12_BYTES:
 PRINT_DEFAULT_FCB:
 	LD DE,DEFAULT_FCB
 
-; --- 2BECH ---
+; Prints "D:NAME.EXT" for FCB in DE (using current drive if drive byte is 0).
 PRINT_FCB_NAME:
 	LD A,(DE)
 	AND 7FH
@@ -1349,6 +1359,7 @@ PRINT_FCB_NAME:
 	DJNZ .char_loop
 	RET
 
+; Prints HL as 5-char right-aligned decimal (PRINT_DEC_5) or unpadded (PRINT_DEC).
 PRINT_DEC_5:
 	LD DE,0FFFBH
 	JR PRINT_DEC_WIDTH
@@ -1363,6 +1374,7 @@ PRINT_DEC_WIDTH:
 	CALL WRITE_INTEGER
 	RET
 
+; Unsigned 8x8 -> 16-bit multiply: HL := A * E.
 MUL_A_E_INTO_HL:
 	LD D,00H
 	LD L,D

@@ -78,7 +78,7 @@ LAST_KEY:		db	0	; raw last key from CON_IN_A in ED_POLL_KEY_SEQ
 SAVED_SP:		dw	0	; saved SP on EDITOR_MAIN entry
 @SAVED_USER:		db	0	; saved CP/M user number (03_MONITOR.ASM)
 KEY_LEN:		db	0	; length of multi-key sequence buffer
-KEY_BUF:		ds	8	; multi-key sequence buffer (ED_ALTKEY/STDKEY)
+KEY_BUF:		ds	8	; multi-key sequence buffer (ALT_KEY_TBL/STD_KEY_TBL)
 	ENDMODULE
 
 ; ----------------------------------------------------------------------------
@@ -97,11 +97,13 @@ SIZE:		dw	0		; +0Bh: type size in bytes
 
 	org	71F5h
 
+	MODULE	COMPILER
+
 DESC1:			TYPE_DESC	; Primary 13-byte variable/type descriptor
 DESC2:			TYPE_DESC	; Secondary 13-byte variable/type descriptor
 
 ; --- Stack, Symbol Table & Declaration State (720FH..722CH) ---
-COMP_SAVED_SP:		dw	0	; saved SP on COMPILE_ENTRY (restored on error)
+SAVED_SP:		dw	0	; saved SP on COMPILE_ENTRY (restored on error)
 SYM_PTR:		dw	0	; current bottom of downward-growing symtab
 SYM_SEARCH_TOP:		dw	0	; start pointer for symbol table search
 SYM_BASE:		dw	0	; top/end of symbol table (MEM_TOP-1)
@@ -124,23 +126,23 @@ VAR_AT_FLAG:		db	0	; FFh if absolute AT specification present
 REC_SCOPE_ID:		db	0	; active record scope ID (0=not in record)
 REC_SCOPE_NEXT:		db	0	; next unique record scope ID counter
 ENUM_TYPE_NEXT:		db	0	; next enumerated type kind ID (starts at 0Dh)
-COMP_BLOCK_LVL:		db	0	; current block/procedure nesting level
-COMP_FOR_DEPTH:		db	0	; active FOR-loop stack depth (for GOTO check)
+BLOCK_LVL:		db	0	; current block/procedure nesting level
+FOR_DEPTH:		db	0	; active FOR-loop stack depth (for GOTO check)
 OVR_FILE_SEQ:		db	0	; overlay file sequence counter (.000, .001)
 PROC_IS_FUNC:		db	0	; 0=PROCEDURE, non-zero=FUNCTION
-COMP_STMT_EMPTY:	db	0	; FFh at PARSE_STMT entry, cleared on any token
+STMT_EMPTY:	db	0		; FFh at PARSE_STMT entry, cleared on any token
 PROC_IS_OVR:		db	0	; FFh when compiling OVERLAY proc/func
 REC_IN_VARIANT:		db	0	; FFh when inside record CASE variant part
 CASE_LAST_JP:		db	0	; last CASE comparison jump opcode (CAh/DAh)
 CASE_EXPR_TYPE:		db	0	; CASE selector expression type kind
-COMP_DIRECTIVES:	db	0	; compiler directive bits (def E3h)
-COMP_STMT_FLAGS:	db	0	; COMP_DIRECTIVES snapshot for stmt/proc
-INC_SAVED_FLAGS:	db	0	; saved COMP_DIRECTIVES across {$I file}
-COMP_RST38_USED:	db	0	; FFh if any stmt emitted RST 38h ({$U+})
+DIRECTIVES:	db	0		; compiler directive bits (def E3h)
+STMT_FLAGS:	db	0		; DIRECTIVES snapshot for stmt/proc
+INC_SAVED_FLAGS:	db	0	; saved DIRECTIVES across {$I file}
+RST38_USED:	db	0		; FFh if any stmt emitted RST 38h ({$U+})
 EXPR_UNARY_SIGN:	db	0	; pending unary +/- sign in FACTOR
 SRC_EOF_FLAG:		db	0	; non-zero (1Ah) after main source EOF reached
-COMP_LN_FLAG:		db	0	; 0=READ/WRITE, non-zero=READLN/WRITELN
-COMP_CODE_SIZE:		db	0	; INLINE/CODE operand size (0=auto, 1=<, 2=>)
+LN_FLAG:		db	0	; 0=READ/WRITE, non-zero=READLN/WRITELN
+CODE_SIZE:		db	0	; INLINE/CODE operand size (0=auto, 1=<, 2=>)
 BLK_EXIT_JP:		dw	0	; address of block-end JP (for GOTO/EXIT)
 TYPED_RW_PROC:		dw	0	; runtime helper addr for typed READ/WRITE
 SET_SAVED_IX:		dw	0	; saved IX across SET_CLEAR/ADD/FILL calls
@@ -157,13 +159,13 @@ SYM_CACHE_LEN:		db	0	; cached ident length in SYM_FIND_COMMON
 SYM_CACHE_KIND:		db	0	; cached symbol kind (0=not found)
 SYM_CACHE_HL:		dw	0	; cached HL result from SYM_FIND_COMMON
 SYM_CACHE_DE:		dw	0	; cached DE result from SYM_FIND_COMMON
-COMP_BLK_WITH_MAX:	db	0	; current block max WITH nesting depth
-COMP_WITH_MAX:		db	0	; {$W n} max WITH nesting depth (default 4)
-INC_SAVED_WITH_MAX:	db	0	; saved COMP_WITH_MAX across {$I file}
-COMP_WITH_DEPTH:	db	0	; active WITH nesting depth
-COMP_WITH_ADDR:		dw	0	; base data addr of current block WITH ptr tbl
-COMP_WITH_SCOPES:	ds	9	; record scope IDs for active WITH levels
-COMP_DESC_RET:		dw	0	; saved return addr during PUSH/POP_DESC1/2
+BLK_WITH_MAX:	db	0		; current block max WITH nesting depth
+WITH_MAX:		db	0	; {$W n} max WITH nesting depth (default 4)
+INC_SAVED_WITH_MAX:	db	0	; saved WITH_MAX across {$I file}
+WITH_DEPTH:	db	0		; active WITH nesting depth
+WITH_ADDR:		dw	0	; base data addr of current block WITH ptr tbl
+WITH_SCOPES:	ds	9		; record scope IDs for active WITH levels
+DESC_RET:		dw	0	; saved return addr during PUSH/POP_DESC1/2
 SRC_PTR:		dw	0	; current char pointer in main source buffer
 SRC_LINE_START:		dw	0	; start-of-current-line ptr in main source
 COM_BUF_FLAGS:		db	0	; COM sector buf flags (bit0=read, bit1=dirty)
@@ -178,6 +180,9 @@ INC_BUF_SECS:		db	0	; {$I} include buffer size in 128B sectors
 INC_BUF_PTR:		dw	0	; current read pointer inside {$I} buffer
 INC_BYTE_OFF:		dw	0	; current byte offset in {$I} file
 INC_LINE_OFF:		dw	0	; start-of-current-line byte offset in {$I}
+
+
+	ENDMODULE			; COMPILER
 
 			ds	51	; padding 728DH..72BFH
 ERM_BUF:				; start of loaded PPAS.ERM error messages buf

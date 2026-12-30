@@ -5,7 +5,7 @@
 	MODULE	COMPILER
 
 
-; --- 4A60H ---
+; --- 4A60H: Parses compound statement `stmt1; stmt2; ... END` ---
 STMT_BEGIN:
 	CALL PARSE_STMT
 	CALL MATCH_KW_EXACT
@@ -18,13 +18,13 @@ STMT_BEGIN:
 ; or built-in procedure) and emits Z80 code at IY.
 PARSE_STMT:
 	LD A,0FFH
-	LD (COMP_STMT_EMPTY),A
-	LD A,(COMP_DIRECTIVES)
-	LD (COMP_STMT_FLAGS),A
+	LD (STMT_EMPTY),A
+	LD A,(DIRECTIVES)
+	LD (STMT_FLAGS),A
 	BIT 3,A
 	JR Z,.chk_next
 	LD A,0FFH
-	LD (COMP_RST38_USED),A
+	LD (RST38_USED),A
 	CALL EMIT_BYTE
 .chk_next:
 	CALL MATCH_KW_TBL
@@ -55,14 +55,14 @@ PARSE_STMT:
 
 .do_call:
 	CALL EXPECT_COLON
-	LD A,(COMP_BLOCK_LVL)
+	LD A,(BLOCK_LVL)
 	CP (HL)
 	COMP_ERR_NZ 92			; Label er ikke indenfor denne blok (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	DEC HL
 	LD A,(HL)
 	INC A
 	COMP_ERR_NZ 22			; Label er allerede defineret (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
-	LD A,(COMP_FOR_DEPTH)
+	LD A,(FOR_DEPTH)
 	LD (HL),A
 	PUSH IY
 	POP DE
@@ -194,10 +194,10 @@ STMT_FOR:
 	db	06H			; emit 6 byte(s): LD A,D; OR E; JP Z,0000H; PUSH DE
 	db	7AH, 0B3H, 0CAH, 00H, 00H, 0D5H
 	CALL EMIT_VAR_STORE
-	LD HL,COMP_FOR_DEPTH
+	LD HL,FOR_DEPTH
 	INC (HL)
 	CALL PARSE_STMT
-	LD HL,COMP_FOR_DEPTH
+	LD HL,FOR_DEPTH
 	DEC (HL)
 	POP HL
 	POP DE
@@ -349,7 +349,7 @@ STMT_CASE:
 	JR Z,.scan_loop_3
 	DEC E
 	JP Z,.scan_loop
-	LD A,(COMP_STMT_EMPTY)
+	LD A,(STMT_EMPTY)
 	OR A
 	COMP_ERR_Z 30			; END eller OTHERWISE forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	COMP_ERR 60			; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
@@ -369,18 +369,18 @@ STMT_CASE:
 	DJNZ .next_item_2
 	RET
 
-; --- 4D0FH ---
+; --- 4D0FH: `GOTO label` -- records forward/backward patch entry in symtab ---
 STMT_GOTO:
 	LD BC,0100H
 	CALL MATCH_SYM
 	COMP_ERR_NZ 31			; Ukendt label (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
-	LD A,(COMP_BLOCK_LVL)
+	LD A,(BLOCK_LVL)
 	CP (HL)
 	COMP_ERR_NZ 92			; Label er ikke indenfor denne blok (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	EX DE,HL
 EMIT_GOTO_FIXUP:
 	CALL SYM_PUT_WORD
-	LD A,(COMP_FOR_DEPTH)
+	LD A,(FOR_DEPTH)
 	CALL SYM_PUT_BYTE
 	CALL EMIT_JP_OP
 	PUSH IY
@@ -388,28 +388,28 @@ EMIT_GOTO_FIXUP:
 	CALL SYM_PUT_WORD
 	JP EMIT_WORD
 
-; --- 4D37H ---
+; --- 4D37H: `WITH rec1, rec2 DO stmt` -- pushes record scope(s) & base ptr(s) ---
 STMT_WITH:
-	LD A,(COMP_WITH_DEPTH)
+	LD A,(WITH_DEPTH)
 	PUSH AF
 .scan_loop:
-	LD A,(COMP_BLK_WITH_MAX)
-	LD HL,COMP_WITH_DEPTH
+	LD A,(BLK_WITH_MAX)
+	LD HL,WITH_DEPTH
 	CP (HL)
 	COMP_ERR_Z 32			; For mange nestede WITH sætninger (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	CALL PARSE_VAR_ADDR
 	LD A,(DESC1.TYPE_KIND)
 	CP 02H
 	COMP_ERR_NZ 33			; Postvariabel forventet (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
-	LD HL,COMP_WITH_DEPTH
+	LD HL,WITH_DEPTH
 	LD E,(HL)
 	LD D,00H
 	INC (HL)
-	LD HL,COMP_WITH_SCOPES
+	LD HL,WITH_SCOPES
 	ADD HL,DE
 	LD A,(DESC1.SUBKIND)
 	LD (HL),A
-	LD HL,(COMP_WITH_ADDR)
+	LD HL,(WITH_ADDR)
 	ADD HL,DE
 	ADD HL,DE
 	LD A,22H
@@ -421,10 +421,10 @@ STMT_WITH:
 	COMP_ERR_NZ 24			; DO forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	CALL PARSE_STMT
 	POP AF
-	LD (COMP_WITH_DEPTH),A
+	LD (WITH_DEPTH),A
 	RET
 
-; --- 4D81H ---
+; --- 4D81H: `CODE <|> expr, ...` -- inline Z80 machine-code bytes/words ---
 STMT_CODE:
 	LD A,3EH
 	CALL MATCH_CHAR
@@ -436,7 +436,7 @@ STMT_CODE:
 	JR Z,.if_match
 	XOR A
 .if_match:
-	LD (COMP_CODE_SIZE),A
+	LD (CODE_SIZE),A
 	XOR A
 	LD H,A
 	LD L,A
@@ -451,7 +451,7 @@ STMT_CODE:
 	JR Z,.if_match_3
 	COMP_ERR 50			; Integer konstant forventet (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 .alt_branch:
-	LD HL,COMP_CODE_SIZE
+	LD HL,CODE_SIZE
 	LD A,(HL)
 	OR A
 	JR NZ,.alt_branch_2
@@ -502,7 +502,7 @@ STMT_CODE:
 	LD A,2DH
 	CALL MATCH_CHAR
 	JR Z,.scan_loop
-	LD A,(COMP_CODE_SIZE)
+	LD A,(CODE_SIZE)
 	CP 01H
 	JR Z,.if_match_4
 	JR NC,.emit_code
@@ -783,7 +783,7 @@ CHECK_STRUCT_TYPE_EQ:
 	LD C,83H
 	CP 08H
 	JR NZ,.chk_next
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 5,A
 	JR NZ,.no_carry
 	LD C,80H
@@ -849,6 +849,7 @@ ASSIGN_SCALAR_RHS:
 	JP EMIT_VAR_STORE
 
 ; --- 5025H ---
+; --- 4FAFH..510FH: Built-in file/system procedures (Assign/Seek/Reset/Close/...) ---
 BI_ASSIGN:
 	CALL PARSE_PAREN_FILE_VAR
 	LD HL,ASSIGN_CURSTR
@@ -1008,7 +1009,7 @@ BI_READLN:
 ; --- 5115H: Built-in READ / READLN statement codegen ---
 BI_READ:
 	XOR A
-	LD (COMP_LN_FLAG),A
+	LD (LN_FLAG),A
 	CALL MATCH_LPAREN
 	JR Z,.do_call
 	CALL EMIT_STD_INPUT_PREP
@@ -1077,11 +1078,11 @@ BI_READ:
 .cont_2:
 	LD HL,READLN_SKIP
 EMIT_LN_AND_IOCHECK:
-	LD A,(COMP_LN_FLAG)
+	LD A,(LN_FLAG)
 	OR A
 	CALL NZ,EMIT_CALL
 EMIT_IO_CHECK:
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 0,A
 	RET Z
 	LD HL,IORES_CHECK
@@ -1089,16 +1090,16 @@ EMIT_IO_CHECK:
 
 EMIT_STD_INPUT_PREP:
 	LD HL,WRITELN_PROLOGUE
-	LD A,(COMP_STMT_FLAGS)
+	LD A,(STMT_FLAGS)
 	BIT 6,A
 	JR Z,.emit_code
 	LD HL,PREPINPUT
-	LD A,(COMP_LN_FLAG)
+	LD A,(LN_FLAG)
 	OR A
 	JR Z,.emit_code
 	LD HL,INPUT_SELECT
 	XOR A
-	LD (COMP_LN_FLAG),A
+	LD (LN_FLAG),A
 .emit_code:
 	JP EMIT_CALL
 
@@ -1108,7 +1109,7 @@ BI_WRITELN:
 ; --- 51CAH: Built-in WRITE / WRITELN statement codegen ---
 BI_WRITE:
 	XOR A
-	LD (COMP_LN_FLAG),A
+	LD (LN_FLAG),A
 	CALL MATCH_LPAREN
 	JR Z,.do_call
 	LD HL,WRITELN_PROLOGUE
@@ -1242,7 +1243,7 @@ BI_TYPED_WRITE:
 	LD HL,TYPED_WRITE_INT
 BI_TYPED_RW:
 	LD (TYPED_RW_PROC),HL
-	LD A,(COMP_LN_FLAG)
+	LD A,(LN_FLAG)
 	OR A
 	COMP_ERR_NZ 73			; Tekstfil forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD HL,TYPED_SELECT
@@ -1298,6 +1299,7 @@ BI_BLOCK_RW:
 	JP BI_POP_AND_CALL_IO
 
 ; --- 5339H ---
+; Built-in `Delete(s, idx, cnt)` string procedure codegen.
 BI_DELETE:
 	CALL EXPECT_LPAREN
 	CALL PARSE_STRING_VAR
@@ -1313,6 +1315,7 @@ BI_STR_CLOSE_CALL:
 	JP EMIT_CALL
 
 ; --- 535AH ---
+; Built-in `Insert(src, dst, idx)` string procedure codegen.
 BI_INSERT:
 	CALL EXPECT_LPAREN
 	CALL EXPR_STR
@@ -1339,6 +1342,7 @@ PARSE_STRING_VAR:
 	COMP_ERR 85			; Strengvariabel forventet (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 
 ; --- 538DH ---
+; Built-in `Str(val[:w[:d]], s)` number-to-string procedure codegen.
 BI_STR:
 	CALL EXPECT_LPAREN
 	CALL EXPR_NUM
@@ -1395,6 +1399,7 @@ BI_STR_VAL_DONE:
 	JP BI_STR_CLOSE_CALL
 
 ; --- 53F5H ---
+; Built-in `Val(s, var, code)` string-to-number procedure codegen.
 BI_VAL:
 	CALL EXPECT_LPAREN
 	CALL EXPR_STR
@@ -1433,6 +1438,7 @@ BI_VAL:
 	JR BI_STR_VAL_DONE
 
 ; --- 5440H ---
+; Built-in `GotoXY(x, y)` / `Randomize` / `New` / `Mark` / `Release` / `Allocate`.
 BI_GOTOXY:
 	CALL EXPECT_LPAREN
 	CALL EXPR_TOP
@@ -1501,6 +1507,7 @@ BI_ALLOCATE:
 	JR BI_EMIT_NEW_CALL
 
 ; --- 54B4H ---
+; Built-in `OvDrive(d)` / `Move(src, dst, n)` / `Fill(dst, n, val)` / `Exit` / `Halt` / `Port` / `SPtr`.
 BI_OVDRIVE:
 	CALL EXPECT_LPAREN
 	CALL EXPR_TOP

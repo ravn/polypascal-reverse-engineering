@@ -5,7 +5,7 @@
 	MODULE	COMPILER
 
 
-; --- 61C6H ---
+; --- 61C6H: Emits inline byte sequence following CALL (first byte = length) ---
 EMIT_INLINE_BYTES:
 	EX (SP),HL
 	PUSH BC
@@ -20,6 +20,7 @@ EMIT_INLINE_BYTES:
 	EX (SP),HL
 	RET
 
+; Emits C bytes from STR_BUF (optionally prefixed by length byte C).
 EMIT_STR_WITH_LEN:
 	LD A,C
 	CALL EMIT_BYTE
@@ -52,7 +53,7 @@ EMIT_WORD_DE:
 	LD A,D
 	JR EMIT_BYTE
 
-; --- 61F8H ---
+; Emits Z80 opcodes: JP nn, CALL nn, LD BC/DE/HL,nn, or raw word HL.
 EMIT_JP:
 	LD A,0C3H
 	JR EMIT_OP_WORD
@@ -119,7 +120,7 @@ EMIT_BYTE:
 .chk_ovf:
 	POP BC
 
-; --- 623DH ---
+; Verifies SYM_PTR > code/patch/inc bound (Err 69) and DATA_PTR-512 > IY (Err 70).
 CHECK_MEM_OVERFLOW:
 	PUSH HL
 	PUSH DE
@@ -152,6 +153,7 @@ CHECK_MEM_OVERFLOW:
 	POP HL
 	RET
 
+; Buffers byte B into 128-byte MON_DMA_BUF for .COM/.CHN output, flushing sectors.
 WRITE_COM_BYTE:
 	LD HL,COM_BUF_FLAGS
 	SET 1,(HL)
@@ -301,7 +303,7 @@ APPLY_PATCH_TBL:
 	POP DE
 	POP BC
 
-; --- 6338H ---
+; Sets output code PC to HL (and seeks .COM output record if COMPILE_MODE=1).
 SET_CODE_PTR:
 	PUSH HL
 	POP IY
@@ -341,7 +343,7 @@ READ_COM_SECTOR:
 	LD C,21H
 	JR COM_SECTOR_IO
 
-; --- 6373H ---
+; Writes dirty 128-byte .COM sector buffer to OUT_FCB via BDOS_WRITERND.
 FLUSH_COM_BUFFER:
 	LD HL,COM_BUF_FLAGS
 	SET 0,(HL)
@@ -375,7 +377,7 @@ PUSH_DESC1:
 	LD DE,DESC1.ADDR_MODE
 PUSH_DESC_COMMON:
 	POP HL
-	LD (COMP_DESC_RET),HL
+	LD (DESC_RET),HL
 	LD HL,0FFF3H
 	ADD HL,SP
 	LD SP,HL
@@ -383,7 +385,7 @@ PUSH_DESC_COMMON:
 	LD BC,TYPE_DESC
 	LDIR
 DESC_STACK_RET:
-	LD HL,(COMP_DESC_RET)
+	LD HL,(DESC_RET)
 	PUSH HL
 	EXX
 	RET
@@ -399,7 +401,7 @@ POP_DESC1:
 	LD DE,DESC1.ADDR_MODE
 POP_DESC_COMMON:
 	POP HL
-	LD (COMP_DESC_RET),HL
+	LD (DESC_RET),HL
 	LD HL,0000H
 	ADD HL,SP
 	LD BC,TYPE_DESC
@@ -423,6 +425,7 @@ PEEK_DESC_COMMON:
 	EXX
 	RET
 
+; Appends PC (IY), word DE, or byte A downward into symbol table at SYM_PTR.
 SYM_PUT_PC:
 	PUSH IY
 	POP DE
@@ -472,6 +475,7 @@ PARSE_IDENT_NODUP:
 	COMP_ERR_C 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	JR STORE_IDENT_NAME
 
+; Links newly written symbol entry into SYM_SEARCH_TOP chain (2-byte delta).
 SYM_LINK_ENTRY:
 	LD HL,(SYM_SEARCH_TOP)
 	LD DE,(SYM_PTR)
@@ -574,7 +578,7 @@ MATCH_SYM:
 	RET NZ
 	JR ADVANCE_IX_SKIP_WS
 
-; --- 64D0H ---
+; --- 64D0H: Scans inline 0-terminated keyword table (payload len + dw addr) ---
 MATCH_KW_TBL:
 	EX (SP),HL
 	LD C,(HL)
@@ -602,7 +606,7 @@ MATCH_KW_TBL_HL:
 	DEC A
 	RET
 
-; --- 64ECH ---
+; --- 64ECH: Matches single inline keyword (dw str_addr); advances IX on match ---
 MATCH_KW_EXACT:
 	EX (SP),HL
 	LD E,(HL)
@@ -657,7 +661,7 @@ CMP_KW_STR:
 	POP BC
 	RET
 
-; --- 652EH ---
+; --- 652EH: Rejects identifier at IX if it matches any reserved word (Err 91) ---
 SCAN_KW_TABLE:
 	LD HL,KW_INDEX_TBL
 .tbl_loop:
@@ -676,6 +680,7 @@ SCAN_KW_TABLE:
 	POP HL
 	JR NZ,.tbl_loop
 	COMP_ERR 91			; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+; Rejects identifier if already declared in active scope REC_SCOPE_ID (Err 4).
 CHECK_DUP_IDENT:
 	LD A,(REC_SCOPE_ID)
 	LD C,A
@@ -684,6 +689,7 @@ CHECK_DUP_IDENT:
 	OR A
 	RET Z
 	COMP_ERR 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+; Token matchers ('[' / '(.' , ']' / '.)' , ':' , ';' , ',' , '.' , '(' , ')' , '=' , '^').
 MATCH_LBRACK:
 	LD A,'['
 	CALL MATCH_CHAR
@@ -745,6 +751,7 @@ MATCH_CHAR:
 	RET NZ
 	JP NEXT_CHAR_SKIP_WS
 
+; Required token matchers (emit COMP_ERR 56..66 if missing).
 EXPECT_LBRACK:
 	CALL MATCH_LBRACK
 	RET Z
@@ -765,7 +772,7 @@ ERR_SEMI_EXP:
 EXPECT_STMT_SEMI:
 	CALL MATCH_SEMI
 	RET Z
-	LD A,(COMP_STMT_EMPTY)
+	LD A,(STMT_EMPTY)
 	OR A
 	JR Z,ERR_SEMI_EXP
 	COMP_ERR 60			; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
@@ -798,10 +805,10 @@ EXPECT_OF:
 NEXT_CHAR_SKIP_WS:
 	CALL GET_SRC_CHAR
 
-; --- 660BH ---
+; --- 660BH: Skips whitespace, (*...*)/{...} comments, parses {$...} directives & {$I file} ---
 SKIP_WS_AND_COMMENTS:
 	XOR A
-	LD (COMP_STMT_EMPTY),A
+	LD (STMT_EMPTY),A
 	DEC A
 	LD (SYM_CACHE_LEN),A
 	LD A,(IX+0)
@@ -918,7 +925,7 @@ SKIP_WS_AND_COMMENTS:
 	JR .inc_skip_sp			; {$I filename} include directive
 
 .dir_set_flag:
-	LD HL,COMP_DIRECTIVES
+	LD HL,DIRECTIVES
 	LD A,(HL)
 	XOR C
 	OR B
@@ -938,7 +945,7 @@ SKIP_WS_AND_COMMENTS:
 	CALL IS_DIGIT
 	JR C,.dir_done
 	SUB '0'
-	LD (COMP_WITH_MAX),A
+	LD (WITH_MAX),A
 	JR .dir_adv
 
 .dir_skip_digits:
@@ -1009,9 +1016,9 @@ SKIP_WS_AND_COMMENTS:
 	LD HL,0000H
 	LD (INC_BYTE_OFF),HL
 	LD (ERR_LINE),HL
-	LD A,(COMP_DIRECTIVES)
+	LD A,(DIRECTIVES)
 	LD (INC_SAVED_FLAGS),A
-	LD A,(COMP_WITH_MAX)
+	LD A,(WITH_MAX)
 	LD (INC_SAVED_WITH_MAX),A
 	JP .dir_done
 
@@ -1138,9 +1145,9 @@ GET_SRC_CHAR:
 	LD HL,(INC_SAVED_LINE)
 	LD (ERR_LINE),HL
 	LD A,(INC_SAVED_FLAGS)
-	LD (COMP_DIRECTIVES),A
+	LD (DIRECTIVES),A
 	LD A,(INC_SAVED_WITH_MAX)
-	LD (COMP_WITH_MAX),A
+	LD (WITH_MAX),A
 	LD A,0DH
 	RET
 
@@ -1174,7 +1181,7 @@ GET_SRC_CHAR:
 	LD (PENDING_KEY),A
 	RET
 
-; --- 68A7H ---
+; --- 68A7H: Calls CP/M BDOS preserving IX and IY ---
 BDOS_WRAPPER:
 	PUSH IX
 	PUSH IY
@@ -1183,6 +1190,7 @@ BDOS_WRAPPER:
 	POP IX
 	RET
 
+; Tests if A is a valid identifier start ('A'..'Z', '_', 'a'..'z' -> CF=0).
 IS_IDENT_START:
 	CP 'A'
 	RET C
@@ -1207,6 +1215,7 @@ IS_DIGIT:
 	CCF
 	RET
 
+; Signed 16-bit compare HL vs DE (returns Z/C flags).
 CMP_HL_DE_SIGNED:
 	LD A,H
 	XOR D
@@ -1222,6 +1231,7 @@ CMP_HL_DE_SIGNED:
 	RLA
 	RET
 
+; Unsigned 16x16 multiply HL := HL * DE (CF=1 on overflow).
 MUL16_HL_DE:
 	LD B,H
 	LD C,L
@@ -1309,7 +1319,7 @@ ERROR_CODE_AFTER_CALL:
 	POP HL
 	LD A,(HL)
 
-; --- 6925H ---
+; --- 6925H: Records COMPILE_ERR, ERR_OFFSET, closes OUT_FCB, unwinds SP to SAVED_SP ---
 ERROR_ABORT:
 	LD (COMPILE_ERR),A
 	OR A
@@ -1336,6 +1346,6 @@ ERROR_ABORT:
 	LD C,BDOS_CLOSE
 	CALL BDOS_WRAPPER
 .restore_sp:
-	LD SP,(COMP_SAVED_SP)
+	LD SP,(SAVED_SP)
 
 	ENDMODULE			; COMPILER

@@ -113,28 +113,34 @@ JUMP_TBL:
 	dw	BLOCK_HIDE		; ED_BLOCK_HIDE (344DH)
 	dw	EXIT_SAVE		; ED_EXIT_SAVE (35C8H)
 	dw	ABORT			; ED_ABORT (35C4H)
+; Clears shadow screen buffer [SCR_BUF_START..MEM_TOP) with spaces via
+; overlapping LDIR (seed byte 0 with ' ', copy byte[i] -> byte[i+1]),
+; resets STATUS_MODE, and sends terminal home/clear sequence.
 CLEAR_SCREEN:
 	XOR A
 	LD (STATUS_MODE),A
 	LD HL,(MEM_TOP)
 	LD DE,(SCR_BUF_START)
-	SBC HL,DE
-	DEC HL
+	SBC HL,DE			; HL = shadow screen byte size
+	DEC HL				; count = size - 1 (seed byte fills first cell)
 	LD B,H
 	LD C,L
-	LD H,D
+	LD H,D				; HL = SCR_BUF_START
 	LD L,E
-	INC DE
-	LD (HL),20H
+	INC DE				; DE = SCR_BUF_START + 1 (overlapping LDIR)
+	LD (HL),' '
 	LDIR
+; Sends terminal clear-screen/home control sequence (CFG.CLRHOM).
 CRT_CLRHOM:
 	LD HL,CFG.CLRHOM
 	JR CRT_SEND_STR
 
+; Enables reverse-video / highlight attribute (CFG.REVON).
 CRT_REV_ON:
 	LD HL,CFG.REVON
 	JR CRT_SEND_STR
 
+; Disables reverse-video (CFG.REVOFF, or falls back to CFG.ATTROFF).
 CRT_REV_OFF:
 	LD HL,CFG.REVOFF
 	LD A,(HL)
@@ -144,7 +150,7 @@ CRT_REV_OFF:
 CRT_SEND_STR:
 	JP WRITE_PASCAL_STRING
 
-; --- 2D2BH ---
+; --- 2D2BH: ^J Help -- displays editor help from PPAS.HLP ('*' topic) ---
 HELP:
 	LD A,'*'
 	CALL MONITOR.SHOW_HELP_TOPIC
@@ -165,7 +171,7 @@ PRINT_PRESS_RET:
 	db	'Press <RETURN>', 00H
 	RET
 
-; --- 2D55H ---
+; --- 2D55H: ^S Char left -- moves gap 1 byte left (CF=1 if at TEXT_START) ---
 CHAR_LEFT:
 	LD HL,(TEXT_END)
 	LD DE,(TEXT_START)
@@ -239,7 +245,7 @@ SAVE_GAP_L:
 	LD (COL),BC
 	RET
 
-; --- 2DC8H ---
+; --- 2DC8H: ^D Char right -- moves gap 1 byte right (CF=1 if at BUF_END) ---
 CHAR_RIGHT:
 	LD HL,(GAP_END)
 	LD DE,(BUF_END)
@@ -312,7 +318,7 @@ SAVE_GAP_R:
 	LD (COL),BC
 	RET
 
-; --- 2E3FH ---
+; --- 2E3FH: ^A Word left -- skips whitespace then non-whitespace left ---
 WORD_LEFT:
 	LD HL,(TEXT_END)
 	DEC HL
@@ -339,7 +345,7 @@ WORD_LEFT:
 	CALL CHAR_LEFT
 	JR .scan_loop_2
 
-; --- 2E67H ---
+; --- 2E67H: ^F Word right -- skips non-whitespace then whitespace right ---
 WORD_RIGHT:
 	LD HL,(GAP_END)
 	LD A,(HL)
@@ -363,7 +369,7 @@ WORD_RIGHT:
 	CALL CHAR_RIGHT
 	JR .scan_loop_2
 
-; --- 2E8CH ---
+; --- 2E8CH: ^R Page up -- moves up (SCREEN_HEIGHT - 2) lines, keeps col ---
 PAGE_UP:
 	LD A,(CFG.SCREEN_HEIGHT)
 	SUB 02H
@@ -373,21 +379,21 @@ CLEAR_SCROLL_FLAG:
 	LD (FORCE_REDRAW),A
 	RET
 
-; --- 2E99H ---
+; --- 2E99H: ^Q^E Top of screen -- moves cursor to row 1 ---
 TOP_SCR:
 	LD A,(ROW)
 	DEC A
 	JR NZ,UP_N_LINES
 	RET
 
-; --- 2EA0H ---
+; --- 2EA0H: ^Q^S Start of line -- moves cursor to column 0 ---
 LINE_START:
 	XOR A
 	LD D,A
 	LD E,A
 	JR UP_N_TO_COL
 
-; --- 2EA5H ---
+; --- 2EA5H: ^E Line up -- moves 1 line up preserving target column ---
 LINE_UP:
 	LD A,01H
 UP_N_LINES:
@@ -420,14 +426,14 @@ UP_N_TO_COL:
 	POP DE
 	JR ADVANCE_TO_COL
 
-; --- 2ED1H ---
+; --- 2ED1H: ^C Page down -- moves down (SCREEN_HEIGHT - 2) lines, keeps col ---
 PAGE_DOWN:
 	LD A,(CFG.SCREEN_HEIGHT)
 	SUB 02H
 	CALL DOWN_N_LINES
 	JR CLEAR_SCROLL_FLAG
 
-; --- 2EDBH ---
+; --- 2EDBH: ^Q^X Bottom of screen -- moves cursor to last screen row ---
 BOT_SCR:
 	LD A,(CFG.SCREEN_HEIGHT)
 	LD HL,ROW
@@ -436,12 +442,12 @@ BOT_SCR:
 	JR NZ,DOWN_N_LINES
 	RET
 
-; --- 2EE6H ---
+; --- 2EE6H: ^Q^D End of line -- moves cursor past last char on line ---
 LINE_END:
 	LD DE,0FFFFH
 	JR ADVANCE_TO_COL
 
-; --- 2EEBH ---
+; --- 2EEBH: ^X Line down -- moves 1 line down preserving target column ---
 LINE_DOWN:
 	LD A,01H
 DOWN_N_LINES:
@@ -481,7 +487,7 @@ ADVANCE_TO_COL:
 	POP DE
 	JR ADVANCE_TO_COL
 
-; --- 2F28H ---
+; --- 2F28H: ^Q^R Start of text -- slides [TEXT_START..TEXT_END) right via LDDR ---
 GO_TEXT_START:
 	LD HL,(TEXT_END)
 	LD DE,(TEXT_START)
@@ -506,7 +512,7 @@ GO_TEXT_START:
 	LD (LINE_NUM),HL
 	RET
 
-; --- 2F53H ---
+; --- 2F53H: ^Q^C End of text -- slides [GAP_END..BUF_END) left via LDIR, recounts lines ---
 GO_TEXT_END:
 	LD HL,(BUF_END)
 	LD DE,(GAP_END)
@@ -552,7 +558,7 @@ RECOUNT_LINE:
 	LD (LINE_NUM),DE
 	RET
 
-; --- 2FA4H ---
+; --- 2FA4H..2FB4H: ^V/^Z/^B Mode toggles (complement INSERT/AUTO/TABS flags) ---
 TOGGLE_INS:
 	LD HL,CUR_INS_MODE
 TOGGLE_FLAG:
@@ -571,7 +577,7 @@ TOGGLE_TABS:
 	LD HL,CUR_TABS_MODE
 	JR TOGGLE_FLAG
 
-; --- 2FB5H ---
+; --- 2FB5H: ^I Tab -- advances to next 8-col stop (or inserts spaces/TAB in INS mode) ---
 TAB:
 	LD A,(CUR_INS_MODE)
 	OR A
@@ -601,7 +607,7 @@ TAB:
 	JR NZ,.scan_loop_2
 	RET
 
-; --- 2FE7H ---
+; --- 2FE7H: ^M New line -- inserts CR (+ auto-indent) or moves to next line ---
 NEW_LINE:
 	LD A,(CUR_INS_MODE)
 	OR A
@@ -634,7 +640,7 @@ NEW_LINE:
 	POP DE
 	JR .scan_loop
 
-; --- 3019H ---
+; --- 3019H: Inserts char A (or overwrites in overwrite mode if not CR/marker) ---
 INSERT_CHAR:
 	LD B,A
 	CALL MARK_DIRTY
@@ -695,8 +701,10 @@ INSERT_CHAR:
 .if_match:
 	JP CHAR_RIGHT
 
+; Allocates 1 byte from gap (shrinks GAP_END by 1); sets TEXT_DIRTY.
 ALLOC_1_BYTE:
 	LD BC,0001H
+; Reserves BC bytes at top of gap (GAP_END -= BC; shows Error 03 if full).
 ALLOC_GAP:
 	LD HL,TEXT_DIRTY
 	LD (HL),0FFH
@@ -718,7 +726,7 @@ ALLOC_GAP:
 	LD A,03H
 	JP SHOW_ERROR
 
-; --- 309EH ---
+; --- 309EH: ^N Insert CR -- splits line at cursor without moving cursor ---
 INSERT_CR:
 	CALL CUR_LINE_START
 	EX DE,HL
@@ -760,14 +768,14 @@ INSERT_CR:
 	OR A
 	RET
 
-; --- 30DCH ---
+; --- 30DCH: ^H Delete char left -- moves left and deletes char at cursor ---
 DEL_LEFT:
 	CALL CHAR_LEFT
 	RET C
 	LD A,' '
 	CALL DRAW_CHAR_AT_CUR
 
-; --- 30E5H ---
+; --- 30E5H: ^G Delete char right -- removes char at GAP_END, scrolls if CR ---
 DEL_RIGHT:
 	LD HL,(GAP_END)
 	LD DE,(BUF_END)
@@ -799,6 +807,7 @@ DEL_RIGHT:
 .if_match_2:
 	JP SCROLL_DEL_LINE
 
+; Removes 1 byte at GAP_END (returns char in A) and marks buffer dirty.
 DEL_GAP_CHAR:
 	LD HL,TEXT_DIRTY
 	LD (HL),0FFH
@@ -808,7 +817,7 @@ DEL_GAP_CHAR:
 	LD (GAP_END),HL
 	RET
 
-; --- 3124H ---
+; --- 3124H: ^Q^H Delete to start of line -- deletes backward until CR ---
 DEL_TO_BOL:
 	LD HL,(TEXT_END)
 	DEC HL
@@ -819,7 +828,7 @@ DEL_TO_BOL:
 	CALL DEL_GAP_CHAR
 	JR DEL_TO_BOL
 
-; --- 3134H ---
+; --- 3134H: ^Q^Y Delete to end of line -- deletes forward until CR ---
 DEL_TO_EOL:
 	LD HL,(GAP_END)
 	LD A,(HL)
@@ -828,7 +837,7 @@ DEL_TO_EOL:
 	CALL DEL_GAP_CHAR
 	JR DEL_TO_EOL
 
-; --- 3140H ---
+; --- 3140H: ^T Delete word right -- deletes non-whitespace then whitespace ---
 DEL_WORD:
 	LD HL,(GAP_END)
 	LD A,(HL)
@@ -852,18 +861,18 @@ DEL_WORD:
 	CALL DEL_RIGHT
 	JR .scan_loop_2
 
-; --- 3165H ---
+; --- 3165H: ^Y Delete line -- deletes entire current line including CR ---
 DEL_LINE:
 	CALL LINE_START
 	CALL DEL_TO_EOL
 	JP DEL_RIGHT
 
-; --- 316EH ---
+; --- 316EH: ^Q^F Find string -- prompts for search string + options (G/N/U/W) ---
 FIND:
 	XOR A
 	JR FIND_PROMPT
 
-; --- 3171H ---
+; --- 3171H: ^Q^A Find and replace -- sets FIND_FLAGS bit 0 and prompts ---
 FIND_REPLACE:
 	LD A,01H
 FIND_PROMPT:
@@ -925,7 +934,7 @@ FIND_PROMPT:
 	LD (HL),A
 	DJNZ .next_item
 
-; --- 31DEH ---
+; --- 31DEH: ^L Repeat find/replace (FIND_FLAGS: b0=repl, b1=global, b2=no-ask, b3=nocase, b4=word) ---
 REPEAT_FIND:
 	CALL .cont
 	RET C
@@ -965,7 +974,7 @@ REPEAT_FIND:
 .scan_loop_2:
 	CALL CRT_GOTOXY
 	EX DE,HL
-	LD BC,(RDELAY)
+	LD BC,(REPLACE_DELAY)
 .scan_loop_3:
 	PUSH BC
 	PUSH DE
@@ -1148,14 +1157,15 @@ PROMPT_COPY32:
 	LDIR
 	RET
 
-; --- 3326H ---
+; --- 3326H: ^K^B Mark block begin (inserts 1EH marker at cursor) ---
 BLOCK_BEGIN:
 	LD A,1EH
 	JR SET_BLOCK_MARK
 
-; --- 332AH ---
+; --- 332AH: ^K^K Mark block end (inserts 1FH marker at cursor) ---
 BLOCK_END:
 	LD A,1FH
+; Removes any existing marker A in buffer and inserts marker A at cursor.
 SET_BLOCK_MARK:
 	PUSH AF
 	CALL REMOVE_MARK
@@ -1164,11 +1174,11 @@ SET_BLOCK_MARK:
 	LD (HL),A
 	RET
 
-; --- 3336H ---
+; --- 3336H: ^K^V Move block -- copies marked block to cursor then deletes original ---
 BLOCK_MOVE:
 	CALL BLOCK_COPY
 
-; --- 3339H ---
+; --- 3339H: ^K^Y Delete block -- removes [BLK_START..BLK_END] and updates row/col ---
 BLOCK_DEL:
 	CALL FIND_BLOCK
 	DEC DE
@@ -1236,7 +1246,7 @@ MARK_DIRTY:
 	LD (TEXT_DIRTY),A
 	RET
 
-; --- 33A3H ---
+; --- 33A3H: ^K^C Copy block -- allocates gap space and copies block via LDIR ---
 BLOCK_COPY:
 	CALL FIND_BLOCK
 	DEC HL
@@ -1249,7 +1259,7 @@ BLOCK_COPY:
 	LDIR
 	RET
 
-; --- 33B3H ---
+; --- 33B3H: ^K^P Print block -- sends marked block to LST: expanding TABs (8 cols) ---
 BLOCK_PRINT:
 	CALL FIND_BLOCK
 	DEC HL
@@ -1297,7 +1307,7 @@ BLOCK_PRINT:
 	POP BC
 	RET
 
-; --- 33F1H ---
+; --- 33F1H: ^K^R Read block -- reads file into gap via READ_TEXT_FILE, shifts right ---
 BLOCK_READ:
 	LD A,09H
 	CALL PROMPT_FNAME
@@ -1323,7 +1333,7 @@ BLOCK_READ:
 	ADD A,05H
 	JP SHOW_ERROR
 
-; --- 3421H ---
+; --- 3421H: ^K^W Write block -- writes marked [BLK_START..BLK_END] to disk file ---
 BLOCK_WRITE:
 	CALL FIND_BLOCK
 	DEC HL
@@ -1351,11 +1361,12 @@ PROMPT_FNAME:
 	LD A,07H
 	JP SHOW_ERROR
 
-; --- 344DH ---
+; --- 344DH: ^K^H Hide block -- removes both 1EH (begin) and 1FH (end) markers ---
 BLOCK_HIDE:
 	LD A,1EH
 	CALL REMOVE_MARK
 	LD A,1FH
+; Searches both gap halves for marker byte A and closes the 1-byte hole.
 REMOVE_MARK:
 	LD HL,(TEXT_END)
 	LD DE,(TEXT_START)
@@ -1488,7 +1499,7 @@ FIND_BLOCK:
 	OR A
 	RET
 
-; --- 3524H ---
+; --- 3524H: ^W Adjust mode -- interactive block/line indent shift (^S/^D, ^E/^X) ---
 TOGGLE_ADJ:
 	CALL LINE_START
 	XOR A
@@ -1593,12 +1604,12 @@ TOGGLE_ADJ:
 	LD (HL),20H
 	RET
 
-; --- 35C4H ---
+; --- 35C4H: ^K^X Abort editor -- clears INC_FLAG and exits without saving ---
 ABORT:
 	XOR A
 	LD (INC_FLAG),A
 
-; --- 35C8H ---
+; --- 35C8H: ^K^D Exit editor -- hides block, closes gap, saves ERR_OFFSET ---
 EXIT_SAVE:
 	CALL BLOCK_HIDE
 	LD HL,(TEXT_END)
@@ -1615,6 +1626,7 @@ EXIT_SAVE:
 	LD SP,(SAVED_SP)
 	RET
 
+; Prompts on status row 0 with message A (max 31 chars in LINE_BUF); returns on CR.
 PROMPT_31:
 	LD C,1FH
 PROMPT_INPUT:
@@ -1664,6 +1676,7 @@ PROMPT_INPUT:
 	LD (HL),E
 	JP CRT_GOTOXY
 
+; Displays error message MSG_FLAG=A on row 0 and waits for CR -> LOOP.
 SHOW_ERROR:
 	LD (MSG_FLAG),A
 .scan_loop:
@@ -1677,6 +1690,7 @@ SHOW_ERROR:
 	JR NZ,.scan_loop
 	JP LOOP
 
+; Finds start of line containing TEXT_END (or HL) via backward CPDR for CR.
 CUR_LINE_START:
 	LD HL,(TEXT_END)
 FIND_LINE_START:
@@ -1688,6 +1702,7 @@ FIND_LINE_START:
 	INC HL
 	RET
 
+; Computes 0-based visual column BC (expanding TABs to 8-col stops) for TEXT_END (or HL).
 CUR_COL:
 	LD HL,(TEXT_END)
 CALC_COL:
@@ -1721,12 +1736,14 @@ CALC_COL:
 	LD (HL),A
 	RET
 
+; Advances HL past the next CR (0DH) via CPIR.
 NEXT_LINE:
 	LD BC,0FFFFH
 	LD A,0DH
 	CPIR
 	RET
 
+; Vertically centers cursor near middle of screen on editor entry/find.
 CENTER_CURSOR:
 	LD A,(CFG.SCREEN_HEIGHT)
 	SRL A
@@ -1753,11 +1770,11 @@ CENTER_CURSOR:
 	DEC HL
 	JR .scan_loop_2
 
-; --- 36A7H ---
+; --- 36A7H: Adjusts horizontal scroll XOFF by SCROLL_X_STEP to keep COL visible ---
 STATUS_LINE:
 	LD HL,(COL)
 	LD DE,(XOFF)
-	LD A,(XSTEP)
+	LD A,(SCROLL_X_STEP)
 	LD C,A
 	LD B,00H
 .scan_loop:
@@ -1793,7 +1810,7 @@ STATUS_LINE:
 	LD (XOFF),DE
 	RET
 
-; --- 36DCH ---
+; --- 36DCH: Computes screen cursor DE=(X,Y); CF=1 if COL is off-screen horizontally ---
 SCREEN_UPD:
 	LD HL,(COL)
 	LD DE,(XOFF)
@@ -1816,6 +1833,7 @@ SCREEN_UPD:
 	LD E,L
 	RET
 
+; Computes shadow screen buffer address HL for current cursor (X,Y) in DE.
 SHADOW_ADDR:
 	CALL SCREEN_UPD
 	PUSH DE
@@ -1847,6 +1865,8 @@ PROMPT_CURSOR_POS:
 	LD D,00H
 	RET
 
+; Deletes screen row D: sends CFG.DELLIN, shifts shadow buffer up via LDIR,
+; and space-fills the bottom row.
 SCROLL_DEL_LINE:
 	LD E,00H
 	LD HL,CFG.DELLIN
@@ -1897,6 +1917,7 @@ CLEAR_SHADOW_ROW:
 	DJNZ .next_item
 	RET
 
+; Inserts screen row D: sends CFG.INSLIN and shifts shadow buffer down via LDDR.
 SCROLL_INS_LINE:
 	LD HL,CFG.INSLIN
 	LD A,(HL)
@@ -1928,6 +1949,7 @@ SCROLL_INS_LINE:
 	EX DE,HL
 	JR CLEAR_SHADOW_ROW
 
+; Flushes pending vertical scroll count SCROLL_DELTA (+=ins, -=del) to terminal.
 APPLY_SCROLL:
 	LD A,(SCROLL_DELTA)
 	OR A
@@ -1958,6 +1980,8 @@ APPLY_SCROLL:
 	LD (SCROLL_DELTA),A
 	RET
 
+; Renders source line starting at HL across the gap into TEXT_MAX work buffer,
+; expanding TABs and XOFF horizontal scroll; returns HL=next line start.
 RENDER_LINE:
 	LD DE,(TEXT_END)
 	XOR A
@@ -2033,6 +2057,7 @@ RENDER_LINE:
 	EX DE,HL
 	RET
 
+; Formats status/prompt/error message MSG_FLAG into row 0 work buffer TEXT_MAX.
 BUILD_MSG_LINE:
 	LD A,02H
 	CALL PREP_STATUS_ROW
@@ -2106,6 +2131,7 @@ STR_TAB:
 	db	04H, 'TAB '
 STR_ADJ:
 	db	03H, 'ADJ'
+; Formats top status line ("PolyPascal-80 Line .. Col .. Used .. Free .. INS/AUT/TAB/ADJ") into TEXT_MAX.
 BUILD_STATUS_LINE:
 	LD A,01H
 	CALL PREP_STATUS_ROW
@@ -2299,6 +2325,7 @@ FLUSH_ROW:
 	DJNZ .next_item_2
 	RET
 
+; Draws char A at current cursor position, updating both terminal and shadow buffer.
 DRAW_CHAR_AT_CUR:
 	LD C,A
 	CALL SCREEN_UPD
@@ -2379,6 +2406,8 @@ REDRAW_STEP:
 	CALL FLUSH_ROW0
 	JP CRT_REV_OFF
 
+; Polls multi-key sequences against ALT_KEY_TBL then STD_KEY_TBL.
+; Out: CF=1 when complete: D=0, E=cmd (1..42) or D=1, E=ASCII char.
 POLL_KEY_SEQ:
 	CALL CON_IN_A
 	LD (LAST_KEY),A
@@ -2401,7 +2430,7 @@ POLL_KEY_SEQ:
 	INC C
 	LD HL,KEY_LEN
 	LD (HL),C
-	LD HL,ALTKEY
+	LD HL,ALT_KEY_TBL
 	XOR A
 .scan_loop:
 	PUSH AF
@@ -2445,7 +2474,7 @@ POLL_KEY_SEQ:
 	OR A
 	JR NZ,.alt_branch
 	DEC A
-	LD HL,STDKEY
+	LD HL,STD_KEY_TBL
 	JR .scan_loop
 
 .alt_branch:
@@ -2463,7 +2492,7 @@ POLL_KEY_SEQ:
 	SCF
 	RET
 
-; --- 3BD4H ---
+; --- 3BD4H: Interleaves incremental screen redraw (REDRAW_STEP) with KEYPRESS polling ---
 READ_KEY:
 	LD (CURSOR_XY),DE
 	LD A,(FORCE_REDRAW)

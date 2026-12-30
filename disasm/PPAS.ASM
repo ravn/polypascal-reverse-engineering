@@ -26,9 +26,9 @@
 	ASSERT	$ == 5528h
 	include	"07_COMPILER_EXPR.ASM"	; Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
 	ASSERT	$ == 61C6h
-	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695CH)
-	ASSERT	$ == 695Dh
-	include	"09_TABLES.ASM"		; Pre-populated Symtab Image & Keyword/Built-in Tables (695DH..6FFFH)
+	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695DH)
+	ASSERT	$ == 695Eh
+	include	"09_TABLES.ASM"		; Pre-populated Symtab Image & Keyword/Built-in Tables (695EH..6FFFH)
 
 PPAS_END:
 	ASSERT	PPAS_END == 7000h

@@ -5104,7 +5104,9 @@ HL_TO_FPOINTER:
 	LD (IO_RES),A
 	RET
 
-; Loads overlay procedure/function code from .COM/.CHN file into memory
+; Loads overlay procedure/function code from .000..099 file into memory.
+; In:  HL = start_rec (0-based 128B sector), DE = sec_count, top-of-stack = stub+3
+; Stub layout at stub+00h: CALL OVERLAY_LOAD (3B), cached_rec (2B), name (11B), code...
 OVERLAY_LOAD:
 	LD (FIO_VAR),HL
 	LD (FIO_FLAG1),DE
@@ -5171,7 +5173,7 @@ OVERLAY_LOAD:
 	CALL CPM_BDOS
 .overlay_loaded:
 	LD HL,(FILE_PTR)
-	LD DE,FIB.FCB.NAME
+	LD DE,FIB.FCB.NAME		; +13 bytes: 2B cached_rec + 11B filename -> stub+10h
 	ADD HL,DE
 	JP (HL)
 

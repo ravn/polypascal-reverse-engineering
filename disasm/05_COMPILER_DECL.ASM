@@ -56,7 +56,7 @@ ENTRY:
 	LD (SYM_BASE),HL
 	LD D,H
 	LD E,L
-	LD BC,0265H
+	LD BC,SYMTAB_BUILTIN_END - SYMTAB_BUILTIN_IMG
 	OR A
 	SBC HL,BC
 	LD (SYM_PTR),HL
@@ -74,14 +74,18 @@ ENTRY:
 .alt_branch:
 	LD (CODE_END),IY
 	XOR A
-	JP ERROR_ABORT
+	JP ERROR_ABORT_CODE_IN_A
 
 ; --- 3CD3H: Top-level program parser -- PROGRAM header, prologue & main block ---
+; Appendix E (s. 191-192, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=239):
+;   <program>              ::= <program heading> <block> '.'
+;   <program heading>      ::= <empty> | PROGRAM <program identifier> <file identifier list> ';'
+;   <file identifier list> ::= <empty> | '(' <file identifier> { ',' <file identifier> } ')'
 MAIN_PARSER:
 	CALL SKIP_WS_AND_COMMENTS
 	CALL MATCH_KW_EXACT
-	dw	KW_TABLE_START		; expected keyword string
-	JR NZ,.alt_branch
+	dw	KW_PROGRAM		; expected keyword string
+	JR NZ,.no_program_declaration
 	CALL SCOPE_FRAME
 	CALL MATCH_LPAREN
 	JR NZ,.do_call
@@ -92,10 +96,10 @@ MAIN_PARSER:
 	CALL EXPECT_RPAREN
 .do_call:
 	CALL EXPECT_SEMI
-.alt_branch:
-	LD A,OP_LD_SP_NN
+.no_program_declaration:
+	LD A,Z80.LD_SP
 	LD HL,0100H
-	CALL EMIT_OPCODE_HL
+	CALL EMIT_A_HL		; -> ld sp,0100h
 	LD HL,LINE_BUF
 	LD A,(COMPILE_MODE)
 	OR A
@@ -103,7 +107,7 @@ MAIN_PARSER:
 	LD DE,0080H
 	CALL ALLOC_DATA_MEM
 .emit_code:
-	CALL EMIT_LD_HL
+	CALL EMIT_LD_HL			; -> ld hl,buf (LINE_BUF or 80h data buf)
 	LD A,(DIRECTIVES)
 	BIT 7,A
 	LD D,00H
@@ -111,35 +115,26 @@ MAIN_PARSER:
 	DEC D
 .if_match:
 	PUSH DE
-	LD A,01H
-	CALL EMIT_BYTE
+	emit1 Z80.LD_BC
 	PUSH IY
-	CALL EMIT_WORD
-	LD HL,ENTRY_INIT1
-	CALL EMIT_CALL
-	LD A,21H
-	CALL EMIT_BYTE
+	CALL EMIT_HL			; -> ld bc,<CBREAK/RST38> (patched at end)
+	emit_call ENTRY_INIT1
+	emit1 Z80.LD_HL
 	PUSH IY
-	CALL EMIT_WORD
-	LD A,11H
-	CALL EMIT_BYTE
+	CALL EMIT_HL			; -> ld hl,<CODE_END> (patched at end)
+	emit1 Z80.LD_DE
 	PUSH IY
-	CALL EMIT_WORD
+	CALL EMIT_HL			; -> ld de,<DATA_PTR> (patched at end)
 	LD HL,(DATA_TOP)
-	CALL EMIT_LD_BC
-	LD A,(COMPILE_MODE)
-	LD H,A
-	LD L,3EH
-	CALL EMIT_WORD
-	LD HL,ENTRY_INIT2
-	CALL EMIT_CALL
-	CALL COMPILE_DECLS
+	CALL EMIT_LD_BC			; -> ld bc,(DATA_TOP)
+	emit2 Z80.LD_A, (COMPILE_MODE)	; -> ld a,<COMPILE_MODE>
+	emit_call ENTRY_INIT2
+	CALL COMPILE_DECLS		; <block> ::= <declaration part> <statement part>
 	CALL COMPILE_BLOCK_BODY
 	LD A,(IX+0)
-	CP '.'
-	COMP_ERR_NZ 1			; '.' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
-	LD HL,EXIT_STUB
-	CALL EMIT_JP
+	CP '.'				; trailing '.' of <program>
+	comp_err_nz 1			; '.' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	emit_jp EXIT_STUB
 	POP HL
 	LD DE,(DATA_PTR)
 	CALL PATCH_DE_AT_HL
@@ -161,6 +156,9 @@ SCOPE_FRAME:
 	RET
 
 ; Parses declaration sections (LABEL/CONST/TYPE/VAR/PROC/FUNC) & emits body JP.
+; Appendix E (s. 192, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=240):
+;   <declaration part>    ::= { <declaration section> }
+;   <declaration section> ::= <label> | <const> | <type> | <var> | <proc/func>
 COMPILE_DECLS:
 	LD A,(WITH_MAX)
 	PUSH AF
@@ -172,47 +170,53 @@ COMPILE_DECLS:
 	CALL EMIT_JP_OP
 	PUSH IY
 	PUSH HL
-	CALL EMIT_WORD
+	CALL EMIT_HL
 
 ; --- 3D9CH ---
 DECL_DISPATCH:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	DECL_KW_TBL		; keyword table
-	COMP_ERR_NZ 2			; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 2			; BEGIN forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(HL)
 .scan_loop:
 	CP 01H
 	JR NZ,.chk_next
-	CALL DECL_LABEL
+	CALL DECL_LABEL			; <label declaration part>
 	JR DECL_DISPATCH
 
 .chk_next:
 	CP 02H
 	JR NZ,.chk_next_2
-	CALL DECL_CONST
+	CALL DECL_CONST			; <constant definition part>
 	JR .scan_loop
 
 .chk_next_2:
 	CP 03H
 	JR NZ,.chk_next_3
-	CALL DECL_TYPE
+	CALL DECL_TYPE			; <type definition part>
 	JR .scan_loop
 
 .chk_next_3:
 	CP 04H
 	JR NZ,.chk_next_4
-	CALL DECL_VAR
+	CALL DECL_VAR			; <variable declaration part>
 	LD HL,(DATA_PTR)
 	EX (SP),HL
 	JR .scan_loop
 
+; <procedure and function declaration part> (OVERLAY group):
+; Compiles an OVERLAY PROCEDURE/FUNCTION group into a .000..099 file:
+; emits a 16-byte stub (CALL OVERLAY_LOAD, cached_rec=FFFFh, 11B name),
+; saves outer OUT_FCB/OUT_CODE_ORG/COM_BASE_REC/OVR_MAX_SECS on stack
+; (allowing nested overlays), compiles all procs to stub+10h, shares
+; static data via OVR_DATA_MIN, and reserves OVR_MAX_SECS*128B in .COM.
 .chk_next_4:
 	CP 07H
 	JP NZ,PROC_FUNC_OR_BEGIN
 	LD A,(COMPILE_MODE)
 	OR A
-	COMP_ERR_Z 96			; Overlays tillades kun i programfiler (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_z 96			; Overlays tillades kun i programfiler (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	LD HL,OUT_FCB.NAME
 	LD DE,OVR_FNAME_BUF
 	LD BC,0008H
@@ -221,46 +225,45 @@ DECL_DISPATCH:
 	LD A,(HL)
 	INC (HL)
 	EX DE,HL
-	LD (HL),30H
+	LD (HL),30H			; format OVR_FILE_SEQ (0..99) as '0NN'
 	INC HL
 	LD B,2FH
-.scan_loop_2:
+.ovr_div10:
 	INC B
 	SUB 0AH
-	JR NC,.scan_loop_2
+	JR NC,.ovr_div10
 	LD (HL),B
 	INC HL
 	ADD A,3AH
 	LD (HL),A
-	LD HL,OVERLAY_LOAD
-	CALL EMIT_CALL
-	LD HL,0FFFFH
-	CALL EMIT_WORD
-	LD HL,OVR_FNAME_BUF
+	emit_call OVERLAY_LOAD		; emit 16-byte overlay stub into .COM
+	LD HL,0FFFFH			; cached_rec = FFFFh (none loaded)
+	CALL EMIT_HL
+	LD HL,OVR_FNAME_BUF		; 11-byte CP/M 8.3 filename (no dot)
 	LD B,0BH
 .next_item:
 	LD A,(HL)
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	INC HL
 	DJNZ .next_item
 	LD A,(COMPILE_MODE)
 	DEC A
 	JR NZ,.alt_branch
-	CALL FLUSH_PATCH_TBL
+	CALL FLUSH_PATCH_TBL		; flush .COM before switching to .00N
 	XOR A
 	LD (PATCH_TBL_CNT),A
 	CALL FLUSH_COM_BUFFER
 .alt_branch:
-	LD HL,(COM_BASE_REC)
+	LD HL,(COM_BASE_REC)		; save outer .COM/overlay state on stack
 	PUSH HL
 	LD HL,(OUT_CODE_ORG)
 	PUSH HL
 	LD HL,(OVR_MAX_SECS)
 	PUSH HL
-	LD (OUT_CODE_ORG),IY
+	LD (OUT_CODE_ORG),IY		; overlay code runs at stub+10h
 	LD HL,0000H
 	LD (OVR_MAX_SECS),HL
-	LD HL,0FFDCH
+	LD HL,0FFDCH			; allocate 36B stack slot for outer OUT_FCB
 	ADD HL,SP
 	LD SP,HL
 	EX DE,HL
@@ -270,7 +273,7 @@ DECL_DISPATCH:
 	LD A,(COMPILE_MODE)
 	DEC A
 	JR NZ,.alt_branch_2
-	LD HL,OVR_FNAME_BUF
+	LD HL,OVR_FNAME_BUF		; open/create .00N overlay file
 	LD DE,OUT_FCB.NAME
 	LD BC,000BH
 	LDIR
@@ -288,7 +291,7 @@ DECL_DISPATCH:
 	LD C,BDOS_MAKE
 	CALL BDOS_WRAPPER
 	INC A
-	COMP_ERR_Z 99			; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_z 99			; Kan ikke åbne overlay-fil (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 .alt_branch_2:
 	XOR A
 	LD (COM_BUF_FLAGS),A
@@ -296,27 +299,28 @@ DECL_DISPATCH:
 	LD HL,(DATA_PTR)
 
 ; --- 3E7FH ---
+; Compiles each consecutive OVERLAY PROCEDURE/FUNCTION in the current group.
 PROC_FUNC_HDR:
 	LD (OVR_DATA_MIN),HL
-.next_arg:
+.ovr_next_proc:
 	CALL MATCH_KW_TBL
 	db	01H			; token tag
 	dw	SUBPROG_KW_TBL		; keyword table
-	COMP_ERR_NZ 98			; PROCEDURE eller FUNCTION forventet (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_nz 98			; PROCEDURE eller FUNCTION forventet (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	LD A,(HL)
-	PUSH IY
+	PUSH IY				; save stub+10h (overlay RAM origin)
 	LD HL,(OUT_FCB.R0)
-	LD (COM_BASE_REC),HL
+	LD (COM_BASE_REC),HL		; start sector for this proc in .00N
 	LD HL,(DATA_PTR)
-	PUSH HL
+	PUSH HL				; save group DATA_PTR base so procs share it
 	LD HL,(OVR_DATA_MIN)
 	PUSH HL
-	LD E,0FFH
+	LD E,0FFH			; E=FFh -> PROC_IS_OVR
 	CALL PARSE_VAR_OR_PARAMS
-	LD B,H
+	LD B,H				; BC = start_rec (from OUT_FCB.R0)
 	LD C,L
 	POP DE
-	LD HL,(DATA_PTR)
+	LD HL,(DATA_PTR)		; OVR_DATA_MIN = min(OVR_DATA_MIN, DATA_PTR)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
@@ -325,7 +329,7 @@ PROC_FUNC_HDR:
 .on_carry:
 	LD (OVR_DATA_MIN),HL
 	POP HL
-	LD (DATA_PTR),HL
+	LD (DATA_PTR),HL		; rewind DATA_PTR for next overlay proc
 	POP DE
 	PUSH BC
 	PUSH DE
@@ -336,8 +340,8 @@ PROC_FUNC_HDR:
 	LD (PATCH_TBL_CNT),A
 	POP DE
 	PUSH DE
-.scan_loop:
-	PUSH IY
+.ovr_pad_sec:
+	PUSH IY				; pad overlay code to 128-byte sector boundary
 	POP HL
 	OR A
 	SBC HL,DE
@@ -345,30 +349,30 @@ PROC_FUNC_HDR:
 	AND 7FH
 	JR Z,.if_match
 	XOR A
-	CALL EMIT_BYTE
-	JR .scan_loop
+	CALL EMIT_A
+	JR .ovr_pad_sec
 
 .if_match:
-	ADD HL,HL
+	ADD HL,HL			; DE = byte_size / 128 (sector count)
 	LD E,H
 	LD D,00H
 	RL D
-	LD HL,(OVR_MAX_SECS)
+	LD HL,(OVR_MAX_SECS)		; OVR_MAX_SECS = max(OVR_MAX_SECS, sec_count)
 	SBC HL,DE
 	JR NC,.no_carry
 	LD (OVR_MAX_SECS),DE
 .no_carry:
-	POP IY
-	POP HL
+	POP IY				; restore IY = stub+10h
+	POP HL				; HL -> symtab payload (start_rec, sec_count)
 	INC HL
 	LD (HL),E
 	INC HL
 	LD (HL),D
 	CALL MATCH_KW_EXACT
 	dw	KW_OVERLAY		; expected keyword string
-	JR Z,.next_arg
+	JR Z,.ovr_next_proc
 	LD HL,(OVR_DATA_MIN)
-	LD (DATA_PTR),HL
+	LD (DATA_PTR),HL		; commit lowest DATA_PTR used by group
 	LD A,(COMPILE_MODE)
 	DEC A
 	JR NZ,.alt_branch
@@ -376,7 +380,7 @@ PROC_FUNC_HDR:
 	LD C,BDOS_CLOSE
 	CALL BDOS_WRAPPER
 .alt_branch:
-	LD HL,0000H
+	LD HL,0000H			; restore outer OUT_FCB and overlay state
 	ADD HL,SP
 	LD DE,OUT_FCB
 	LD BC,CPM_FCB
@@ -395,17 +399,17 @@ PROC_FUNC_HDR:
 	LD (OUT_FCB.R0),HL
 	PUSH IY
 	POP HL
-	CALL SET_PC_TO_HL
-.scan_loop_2:
-	LD B,80H
+	CALL SET_PC_TO_HL		; resume .COM output at stub+10h
+.ovr_pad_com:
+	LD B,80H			; reserve OVR_MAX_SECS * 128 zero bytes in .COM
 .next_item:
 	XOR A
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	DJNZ .next_item
 	DEC DE
 	LD A,D
 	OR E
-	JR NZ,.scan_loop_2
+	JR NZ,.ovr_pad_com
 	JP DECL_DISPATCH
 
 ; --- 3F47H ---
@@ -444,6 +448,7 @@ PROC_FUNC_OR_BEGIN:
 	RET
 
 ; --- 3F77H: Parses LABEL decl list (`LABEL id1, id2;`) into symtab ---
+; BNF (App. E, s. 192): <label declaration part> ::= LABEL <label> { , <label> } ;
 DECL_LABEL:
 	LD DE,0100H
 	CALL SYM_PUT_WORD
@@ -463,6 +468,7 @@ DECL_LABEL:
 	JP EXPECT_SEMI
 
 ; --- 3FA0H: Parses CONST decls (`id = const_expr;`), emits inline/symtab ---
+; BNF (App. E, s. 192-193): <constant definition part> ::= CONST <const def> { ; <const def> } ;
 DECL_CONST:
 	LD HL,(SYM_PTR)
 	PUSH HL
@@ -545,7 +551,7 @@ DECL_CONST:
 	JR C,.chk_next_2
 	CP 08H
 	JR NC,.chk_next_2
-	COMP_ERR 82			; Filer og pointere tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err 82			; Filer og pointere tillades ikke her (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 .chk_next_2:
 	CP 01H
 	JR NZ,.chk_next_3
@@ -590,7 +596,7 @@ DECL_CONST:
 	POP DE
 	LD A,C
 	CP E
-	COMP_ERR_NZ 78			; Strenglængde stemmer ikke overens med type (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_nz 78			; Strenglængde stemmer ikke overens med type (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	CALL EMIT_STR_BYTES
 	JR .do_call_5
 
@@ -615,14 +621,14 @@ DECL_CONST:
 	PUSH HL
 	LD B,04H
 	CALL MATCH_SYM
-	COMP_ERR_NZ 48			; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
+	comp_err_nz 48			; Fejlagtig eller ukendt feltidentifier (manual s. 209, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=257)
 	CALL LOAD_VAR_AND_TYPE
 	POP DE
 	LD HL,(DESC1.ADDR)
 	OR A
 	SBC HL,DE
 	ADD HL,DE
-	COMP_ERR_NZ 79			; Fejlagtig rækkefølge af feltkonstanter (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_nz 79			; Fejlagtig rækkefølge af feltkonstanter (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,(DESC1.SIZE)
 	ADD HL,DE
 	PUSH HL
@@ -642,7 +648,7 @@ DECL_CONST:
 	OR L
 	JR Z,.do_call_6
 	XOR A
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	DEC HL
 	JR .scan_loop_5
 
@@ -703,7 +709,7 @@ DECL_CONST:
 	LD B,A
 .next_item_2:
 	LD A,(HL)
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	INC HL
 	DJNZ .next_item_2
 	CALL POP_DESC1
@@ -728,7 +734,7 @@ DECL_CONST:
 	DEC B
 	RET Z
 	XOR A
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	JR .next_item_3
 
 .chk_next_6:
@@ -739,7 +745,7 @@ DECL_CONST:
 	CP 09H
 	JR Z,.if_match_2
 	CP 0AH
-	COMP_ERR_NZ 51			; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err_nz 51			; Integer eller real konstant forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CALL INT_TO_REAL
 	EXX
 .if_match_2:
@@ -750,7 +756,7 @@ DECL_CONST:
 	LD B,03H
 .next_item_4:
 	POP HL
-	CALL EMIT_WORD
+	CALL EMIT_HL
 	DJNZ .next_item_4
 	RET
 
@@ -759,14 +765,14 @@ DECL_CONST:
 	LD A,(DESC1.SIZE)
 	DEC A
 	LD A,L
-	JP Z,EMIT_BYTE
-	JP EMIT_WORD
+	JP Z,EMIT_A
+	JP EMIT_HL
 
 .do_call_8:
 	CALL PARSE_CONST
 	LD A,(DESC1.TYPE_KIND)
 	CP B
-	COMP_ERR_NZ 80			; Uens typer i struktureret konstant (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_nz 80			; Uens typer i struktureret konstant (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,(DESC1.LO_ELEM)
 	CALL CMP_HL_DE_SIGNED
 	JR C,.err_exit
@@ -775,9 +781,10 @@ DECL_CONST:
 	RET C
 	RET Z
 .err_exit:
-	COMP_ERR 81			; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err 81			; Konstant udenfor tilladte grænser (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 
 ; --- 41D4H: Parses TYPE decls (`id = type;`), then resolves forward ^ptr types ---
+; BNF (App. E, s. 195): <type definition part> ::= TYPE <identifier> = <type> { ; <identifier> = <type> } ;
 DECL_TYPE:
 	LD HL,(SYM_PTR)
 	PUSH HL
@@ -813,6 +820,7 @@ DECL_TYPE:
 	RET
 
 ; --- 4213H: Parses VAR decls (`id1, id2: type;`) via PARSE_VAR_GROUP ---
+; BNF (App. E, s. 195): <variable declaration part> ::= VAR <var decl> { ; <var decl> } ;
 DECL_VAR:
 	CALL PARSE_VAR_GROUP
 	CALL EXPECT_SEMI
@@ -824,6 +832,7 @@ DECL_VAR:
 	RET
 
 ; --- 4223H ---
+; BNF (App. E, s. 195): <proc/func heading> ::= ( PROCEDURE | FUNCTION ) <id> [ (<params>) ] [ : <type> ] ;
 PARSE_VAR_OR_PARAMS:
 	LD B,A
 	LD C,00H
@@ -884,7 +893,7 @@ PARSE_VAR_OR_PARAMS:
 
 .alt_branch:
 	INC C
-	COMP_ERR_NZ 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err_nz 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,NONE
 	LD (DESC1.TYPE_PTR),HL
 .cont:
@@ -916,7 +925,7 @@ PARSE_VAR_OR_PARAMS:
 	CP 08H
 	JR NC,.no_carry
 	CP 04H
-	COMP_ERR_NZ 3			; Ulovlig resultattype (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 3			; Ulovlig resultattype (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .no_carry:
 	POP BC
 	POP HL
@@ -945,7 +954,7 @@ PARSE_VAR_OR_PARAMS:
 	JR NZ,.chk_next
 	PUSH IY
 	POP DE
-	CALL EMIT_JP
+	CALL EMIT_JP_HL
 	LD A,0FFH
 	JR .cont_2
 
@@ -982,7 +991,7 @@ PARSE_VAR_OR_PARAMS:
 	OR A
 	JR Z,.if_match_2
 	EX DE,HL
-	LD BC,0FFF0H
+	LD BC,0FFF0H			; overlay entry = IY - 16 -> stub+00h (CALL OVERLAY_LOAD)
 	ADD HL,BC
 	EX DE,HL
 .if_match_2:
@@ -995,10 +1004,10 @@ PARSE_VAR_OR_PARAMS:
 .if_match_3:
 	LD A,(HL)
 	OR A
-	COMP_ERR_Z 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_z 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD A,(PROC_IS_OVR)
 	OR A
-	COMP_ERR_NZ 97			; Overlays kan ikke forward-erklæres (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_nz 97			; Overlays kan ikke forward-erklæres (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	CALL ADVANCE_IX_SKIP_WS
 	POP DE
 	CALL EXPECT_SEMI
@@ -1155,8 +1164,7 @@ PARSE_VAR_OR_PARAMS:
 	CALL EMIT_LD_BC
 	EX DE,HL
 	CALL EMIT_LD_HL
-	LD HL,SAVE_WORK_AREA
-	CALL EMIT_CALL
+	emit_call SAVE_WORK_AREA
 .if_match_8:
 	POP HL
 	POP BC
@@ -1244,10 +1252,9 @@ PARSE_VAR_OR_PARAMS:
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): POP IY
 	db	0FDH, 0E1H
-	LD A,OP_LD_HL_NN
-	CALL EMIT_OPCODE_HL
-	LD HL,PUSH_HL_STRING
-	CALL EMIT_CALL
+	LD A,Z80.LD_HL
+	CALL EMIT_A_HL
+	emit_call PUSH_HL_STRING
 	CALL EMIT_INLINE_BYTES
 	db	02H			; emit 2 byte(s): PUSH IY
 	db	0FDH, 0E5H
@@ -1256,15 +1263,14 @@ PARSE_VAR_OR_PARAMS:
 .chk_next_2:
 	CP 09H
 	JR NZ,.alt_branch_5
-	LD A,OP_LD_HL_NN
-	CALL EMIT_OPCODE_HL
-	LD HL,REAL_LOAD_FROM_HL
-	CALL EMIT_CALL
+	LD A,Z80.LD_HL
+	CALL EMIT_A_HL
+	emit_call REAL_LOAD_FROM_HL
 	JR .if_match_9
 
 .alt_branch_5:
-	LD A,OP_LD_HL_IND
-	CALL EMIT_OPCODE_HL
+	LD A,Z80.LD_HL_MEM
+	CALL EMIT_A_HL
 	LD A,(FUNC_RET_SIZE)
 	DEC A
 	JR NZ,.if_match_9
@@ -1285,13 +1291,12 @@ PARSE_VAR_OR_PARAMS:
 	LD A,(FUNC_RET_TYPE)
 	CP 08H
 	LD A,0D9H
-	CALL NZ,EMIT_BYTE
+	CALL NZ,EMIT_A
 .emit_code_4:
 	CALL EMIT_LD_BC
 	EX DE,HL
 	CALL EMIT_LD_DE
-	LD HL,RESTORE_WORK
-	CALL EMIT_JP
+	emit_jp RESTORE_WORK
 	JR .do_call_2
 
 .emit_code_5:
@@ -1337,7 +1342,7 @@ CHECK_FORWARD_DEFS:
 	JR Z,.scan_loop_2
 	LD A,(HL)
 	OR A
-	COMP_ERR_NZ 93			; Procedure eller funktion er ikke defineret korrekt (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_nz 93			; Procedure eller funktion er ikke defineret korrekt (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 	POP HL
 	JR .scan_loop
 
@@ -1375,7 +1380,7 @@ PARSE_VAR_TYPE_AT:
 	JR NZ,.alt_branch
 	LD A,(REC_SCOPE_ID)
 	OR A
-	COMP_ERR_NZ 5			; Absolutte variable tillades ikke i poster (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 5			; Absolutte variable tillades ikke i poster (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	LD BC,0400H
 	CALL MATCH_SYM
 	JR NZ,.do_call
@@ -1400,7 +1405,7 @@ PARSE_VAR_TYPE_AT:
 ; --- 4601H: Parses named type identifier; rejects value file params (Err 7) ---
 PARSE_TYPE_SPEC:
 	CALL PARSE_TYPE_IDENT
-	COMP_ERR_NZ 6			; Typeidentifier forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 6			; Typeidentifier forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	XOR A
 	LD (VAR_AT_FLAG),A
 	LD A,(VAR_BYREF_FLAG)
@@ -1411,7 +1416,7 @@ PARSE_TYPE_SPEC:
 	RET C
 	CP 08H
 	RET NC
-	COMP_ERR 7			; Filer må kun være VAR parametre (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err 7			; Filer må kun være VAR parametre (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 ; Parses one `id1,id2: type [AT addr]` group and allocates symtab/data.
 PARSE_VAR_GROUP:
 	CALL PARSE_VAR_IDENT_LIST
@@ -1427,7 +1432,7 @@ PARSE_VAR_GROUP:
 	JR Z,.if_match
 	LD A,B
 	DEC A
-	COMP_ERR_NZ 95			; Ulovlig brug af AT specifikation (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err_nz 95			; Ulovlig brug af AT specifikation (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 .if_match:
 	POP HL
 ALLOC_VAR_GROUP:
@@ -1483,7 +1488,8 @@ ALLOC_VAR_GROUP:
 	RET
 
 ; Parses a type specification into DESC1 (71FAH..7201H) and enters a
-; type descriptor in the symbol table; COMP_ERR 8 if unrecognized.
+; type descriptor in the symbol table; comp_err 8 if unrecognized.
+; BNF (App. E, s. 193): <type> ::= <simple type> | [ PACKED ] <structured type> | ^<type identifier>
 PARSE_TYPE:
 	CALL PARSE_TYPE_IDENT
 	RET Z
@@ -1505,7 +1511,7 @@ PARSE_TYPE:
 	RET Z
 	CALL PARSE_SUBRANGE_TYPE
 	RET Z
-	COMP_ERR 8			; Fejlagtig eller ukendt type (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err 8			; Fejlagtig eller ukendt type (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 PARSE_TYPE_IDENT:
 	LD BC,0300H
 	CALL MATCH_SYM
@@ -1519,6 +1525,7 @@ PARSE_TYPE_IDENT:
 	XOR A
 	RET
 
+; BNF (App. E, s. 193): <array type> ::= ARRAY [ <simple type> { , <simple type> } ] OF <type>
 PARSE_ARRAY_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_ARRAY		; expected keyword string
@@ -1538,7 +1545,7 @@ PARSE_ARRAY_TYPE:
 	INC HL
 	LD A,H
 	OR L
-	COMP_ERR_Z 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_z 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH HL
 	INC B
 	CALL MATCH_COMMA
@@ -1555,7 +1562,7 @@ PARSE_ARRAY_TYPE:
 	POP DE
 	PUSH BC
 	CALL MUL16_HL_DE
-	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_c 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP BC
 	LD (DESC1.SIZE),HL
 	POP HL
@@ -1569,6 +1576,7 @@ PARSE_ARRAY_TYPE:
 	RET
 
 ; Parses RECORD ... [CASE ... OF] ... END, computing field offsets & SIZE.
+; BNF (App. E, s. 193-194): <record type> ::= RECORD <field list> END
 PARSE_RECORD_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_RECORD		; expected keyword string
@@ -1659,7 +1667,7 @@ PARSE_RECORD_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_END			; expected keyword string
 	RET Z
-	COMP_ERR 9			; END forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err 9			; END forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .cont_2:
 	LD A,(REC_IN_VARIANT)
 	OR A
@@ -1668,6 +1676,7 @@ PARSE_RECORD_TYPE:
 	dw	KW_END			; expected keyword string
 	RET
 
+; BNF (App. E, s. 194): <set type> ::= SET OF <simple type>
 PARSE_SET_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_SET			; expected keyword string
@@ -1678,7 +1687,7 @@ PARSE_SET_TYPE:
 	LD DE,(DESC1.LO_ELEM)
 	LD A,H
 	OR D
-	COMP_ERR_NZ 10			; Mængdes grundtype er for stor (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 10			; Mængdes grundtype er for stor (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	SRL L
 	SRL L
 	SRL L
@@ -1696,6 +1705,7 @@ PARSE_SET_TYPE:
 	LD (DESC1.TYPE_KIND),A
 	JP ENTER_TYPE_DESC
 
+; BNF (App. E, s. 194): <pointer type> ::= ^<type identifier>
 PARSE_POINTER_TYPE:
 	CALL MATCH_CARET
 	RET NZ
@@ -1715,6 +1725,7 @@ PARSE_POINTER_TYPE:
 	LD (DESC1.SIZE),HL
 	JP ENTER_TYPE_DESC
 
+; BNF (App. E, s. 194): <file type> ::= FILE OF <type>
 PARSE_FILE_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_FILE			; expected keyword string
@@ -1728,7 +1739,7 @@ PARSE_FILE_TYPE:
 	JR C,.on_carry
 	CP 08H
 	JR NC,.on_carry
-	COMP_ERR 11			; Filelementer må ikke være filer (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err 11			; Filelementer må ikke være filer (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 .on_carry:
 	LD HL,(DESC1.TYPE_PTR)
 	LD (DESC1.LO_ELEM),HL
@@ -1744,6 +1755,7 @@ STORE_TYPE_TAG_SIZE:
 	LD (DESC1.SIZE),HL
 	JP ENTER_TYPE_DESC
 
+; BNF (App. E, s. 193): <string type> ::= STRING [ <constant> ]
 PARSE_STRING_TYPE:
 	CALL MATCH_KW_EXACT
 	dw	KW_STRING		; expected keyword string
@@ -1752,16 +1764,17 @@ PARSE_STRING_TYPE:
 	CALL PARSE_INT_CONST
 	INC H
 	DEC H
-	COMP_ERR_NZ 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	INC L
 	DEC L
-	COMP_ERR_Z 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_z 12			; Ulovlig strenglængde (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL EXPECT_RBRACK
 	INC HL
 	LD A,08H
 	JR STORE_TYPE_TAG_SIZE
 
 ; Parses enumerated type `(id1, id2, ...)` and assigns next ENUM_TYPE_NEXT kind.
+; BNF (App. E, s. 193): <scalar type> ::= ( <identifier> { , <identifier> } )
 PARSE_ENUM_TYPE:
 	CALL MATCH_LPAREN
 	RET NZ
@@ -1802,39 +1815,41 @@ FINISH_SCALAR_TYPE:
 	JP ENTER_TYPE_DESC
 
 ; Parses subrange type `lo..hi` and validates matching scalar bounds.
+; BNF (App. E, s. 193): <subrange type> ::= <constant> .. <constant>
 PARSE_SUBRANGE_TYPE:
 	CALL TRY_PARSE_CONST
 	RET NZ
 	LD A,B
 	PUSH AF
 	CP 0AH
-	COMP_ERR_C 13			; Ulovlig grundtype for delinterval (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_c 13			; Ulovlig grundtype for delinterval (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	PUSH HL
 	CALL MATCH_KW_EXACT
 	dw	KW_DOTDOT		; expected keyword string
-	COMP_ERR_NZ 14			; '..' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 14			; '..' forventet (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL PARSE_CONST
 	POP DE
 	POP AF
 	PUSH AF
 	CP B
-	COMP_ERR_NZ 15			; Uens typer i intervalgrænser (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err_nz 15			; Uens typer i intervalgrænser (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 	CALL CMP_HL_DE_SIGNED
-	COMP_ERR_C 16			; Øvre grænse større end nedre (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err_c 16			; Øvre grænse større end nedre (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	POP AF
 	JR FINISH_SCALAR_TYPE
 
+; BNF (App. E, s. 193): <simple type> ::= <scalar type> | <subrange type> | <type identifier>
 PARSE_SIMPLE_TYPE:
 	CALL PARSE_SUBRANGE_TYPE
 	RET Z
 	CALL PARSE_ENUM_TYPE
 	RET Z
 	CALL PARSE_TYPE_IDENT
-	COMP_ERR_NZ 17			; Fejlagtig eller ukendt simpel type (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err_nz 17			; Fejlagtig eller ukendt simpel type (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	LD A,(DESC1.TYPE_KIND)
 	CP 0AH
 	RET NC
-	COMP_ERR 18			; Simpel type forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err 18			; Simpel type forventet (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 ENTER_TYPE_DESC:
 	LD DE,0800H
 	CALL SYM_PUT_WORD
@@ -1925,7 +1940,7 @@ RESOLVE_PTR_TYPES:
 	OR A
 	SBC HL,BC
 	ADD HL,BC
-	COMP_ERR_Z 19			; Ukendt pointertype i typedefinition(er) (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err_z 19			; Ukendt pointertype i typedefinition(er) (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	INC HL
 	LD C,(HL)
 	INC HL
@@ -1965,13 +1980,14 @@ RESOLVE_PTR_TYPES:
 	JP .scan_loop
 
 ; Compiles BEGIN..END body and checks/emits any forward proc/func stubs.
+; BNF (App. E, s. 196): <statement part> ::= <compound statement>
 COMPILE_BLOCK_BODY:
 	XOR A
 	LD (FOR_DEPTH),A
 	LD (WITH_DEPTH),A
 	CALL STMT_BEGIN
 	LD (BLK_EXIT_JP),IY
-	CALL EMIT_JP
+	CALL EMIT_JP_HL
 	LD HL,(SYM_PTR)
 .scan_loop:
 	LD DE,(SYM_SEARCH_TOP)
@@ -2000,7 +2016,7 @@ COMPILE_BLOCK_BODY:
 	LD A,(HL)
 	LD C,A
 	INC A
-	COMP_ERR_Z 20			; Udefineret label i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err_z 20			; Udefineret label i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	DEC HL
 	LD D,(HL)
 	DEC HL
@@ -2019,7 +2035,7 @@ COMPILE_BLOCK_BODY:
 	JR .cont_2
 
 .err_exit:
-	COMP_ERR_C 21			; Ulovlig GOTO i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
+	comp_err_c 21			; Ulovlig GOTO i sætningsdel (manual s. 208, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=256)
 	PUSH DE
 	PUSH AF
 	CALL PATCH_IY_AT_HL
@@ -2028,9 +2044,9 @@ COMPILE_BLOCK_BODY:
 .next_item:
 	CALL EMIT_POP_HL
 	DJNZ .next_item
-	LD A,OP_JP
+	LD A,Z80.JP_NN
 	POP HL
-	CALL EMIT_OPCODE_HL
+	CALL EMIT_A_HL
 .cont_2:
 	POP HL
 	JR .scan_loop

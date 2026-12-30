@@ -153,27 +153,27 @@ IOERR_BAD_ASSIGN equ	012h		; Assign not allowed on standard file
 ; Error messages in org/PPAS.ERM; Appendix H (s. 207..212):
 ; docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255
 ; ----------------------------------------------------------------------------
-	MACRO	COMP_ERR code
-	CALL	ERROR_CODE_AFTER_CALL
+	MACRO	comp_err code
+	CALL	ERROR_CODE_AT_RETURN_ADDRESS
 	db	code
 	ENDM
 
-	MACRO	COMP_ERR_C code
+	MACRO	comp_err_c code
 	CALL	ERR_IF_C
 	db	code
 	ENDM
 
-	MACRO	COMP_ERR_NC code
+	MACRO	comp_err_nc code
 	CALL	ERR_IF_NC
 	db	code
 	ENDM
 
-	MACRO	COMP_ERR_Z code
+	MACRO	comp_err_z code
 	CALL	ERR_IF_Z
 	db	code
 	ENDM
 
-	MACRO	COMP_ERR_NZ code
+	MACRO	comp_err_nz code
 	CALL	ERR_IF_NZ
 	db	code
 	ENDM
@@ -208,3 +208,53 @@ FCB:		CPM_FCB			; +0Ch..+2Fh: embedded 36-byte CP/M FCB
 SEC_BUF:	ds	128		; +30h..+AFh: 128-byte sector buffer
 	ENDS
 	ASSERT	FIB == 0B0h
+
+; ----------------------------------------------------------------------------
+; Z80 Opcode Bytes (for compiler code emission & FOR direction tags)
+; ----------------------------------------------------------------------------
+	MACRO	z80 name, instr
+_op_cur = $
+	org	0F000h
+	instr
+	org	_op_cur
+name = {b 0F000h}
+	ENDM
+
+	MODULE	Z80
+	z80	LD_BC,     <LD BC, 0>
+	z80	LD_B,      <LD B, 0>
+	z80	LD_DE,     <LD DE, 0>
+	z80	JR_REL,    <JR $>
+	z80	LD_HL,     <LD HL, 0>
+	z80	LD_MEM_HL, <LD (0), HL>
+	z80	INC_HL,    <INC HL>
+	z80	LD_HL_MEM, <LD HL, (0)>
+	z80	DEC_HL,    <DEC HL>
+	z80	LD_SP,     <LD SP, 0>
+	z80	LD_MEM_A,  <LD (0), A>
+	z80	LD_A,      <LD A, 0>
+	z80	JP_NN,     <JP 0>
+	z80	CALL_NN,   <CALL 0>
+	ENDMODULE
+
+	MACRO	emit1 byte
+	LD	A, byte
+	CALL	EMIT_A
+	ENDM
+
+	MACRO	emit2 op, operand
+	LD	A, operand
+	LD	H, A
+	LD	L, op
+	CALL	EMIT_HL
+	ENDM
+
+	MACRO	emit_call target
+	LD	HL, target
+	CALL	EMIT_CALL_HL
+	ENDM
+
+	MACRO	emit_jp target
+	LD	HL, target
+	CALL	EMIT_JP_HL
+	ENDM

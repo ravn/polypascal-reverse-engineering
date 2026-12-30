@@ -13,7 +13,7 @@ EMIT_INLINE_BYTES:
 	INC HL
 .emit_loop:
 	LD A,(HL)
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	INC HL
 	DJNZ .emit_loop
 	POP BC
@@ -23,7 +23,7 @@ EMIT_INLINE_BYTES:
 ; Emits C bytes from STR_BUF (optionally prefixed by length byte C).
 EMIT_STR_WITH_LEN:
 	LD A,C
-	CALL EMIT_BYTE
+	CALL EMIT_A
 EMIT_STR_BYTES:
 	LD HL,STR_BUF
 	INC C
@@ -32,76 +32,63 @@ EMIT_STR_BYTES:
 	RET Z
 	LD A,(HL)
 	INC HL
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	JR .char_loop
 
 EMIT_PUSH_HL:
 	LD A,0E5H
-	JR EMIT_BYTE
+	JR EMIT_A
 
 EMIT_POP_HL:
 	LD A,0E1H
-	JR EMIT_BYTE
+	JR EMIT_A
 
 EMIT_JP_OP:
 	LD A,0C3H
-	JR EMIT_BYTE
+	JR EMIT_A
 
 EMIT_WORD_DE:
 	LD A,E
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	LD A,D
-	JR EMIT_BYTE
-
-; Z80 opcode bytes emitted by EMIT_OPCODE_HL / STMT_FOR
-OP_LD_BC_NN	equ	01H		; LD BC,nn
-OP_LD_DE_NN	equ	11H		; LD DE,nn
-OP_LD_HL_NN	equ	21H		; LD HL,nn
-OP_LD_NN_HL	equ	22H		; LD (nn),HL
-OP_INC_HL	equ	23H		; INC HL (TO)
-OP_LD_HL_IND	equ	2AH		; LD HL,(nn)
-OP_DEC_HL	equ	2BH		; DEC HL (DOWNTO)
-OP_LD_SP_NN	equ	31H		; LD SP,nn
-OP_LD_NN_A	equ	32H		; LD (nn),A
-OP_JP		equ	0C3H		; JP nn
-OP_CALL		equ	0CDH		; CALL nn
+	JR EMIT_A
 
 ; Emits Z80 opcodes: JP nn, CALL nn, LD BC/DE/HL,nn, or opcode A + word HL.
-EMIT_JP:
-	LD A,OP_JP
-	JR EMIT_OPCODE_HL
+EMIT_JP_HL:
+	LD A,Z80.JP_NN
+	JR EMIT_A_HL
 
 ; --- 61FCH ---
-EMIT_CALL:
-	LD A,OP_CALL
-	JR EMIT_OPCODE_HL
+EMIT_CALL_HL:
+	LD A,Z80.CALL_NN
+	JR EMIT_A_HL
 
 ; --- 6200H ---
 EMIT_LD_BC:
-	LD A,OP_LD_BC_NN
-	JR EMIT_OPCODE_HL
+	LD A,Z80.LD_BC
+	JR EMIT_A_HL
 
 ; --- 6204H ---
 EMIT_LD_DE:
-	LD A,OP_LD_DE_NN
-	JR EMIT_OPCODE_HL
+	LD A,Z80.LD_DE
+	JR EMIT_A_HL
 
 ; --- 6208H ---
 EMIT_LD_HL:
-	LD A,OP_LD_HL_NN
-EMIT_OPCODE_HL:
-	CALL EMIT_BYTE
+	LD A,Z80.LD_HL
+EMIT_A_HL:
+	CALL EMIT_A
 
 ; --- 620DH ---
-EMIT_WORD:
+EMIT_HL:
 	LD A,L
-	CALL EMIT_BYTE
+	CALL EMIT_A
 	LD A,H
 
 ; --- 6212H ---
 ; Emits one code byte A at IY (in-memory) or via WRITE_COM_BYTE (.COM/.000),
 ; advancing IY and checking for memory overflow in memory mode.
-EMIT_BYTE:
+EMIT_A:
 	PUSH BC
 	LD B,A
 	LD A,(COMPILE_MODE)
@@ -122,7 +109,7 @@ EMIT_BYTE:
 	LD HL,(REL_ERR_POS)		; Always check if "Find" target PC is reached.
 	OR A
 	SBC HL,DE
-	COMP_ERR_Z 200			; If yes, compiler error 200 (03_MONITOR.ASM)
+	comp_err_z 200			; If yes, compiler error 200 (03_MONITOR.ASM)
 	JR .pop_done
 
 .to_com:
@@ -154,14 +141,14 @@ CHECK_MEM_OVERFLOW:
 	LD HL,(SYM_PTR)
 	SCF
 	SBC HL,DE
-	COMP_ERR_C 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_c 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	PUSH IY
 	POP DE
 	LD HL,(DATA_PTR)
 	DEC H
 	DEC H
 	SBC HL,DE
-	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_c 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	POP DE
 	POP HL
 	RET
@@ -199,7 +186,7 @@ ALLOC_DATA_MEM:
 	LD HL,(DATA_PTR)
 	OR A
 	SBC HL,DE
-	COMP_ERR_C 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_c 70			; Memory overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD (DATA_PTR),HL
 	JR CHECK_MEM_OVERFLOW
 
@@ -378,7 +365,7 @@ COM_SECTOR_IO:
 	RET Z
 	CP 03H
 	RET Z
-	COMP_ERR 250			; Disk/output write error (03_MONITOR.ASM)
+	comp_err 250			; Disk/output write error (03_MONITOR.ASM)
 PUSH_DESC2:
 	EXX
 	LD DE,DESC2.ADDR_MODE
@@ -460,7 +447,7 @@ PARSE_NEW_IDENT:
 	LD A,(IX+0)
 	CALL IS_IDENT_START
 PARSE_NEW_IDENT_CHK:
-	COMP_ERR_C 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err_c 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	CALL CHECK_DUP_IDENT
 STORE_IDENT_NAME:
 	CALL SCAN_KW_TABLE
@@ -485,7 +472,7 @@ STORE_IDENT_NAME:
 PARSE_IDENT_NODUP:
 	LD A,(IX+0)
 	CALL IS_IDENT_START
-	COMP_ERR_C 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err_c 55			; Ulovligt tegn i identifier (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	JR STORE_IDENT_NAME
 
 ; Links newly written symbol entry into SYM_SEARCH_TOP chain (2-byte delta).
@@ -692,7 +679,7 @@ SCAN_KW_TABLE:
 	CALL MATCH_KW_TBL_HL
 	POP HL
 	JR NZ,.tbl_loop
-	COMP_ERR 91			; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
+	comp_err 91			; Reserveret ord (manual s. 212, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=260)
 ; Rejects identifier if already declared in active scope REC_SCOPE_ID (Err 4).
 CHECK_DUP_IDENT:
 	LD A,(REC_SCOPE_ID)
@@ -701,7 +688,7 @@ CHECK_DUP_IDENT:
 	LD A,(SYM_CACHE_KIND)
 	OR A
 	RET Z
-	COMP_ERR 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
+	comp_err 4			; Dubleret identifier (manual s. 207, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=255)
 ; Token matchers ('[' / '(.' , ']' / '.)' , ':' , ';' , ',' , '.' , '(' , ')' , '=' , '^').
 
 MATCH_LBRACK:			; both [ and (. are valid opening brackets for array indexing
@@ -765,57 +752,57 @@ MATCH_CHAR:
 	RET NZ
 	JP NEXT_CHAR_SKIP_WS
 
-; Required token matchers (emit COMP_ERR 56..66 if missing).
+; Required token matchers (emit comp_err 56..66 if missing).
 EXPECT_LBRACK:
 	CALL MATCH_LBRACK
 	RET Z
-	COMP_ERR 56			; '[' eller '(.' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 56			; '[' eller '(.' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_RBRACK:
 	CALL MATCH_RBRACK
 	RET Z
-	COMP_ERR 57			; ']' eller '.)' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 57			; ']' eller '.)' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_COLON:
 	CALL MATCH_COLON
 	RET Z
-	COMP_ERR 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 58			; ':' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_SEMI:
 	CALL MATCH_SEMI
 	RET Z
 ERR_SEMI_EXP:
-	COMP_ERR 59			; ';' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 59			; ';' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_STMT_SEMI:
 	CALL MATCH_SEMI
 	RET Z
 	LD A,(STMT_EMPTY)
 	OR A
 	JR Z,ERR_SEMI_EXP
-	COMP_ERR 60			; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 60			; Syntaksfejl eller ukendt identifier i sætning (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_COMMA:
 	CALL MATCH_COMMA
 	RET Z
-	COMP_ERR 61			; ',' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 61			; ',' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_LPAREN:
 	CALL MATCH_LPAREN
 	RET Z
-	COMP_ERR 62			; '(' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 62			; '(' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_RPAREN:
 	CALL MATCH_RPAREN
 	RET Z
-	COMP_ERR 63			; ')' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 63			; ')' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_EQ:
 	CALL MATCH_EQ
 	RET Z
-	COMP_ERR 64			; '=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 64			; '=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_ASSIGN:
 	CALL MATCH_KW_EXACT
 	dw	KW_ASSIGN		; expected keyword string
 	RET Z
-	COMP_ERR 65			; ':=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 65			; ':=' forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 EXPECT_OF:
 	CALL MATCH_KW_EXACT
 	dw	KW_OF			; expected keyword string
 	RET Z
-	COMP_ERR 66			; OF forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err 66			; OF forventet (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 NEXT_CHAR_SKIP_WS:
 	CALL GET_SRC_CHAR
 
@@ -991,7 +978,7 @@ SKIP_WS_AND_COMMENTS:
 	CALL BDOS_WRAPPER
 	POP HL
 	INC A
-	COMP_ERR_Z 68			; Fil findes ikke (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_z 68			; Fil findes ikke (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD DE,BAK_FCB
 	LD BC,CPM_FCB
 	LDIR
@@ -1014,7 +1001,7 @@ SKIP_WS_AND_COMMENTS:
 	RR L
 	LD A,H
 	OR A
-	COMP_ERR_Z 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
+	comp_err_z 69			; Buffer overflow (manual s. 211, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=259)
 	LD A,L
 	AND 80H
 	LD L,A
@@ -1050,7 +1037,7 @@ GET_SRC_CHAR:
 	PUSH HL
 	LD A,(SRC_EOF_FLAG)
 	OR A
-	COMP_ERR_NZ 67			; Programmet kan ikke slutte her (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
+	comp_err_nz 67			; Programmet kan ikke slutte her (manual s. 210, docs/manuals/SW1402_PolyPascal_3.11_Brugervejledning.pdf#page=258)
 	LD HL,(LINE_COUNT)
 	INC HL
 	LD (LINE_COUNT),HL
@@ -1194,7 +1181,7 @@ GET_SRC_CHAR:
 	POP IY
 	POP IX
 	CP 03H
-	COMP_ERR_Z 255			; User Ctrl-C interrupt during compile (03_MONITOR.ASM)
+	comp_err_z 255			; User Ctrl-C interrupt during compile (03_MONITOR.ASM)
 	LD (PENDING_KEY),A
 	RET
 
@@ -1293,16 +1280,16 @@ DIV16_UNUSED:
 	RET
 
 ; --- 690AH..6924H: Compiler inline-error dispatchers ---
-; Each CALL is followed by a 1-byte error code (see COMP_ERR* macros in
+; Each CALL is followed by a 1-byte error code (see comp_err* macros in
 ; PPAS_EQU.INC). Conditional variants return (skipping the byte) if the
-; error condition is false, or pop PC-1 and fall into ERROR_ABORT.
+; error condition is false, or pop PC-1 and fall into ERROR_ABORT_CODE_IN_A.
 ; --- 690AH ---
 ERR_IF_C:
 	EX (SP),HL
 	INC HL
 	EX (SP),HL
 	RET NC
-	JR ERR_TAKEN
+	JR ERR_UNDO_INC_RETURN_ADDRESS
 
 ; --- 6910H ---
 ERR_IF_NC:
@@ -1310,7 +1297,7 @@ ERR_IF_NC:
 	INC HL
 	EX (SP),HL
 	RET C
-	JR ERR_TAKEN
+	JR ERR_UNDO_INC_RETURN_ADDRESS
 
 ; --- 6916H ---
 ERR_IF_Z:
@@ -1318,7 +1305,7 @@ ERR_IF_Z:
 	INC HL
 	EX (SP),HL
 	RET NZ
-	JR ERR_TAKEN
+	JR ERR_UNDO_INC_RETURN_ADDRESS
 
 ; --- 691CH ---
 ERR_IF_NZ:
@@ -1326,18 +1313,18 @@ ERR_IF_NZ:
 	INC HL
 	EX (SP),HL
 	RET Z
-ERR_TAKEN:
+ERR_UNDO_INC_RETURN_ADDRESS:
 	POP HL
 	DEC HL
 	PUSH HL
 
 ; --- 6923H ---
-ERROR_CODE_AFTER_CALL:
+ERROR_CODE_AT_RETURN_ADDRESS:
 	POP HL
 	LD A,(HL)
 
 ; --- 6925H: Records COMPILE_ERR, ERR_OFFSET, closes OUT_FCB, unwinds SP to SAVED_SP ---
-ERROR_ABORT:
+ERROR_ABORT_CODE_IN_A:
 	LD (COMPILE_ERR),A
 	OR A
 	JR Z,.close_out
@@ -1364,5 +1351,6 @@ ERROR_ABORT:
 	CALL BDOS_WRAPPER
 .restore_sp:
 	LD SP,(SAVED_SP)
+	RET
 
 	ENDMODULE			; COMPILER

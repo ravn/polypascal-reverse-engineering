@@ -215,10 +215,16 @@ random binary later. Tool `tools/fingerprint.py` + DB
 - `body_id` (everything above the prefix, tail config zeroed)
   separates two body families: ours+RC700 (`f95b292b7`) vs
   Piccolo+Butler+JET80 (`ba33aae40`), ~13.9 KB apart at file
-  `0x3400+` (region containing the editor prompt strings). RC700 copy
-  vs ours: 1 byte in the whole file (`colblin` 255->0 at `0x55`).
-  Family split DEFERRED by owner 2026-12-24 — only one compiler in
-  scope so far, version inference "comes down the road".
+  `0x3400+`. **SOLVED (2026-12-31):** the entire ~13.9 KB diff is a
+  single **+3-byte bugfix** in `SCROLL_DEL_LINE` (`04_EDITOR.ASM:1905`,
+  `373FH`): `LD D,00H` -> `XOR A; LD (STATUS_MODE),A; LD D,A`
+  (resets status row when scrolling via CRLF without `DELLIN`),
+  shifting all subsequent addresses by +3 (`0` unexplained diffs in
+  `0x3644..0x6E44`). `disasm/` builds both byte-identically via
+  `IFDEF FIX_SCROLL_STATUS`. Also verified: `org/INSTALL.COM`
+  (`edofs=0x1EFF`) matches `org/PPAS.COM` at `shift -2` (80.3% in
+  `0x0200..0x1E00`) — i.e., an earlier PolyPascal-80 build, not COMPAS.
+  RC700 copy vs ours: 1 byte in the whole file (`colblin` 255->0 at `0x55`).
 - Butler + JET80 copies carry terminals NOT in INSTALL.DAT (`'Butler'`,
   `'AMPEX 210 (emulering: A210)'`) → custom installs exist beyond the
   17 database entries.
@@ -342,9 +348,11 @@ Bootstrap, in order:
   **`sjasmplus`** (`USE_LUA=0`, `DEVICE NOSLOT64K`). `tools/verify_ppas.sh`
   auto-detects native `tools/mac/sjasmplus` (gitignored macOS arm64
   binary), `PATH`, or Docker `sjasmplus:latest`
-  (`tools/sjasmplus.Dockerfile`) and verifies `IDENTICAL (28416 bytes)`.
+  (`tools/sjasmplus.Dockerfile`) and verifies `IDENTICAL (28416 bytes)`
+  for both `org/PPAS.COM` and `PPAS_30003066_e72cf7502.COM`
+  (`-DFIX_SCROLL_STATUS`).
   See `analysis/random-generator.md`, `analysis/editor-architecture.md`,
-  and `analysis/compiler-codegen.md`.
+  `analysis/compiler-codegen.md`, and `analysis/compas-polypascal-family.md`.
 - **Ghidra 12.2** installed at `work/ghidra/ghidra-12.2` (runs in
   `eclipse-temurin:25-jdk --platform linux/amd64`, repo bind-mounted
   at /proj; Jython extension unzipped in-tree). Scripts in
@@ -372,7 +380,12 @@ Bootstrap, in order:
 - High-quality OCR text of the manual: `docs/manuals/manual_ocr.txt`
   (gitignored, 308 pages) from `tools/ocr_manual.py` — venv
   PyMuPDF @300 DPI + Docker `polypascal-ocr` (Tesseract dan+eng).
-  Grep it first; it beats the PDF's embedded OCR layer.
+  Grep it first; it beats the PDF's embedded OCR layer. Supports
+  `--pdf`, `--out`, `--lang`, and `--split-2up` (used for
+  `docs/manuals/bls_pascal_1981_ocr.txt` and
+  `docs/manuals/compas_2.1_addendum_1983_ocr.txt`). A/B-tested against
+  Apple Vision (`tools/ocr_vision.swift`): Tesseract 300 DPI beat
+  Vision on Danish `æ/ø/å` and faint dot-matrix word completeness.
 - `tools/ppas_procdiff.py` — canonical per-proc instruction-stream
   diff (host vs DEC memcode images; `com` mode for disk-compiled
   INSTALL-family). Clean = hunks==0; measured per-program counts in

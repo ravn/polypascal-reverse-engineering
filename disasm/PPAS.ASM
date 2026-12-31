@@ -8,6 +8,12 @@
 
 	DEVICE	NOSLOT64K
 
+	IFDEF	FIX_SCROLL_STATUS
+ED_SHIFT	equ	3
+	ELSE
+ED_SHIFT	equ	0
+	ENDIF
+
 	include	"PPAS_EQU.INC"
 
 	org	0100h
@@ -19,15 +25,15 @@
 	include	"03_MONITOR.ASM"	; Interactive Monitor & Shared FCB Helpers (20D0H..2C39H)
 	ASSERT	$ == 2C3Ah
 	include	"04_EDITOR.ASM"		; Screen Editor & 42-Entry Command Dispatch (2C3AH..3C2FH)
-	ASSERT	$ == 3C30h
+	ASSERT	$ == 3C30h + ED_SHIFT
 	include	"05_COMPILER_DECL.ASM"	; Compiler: Entry, Scopes, Declarations & Types (3C30H..4A5FH)
-	ASSERT	$ == 4A60h
+	ASSERT	$ == 4A60h + ED_SHIFT
 	include	"06_COMPILER_STMT.ASM"	; Compiler: Statements & 35 Built-in Procedures (4A60H..5527H)
-	ASSERT	$ == 5528h
+	ASSERT	$ == 5528h + ED_SHIFT
 	include	"07_COMPILER_EXPR.ASM"	; Compiler: Expressions, 44 Built-in Functions & Lvalues (5528H..61C5H)
-	ASSERT	$ == 61C6h
+	ASSERT	$ == 61C6h + ED_SHIFT
 	include	"08_COMPILER_GEN.ASM"	; Compiler: Codegen Emitters, Symtab, Lexer & Errors (61C6H..695DH)
-	ASSERT	$ == 695Eh
+	ASSERT	$ == 695Eh + ED_SHIFT
 	include	"09_TABLES.ASM"		; Pre-populated Symtab Image & Keyword/Built-in Tables (695EH..6FFFH)
 
 PPAS_END:

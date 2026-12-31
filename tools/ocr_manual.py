@@ -26,10 +26,10 @@ WORK = ROOT / "docs/manuals/.ocr_work"
 IMAGE = "polypascal-ocr:latest"
 
 
-def ocr_batch(pngs: list[Path]) -> None:
+def ocr_batch(pngs: list[Path], lang: str) -> None:
     r = subprocess.run(
         ["docker", "run", "--rm", "-v", f"{WORK}:/work", IMAGE,
-         "sh", "-c", "for f in /work/*.png; do tesseract \"$f\" \"${f%.png}\" -l dan+eng --psm 1 >/dev/null 2>&1; done"],
+         "sh", "-c", f"for f in /work/*.png; do tesseract \"$f\" \"${{f%.png}}\" -l {lang} --psm 1 >/dev/null 2>&1; done"],
         capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit(f"OCR batch failed:\n{r.stdout}\n{r.stderr}")
@@ -37,34 +37,53 @@ def ocr_batch(pngs: list[Path]) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--pdf", type=Path, default=PDF)
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--lang", default="dan+eng")
+    ap.add_argument("--split-2up", action="store_true", help="Split landscape 2-up pages into left/right halves")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--dpi", type=int, default=300)
     args = ap.parse_args()
+    pdf = args.pdf if args.pdf.is_absolute() else ROOT / args.pdf
+    out_path = args.out if args.out.is_absolute() else ROOT / args.out
     if shutil.which("docker") is None:
         raise SystemExit("docker required")
-    if not PDF.exists():
-        raise SystemExit(f"missing {PDF}")
+    if not pdf.exists():
+        raise SystemExit(f"missing {pdf}")
 
-    doc = fitz.open(PDF)
-    if OUT.exists():
-        OUT.unlink()  # fresh run; partial output must not be mistaken for complete
+    doc = fitz.open(pdf)
+    if out_path.exists():
+        out_path.unlink()  # fresh run; partial output must not be mistaken for complete
     WORK.mkdir(exist_ok=True)
     try:
         for start in range(0, len(doc), args.batch):
             end = min(start + args.batch, len(doc))
+            items: list[tuple[str, str]] = []
             for i in range(start, end):
-                doc[i].get_pixmap(dpi=args.dpi).save(WORK / f"page{i + 1:03d}.png")
-            ocr_batch(sorted(WORK.glob("*.png")))
-            with OUT.open("a", encoding="utf-8") as out:
-                for i in range(start, end):
-                    txt = (WORK / f"page{i + 1:03d}.txt").read_text(encoding="utf-8", errors="replace")
-                    out.write(f"\n===== PDF page {i + 1} =====\n{txt}")
+                page = doc[i]
+                r = page.rect
+                if args.split_2up and r.width > r.height:
+                    mid = (r.x0 + r.x1) / 2.0
+                    left = fitz.Rect(r.x0, r.y0, mid, r.y1)
+                    right = fitz.Rect(mid, r.y0, r.x1, r.y1)
+                    page.get_pixmap(dpi=args.dpi, clip=left).save(WORK / f"page{i + 1:03d}_L.png")
+                    page.get_pixmap(dpi=args.dpi, clip=right).save(WORK / f"page{i + 1:03d}_R.png")
+                    items.append((f"page{i + 1:03d}_L", f"PDF page {i + 1} (left)"))
+                    items.append((f"page{i + 1:03d}_R", f"PDF page {i + 1} (right)"))
+                else:
+                    page.get_pixmap(dpi=args.dpi).save(WORK / f"page{i + 1:03d}.png")
+                    items.append((f"page{i + 1:03d}", f"PDF page {i + 1}"))
+            ocr_batch(sorted(WORK.glob("*.png")), args.lang)
+            with out_path.open("a", encoding="utf-8") as out:
+                for stem, header in items:
+                    txt = (WORK / f"{stem}.txt").read_text(encoding="utf-8", errors="replace")
+                    out.write(f"\n===== {header} =====\n{txt}")
             for p in WORK.iterdir():
                 p.unlink()
             print(f"pages {start + 1}-{end}/{len(doc)} done", flush=True)
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
-    print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
+    print(f"Wrote {out_path} ({out_path.stat().st_size} bytes)")
     return 0
 
 

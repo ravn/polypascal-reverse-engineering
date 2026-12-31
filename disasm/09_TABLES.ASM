@@ -377,6 +377,6 @@ BI_FUNC_TBL:
 ; --- 6F41H..6FFFH: MEM identifier & zero padding to 7000H ---
 KW_MEM:
 	dc	"MEM"
-	ds	188, 0
+	ds	7000h - $, 0
 
 	ENDMODULE			; COMPILER

@@ -1,0 +1,3557 @@
+
+===== PDF page 1 (left) =====
+
+===== PDF page 1 (right) =====
+Blue Label Software
+
+Pascal
+
+User Manual
+
+/ ! microcenter
+
+===== PDF page 2 (left) =====
+
+===== PDF page 2 (right) =====
+BLS Pascal User Manual -1=-
+
+INDEX
+
+B: INTRODUCTION ,..040..
+
+areresesannarraratrannn reeienanan e 2
+1. THE COMMAND MODE 44..iivvuvivineanronroncenan teeduraaanans .3
+2. LOADING AND SAVING SOURCETEXTS .cvvuvoesuvenn. Ceceeranana .r
+
+2.1 The SAVE COMMANG 4 totuouornnssnnansncenesoceonancnnesons
+2.2 The LOAD cOmmand .....evvavessans
+
+o
+
+2.3 The VERIFY COMMAND wveerovanmnucrnrarsssnrenas vesrareaanne
+3. THE EDITOR +4iiuvuns R T T T T T . sressse O
+3.1 EAIting COMMANGAS suvsusuncerrsorsounencrscsannannonsss 5
+3.2 Cursor movement commands ..... St e et eiranaar et sannaa vee B
+3.3 Block commandS .eeevenana PP saraanaa Vet tarnaan eesssnaa B
+3.4 Search commands ...... et esasiananetntaranaa ettoanmnaa 7
+3.5 TabulatOr COMMANAS +4iuocuvemroenavarnosnossannancrroess 7
+3.6 Other editor commands ....... O
+4. THE COMPILER .ivesvueununa L T 9
+4.1 The COMPILE COMMANGA .y vrssavmncromonsacennssa P Y
+4,2 The RUN command .....e.euunenea Pt el e ar i d s . 1@
+4.3 The TAPE command ....... Peeasanmaana tressirenaavecsess LB
+4.4 The FIND command ....eiveuvaena ssucsunana e i
+
+5. MISCELLANEOQOUS COMMANDS ..vveevianecnnroneans
+5.1 The MEMORY COMMANGA «uvuvenvrorostnnanvansrossencacenes 12
+
+5.2 The ZAP command ....... cresassannan
+
+teestramraanressan 12
+
+5.3 The QUIT command .vvesasaveanea erestevumnan vreraennas 12
+Appendix A: System S5tarfup ....vuivevescinnan. vevesiannan vese 13
+Appendix B: SyStem WOrKSPACE seeseevennernsonsonareas cieesas 14
+Appendix C: MEMOLY MADPS tuvuvnssstorcnnverseonmnnnss esesvseas 135
+Appendix D: The user defined OULPUE FOULINE wuvvvrvevrnnnnn . 16
+
+Appendix E: Command SUMMATLY v .veenescnsrsrosonreens ertavenan 17
+
+
+===== PDF page 3 (left) =====
+-2- BLS Pascal User Manual
+
+@8: INTRODUCTION
+
+Blue Label Scoftware Pascal is a complete 12 K Pascal language
+system developed for use on the NASCOM range of microcomputers,
+The minimum computer system required to take full advantage of
+the BLS Pascal is:
+
+NAS~SYS 1 or NAS-S5YS5 3 monitor.
+16 K RAM {ROM version) or 32 K RAM (Tape version).
+
+This manual describes how to operate the lanquage system. In
+programming matters the user should refer to the BLS Pascal
+Programming Manual.
+
+The Blue Label Software Pascal Language System is copyrighted
+and all rights are reserved by Poly-Data microcenter ApS, The
+distribution and sale of this product are intended for use of
+the criginal purchaser only. Copying, duplicating, selling or
+otherwise distributing this product is a violaticn of the law.
+
+Copyright (C} 198l Poly-Data micrecenter ApS
+Strandboulevarden &3, DK 2180 Copenhagen O
+
+Blue Label Software is a trademark of Poly-Data microcenter ApS,.
+
+===== PDF page 3 (right) =====
+BLS Pascal User Manual -3-
+
+l: THE COMMAND MODE
+
+When started as described in APPENDIX A, the system will prompt:
+
+BLS Pascal version x.x
+
+Copyright (C) 1981
+
+Poly-Data microcenter ApS
+
+>_ . .
+where x.x is the version number. The '>' character is the
+system prompt and indicates that the system is ready for command
+
+entry. When entering commands the following control-keys may be
+used:
+
+<BS> Backspace,
+<ESC> Clear line.
+<ENTER> Process command line,
+
+A command consists of a command word eventually followed by a
+command parameter. At least one blank is required between the
+command word and the parameter. A commahd need not be written
+fully, but may be abbreviated to the first character, e.q. the
+
+command ¢
+LOAD game
+can be abbreviated to
+
+L game
+
+The operating system recognizes 11 commands, which, according to
+their function, can be divided into 4 groups:
+
+1. Loading and saving sourcetexts
+2. The editor
+
+3. The compiler
+
+4. Miscellaneous commands
+
+===== PDF page 4 (left) =====
+-4~ BLS Pascal User Manual
+
+2: LOADING AND SAVING SOQURCETEXTS
+
+Sourcetexts are written to tape using the NAS-SYS block format.
+Thus, if a checksum error occurs during a load, the user can
+rewind the tape and read the erroneous block once more.
+
+2.1 The SAVE command
+
+The GSAVE command writes the current sourcetext to a cassette
+tape. The command line format is:
+
+SAVE filename or s filename
+The filename can have any length and may contain blanks.
+2.2 The LOAD command
+
+The LOAD command reads a sourcetext from a cassette tape, The
+command line format is:
+
+LOAD filename or L filename
+
+If the filename is omitted, the first file found will be loaded.
+Each time a file is found, the system will print:
+
+File filename found
+
+When lcading a sourcetext it will be placed after the current
+sourcetext, thus allowing the user to lcad several s¢perate
+subroutines. If a new sourcetext is to be loaded the current
+sourcetext must be deleted first e.g. by issuing a ZAP command.
+A LOAD command can be aborted at any time by pressing <ESC>,
+
+2.3 The VERIFY command
+
+The VERIFY command is identical to the LOAD command, except that
+the sourcetext read from the cassette tape is not loaded into
+memory. The purpose of the command 1is to check that the
+sourcetext can be read from the tape withcut error, The command
+line format is:
+
+VERIFY filename or V filename
+
+If the filename is omitted, the first file found will be
+verified.
+
+===== PDF page 4 (right) =====
+BLS Pascal User Manual -5-
+
+3: THE EDITOR
+
+The system editor is an on-screen editor, which means that the
+display may be likened to a window, which can he moved abaout
+over the sourcetext. The cursor alwaye reside within the window
+and its position determines where characters or lines are to be
+edited, deleted or inserted,
+
+The maximum line length is 8@ characters. As the display is
+only 48 <characters wide the text window can, apart from moving
+up and down, move to the left and to the right. If one enters
+more than 48 characters on a line the cursor will not move to
+the next line, but instead the display will screll to the left
+and the leftmost characters will 'disappear', This may seen
+confusing, but when writing Pascal programs it is often
+preferable to have a 1line length greater than 48 characters.
+Also it enables one to take full advantage of an 8@-coloumn
+printer.
+
+The editor is invcked by the command line;
+EDIT or E
+
+When entering the editor the cursor will be placed in the same
+spot it left previously, or, if it is the first activation after
+a c¢old start or a ZAP command, the display will be cleared and
+the cursor will be moved to the top left corner.
+
+The editor recognizes 27 commands which uses the ASCII values
+between @1H and 1BH, i.e. the control characters, All other
+characters will, when entered, be inserted in the sourcetext at
+the current cursor position.
+
+If all available BRAM has been used, the system will return to
+the command mode and print:
+
+Overflow
+The sourcetext is undamaged, but any attempt to enter more text
+will be denied. 1If possible one has to expand the buffer area,
+by moving MTOP to a higher adress (see APPENDIX B), before
+continuing. -
+
+In the description of the editor commands the following
+notations will he used:
+
+CTRL/ or SHFT/ followed by a character indicates that
+the <character is to be entered while depressing either
+<CTRL> or <SHIFT>.
+
+<RI> means right arrow, <LE> means left arrow, <UP>
+means up arrow, and <DO> means down arrow.
+
+3.1 Editing commands
+The editing commands are used to edit the sourcetext.
+
+<BS> Move the cursor left and blank the cursor position,
+If the cursor is in the first column of a line, move
+
+===== PDF page 5 (left) =====
+-6- BLS Pascal User Manual
+
+it to column 79 in the line above.
+
+<ENTER> Move the cursor to the first column in the next line
+and insert an empty line.
+
+<ESC>» Delete the current line and move the cursor to the
+first column in the line above.
+
+SHFT/<RI> Insert blank at the cursor and move rest of line to
+the right. CTRL/V may be used instead of SHFT/<RI>.
+
+SHPT/<LE> Delete character at cursor and move rest of line to
+the left. CTRL/U may be used instead of SHFT/<LE>.
+
+SHFT/ <DO> Insert a blank line, and move the cursor to the
+first column. CTRL/Z may be used instead of
+SHFT/ <DO>
+
+SHFT/<UP> Delete current line, and move the <cursor to the
+first celumn. CTRL/Y may be used instead of
+SHFT/<UP>.
+
+3.2 Cursor movement commands.
+
+The cursor movement commands are used to move the cursor without
+altering the sourcetext.
+
+<RI> Move the cursor right. If the cursor is in column
+79 move it to first column in the next line., CTRL/R
+may be used instead of <RI>.
+
+<LE> Move the cursor left, If the cursor is in the first
+column move it to <column 79 in the 1line above.
+CTRL/Q may be used instead of <LE>,
+
+<DO> Move the curser down. If the cursor is at the
+bottom line scroll the display up. CTRL/T may be
+used instead of <DOC>,
+
+<UP> Move the cursor up. If the cursor is at the top
+line scroll the display down., CTRL/S may be used
+instead of <UP>.
+
+CTRL/B Move the cursor to the first line of the sourcetext.
+CTRL/E Move the cursor to the last line of the sourcetext.
+CTRL/N Move the cursor 14 lines down.
+
+CTRL/O Move the cursor 14 lines up.
+
+<LF> Move the cursor to the first column in the current
+
+line., CTRL/J may be used instead of <LF>.
+
+<Cs> Move the cursor to the column after the last
+character on the current line. CTRL/L may be used
+instead of <CS>.
+
+3.3 Block commands
+
+===== PDF page 5 (right) =====
+BLS Pascal User Mahual -7-
+
+The block commands affect blocks of the sourcetext. A block is
+marked by block markers which can be inserted using the CTRL/A
+command, A block command only affect the first marked bleck in
+the sourcetext., If no blocks are marked all block commands
+{except CTRL/A) will be ignored.
+
+CTRL/A This command must be followed by a character, A 'B'
+indicates that a begin-block marker is to be
+inserted, an ‘'E' indicates that an end-block marker
+is to be inserted. Bleck markers are always
+inserted in front of the first character in the
+current line. If the current line already contains
+a block marker the CTRL/A command is ignored.
+
+CTRL/D Delete the first marked block ({including block
+markers) from the sourcetext and move the cursor to
+the line which contained the end-block marker.
+
+CTRL/1 Insert the first marked block ({excluding block
+markers) before the current line. If the cursor is
+within the first marked block CTRL/I is ignored,
+
+CTRL/P Print the first marked block to the user defined
+cutput routine (see APPENDIX D). The CTRL/P command
+must be followed by a character. 'L' indicates that
+the listing should include Jline numbers and any
+other character indicates that no 1line numbers
+sticuld be issued.
+
+3.4 Search commands
+
+The search commands are used to locate a target string in the
+sourcetext.
+
+CTRL/F Find the first occurance of a target string of
+maximum 40 characters. When CTRL/F 1is typed an
+empty line is inserted and, as a promt character, a
+right arrow is printed. The target string |is
+entered using the same control-keys as when entering
+command lines. When <ENTER> is pressed the target
+string will disappear. If the string searched for
+is found the curscr will be placed at the first
+character. If not found, the cursor does not move.
+The search always starts at the next line.
+
+CTRL/C Continue searching for the last entered target
+string,
+
+3.5 Tabulator commands
+
+CTRL/K This command is used to alter the tabulator length.
+The command must be followed by a character, which
+determines the length. The character 'A' denotes
+the length 1, 'B' denotes the length 2, etc., which
+means that the length will be the ASCII value of the
+character less 64, The maximum length is 63, I1f
+one selects a length of zero (by typing CTRL/K
+followed by f8'), the tabulator enters the indent
+mode, In this mode, when activating the tabualtor,
+the cursor will move to the position berneath the
+
+===== PDF page 6 (left) =====
+<CH>
+
+BLS Pascal User Manual
+
+first character in the line above.
+
+Move the cursor to the next tabulator positien, or,
+if the tabulator is in the indent mode, to that
+column in the current line which corresponds to the
+column of the first character in the previous line.
+CTRL/W may be used instead of <CH>.
+
+3.6 Other editor commands
+
+CTRL/G
+
+CTRL/X
+
+This command is used to alter the <GRAPH> Kkey
+function, The command must be followed by a
+character. An 'A' means that the <GRAPH> key is to
+function as an ALPHA-LOCK key: Each time it is
+depressed it will reverse the function of the
+
+' <SHIFT> key (for the letters A-Z only). A 'G' means
+
+that the <GRAPH> key is to function normally.
+
+Clear the display and return to the command mode.
+In addition delete all block markers.
+
+===== PDF page 6 (right) =====
+BLS Pascal User Manual -9-
+
+4: THE COMPILER
+
+The compiler is the heart of the language system. It is capable
+of translating the sourcetext into executable Z-80 machine code.
+
+The compiler can be invoked in several different modes:
+
+1} Using the COMPILE/RUN commands the object code will be
+placed directly into memory after the sourcetext. This
+method is the fastest, but also reguires the most RAM space
+as both the sourcetext and the object code must reside in
+memory at the same time.
+
+2) When the compiler is activated from a TAPE command the
+object code will be dumped to the cassette recorder using
+NAS-5YS block format. Of «course this method is somewhat
+slower than the above, but it saves memory, and allows the
+user to direct the object code to any address.
+
+3} When activated from a FIND command the compiler can be used
+to locate a statement in the sourcetext which corresponds to
+a certain address in the object code, e.g. the address of a
+runtime error, This mode is extremely useful for easy
+debugging of programs.
+
+When locating an error the compiler will automatically invoke
+the editor, and place the cursor in the erroheous statement.
+
+Let us assume that the following program has been entered:
+
+VAR number: REAL;
+BEGIN
+
+readln{numbzr) ;
+
+writeln{'The sguare root is',sqrt{number)};
+END.
+
+The program contains an error, as the identifier number is
+misspelled in the readin statement. If a compilation is
+attempted, this is what will happen:
+
+Compilation error 64 Press <(SPACE>
+readln{pumbr) ;
+
+writeln('The sguare root is',sqrt(number});
+END.
+
+To indicate the error the cursor is placed at the 'n' in the
+misspelled identifier, When the spacebar is pressed the top
+line will be cleared and the user may edit the scurcetext in the
+same way as usually.
+
+If the buffer overflows during a compilation the compiler will
+abort, and print:
+
+Cverflow
+
+If it is possible the user must expand the buffer area, using
+onhe of two methods:
+
+1) If there is more RAM available MTOP shouléd be moved to a
+
+===== PDF page 7 (left) =====
+-18- BLS Pascal User Manual
+
+higher address (see APPENDIX B).
+
+2) If the compiler was activated from a COMPILE or a RUN
+command, the TAPE command should be used instead.
+
+4.1 The COMPILE command.
+
+Activating the compiler from a COMPILE command will place the
+object code directly into memory in succession of the
+sourcetext. The command line format is:
+
+COMPILE or C
+
+When the command line is entered the compiler will print:
+. Compiling .
+
+If no errors occur the following will be printed when the
+compilation is completed:
+
+Compiling OK
+Text: Saaaa $bbbb <{xxxxx>
+Code: $cccce $dddd <yyyyy>
+
+aaaa and bbbb are the start and end address of the sourcetext
+{in hex) and xxxxx is the size in bytes. cccc, dddd, and yyyyy
+are the corresponding parameters of the obhject code.
+
+4,2 The RUN command
+
+This command is wused to execute a program. The command line
+format is:
+
+RUN or R
+
+If no object code is present the compiler will be activated
+prior to executing the program. Assuming no errors cccured
+during compilation, or if the object ccde was already present,
+the system will print:
+
+Running
+
+and control will be transferred to the program. When the
+program ends the contrel will be transferred back to the
+language system.
+
+If a runtime error occurs during program execution the system
+will print:
+
+Runtime error xx at S$nnnn
+
+and control will be transferred to the language system {or to
+NAS-SYS if the program was compiled using the TAPE command; see
+chapter 4.3). xx 1s the error number and nnnn is the error
+address (in hex). The error address is not an absclute address
+but an offset address from the start address. By issuing a FIND
+command (see chapter 4.4) the user may locate the statement that
+caused the runtime error.
+
+4.3 The TAPE command
+
+===== PDF page 7 (right) =====
+BLS Pascal User Manual -11-
+
+When activating the compiler from a TAPE command the cbject code
+will be dumped to the cassette recorder using WNAS-S¥YS block
+format. The command line format 1is:
+
+TAPE nnnn or T nnnn
+
+where nnnn is the absolute start address (in hex) of the
+program, If nnnn is omitted the system will choose $2180 ($1800
+for the ROM version) as start address ($2180 is the end address
+of the runtime package in the tape version). When compilation
+is complete the system will print:
+
+xxxx End,
+where xxxx is the end address of the object code.
+
+When the tape 1is loaded (using the R command in NAS-SYS) the
+program can be executed by entering the NAS-S5YS command Exxxx.
+The program reguires the runtime package to be present between
+S18P@ and $2180 (SDPBQ and $E188 for the ROM version}). However
+the rest of the language system is not needed during program
+execution, Thus, when a program is thoroughly tested it can be
+compiled using the TAPE command (and, if you are using the tape
+version, merged to the runtime package) to form a directly
+executeable object code.
+
+4,4 The FIND command
+The FIND command is used to locate a statement in the scurcetext
+which corresponds to an offset address in the object code, In
+this mode the compiler will generete no object code. The
+command line format is:
+FIRD nnnn or F nnnn
+where nnnn is the offset address. The offset address is
+calculated by subtracting the start address from the address one
+wishes to locate. If a program starts at $2188 the command:
+FIND 115
+will locate the statement, which origins at $2295., If nnnn is
+omitted the address of the last runtime error is substituted.
+When activated from a FIND command the compiler will print:
+Searching
+
+If the offset address is reached during compilation the editor
+will be invoked and the top line will display:
+
+Compilation errcr P@ Press <SPACE>
+The <curser will be placed at or just after the relevant text.
+When the spacebar is pressed the top line will be cleared and
+the user may edit the sourcetext in the same way as usual. If
+the offset address is not reached the system will print:
+
+Searching ?
+
+===== PDF page 8 (left) =====
+-12- BLS Pascal User Manual
+
+S: MISCELLANEOQUS COMMANDS
+
+5.1 The MEMORY command
+This command displays the start and end addresses and the size
+of the sourcetext, and the same parameters of the object code if
+it is present, The command line format jis:
+
+MEMORY or M
+The command will print:
+
+Text; $Saaaa $bbbb <xxxxx>
+and, if the object code is present, in addition:
+
+Code: Sccoe $Addd <yyyyy>
+aaaa and bbbb are the start and end address of the sourcetext
+(in hex) and xxxxx is the size in bytes. ccce, dddd, and yyyyy
+are the corresponding parameters of the object code,
+5.2 The ZAP command
+
+This command deletes the sourcetext as well as the object code.
+The command line format is:
+
+ZAP
+NOTE: To secure that the ZAP command is not invoked
+accidentally, command word abbreviation does not apply
+here.
+5.3 The QUIT command
+
+This command transfers the control to NAS-SYS. The command line
+format is:
+
+QUIT or Q
+
+The language system may be warmstarted later, using the method
+described in appendix A.
+
+
+===== PDF page 8 (right) =====
+BLS Pascal User Manual -13-
+
+APPENDIX A; SYSTEM OSTARTUP
+
+Tape version:
+The BLS Pascal tape version is recorded at 1209 baud wusing the
+NAS~5YS block format. The tape is lcaded using the R command.
+The system is coldstarted by entering:
+
+E2188 aaaa
+
+where aaaa is the highest RAM address the system is allowed to
+access. 1f aaaa is omitted all available RAM will be used.
+
+The system is warmstarted by entering:
+
+E2182
+
+ROM version:
+The system is coldstarted by entering:
+J aaaa
+
+where aaaa 15 the highest RAM address the system is allowed to
+access. If aaaa is omitted all available RAM will be used,
+
+The system is warmstarted by entering:
+
+Z
+
+===== PDF page 9 (left) =====
+-14- BLS Pascal User Manual
+
+BPPENDIX B: SYSTEM WORKSPACE
+
+The system workspace resides from $C8P to SDBP. In this area
+the following addresses may be of interest to the user:
+
+CBB-C81 MTOP The highest RAM address the system is allowed
+to access,
+
+C82-C83 EOQFP The end address of the sourcetext.
+
+C84-C85 PEND The end address of the object code,
+
+===== PDF page 9 (right) =====
+APPE
+
+Tape
+acse
+fDgd
+1800
+2186
+2980
+4088
+EQFP
+PEND
+
+MTOF
+
+gcee
+Do
+1900
+EQOFP
+PEND
+MTOP
+DEge
+E180
+
+ES8R
+
+BLS Pascal User Manual
+
+versiocn:
+
+e e +
+! system workspace 1
+B et L +
+1 system stack 1
++- - ~—t
+! runtime package !
+e e e e +
+1 operating system 1
+e e e +
+1 compiler [
+pm————— -— +
+! sourcetext 1
++—- ——— -——
+! object code !
++ —— ———————
+1 program workspace 1
+e e +
+
+ROM version:
+
+e e +
+1 system workspace 1
+B e +
+1 system stack !
+e +
+1 sourcetext H
+i +
+! object code 1
+e +
+1 program workspace !
+e e e e +
+t [}
+e o e +
+1 runtime package !
+e e +
+! operating system !
+e e +
+! compliler !
+e ——————— +
+
+===== PDF page 10 (left) =====
+~16- BL5S Pascal User Manual
+
+APPENDIX D: THE USER DEFINED QUTPUT ROUTINE
+
+When using the editor command CTRL/P, output will be directed to
+the NAS-SYS user routine. A jump vector to this routine should
+be placed in $UCUT ($C77-$C79). Listed below is a routine to
+control a printer connected to the serial port with a BUSY line
+
+(active high)
+
+connected to bit 7 of port o:
+
+ggpl poRe ORG 9@D&PH
+pav2
+
+peB3 dpPE FS PRINT: FUSH AF
+pge4 oDpl DBROG Pl: IN A, {0)
+6a85 6003 17 RLA
+
+BOGS 0004 3@FB JR C,Pl
+2087 206 Fl POP AF
+g@d8 @DB7 DF&F SCAL 6FH
+4089 @DB9 C9 RET
+
+aa1@ '
+
+d@1l gpip END
+
+
+===== PDF page 10 (right) =====
+BLS Pascal User Manual -17-
+
+APPENDIX E: COMMAND SUMMARY
+
+Command mode:
+
+SAVE filename Write sourcetext tc cassette.
+
+LOAD filename Read sourcetext from cassette,
+VERIFY filename Verify.
+
+EDIT Activate editor.
+
+COMPILE Compile sourcetext.
+
+RUN Execute object code.
+
+TAPE nnnn Compile and dump object code to cassette.
+FIND nnnn Locate address in sourcetext,
+MEMORY Display program parameters.
+
+ZAP Delete sourcetext and object code.
+QUIT Return to NAS-S5YS.
+
+The editor:
+
+<BS> Backspace.
+
+<ENTER> Move curseor down and insert line.
+<ESC> Delete 1line and move cursor up.
+SHFT/<RI> Insert blank.
+
+SHFT/<LE> Delete character.
+
+SEET/<DO> Insert line.
+
+SHFT/<UP> Delete line,
+
+<RI>» Move cucrsor right.
+
+{LE> Move cursar left.
+
+<DO> Move cursor down.
+
+<UP> Move cursor up,
+
+CTRL/B Move cursor to beginning of sourcetext. ‘
+CTRL/E Move cursor to end of sourcetext.
+CTRL/N Move cursor down 14 lines.
+
+CTRL/0O Maove cursor up 14 lines.
+
+<LF>» Move curspr to first colounmn.
+
+<Cs> Move curser to last character.
+CTRL/A {B,E) Insert block marker.
+
+CTRL/D Delete first marked block.
+
+CTRL/1I Insert first marked block.
+
+CTRL/P (L,?) Print first marked block.
+
+CTRL/F Find target string.
+
+CTRL/C Continue gearching.
+
+CTRL/K ({(char) Alter tabulator length.
+
+<CH> Move cursor to next tabulator position.
+CTRL/G (A,G) Alter <GRAPH> key function.
+
+CTRL/X Return to command mode,
+
+===== PDF page 11 (left) =====
+
+===== PDF page 11 (right) =====
+e Ll el twie
+Pascal
+
+Prsugparreningg Marinl
+
+
+===== PDF page 12 (left) =====
+
+===== PDF page 12 (right) =====
+BLS Pascal Programming Manual -1-
+
+INDEX ;
+
+B. INTRODUCTION .vusvowsasasssnanssasrnanssssrnassnacenenarids
+
+[Py
+
+1. BASIC ELEMENTS OF THE LANGUAGE .,.cciusrrcancasceramcaronas
+1.1 SYMDOLS sssrmessaararnnoasronssssssnsanssaoransan caenva
+1.2 Reserved words and standard identifiers ..isessacnaees
+1.3 SeperatOrS .vsusevonmsssrasansesneranavrssrnrrabassrans
+
+N e ol I
+
+2., USER DEFINED ELEMENTS ,s.cievrerarsssranansssssarnnoasonas
+2.1 I0eNtifilerS .eamceisorosnmsssaenarstissananaensaanasss
+2.2 NUMDELS cvesnanscsonanan P R
+2.3 Strings [ I R R R R L A .
+2.8 COMMENES 4 oeuvssrsranarisrosnnsasasssananrisrsnsnnsissrs
+
+OO Y
+
+3, DATA TYPES ..iveveraristsranncsnecannas I R T R . 7
+3.1 INtEQErS ,evursrarsraccosansatsroranans trevanaen veenas 1
+3.2 REOALS savnsrovannnusosarnsassnanansstssnrnssocsoorarsa /
+3,3 Booleans ..iaevecaras e asaesEseranersaenanan P |
+3,4 SLIINGE wevuiverennansrrsranavironanassssansny veasannes 1
+3.5 AFFAYDB sessesenaveatssnanvsunararanassancandsorsaranuns 7
+
+3.5.1 ThE TEM BILTAY sevavrcsaonsnsnnstrsanrarssssaasns O
+
+4. THE DECLARATION PART ...cevansnvisarasnrasssrsnnanns cesans I
+4,1 Label declaration part sveeevencsonesanas cessennarassn 9 i.
+4.2 Constant definition part ...eonevarecnecesanans iaevees 9
+4.3 Variable declaration patt «sasease heedenaravsronramnnay 9 v
+4.4 Procedure and function declaration part seseceovvsosa. 10 F
+
+5, EXPRESSIONS . vecnsasrsnenacnsananas veeravasenarrraananes 11
+5.1 The operator NOT ........ tessesannnbsarrananesrennans 11
+5.2 Multiplying OPELELOIS .eenenverssersrornnssraannnnsss 11
+5.3 Adding operators ..eesccavsverancamnstsnrannns feessana
+5.4 Relatitnal OperatorsS s.eevssssrasaravsoraranvassrrnns 11
+5.5 Function designators ....iesearvenccsccaranncsnnes
+
+6, STATEMENTS .vevcarvossrannavssoransrrisasrarandssraannssns 13
+6.1 Simple statements ....ccosvencasroocanvisrrannas irees 13
+6.1.1 Assignment statements ......... ieresrecaanesans 13
+2 Procedure Statements ...cicsienssarsconcaranns e 13
+3 GOTO statements seseevivsrannasvronennas vas
+4 INIT statementsS .ssssevevsvsaanas .o
+5 Empty statements .c.sevecrcisoccanans
+ctured statements .c.cissearsaces s
+1 Compound statements ..... secsenanwy .
+2 Conditional statements .....essavars cetraenans . 15
+6,.2.2.1 IF statements ...ceveaans creramsaes vees 15
+6§.2.2.2 CASE statements ...vaseess Peevamnas case 16
+6.2.3 Repetitive statements ..... Leeraemnesiraanans e 16
+§.2.3,1 WHILE statements ....eosevecresssonnaras 16
+6.2.3.2 REPEAT statements .. ..... cerenmanen ees 17
+6.2.3.3 FOR statements ...... D
+
+7. PROCEDURES .eervavavisernnana T X -
+7.1 Procedure declarations ...cacearans vassannan vesevansa 1B
+7.1.1 Procedure headiNg «..eeeevesssossavassssanssass 18
+
+7.1.2 The declaration part ...... cerenanas weeveannaas 18
+
+7.1.3 The statement part ..vecva... sresasanacscaesas 18
+
+7.2 Standard ProCedUEES ..cvevarersarsnsrcantiassssonsannas 18
+
+===== PDF page 13 (left) =====
+2= BLS Pascal Programming Manual
+
+8. FUNCTIONS ...cveavans v rresrerassasunanrrrassssacsacsanense 28
+8.1 Function declarations suoveciasarvevroverranasanssnonnes 2@
+8.1.1 Function heading ,usesesesssnunensesassosancanss 208
+8.1.2 The declaration Part ..veveveessavsosasmsnnansee 28
+8.1.3 The statement part ........ neavrerasarssracanes 28
+
+8.2 Standard functions ....c.esae. nevsnseenasessssncncsnss 28
+8,2.] Arithmetic fUNCtions ......eneecencannnn cvreres 20
+8,2.2 Integer functioNB .uui.vuivevencenaonsasacacana ees 21
+8.2.3 String funCtionsS .uiseeessostoicnncrncenerasaana 21
+B.2.4 Transfer fUnNCtionS ..veevvvensasacsanusasanenns 22
+6.2.5 Further standar@ functions ..evevesesosrssasens 22
+
+9, PARAMETERS ...cvevrasnncnnnn e X |
+9.1 Formal and actual ParametersS ....uveveesescsaneassnsaa 23
+9.2 PAarameter tYPES ..veeencenacacantanana rvrvssscaerases 23
+
+$.2.]1 Value pParameters .uiseesmvscessosasassacns veemen 23
+
+9.2,2 Variable parameters .iceiiccveveesssceansaranes 23
+
+9.3 Rules applying to parameters ..e.i-cvecvsesessccccasasas 24
+108. INPUT AND OUTPUT ...veveonvasnasarossavansnnencsanasnssas 25
+18.1 Input ..veooacn. rsvverrasaseatassninnanenaranaonas 23
+10.1.1 The procedure read ........ vavessersnasascaa 25
+
+18,1.2 The procedure readlil vesevesasscosncnns emnen 25
+
+10.2 CULPUL .veieussstsotvonnanenasacsasnascnavonnnss vew 26
+
+18.2.1 The procedure write ..vvesessnncoavas
+180.2.2 The procedure writeln ..eveviesesavasansacaen 27
+18.3 5aving and 10ading ArLAYS .eeeswrnveasevesaracsnoas 27
+10.3.1 The procedure SaVe ,.evivsersassacasasasaven 27
+18.3.2 The procedure 1oad ...cvccevrrnrresnsscacsnas 27
+
+Appendix A: BLS Pascal BYNEAX .cuceevecrcaccasasoncnsn envenes 2B
+Appendix B: Some usSeful roULiNeS suiuisvivcvavenocrenanasanna iz
+Appendix C: The system WOIKBPACE ..icisitvnonvensorencnasansa 34
+Appendix D: Internal data fOIMAL seuvavacanvvsavenasasasrass 35
+Appendix E: Machine code subroutings .sisiccecivenscnnsonens 37
+Appendix F: Benchmark tests ...... P & |
+Appendix G: Compiler €rIOI MESSAGES .veesessesasasasan verwes 42
+Appendix H: Runtime €LIOr MESSAGES .uveevevmesorsnasassonans 43
+
+===== PDF page 13 (right) =====
+BL5 Pascal Programming Manual 3=
+
+2: INTRODUCTION
+
+The Blue Label Software Pascal Language System is meant to cffer
+an alternative to BASIC, Not only will the user gain execution
+speed, but he can also practise better programming techniques,
+as Pascal is far more versatile than BASIC.
+
+As the BLS Pascal system is very compact {only 12K, hereof 5.5K
+coempiler), it has not, of course, been possible to implement
+standard Pascal in full: The BLS Pascal subset does not support
+user defineable types, sets and file-types, However all of the
+basic statement constructions are retained, and procedures and
+functions allow for both wvalue and variable parameters, The
+fundamental data types INTEGER, REAL and BOOLEAN are likewise
+supperted, while the type CHAR has been replaced by the type
+STRING, which offers a more flexible character handling.
+
+This manual fully defines the BLS Pascal subset, and should be
+carefully studied before any programming efforts are made.
+
+The Blue Label Software Pascal Language System is copyrighted
+and all rights are resetved by Poly-Data microcenter ApS. The
+distribution and sale of this product are intended for use of
+the original purchaser only. Copying, duplicating, selling or
+otherwise distributing this product is a violation of law.
+
+Copyright (C) 1981 Poly-Data microcenter ApS
+Strandboulevarden 63, DK 218@ Copenhagen O
+
+Blue Label Software is a trademark ¢f Poly-Data microcenter ApS.
+
+
+===== PDF page 14 (left) =====
+BLS Pascal Programming Manhual
+
+i: BASIC ELEMENTS OF THE LANGUAGE
+
+1.1 SYMBOLS
+
+The basic vocabulary of Pascal consists of basic symbols
+classified into letters, digits, and special symbols:
+
+Letters: A to Z, a2 to z, '"_' and '\',
+
+Digits: B1l1234567829
+
+Symbols: + - */=<> ()1 1.,;:"¢{}
+The compiler does not differ between capital and non capital
+letters.
+Some operatores and delimiters are formed using two specjal
+symbols:
+
+1. <> &= >= 1= ..
+
+2. {. and .} can be used instead of [ and ].
+
+3. (* and *) can be used instead of { and }.
+
+1.2 RESERVED WORDS AND STANDARD IDENTIFIERS
+
+The reserved words listed below can not be used as user
+
+identifiers:
+
+AND
+ARRAY
+BEGIN
+BOOLEAN
+CASE
+CODE
+DIV
+
+Do
+DOWNTO
+ELSE
+END
+EXOR
+
+EXTERNAL
+FCR
+FUNCTION
+GOTO
+
+IF
+
+INIT
+INTEGER
+LABEL
+MOD
+
+NOT
+
+OoF
+
+OR
+
+defined
+
+CTHERS
+PROCEDURE
+PROGRAM
+REAL
+REPEAT
+SHIFT
+STRING
+THEN
+
+TC
+UNTIL
+VAR
+WHILE
+
+Certain identifiers, called standard identifiers, are predefined
+
+(e.g. sin, cos).
+
+abs
+addr
+arctan
+call
+chr
+concat
+cos
+enpty
+exp
+false
+frac
+inp
+int
+keyboard
+
+Unlike the reserved words
+can be redefined by the user:;
+
+left
+1n
+load
+maxint
+mem
+mid
+odd
+ord
+out
+
+pi
+plot
+point
+pred
+random
+
+these identifiers
+
+read
+readln
+right
+round
+save
+sin
+EqQr
+sqrt
+sUCC
+true
+trune
+write
+writeln
+
+===== PDF page 14 (right) =====
+BLS Pascal Programming Manual -5~
+
+1.3 SEPARATORS
+
+Blanks, ends of lines, and comments are considered as
+separators, At least one separator most occur between any pair
+of consecutive identifiers, numbers or reserved words.
+
+===== PDF page 15 (left) =====
+-6~ BLS Pascal Programming Manual
+
+2: USER DEFINED ELEMENTS
+
+2.1 IDENTIFIERS
+
+Igentifiers are names denoting constants, procedures, functions,
+variables, and labels. They must begin with a letter, which may
+be followed by any number of letters, digits, or '.'-characters,
+Examples:
+
+PASCAL Pascal NAME, 41 ,CODE
+2,2 NUMBERS
+
+Numbers may be written in both decimal and hexadecimal
+notations. Hexadecimal numbers must be preceeded by a $-sign.
+The letter E preceeding the scale factor is pronounced as 'times
+18 to the power of'. Examples:
+
+1 189 $25EC 8.138 SE18 87.13556E-8
+No separators may occur within numbers.
+
+2.3 STRINGS
+
+Sequences of characters enclosed by single quote marks are
+called strings. 7To include a quote mark in a string it should
+be written twice. Examples:
+
+'BLS Pascal' 'Al ‘A ' 'that''s all folks'
+
+2.4 COMMENTS
+
+A comment is a sequence of characters enclosed in curly brackets
+(or (* and *)), which can be removed from the program text
+without altering its meaning., Example:
+
+(* This is a comment *)
+
+===== PDF page 15 (right) =====
+BLS Pascal Programming Manual -7=
+
+3: DATA TYPES
+
+A data type defines the set of values a wvariable may assume.
+Every variable occuring in a program must be associated with one
+and only one data type. BLS PFascal supports four basic data
+types: Integer, real, boolean, and string.
+
+3.1 INTEGERS
+
+An integer is a whole number within the range -32768 to 32767.
+When operating on integers overflow and underflow will not be
+detected.
+
+3.2 REALS
+A real is a real number within one of these ranges:
+
+-1.7P14118B346E+38 <= R <= -2,9387358770E-39
+R=4
+2,9387358778E-39 <= R <= 1,7014118346E+38
+
+Reals provide 11+ significant digits, 1If an overflow occurs
+during an arithmetic operaticn involving reals, the program will
+
+break and display an error message. If an underflow occurs the
+result will be zero. :
+
+3.3 BOOLEANS
+
+A boolean variable should only assume the predefined values true
+{-1) and false (8@). However, as BLS Pascal does not differ
+between integers and booleans, a boolean variable can assume
+other values, but this is strongly discouraged.
+
+3.4 STRINGS
+
+When a string variable is declared one informs the compiler of
+the maximum length it may assume (between 1 and 255). Examples:
+
+STRING[32]
+STRING[stringsize]
+
+3.5 ARRAYS
+
+An array 1is a structure consisting of a fixed number of
+components which are all of the same type, called the component
+type. The elements of the array are designated by indices,
+which are of the type integer. Upon declaration the upper and
+lower bound o¢f each index 1s written seperated by '..'.
+Examples: ’
+
+ARRAY (1,.16] OF INTEGER
+ARRAY [B.,maxsize] OF STRING[32]
+ARRAY |-5..11,29..45] OF REAL
+
+Components in an n-dimensional array are designated by n integer
+expressions. Examples:
+
+datall2]
+bli+3,7]
+
+===== PDF page 16 (left) =====
+-8 BLS Pascal Programming Manual
+
+names [pecinters[8] ,3]
+3.5.1 The mem array
+
+The mem array is a predefined cne-dimensional array representing
+memory. Each component designates a byte, whose address is
+given by the index. Compenents of the mem array can only assume
+values between # and 255, If a wvalue greater than 255 is
+assigned the actual value will only be the least significant 8
+bits, Examples:
+
+i:r=mem[$CAH] AND 516
+
+FOR p:=1 TO lengthls) DO
+mem[offset+pl:r=ord(mid(s,p,1)):
+
+===== PDF page 16 (right) =====
+BLS Pascal Programming Manual -9-
+
+4: DECLARATIONS:
+
+A program consists of 3 parts:
+
+1, The program header
+2. The declaration part
+3. The statement part
+
+The program heading gives the program a name and lists its
+parameters, through which the program communicates with the
+environment. Examples:
+
+PROGRAM conversion;
+PROGRAM calculation{input,output);
+
+In BLS Pascal the program header is purely cptional, and if it
+is used everything between the reserved word PROGRAM and the
+first semicolon is considered as a comment.
+
+Declarations must be listed in the following order:
+
+1. Label declaraticn part
+
+2. Constant definition part
+
+3. Variable declaration part
+
+4, Procedure and function declarat1on part
+
+Necne of the above mentioned parts need to be present (thus the
+declaration part may be empty).
+
+4.]1. LABEL DECLARATICN PART
+
+All labels used in the program must be declared in  the label
+declaration part, which is introduced by the reserved word
+LABEL, A label may either be an identifier or an unsigned
+number. Examples:
+
+LABEL l,error,999,stop;
+
+Any statement in the program may be prefixed by a label followed
+by a colon (making possible a reference by a goto statement),
+Examples:
+
+999: write('Done..."};
+
+A label should only be referenced within the block in which it
+is declared.
+
+4.2 CONSTANT DEFINITICN PART
+
+A constant definition introduces an identifier as a synonym for
+a constant, The symbol CONST introduces the constant definition
+part. Example:
+
+CONST
+number=45%;
+max=193.158;
+min=-max;
+name="Johnson';
+
+===== PDF page 17 (left) =====
+-1p- BLS Pascal Programming Manual
+
+Predifined constants are as follows:
+
+pi Real 3.1415926536.
+
+true Boclean True (-1).
+
+false Boclean False (@}.
+
+maxint Integer 32767.
+
+enpty String '' {The empty string).
+
+4.3 VARIABLE DECLARATION PART
+
+Every variable occuring in the program must be declared in the
+variable declaration part, which is introduced by the reserved
+word VAR, A variable declaration associates an identifier and a
+data type to the variable. More variables of the same data type
+can be declared on the same line. Examples:
+
+VAR
+i,jrk: INTEGER;
+Xcoor,ycoor: REAL;
+names: ARRAY [1..18€] COF STRING [32]
+
+The variable is accessable throughout the entire block
+containing the declaration, unless the identifier is redefined
+in a subordinate block.
+
+When entering a block all variables declared within the block
+will cleared, e.g. reals and integers assumes the value 8,
+booleans assumes the value false, and strings assumes the value
+empty.
+
+4.4 PROCEDURE AND FUNCTICN DECLARATION PART
+
+The procedure declaration serves to define procedures within the
+current procedure or program (see chapter 7). A procedure is
+activated from a procedure statement (see chapter 6.1.2).
+
+The function declaration part serves to define a program part
+which computes and returns a value (see chapter 8)}). Functions
+are activated by the evaluation of a function designator, which
+is a constituent of an expression (see chapter 5.4).
+
+===== PDF page 17 (right) =====
+BLS Pascal Programming Manual -11-
+
+2: EXPRESSIONS
+
+Expressions are constructs denoting rules of computation for
+obtaining values of variables and generating new values by the
+application ¢of operators. Expressions consist of operators and
+operands, i.e. variables, constants, and functions,
+
+The rules of composition specify operator precedences according
+to four classes of operators., The NOT operator has the highest
+
+precedence, followed by the multiplying operators
+{* / DIV MOD AND SEIFT), then the adding operators
+{+ - OR EXODR), and, finally, with the lowest precedence, the
+relational operators (= <> > < »= <=}. All operators
+allowing integers as operands will also allow booleans. Any
+expression enclosed within parentheses is evaluated
+
+independently of preceeding or succeeding operators.
+5.1 THE NOT OPERATOR
+
+The NOT operator denotes complementation of its operand, which
+must be of the type integer or of the type boolean. Examples:
+
+NOT true = false
+ROT false = true
+NOT 5 = -6
+5.2 MULTIPLYING OPERATORS
+Operator Operation Type of operands Type of result
+* Multiplication real, integer real, integer
+/ Division real, integer real
+DIV Integer division integer integer
+MOD Modulus integer integer
+SHIFT Logical shift integer integer
+AND Logical AND integer integer
+
+The operation I SHIFT J has the following effect: 1 will be
+shifted to the left J times, if J is positive, and ~J times to
+the right, if J is negative. Thus the result will always egual
+zero if ABS{J} is greater than 15.
+
+5.3 ADDING OPERATORS
+
+Operator Operation Type of operands Type of result
+4 Addition real, integer real, integer
+
+- Subtraction real, integer teal, integer
+OR Logical OR integer integer
+
+EXOR Logical EXOR integer integer
+
+When used as operatcrs with one operand only, - denotes sign
+
+inversion, and + denotes the identity operation.
+5.4 FUNCTION DESIGNATORS
+
+A function designator specifies the activation of & function.
+
+===== PDF page 18 (left) =====
+~12- BLS Pascal Programming Manual
+
+It consists of the identifier designating the functicn and a
+list of actual parameters, The parameters are variables or
+expressions, and are substituted for the corresponding formal
+parameters. Examples:
+
+sin(y) *cos(x)
+
+concat ("Name: ',firstname,' ',surname)
+arctan(l.8)*4.8
+
+{sum{a,10@8)<5) ARD (z=8)
+
+===== PDF page 18 (right) =====
+BLS Pascal Pregramming Manual ' -13-
+
+&: STATEMENTS
+
+Statements denote algorithmie¢ actions and are said to be
+executable. They may be prefixed by a label which can be
+referenced by a GOTO statement (see chapter 6.1.3).
+
+6.1 SIMPLE STATEMENTS
+
+A simple statement is a statement of which no part constitutes
+another statement. 1In this group are the assignment, procedure,
+GOTO, INIT, and empty statements.
+
+6,1,1 Assignment statements
+
+The asgignment statement serves to replace the current value of
+a variable or a function identifijer by a new value specified as
+an expression.
+
+The wvariable (or function} and the expression must be of
+identical type, with the following exceptions being permitted:
+
+1) If the type of the variable is real, the type of the
+expression may be integer.
+
+2) A string expression need not have the same length as the
+maximum length o©f the string variable, If more
+characters are assigned than specified by the maximum
+length, only the lefmost characters will be transferred.
+
+Example:
+x:=y+z {replace current value of x by sum of y and z}
+
+6,1.2 Procedure statements
+
+A procedure statement serves to execute the procedure denoted by
+the procedure identifier. The procedure statement may contain a
+list of actual parameters which are substituted in place of
+their correspending formal parameters f{(gsee chapter 9) defined in
+the procedure declaration. Examples:
+
+sort {names) ;
+exchange(x,y);
+plot (x,round{sin{x*f)*28)+24,1);
+
+6.1.3 GOTO statements
+
+A GOTO statement serves to indicate that further processing
+should continue at another part of the program, namely, at the
+place of the label.
+
+The following restrictions hold cencerning the applicability of
+labels:
+
+1} The scope of a label is the block within which it is
+declared, It is, therefore, not possible to Jjump into
+or ocut of a procedure or a function.
+
+2Z) Jumps into and out of FOR statements are not allowed.
+
+===== PDF page 19 (left) =====
+-14- BLS Pascal Programming Manual
+
+3} Every label must be specified in a label declaration in
+the heading of the block in which the label marks a
+statement.
+
+6.1.4 INIT statements
+
+An INIT statement serves to initialize an array structure to a
+set of censtant values., The constants and the components of the
+array must be of  identical type. Example:
+
+VAR
+
+data: ARRAY[l..6] OF INTEGER;
+BEGIN
+
+INIT data TC 15,6,19,8.1,3;
+
+*
+
+ERD.
+
+The above program is equal to:
+
+VAR
+data: ARRAY[1..6] OF INTEGER;
+BEGIN
+data[l]l:=15; data{2]:=6; datal[3]:= 9;
+datal4]:=8; datal{5):=1; datal6]:=3;
+END.
+
+If less constants are specified than the total number of
+
+components in the arxay, only the first components will be
+initialized. Example:
+
+VAR
+numbers: ARRAY(0,.9] CF STRING[5];
+BEGIR
+INIT numbers TO empty,'one','two';'three’,"four','five’;
+
+END,
+
+When the INIT statement has been executed, the components of
+numbers will have the following values:
+
+numbers (@] =empty numbers{l]="one'
+numbers([2]="two! numbers(3]="three’
+numbers(4]="four’ numbers(5]="£five"
+numnbers[6]=empty numbers [7]=empty
+numbers[8l=enpty . numbers (9] =empty
+
+When initializing array structures with more than one dimension
+the components will be processed with the rightmost dimension
+increasing first. Example:
+
+VAR
+
+a: ARRAY[1,.3,1..3] OF INTEGER;
+BEGIN
+
+INIT & TC 9,6,8,15,18,33,7,190,19;
+
+===== PDF page 19 (right) =====
+BLS Pascal Programming Manual -15-
+
+END,
+
+The above program will initialize the components of a to:
+
+all,1]=9; all,2}=6; afl, 3]=8;
+al2,1]=15¢ al2,2]=18; al2,3]=33;
+al3,11=7; all,2]=10; al3,3]=19;
+
+The INIT statement can in addition serve to initialize a section
+cf memory. Example:
+
+INIT mem[basel! TO SEF,$41,$42,543,500,5C9;
+
+Assuming that the variable base equals $DPE@, the byte at $DBE@
+will equal $EF, the byte at $D#l1 will equal $41, etc., upon
+completing the INIT statement.
+
+6.1.5 Empty statements
+
+The empty statement dencotes no action and occurs whenever the
+syntax of Pascal requires a statement but no statement appears,
+Examples:
+
+BEGIN END;
+WHILE digit AND (a>l17} DO f{nothing};:
+REPEAT {wait} UNTIL keyboard;
+
+6.2 STRUCTURED STATEMENTS
+
+Structured statements are constructs composed of other
+statements which have to be executed in segquence (compound
+statements], conditionally {conditional statements}, or
+repeatedly (repetitive statements).
+
+6.2.1 Compound statements
+The compound statement specifies that its component statements
+are to be executed in the same seguence as they are written.
+The symbols BEGIN and END act as statement brackets. Example:
+BEGIN
+2:=X; x:=y; y:=2; f{interchange values of x and y}
+END;
+
+The compound statement neither forbids nor requires a * semicolon
+succeeding the last statement.
+
+6.2,2 Conditional statements
+
+A conditional statement selects for execution a single of its
+component statements.
+
+6.2.2.1 IF statements
+
+The IF statement specifies that a statement be executed only if
+a certain condition (boolean expregssion) is true, TIf it is
+false, then either no statement 1is to be executed, or the
+statement following the symbol ELSE is to be executed,
+
+The syntactic ambiguity arising from the construct
+
+===== PDF page 20 (left) =====
+-16~ BLS Pascal Programming Manual
+
+IP <el> THEN IF <e2> THER <sgl> ELSE <s2>
+is resolved by evaluating
+
+IF <el> is false, no statement is executed,
+IF <el> is true and <e2> is true, <sl> is executed.
+IF <el>» is true and <e2> is false, <52> is executed.
+
+Examples:
+
+IF x<1.5 THEN z:=x+y ELSE z:=1.5;
+1F name=empty THEN name:='HNot stated';
+
+6.2,.2,2 CASE, statements
+
+The CASE statement consists of an expression (the selector) and
+a list of statements, each labelled by a constant or a list of
+constants of the type of the selector., It specifies that the
+one statement be executed whose constant 1list contains the
+current value of the selector. 1If no constant equals the wvalue
+of the selector, control is given to the statement succeeding
+the OTBERS: label, if it exists, Otherwise, no statement will
+be executed.
+
+valid selector types are integer, boolean, and string types
+{reals are not allowed}. Examples:
+
+CASE operator OF
+Y+ Xi=x+4y;
+'=': xi=x-y;
+PRIy xi=x*y;
+v/ xi=x/y
+
+END;
+
+CASE number OF
+1l: write{'one');
+2: write{'two');
+3,4,5; write('some');
+OTHERS: write('several'};
+END;
+
+The CASE statement neither forbids nor requires a semicolon
+succeeding the iast statement.
+
+6.2.3 Repetitive statements
+
+Repetitive statements specify that certain statements are to be
+executed repeatedly, If the number of repetitions is Xknown
+beforehand (i.e. before the repetitions are started}, the FOR
+statement is the appropriate construct to express this
+sitvation; otherwise, the WHILE or the REPEAT statement should
+be used.
+
+6.2.3.1 WHILE statements
+
+The expressicn controlling repetition must be cf type boolean.
+The statement ie repeatedly executed until the expression
+becomes false. If its value is false at the beginning, the
+statement is not executed at all. Example:
+
+===== PDF page 20 (right) =====
+.
+
+BLS Pascal Programming Manual -17-
+
+WHILE a<188P DO
+BEGIN
+
+ar=sqrlal; br=b+l;
+END;
+
+6.2.3.2 REPEAT statements
+
+The expression controlling repetition must be of type boolean.
+The sequence of statements between the symbols REPEAT and UNTIL
+is repeatedly executed (and at least once) until the expression
+becomes true. Example:
+
+REPEAT
+read{digit); write{digit);
+number :=number*1@+ord{digit)-48;
+UNTIL number>1808;
+
+The REPEAT statement neither forbids nor reqguires a gemicolon
+succeeding the last statement.
+
+6.2,3.3 FOR statements
+
+The FOR ctatement indicates that the component statement is to
+be repeatedly executed while a progression of values is assigned
+to a variable which is called the control variable of . the FOR
+statement. The progression can be up TG (succeeding) or DOWNTO
+{preceding) a final value.
+
+The control variable, the initial value, and the final value
+must be of type integer.
+
+If the initial value is greater than the final value when using
+the TO clause, or if the initial value is less than the final
+
+value when using the DOWNTO clause, the component statement is
+not executed at all.
+
+Examples:
+FOR i:=1 TCO max DO writeln(i:5,sgr{i):8);
+
+FOR i:=1 TO 168 DO FOR j:=1 TO 18 DO
+BEGIN
+IF ali,j}>5 THEN ali,]]:=5;
+count:=count+ali,il;
+END;
+
+Upon completion of a FOR statement the value of the contrel
+variable is given by:
+
+1} 1If the component statement was not executed the control
+variable will equal the initial value.
+
+2) When using the TO clause the contrel variable will egual
+the final value plus one.
+
+3) When using the DOWNTO clause the control variable will
+egqual the final value less one,
+
+===== PDF page 21 (left) =====
+-18~ BLS Pascal Programming Manual
+
+1: PROCEDURES
+
+A procedure 1is a seperate program part which may be activated
+from a procedure statement (see chapter 6.1.2).
+
+7.1 PROCEDURE DECLARATIONS
+A procedure declaration generally consists of 3 parts:
+
+1) The procedure heading.
+2) The declaration part.
+3} The statement part.
+
+7.1.1 The procedure heading
+
+The procedure heading specifies the identifier naming the
+procedure, an optional formal parameter list, and an optional
+EXTERNAL or CODE specification.
+
+The paramaters are either value or variable parameters ([see
+chapter 9),
+
+EXTERNAL specifies that the procedure is a seperate machine code
+subroutine, which resides at the address given by the integer
+constant following the EXTERNAL symbol (see appendix E). CODE
+specifies that the procedure is listed in 2-80 machine code,
+directly following the CODE symbol {see appendix E). In the
+case of EXTERNAL and CODE procedures the declaration part as
+well as the statement part is empty,
+
+7.1.2 The declaration part
+
+The declaration part has the same form as that of a program.
+All identifiers introduced in the formal parameter list and the
+declaration part are local to the procedure declaration, which
+is called the scope of these identifiers., They are not Xknown
+ocutside their scope. A procedure declaration may reference any
+constant, variable, procedure, or function identifier global to
+it f{i.e. defined in an outer block), or it may choose to
+redefine the name.
+
+7.1.3 The statement part
+
+The statement part specifies the algorithmic actions to be
+executed upon activation of the procedure by a procedure
+statement, The statement part takes the form of a compound
+statement {see chapter 6.2.1). The use of a procedure
+identifier in a procedure statement within the statement part
+implies recursive execution of the procedure.
+
+7.2 STANDARD PROCEDURES
+
+A standard procedure need not be declared, and may be redefined
+by the programmer by using its name as a procedure identifier in
+a procedure declaratiocn.
+
+call(a} Generate a call to the memory address given by
+the integer expression a.
+
+===== PDF page 21 (right) =====
+BLS Pascal Programming Manual -19-
+
+screen{x,y}
+
+plot (x,y,f)
+
+out (p,d)
+
+The
+
+standard
+
+Move the cursor to line y, coloumn X. x and y
+are integer expressions, If a coordinate value
+is illegal, the current value of this coordinate
+is unchanged by the procedure activation. Thus
+the screen procedure may be used as a tabulator
+by zercing the y-coordinate.
+
+x,¥s and f are integer expressions. Alter the
+state of the semigraphic pixel at x,y, according
+to the value of f:
+
+f=p: Reset x,y.
+
+f=1: Set x.,y.
+
+f=2: Invert x,¥.
+
+The plot procedure compensates for the offset of
+line 16 on the NASCOM display. Hence, pixels
+with y-coordinates within the interval @<=vy<{=2
+resides on line 16. A procedure activation
+invelving illegal c¢oordinate values will be
+ignored.
+
+Qutput least significant 8 bits of d to the port
+given by the least significant 8 bits of p. p
+and d are integer expressions.
+
+procedures suppeorting inpnt and output are
+
+described in chapter 18.
+
+===== PDF page 22 (left) =====
+-2p- BLS Pascal Programming Manual
+
+8: FUNCTIONS
+
+A function is a program part which computes and returns a value.
+Functions are activated by the evaluation of a function
+designator (see chapter 5.5) which is a «constituent of an
+expression.
+
+8.1 FUNCTION DECLARATIONS
+
+A function declaration generally consists of 3 parts:
+
+1} The function heading,
+2) The declaration part.
+1) The statement part.
+
+8.1,1 The function heading
+
+The function heading specifies the identifier naming the
+function, an opticnal formal paramater list, the result type,
+and an optional EXTERNAL or CODE specification.
+
+The paramaters are either wvalue or variable parameters ({see
+chapter 9),
+
+The result type of the function can be either integer, boclean,
+real, or string.
+
+EXTERNAL specifies that the function is a seperate machine code
+subroutine which resides at the address given by the integer
+constant following the EXTERNAL symbol {see appendix E}. CODE
+specifies that the function is listed in Z-88 machine code,
+directly following the CODE symbol. In the case of EXTERNAL and
+
+CODE functions the declaration part as well as the statement
+part 1s empty.
+
+8.1.2 The declaration part
+
+The declaration part has the same form as that of a procedure
+(see chapter 7.1.2).
+
+8,1,3 The statement part
+
+The statement part takes the form of a compound statement (see
+chapter 6.1.2). Within the statement part at least one
+statement assigning a value to the function identifietr must
+occur. This assignment determines the result of the function.
+The appearance of the function identifier in an expregsion
+within the function itself implies recursive execution of the
+function.
+
+8.2 STANDARD FUNCTIGONS
+A standard function need not be declared, and may be redefined
+by the programmer by using its name as a function identifier 1in
+a function declaration.
+
+8.2.1 Arithmetic functions
+
+In the functione listed below the type of x must be either real
+
+===== PDF page 22 (right) =====
+BLS Pascal Programming Manual -21-
+
+or integer, and the type of the result is the type of x.
+abs (x) Computes the absolute value of x.
+sqr(x) Computes x*x.
+
+In the functions listed below the type of % must be either real
+or integer, and the type cf the result is real.
+
+sin{x) Sine,
+
+cos(x) Cosine.
+
+arctan(x) Arccus tangent.
+
+In(x) Natural logatithm,
+
+exp({x) Exponential function.
+
+sqrt(x} Square root.
+
+int {x) The whole part OE X, i.,e the result 3is the
+
+greatest whole number 1less than or equal to x
+for x>=0, and the least whole number greater
+than or equal to x for x<é@.
+
+frac(x) The fracticnal part of x with the same sign as
+x, i.e. frac{a}=x-intix).
+
+8.2.2 Integer functions
+
+In the functions listed below the type of 1 is integer.
+
+succ{i} Computes i+l. The type of the result is
+integer.
+
+pred(i)} Computes i-1. The type of the result is
+integer. )
+
+odd{1i) Returns the boolean value true if i is odd, or
+
+the boolean value false if i is even.
+8.2.3 String functions
+
+length(s) Returns the length of the string s. The type of
+the result 1s integer.
+
+mid(s,p,n) Returns a string containing n characters copied
+from s starting at the p'th position in s. The
+type of 8 is string, and the type of n and p 1is
+integer.
+
+mid(s,p) Returns the leftmost cahracters copied from s
+starting at the p'th positior in s. The type of
+5 15 string and the type cof p is integer.
+
+left(s,n) Returns the leftmost n characters copied from s.
+The type of s is string and the type of n is
+integer.
+
+===== PDF page 23 (left) =====
+—25-
+
+right (s,n)
+
+concat(strs)
+
+BLS Pascal Programming Manual
+
+Returns the rightmost n characters copied from
+s, The type of 5 is string and the type of n is
+integer.
+
+strs is any number of string expressions
+separated by commas. The result is a string
+which is the concatenation of the parameters in
+the same sequence as they are written,
+
+8.2.4 Transfer functions
+
+trunc{x)
+
+round(x)
+
+ord(s)
+
+chr(i)
+
+.The type of x is real; the result is the
+
+greatest integer less than or equal to x for
+x>=f, and the least integer graeter than or
+equal to x for x<@.
+
+The type of x is real; the result, of type
+integer, is the value of x rounded, i.e.:
+
+round{x) = trunc(x+8.5), for x>=9
+truncix+P.5), for x<p
+
+Returns the ASCII value of the leftmost
+character in the string s. If & 1is empty the
+result will be zero. The type of the result is
+integer.
+
+Returns a string containing one character whose
+ASCII value is i. The type of i is integer.
+
+8.2.5 Further standard functions
+
+addr (v)
+
+random
+
+random{i)
+
+inp(p}
+
+keyhoard
+
+pointix,y)
+
+Returns the memory address of the variable v.
+The memory address of an array can be calculated
+by referzing to the first element of each
+dimension.
+
+Returns a random number within the interval
+#<=r<l, The type of the result is real.
+
+Returns a random integer within the interval
+B<=t<i. The type of the result is integer.
+
+Returns the value read from pert p. p must be an
+integer expression within the interval
+B<=p<=255, The type of the result is integer.
+
+Scans the keyboard and returns the value of the
+currently depressed key. If no key is depressed
+P is returned. The type of the result is
+integer.
+
+Returns the boolean value true if the
+semigraphic pixel x,y is set, otherwise returns
+the boolean wvalue false. The type of x and y
+must be integer.
+
+===== PDF page 23 (right) =====
+BLS Pascal Programming Manual ~23-
+
+5: PARAMETERS
+
+Parameters provide a substitution mechanism that allows the
+algorithmic actions of a precedure or a function {in this
+chapter referred to as a subprogram) to be repeated with a
+variation of its arguments,
+
+9.1 FORMAL AND ACTUAL PARAMETERS
+
+A procedure statement or a function designator may contain a
+list of actual parameters, which are substituted for the
+corresponding formal parameters that are defined in the heading
+of the subprogram, The correspondance is established by the
+positioning of the parameters in the lists of actual and formal
+parameters,
+
+9.2 PARAMETER TYPES
+
+BLS Pascal supports two kinds of parameters: Value parameters
+and variable parameters.
+
+9.2.1 Value parameters
+
+When no symbol heads a formal parameter part of a subprogram
+heading, the parameter(s) of this part are said to be value
+parameters, In this case the actual parameter must be an
+expression (of which a wvariable is a simple case). The
+corresponding formal parameters represents a local variable in
+the subprogram. &s its initial value this variable receives the
+current value of the corresponding actual parameter ({i.e. the
+velue of the expression at the time of the call), The
+subprogram may then change the wvalue of this wvariable by
+assigning to it; this will not, however, affect the value of the
+actvual parameter, Hence, a value parameter can never represent
+a result of a computation.
+
+Consider the follewing procedure declaraticon:
+
+PROCEDURE printline{width: INTEGER);:
+
+BEGIN
+FOR width:=width DOWNTO 1 DO write('*'):
+writeln;
+
+END;
+
+The procedure statement "printline(a);" will have the same
+effect as executing
+
+width:=a;
+FOR width:=width DOWNTO 1 DO write{'*'};
+writeln;
+
+Although the variable width is altered during the procedure, the
+varjable a will be left unchanged, as width 1is a wvalue
+parameter. As mentioned above the actual parameter need not be
+a variable, but can be any expression, e.g, "printline{a+2Z*b);"
+and "printline({25);".
+
+9.2,2 Variable parameters
+
+===== PDF page 24 (left) =====
+-24- BLS Pascal Programming Manual
+
+When the symbol VAR heads a formal parameter part of a
+subprogram heading, the parameter{s) of this part are said to be
+variable parameters., In this case the actual parameter must be
+a variable. The corresponding formal parameter represents this
+variable during the entire execution of the subprogram. Any
+operation involving the formal parameter is preformed directly
+upon the actual parameter, Hence, whenever a parameter is to
+represent a result of the subprogram, it must be declared as a
+variable parameter.
+
+Consider the fellowing procedure declaration:
+
+PROCEDURE swap{VAR x,y: REAL);
+VAR temp: REAL;
+BEGIN
+temp:=X; x:=y; y:=temp;
+END;
+
+The procedure statement "swapla,b);" will have the same effect
+as executing "temp:=a; a:=b; b:=temp;"., Obviously the statement
+"swap{2P,a+b):" will result in an error, as the statements
+"temp:=20; 2@:=a+h; atb:=temp;" are impossible to execute.
+
+9.3 RULES APPLYING TO PARAMETERS
+
+The formal parameter list and the actual parameter 1ist must
+agree with respect to the total number of parameters and the
+type of each of the parameters respectively.
+
+All address calculation is done at the time of the call. Thus,
+if a variable is a component of an array, its index
+expression(s) is evaluated upon activating the subprogram.
+
+In the rcase of a parameter being an array structure, the actual
+parameter and the formal parameter must agree with respect to
+component type and number of components. However the lower and
+upper limits of each dimension, and the number of dimensions
+need not agree,
+
+1f a formal parameter is a variable parameter of the type real,
+the corresponding actual parameter may be an expression of the
+type integer, This does not apply tc variable parameters.
+
+If a formal parameter is a variable parmeter of the type string,
+the corresponding actual parameter can be a string expression of
+any length, However, if the length of the actual string
+parameter is greater than the maximum length of the formal
+parameter, only the leftmost characters will be transferred.
+This does not apply to variable parameters.
+
+===== PDF page 24 (right) =====
+BLS Pascal Programming Manual -25-
+
+1@; JINPUT AND QUTPUT
+
+BLS Pascal) allows for input and output by means of four standaid
+procedures {read, readln, write, and writeln). In addition two
+standard procedures (load and save) allows for loading and
+saving of arrays from and to the tape recorder.
+
+18.1 INPUT
+
+Input is supported by the standard procedures read and readln.
+12.1.1 The procedure read
+
+The procedure read allows for strings and numeric values to be
+input. The format of the procedure statement is:
+
+read(vl,v2,...,vnl;
+Which is equal to
+BEGIN read(vl); read(v2); ... read{vn) END;
+
+During data entry the following control keys are avallable to
+the user:
+
+<BS> Backspace
+<ESC> Clear line
+<ENTER?> Process entry
+
+For a variable of one of the numeric types (real or integer) the
+read procedure expects to read a string of characters which can
+be interpreted as a numeric value of the same type, Leading
+spaces are allowed. The numeric value should follow the rules
+that apply to© numeric constants (see chapter 2.2}. The entry
+
+must be terminated by & carriage return (i.e. <ENTER>)
+immediately following the last character of the numeric value.
+The ¢arriage return is not echoed. If the 1interpretation
+
+results in an error the entry field will be cleared, indicating
+that the user is to re-enter the value.
+
+when reading strings with a maximum length greater than one,
+read will accept all characters up to but not including the
+terminating carriage return. The maximum number of characters
+which can be entered is given by the maximum lLength of the
+string variable {however, not more than 63 characters),
+
+when reading strings with & maximum length of one program
+execution will resume the moment the user depresses a kKey. The
+character read will not be echoed.
+
+19.1.2 The procedure readln
+
+The procedure readln is identical te read, except that after a
+value has been read a carriage return is output. The format of
+the procedure statement is:
+
+readln{vl,v2,...,vn};
+
+which is egual to
+
+===== PDF page 25 (left) =====
+~35= BLS Pascal Programming Manual
+
+BEGIN readlnivl); readlni{v2}; ... readln(vn}) END;
+18,2 CUTFUT
+
+Output is supported by the standard procedures write and
+writein.
+
+ig,i.,1 The procedure write
+
+'the procedure write allows strings and numeric values to be
+nutput. The format of the procedure statement is:
+
+write{pl,p2,... pP0;;
+whicp is egual to
+
+BEGIN write{pl); write{p2}); ... write(pn) END;
+pl,p2,...,pn denote so-called write parameters, which, according
+to the type of the value to be output, can take on one of the
+
+follewing formats (m: n, and i denote integer expressions, t
+dencte a real expression, and g denote a string expression):
+
+i The decimal representation of i is output with no
+preceding blanks.
+
+iin The decimal representation of i is output preceded
+Ly an appropriate number of blanks to make the field
+width n.
+
+¥ The decimal representation of r is output in
+
+floating point format in a field of 18 characters:
+* sd,ddddddddddEtdd"
+
+where & stands for either ™ " or "-", d stands for a
+digit, and t stands for either "+" or "-".
+
+L&
+A
+o
+
+The decimal representation of r is output in
+floating point format. The field width and the
+number of sigrificant digits depends on the value of
+n:
+
+n<8: "d,dEtdd" or "-d.dEtdd”
+
+8<=n<17: “sd.<gdigits>Btdd", where <digits>
+denotes n-6 decimal digits.
+
+n>17: "¢spaces>d.ddddddddddEtdd", where
+<spaces> denotes n-17 blanks.
+
+rensm The decimal representation of r is cutput in fixed
+point format with m digits after the decimal point
+in a field of n c¢haracters, w must Dbe within the
+interval #<=m<=24. If not, floating point format is
+used.
+
+g 5 is output with no preceding blanks.
+
+sin 5 is output preceded by an apprepriate number of
+
+===== PDF page 25 (right) =====
+BLS Pascal Programming Manual -27-
+
+blanks to make the field width n.
+18.2.2 The procedure writeln
+The procedure writeln is identical to write, except that after
+the last wvalue has been written, a carriaqge return is output.
+The format of the procedure statement is:
+writeln{pl,p2,....,pn}:
+which is equal to
+
+BEGIN write(pl}; write{p2); ... writeln{pn) END;
+
+To produce a single carriage return the user may call writeln
+without any parameters.
+
+1¢.3 SAVING AND LOADING ARRAYS
+
+Input and output of arrays from and to the tape recorder are
+supported by the standard procedures load and save.
+
+18.3.1 The procedure save
+
+The procedure save will output arrays of any type to the tape
+recotder. The format of the procedure statement is:
+
+savefa);
+
+where a denotes an array identifier, Upon actjvation of the
+procedure the tape LED will be switched on, a brief pause will
+be lissued, the array will be output, and the tape LED will be
+switched off.
+
+12.3.2 The procedure load
+
+The procedure load will read a tape previously written by the
+save procedure. The format of the procedure statement iss
+
+load{a,i);
+
+where a denotes an array l1dentifier, and i denotes the
+identifjer of an integer variable in which an error status will
+be returned.
+
+Upon activation of the procedure the tape LED will be switched
+on. When the procedure ends the tape LED will be switched off,
+and the wvariable i will contain the error status of the
+procedure call:
+
+i=f: No errors occcured.
+
+i=l: Type mismatch. The number of <omponents or the
+component type does not agree.
+
+i=2: Checksum error.
+
+i=3: The procedure was aborted by the user pressing the
+
+<ESC> key.
+
+===== PDF page 26 (left) =====
+-28- BLS Pascal Programming Manual
+
+APPENDIX A; BLS PASCAL SYNTAX
+
+The syntax of BLS Pascal is presented using BNF formalism. The
+following symbols are meta-symbols belonging to the BNF
+formalism, and not symbels of the Pascal language:
+
+ir= Means 'is defined as'.
+[ Means ‘'or’.
+{oau} Denotes possible repetition of the enclosed
+
+symbols zero or more times.
+
+The symbol <character> denotes any printable character, i.e.
+a character with an ASCII value between $20 and $FF.
+
+{letter>
+
+nom—
+——m
+
+~Qm—
+e —
+£ E—
+———
+Mo —
+PR
+G
+———
+
+<digit> ;:= @8 | 1 | 2 {3 |45 |6 |7}819
+
+<hexdigit> ::= <digit> t2a | B | C | D | E | F
+
+{program> ::= <{program heading> <block> .
+<program heading> ::= <{empty> | PROGRAM { <character> }os
+<block> ::= <declaration part> <statement part>
+<declaration part> ::= <label declaration part>
+<constant definition part> <variable declaration part>
+<procedure and function declaration part>
+<label declaration part> ::= <empty> | LABEL <label> { , <label> }
+¢label> ::= <unsigned integer> | <identifier>
+<unsigned integer> ::= <digit> { <digit> }
+<identifier> ::= <letter> { <letter or digit> }
+(letter or digit> ::= <{letter> | <digit> | .
+
+<constant definition part> ::= empty |
+CONST <constant definition> ; { <constant definition> ; }
+
+<constant definition> ::= <identifier> = <constant>
+
+<constant> ::= <unsigned number> | <gign> <unsigned pumber> |
+<constant identifier> | <sign> <ccnstant identifier> |
+{string>
+
+<unsigned number> ::= <unsigned integer> | <unsigned real> |
+{unsigned hexinteger>
+
+<unsigned real> ::= <unsigned integer> . <digit> { <digit> } |
+<unsigned integer> . <digit> { <digit> } E <scale factor> |
+<unsigned integer> E <scale factor>
+
+===== PDF page 26 (right) =====
+BLS Pascal Programming Manual ~29~
+
+<scale factor> ::= <unsigned integez> | <sign> <unsigned integer>
+
+<sign> 1:= + | -
+
+<unsigned hexinteger> ::= § <hexdigit> { <hexdigit> }
+
+<constant identifier> ::= <identifier>
+<string> :;= ' { <character> } '
+
+<variable declaration part> ::= <empty> |
+VAR <variable declaration> ; { <variable declaration> ; !}
+
+<variable declaration> ::= <identifier> { , <identifier> } : <type>
+<type> ::= <simple type> | <structured type>
+
+<gimple type> ::= INTEGER | REAL | BCOLEAN | <string type>
+
+¢string type> ::= STRING [ <constant> ]
+
+<structured type> ::= ARRAY [ <index type> { , <index type> } ] OF
+<simple type>
+
+<index type> t:= <constant> .. <constant>
+
+<procedure and function declaration partd> ::=
+<procedure or function declaration> ; }
+
+<{procedure or function declaration> ::=
+<procedure declaration> | <function declaration>
+
+<procedure declaration> ::= <procedure heading> <block>
+{procedure heading> ::= PROCEDURE <identifier>
+<formal parameter list> ; | PROCEDURE <identifier>
+{formal parameter list> ; <external/code specification> ;
+
+<formal parameter list)> ::= <empty> |
+{ <formal parameter part> { i <formal parameter part> } )
+
+<formal parameter part> ::= <parameter group> |
+VAR <(parameter group»
+
+{parameter group> ::= <variable declaration>
+
+<external/code sgspecification® ::= <external specification> |
+<code specification>
+
+{external specification> ::= EXTERNAL <constant>
+<code specification> ::= CODE <constant> { ;, <constant> t}
+<function declaration> ::= <function heading> <block>
+<function heading> ::= FUNCTION <identifier>
+<formal parameter list> : <result type> ; | FUNCTION
+<identifier» <formal parameter list> : <{result type> ;
+<external/code specificaticn> ;
+
+<result type> ::= <simple type>
+
+===== PDF page 27 (left) =====
+-38- BLS Pascal Programming Manual
+<statement part> ::= <{compound statement>
+
+{compound statement> ::= BEGIN <statement> { ; <statement> } END
+{statement> ::= | <label> : } <unlabelled statement>
+
+<unlabelled statement> ::= <simple statenent> |
+{structured statement>
+
+<simple statement> ::= <assignment statetement> |
+{procedure statement> | <goto statement> |
+<init statement> | <empty statement>
+
+<assignment statement> ::= <variable> := <expression> |
+<function identifier> := <{expression>
+
+<variable> ::= <simple variable> | <component variable>
+<simple variable> 3;:= <identifier>
+
+<component variable> ::= <array identifier> [ <expression>
+{ , <expression> } ]
+
+farray identifier) ::= <identifier>
+<function identifier> ::= <identifier>
+
+<expression> ::= <simple expression> | <simple expression>
+<relational operator> <simple expression>
+
+<relational operator> ::= = | < | > | ¢ | 3= | <=
+
+{simple expression> ::= <term> { <adding operator> <term> }
+<adding operator> ::= + | - | OR | EXOR
+
+<term> ::= <factor> { <multiplying operator> <factor> }
+<multiplying operator> ::= * | / | DIV | MOD | AND | SHIFT
+<factor> ::= <uncomplemented factor> [ NOT <uncomplemented factor>
+
+<uncomplemented factor> ::= <unsigned factor)> |
+<sign> <unsigned factor>
+
+<ungigned factor> ::= <variable> | <unsigned constant> |
+{ <expression> ) | <function designator>
+
+<unsigned constant> ::= <unsigned number> | <string> |
+<constant identifier>
+
+<function designator> ::= <function identifier>
+<actual parameter list>
+
+{actual parameter list> ::= <empty> | { <actual parameter>
+. <actual parameter> } }
+
+{actual parameter> ::= <expression> | <variable> |
+<array identifier>
+
+<procedure statement> ::= <{procedure identifier>
+<actual parameter list>
+
+===== PDF page 27 (right) =====
+BLS Pascal Programming Manual -31-
+
+<{gotc statement> ::= GOTO <label>
+
+<init statement> ::= INIT <array identifier> TO <constant list> |
+INIT MEM | <expression> ] TO <constant list>
+
+<constant list> ::= <¢onstant> { , <constant> }
+<empty statement> ::= <empty>
+
+{structured statement> ::= <{compound statement> |
+<conditional statement> | <repetitive statement>
+
+{conditional statement> ::= <Jif statement> | <case statement>
+
+<if statement> ::= IF <expression> THEN <statement> |
+IF <expression> THEN <statement> ELSE <statement>
+
+¢case statement> ::= CASE <expression> OF <case list> END |
+CASE <expression> OF <case list> ; OTHERS: <statement> END
+
+<case list> ::= <{case list element> { ; <case list element> 1}
+<{case list element> ::= <{constant list> : <{statement>
+
+<repetitive statement> ::= <while statement> | <repeat statement> |
+<for statement>
+
+<while statement> ;:= WHILE <expressicn> DO <statement>
+
+{repeat statement> ::= REPEAT <statement> { ; <statement)> }
+UNTIL <expression>
+
+<for statement’> ::= FOR <control variable> := <for list> DO
+<statement>
+
+<control variable> ::= <variable>
+
+<for list> ::= <dinitial value> TO <final value> |
+<initial value> DOWNTOD <final value>
+
+<initial value> ::= <expression>
+
+<final value> ::= <expression>
+
+===== PDF page 28 (left) =====
+=32~ BLS Pascal Programmihg Manual
+
+{ value will convert the decimal number contained in s into }
+{ a real value
+
+FUNCTION value{s: STRING[48]): REAL;
+
+CONST
+zero=48; { ASCII zero }
+
+VAR
+r,f: REAL;
+p: INTEGER;
+ch: STRINGI1];
+neg,decpoint: BOOLEAN;
+
+PROCEDURE nextchar;
+
+BEGIN
+
+p:=predi{p); chi=mid(s,p.1}
+END;
+BEGIN
+
+f:=1; nextchar;
+
+IF ch='-~' THEN
+
+BEGIN neg:=true; nextchar END;
+WHILE (ch>='@') AND (ch<='9%'} DO
+BEGIN
+r:=r*10.0+({ocrd{ch)-zero);
+IF decpoint THEN f:=f*19.0;
+nextchar;
+IF {(ch=','}) AND NOT decpoint THEN
+BEGIN decpoint:=true; nextchar END;
+END;
+IF neg THEN value:=-r/f ELSE value:=r/f;
+END { of value };
+
+{ pos will return the positien of the first occurrance of }
+{ the target string t in the source string s, If t does not }
+{ occur within s, a zero will be returned }
+
+FUNCTION pos{t,s: STRING[48]): INTEGER;
+LABEL exitpos;
+VAR
+1dif,1t,p: INTEGER;
+BEGIN
+lt:=length{t}); 1ldif:=length({s)-1lt;
+WHILE p<=1dif DO
+p:=succip);
+IF mid{s,p,1t})=t THEN
+~ BEGIN pos:=p; GOTC exitpcs END
+END;
+exitpos:
+END { of pos };
+
+===== PDF page 28 (right) =====
+BLS Pascal Programming Manual
+
+{f topline will display the string s on
+{ NASCOM display
+
+PROCEDURE topline({s: STRING[48]};
+CONST
+toplineaddr=$BC%; { topline address
+blank=32; { ASCII blank }
+VAR
+p: INTEGER;
+BEGIN
+FOR p:=1 TO length(s} DO
+mem|[pttoplineaddr] :=ord{midis,p:1)):
+FOR p:=p TO 48 DO
+mem [p+toplineaddr]s=blank;
+END;
+
+line 16 of the %
+
+-33-
+
+===== PDF page 29 (left) =====
+-34- BLS Pascal Programming Manual
+APPENDIX C: THE SYSTEM WORKSFACE
+
+The system workspace resides between $C80¢ and $DP®. 1In this
+area the following addresses may be of interest to the user:
+
+C92-C93 WSP The program workspace stack pointer. When
+executing a program WSP will be set to point to
+the end address of the program, Each time a
+program block is activated {the main program, a
+procedure, or a function), WSP will move to a
+higher address, thus reserving memory for the
+variables of that program part. When exiting
+the block, WSP wil]l be altered to point to its
+criginal position.
+
+C94~C95 PMTP The highest RAM address the currently executing
+program is allowed to access. Should WSP move
+beyond PMTP, the program will break and display
+a runtime error (runtime error 99).
+
+C98~-C9B RNDN The last calculated random seed. By
+initializing these four bytes (to an abitrary
+selected value) the user can obtain the same
+random sequence each time the program is run.
+
+The first instruction sequence in the object code of a program
+is a call to the initializing routine, followed by % bytes of
+parameters:
+
+CD xx xXx aa bb cc dd ee
+
+bbaa is the end address of the program. WSP will be initialized
+to this wvalue. ddcc is the highest RAM address the program is
+allowed to access (ddcc is obtained from MTOP (see BLS Pascal
+User Manual, appendix C) during compilation). PMTP will be
+initialized to this value. ee is a byte telling the runtime
+package where to transfer control to, in case of a runtime
+error, or when completing execution of the program. If ee 1is
+zeroc a jump to the lanquage system will be executed, otherwise
+cantrol will be transferred to NAS-SYS,
+
+The area between $D@@ and $1080 is reserved for the system
+stack. Upon initialization the stack pointer will be loaded
+with $188€. The following applies concerning the use of the
+system stack area:
+
+A procedure or a function call consumes two bytes of stack.
+An active FOR Joop consumes four bytes of stack.
+
+When evaluating an expression the stack will be used to
+store intermediate results. Hence, a comparison of two
+strings, may consume as much as 512 bytes, if both strings
+are of length 255,
+
+During program execution the position of the stack pointer will
+not be checked. Thus, the user must be shure that recursive
+execution of procedures or functions does not enter a loop with
+no exits.
+
+===== PDF page 29 (right) =====
+BLS Pascal Programming Manual -35-
+
+APPENDIX D: INTERNAL DATA FORMAT
+
+In the descriptions following below the symbol ‘addr' denotes
+the address of the first byte a variable of the described type
+consumes, It is this value the standard function addr returns.
+
+Integers and booleans:
+
+Internally BLS Pascal does not differ between integers and
+booleans. An integer is stored as a 2's complement 16 bit
+number, thus consuming 2 bytes. The least significant byte is
+stored first, as the ZI-88 standard specifies:
+
+addr Least significant byte.
+addr+1 Most significant byte.
+
+Reals:
+
+A real is stored as a 4P bit mantissa and an B bit 2's exponent,
+thus consuming 6 bytes:
+
+addr Most significant byte of mantissa.
+
+addr+4 Least significant byte of mantissa.
+addr+5 2's exponent.
+
+The exponent is in binary format with an offset of $88. Hence,
+an exponent of $84 means that the value of the mantissa is to be
+multiplied by 27 ($84-588) = 274 = 16. An exponent value of zero
+indicates that the the value of the variable is zero. The value
+of the mantissa can be obtained by dividing the unsigned
+integer, consisting of the first five bytes, by 2748. The
+mantissa is always normalized, i.e. the most siginificant bit
+should bhe interpreted is a 1. However, the sign of the mantissa
+ig stored in this bit, a 1 indicating that the value is
+negative, and a2 P indicating that the value is positive,
+
+Strings:
+
+A string will consume its wmaximum length plus one bytes of
+storage. The first byte contains the current length of the
+string (called n), the second byte contains the n'th character
+of the string, the third byte contains the n-1'th character,
+etc, :
+
+addrx Current length (n).
+
+addr+l n'th character.
+adde+2 n-1'th character.
+
+addr+n First character.
+
+1f the current length of the string is less than the maximum
+length, the contents of the unused bytes are unknown.
+
+Arrays:
+
+A component of an array uses the same internal format as a
+
+===== PDF page 30 (left) =====
+=36~ BLS Pascal Programming Manual
+
+simple variable of that specific type. The components with the
+lowest index values will be stored first. An array with more
+than one dimension will be stored with the rightmost dimension
+increasing first. E.g. an array declared as:
+
+a; ARRAY[1..3,1..3]
+will be stored in this order:
+
+lowest addr, al{l,l)
+all,2]
+all,3]
+al2,1]
+afz,2]
+
+highest addr. a[3,3]
+
+
+===== PDF page 30 (right) =====
+BLS Pascal Programming Manual -37-
+
+APPENDIX E: MACHINE CODE SUBROUTINES
+
+Declaring procedures and functions with the EXTERNAL or the CODE
+specification allows the user to c¢all seperate machine code
+subroutines,
+
+Parameters are transferred tc the subroutine using the program
+workspace stack. Each parameter value is 'pushed' onto the
+stack, in the same order as they appear. When evaluating a
+function designator, memory space for the result value is
+reserved, before any parameters are pushed. The machine code
+routine may access the parameters by indexing from the value
+contained in WSP (see appendix C).
+
+The format of a value parametet is described in appendix D. In
+the case of a variable parameter a word (2 bytes) will be pushed
+containing the absolute address of the first byte of the
+referenced variable., If the variable parameter is an array, the
+absolute address of the first component will be pushed.
+
+Assume that the following function declaration has been made:
+
+FUNCTION test(VAR i: INTEGER; r: REAL): STRING[16];
+EXTERNAL SD00;
+
+When evaluating the function designator a call will be placed to
+$D@B, and the top of the workspace stack will be organised in
+the following manner:
+
+lowest addr. WSP-25 17 bytes reserved for the result
+: value (of type string). These
+: bytes are cleared at the time of
+WSP-% the call.
+
+WSP-8 A word containing the address of
+WSP-9 the integer variable.
+WSP-6 Value of type real.
+
+highest addr. WSE-1
+
+The address of the first byte of the locations reserved for the
+result may be calculated like this:
+
+WSP: EQU @C92H
+
+LD HL, (WSP)
+LD DE,-25
+aADD HL,DE
+
+When executing the code HL will point to the first byte. The
+address of the integer variable can be obtained by executing:
+
+LD HL, {WSP}
+LD DE,-8
+ADD HL,DE
+LD A, (HL)
+
+===== PDF page 31 (left) =====
+-3g- BLS Pascal Programming Manual
+
+INC HL
+LD H, (BL}
+LD L,A
+
+As an example of user written machine code subroutines two
+routines are shown below which will input and output values from
+and to the data ports (NOTE: These routines are predeclared in
+BLS Pascal, see chapters 8.2.5 and 7.2). In the main program
+the following declarations should be made:
+
+PRCCEDURE out{port,data: INTEGER); EXTERNAL $DO@;
+FUNCTICON inp(port: INTEGER): INTEGER; EXTERNAL $D@D;
+
+The machine code subroutines could be like this:
+
+peal pope ORG @D@BH
+gp@2
+
+pAR3 - =BC92 WSP: EQU @C92H
+pea4
+
+#0085 PDE@ DD2A92EC OUTP: LD IX, (WSP)
+Be@E @DP4 DDTEFE LD A, (IX-2)
+p0H7 ADB7 DD4EFC LD C,(IX-4}
+#P98 ADPA EDT9 ouT  (C) A
+8089 @DBC CY RET
+
+8919
+
+6811 @DPAD DD2AJ26C INP: LD 1%, {WSP)
+@812 9D11 DD4EFE LD €, {IX-2)
+#9013 PDl4 ED78 IN A, (C)
+#9014 BD16 DD77FC LD (I1X-4) ,A
+gp15 @D19 C9 RET
+
+#0816
+
+2017 BD1A END
+
+The above routines can alsc be implemented using the CODE
+specification:
+
+PROCEDURE out (port,data: INTEGER);
+CODE $DD, $2A,592,$0C, $DD, $7E, $FE, $DD, $4E, $FC, $ED, $79;
+
+FUNCTION inp{port: INTEGER): INTEGER;
+CODE $DD, $2A,$92,$8C, $SDD, $4E, SFE, $SED, $78, $DD, $77 ,SFC;
+
+It is important to note that only fully relccateable routines
+can be implemented using the CODE specification. Also note that
+the RET instruction ($C3) ending an EXTERNAL routine must not be
+used in the case of a CODE routine.
+
+All RAM Dbetween WSP and PMTP can be used as workspace by the
+machine ¢ode routine.
+
+The cobject code preoduced by the compiler, as well as the runtime
+package routines, are fully interruptable. If using interrupts,
+the interrupt service routine must save all registers to be used
+on the stack.
+
+
+===== PDF page 31 (right) =====
+BLS Pascal Programming Manual -39-
+
+APPENDIX E: BENCHMARE TESTS
+
+On the following pages the 15 Pascal benchmark tests, as
+proposed in Personal Computer World december 1980 issue, are
+listed. The timings obtained using a NASCOM 2 (Z-B9
+microprocessor, 4 MHz 1 waitstate)}, are listed below, and, for
+comparison, the corresponding timings obtained on a Heathkit
+H-11A (LSI 112 16 bit processor}, and on an APPLE 2 (6582
+microprocessor), both running UCSD Pascal. All timings are
+listed in seconds:
+
+TEST BLS Pascal A-11A APPLE 2
+magnifier .3 © 3.9 6.4
+forloop 8.6 42.8 74.3
+whileloop 23.8 40.1 70,8
+repeatloop 2¢.8 35.8 63,3
+litteralassign 11.7 5p.0 B8.5
+memoryaccess 15,1 52.9 9l.e
+realarithmetic 59.8 61.7 93.0
+realalgehbhra 58.5 48,6 83.4
+vector 62,2 1p2.9 2083.3
+equalif 24.3 66.8 116.7
+unequalif 24.2 65.8 115.3
+noparameters 6.8 26.4 . 58.2
+value 12.5 29.3 54.4
+reference 12,1 29.7 55.3
+maths 65.3 25.8 66.9
+
+- ———— o . e e e e e e e e e e e e
+
+It should be noted that UCSD Pascal provides only 6+ significant
+digits when operating on reals, while BLS Pascal provides 11+
+significant digits.
+
+===== PDF page 32 (left) =====
+-48- BLS Pascal Programming Manual
+
+PROGRAM magnifier;
+VAR k: INTEGER;
+BEGIN
+FOR k:=1 TO 10868 DO;
+END.
+
+PROGRAM forloop:
+VAR j,k: INTEGER;
+BEGIN
+FOR k:=1 TC 18204 DO FOR j:=1 TO 18 DO;
+END,
+
+PROGRAM whilelcop;
+VAR j,k: INTEGER;
+BEGIN |
+
+FOR k:=1 TO 10088 DO
+BEGIN
+j:=1; WHILE j<=18 DO j:=j+1
+END
+END,
+
+PROGRAM repeatloop;
+VAR j,k: INTEGER;
+
+BEGIN
+FOR k:=1 TO 18888 DO
+BEGIN
+ji=1; REPEAT j:=j+l UNTIL j>18;
+END;
+END.
+
+PROGRAM litteralassign;
+VAR j,k,l: INTEGER:
+BEGIRN
+FOR k:=1 TO 180886 DO FCR j:=1 TO 19 DO 1:=4@
+ERD,
+
+PROGRAM memoryaccess:
+VAR j,k,l: INTEGER;
+BEGIN
+FOR k:=1 TO 18080 DC FOR j:=1 TO 18 DO 1:=j
+END. :
+
+PROGRAM realarithmetic;
+VAR k: INTEGER; x: REAL;
+BEGIN
+FOR k:=1 TO 1P880 DO x:=k/2*3+4-5;
+END.
+
+PROGRAM realalgebra;
+VAR k: INTEGER; x: REAL;
+BEGIN
+FOR k;=1-TO 160P9 DO x:=k/kK*k+k-k;
+END,
+
+PROGRAM vector;
+VAR k,J): INTEGER; matrix: ARRAY[B..18] OF INTEGER;
+BEGIN
+matrix|[B):=1;
+FOR k:=1 TO 1#@90 DO FOR j:=1 TP 1@ DO
+matrix{jl:=matrixfj-1]
+
+===== PDF page 32 (right) =====
+BLS Pascal Programming Manual -41-
+
+END.
+
+PROGRAM equalif;
+
+VAR j,k,1: INTEGER;
+
+BEGIN
+FOR k:=1 TO 1@@86@d DO FOR j:=1 TO 1¢ DO
+IF j<5 THEN 1:=1 ELSE l:=0
+
+END.
+
+PROGRAM unegqualif;
+
+VAR j,k,l: INTEGER;
+
+BEGIN
+FOR k:=1 TC 1e@p® DO FOR j:=1 TO 18 DO
+IF j<2 THEN l:=1 ELSE 1:=8
+
+END,
+
+PROGRAM noparameters;
+VAR j,k: INTEGER;
+PROCEDURE none5; BEGIN j:=1 END;
+PROCEDURE none4; BEGIN none5 END;
+PROCEDURE none3; BEGIN noned4 END;
+PROCEDURE noneZ; BEGIN none3 END:
+PROCEDURE nonel; BEGIN none2 END;
+BEGIN
+
+FOR k:=1 TC 18860 DO nonel:
+END.
+
+PROGRAM value;
+VAR j,k: INTEGER:
+PROCEDURE value5(i
+PROCEDURE valued (i
+PROCEDURE valuel(i
+PROCEDURE value2(i
+PROCEDURE valuel (i
+BEGIN
+
+FOR k:=1 TC 10082 DO valuel(])
+END. .
+
+: INTEGER); BEGIN i:=1 END;
+
+:+ INTEGER): BEGIN valueS5(i) END;
+: INTEGER); BEGIN value4(i) END;
++ INTEGER):; BEGIN value3(i) END;
+:+ INTEGER); BEGIN value2(i) END;
+
+PROGRAM reference;
+VAR j,k: INTEGER;
+PROCEDURE refer5(VAR i: INTEGER); BEGIN i:=1 ERD;
+PROCEDURE refer4 (VAR i: INTEGER); BEGIN refer5(i) ERD;
+PROCEDURE refer3 (VAR i: INTEGER); BEGIN refer4(i) END;
+PROCEDURE refer2(VAR i: INTEGER); BEGIN refer3(i) END;
+PROCEDURE referl (VAR i: INTEGER); BEGIN refer2(i) END;
+BEGIN
+
+FOR k:=1 TO 10888 DO referl(j)
+END.
+
+PROGRAM maths;
+VAR k: INTEGER; x,y: REAL:
+
+BEGIN
+FOR k:=1 TC 1469 DC
+BEGIN
+x:=sin(k); y:=expix)
+END
+
+END.
+
+
+===== PDF page 33 (left) =====
+-42-
+
+i)
+
+Bl
+p2
+B3
+P4
+5
+P6
+b7
+e
+P9
+19
+11
+
+240
+21
+22
+23
+24
+25
+
+38
+31
+32
+33
+
+40
+41
+42
+43
+44
+
+46
+47
+48
+49
+5¢
+
+68
+61
+62
+63
+64
+65
+
+66
+78
+71
+72
+8o
+
+99
+
+BLS Pascal Programming Manual
+
+H M ER_ERR E
+
+FIND address found.
+
+Syntax error {e,g, missing ':' in the line above}.
+'=' expected,
+':' expected.
+'[' expected.
+expected,
+expected.
+expected.
+expacted.
+expected.
+' expected.
+" expected.
+
+]
+{
+)
+
+.
+
+Lower limit greater than upper limit in array declaration.
+Overflow in array declaration,
+
+'OF' missing in array declaration.
+
+Illegal character in identifier.
+
+String length cannot be zerc.
+
+Unknown data type.
+
+Constant of type integer expected.
+
+Constant of type string expected.
+
+Constant of type real expected.
+
+Integer constant shculd be within the interval B<=i<=255.
+
+'BEGIN' expected.
+
+'THEN' missing in if statement.
+
+Case selector must be of type integer or of type string.
+'QF' missing in case statement.
+
+'END' missing in case statement.
+
+'DO’ missing in while statement.
+
+Varible of type integer expected.
+
+'"TO" or 'DOWNTO' missing in for statement.
+'DO' missing in for statement.
+
+Label identifier has not been declared.
+'"TO' missing in init statement.
+
+Type string not allowed here,
+
+Expression of type integer expected.
+
+Expression of type string expected.
+
+Type mismatch in expression,
+
+Unknown identifier in expression.
+
+Syntax error or overflow in numeric constant, or string
+constant contains a carriage return.
+
+String constant teoo long.
+
+Type mismatch in assignment or parameter list.
+Unknown wvariable identifier.
+
+Unknown array identifier.
+
+Label declared and referenced but net defined.
+
+Unexpected end of source text.
+
+
+===== PDF page 33 (right) =====
+BLS Pascal Programming Manual
+
+-43-
+
+APPENDIX H: RUNIIME EEROR MESSAGES
+
+gl
+82
+83
+B4
+
+85
+
+16
+
+29
+99
+
+Floating point overflow.
+
+Pivislon by zero attempted.
+
+Attempt to calculate the square root of a negative number,
+Attempt to calculate the natural logarithm of a negative or
+zero number.
+
+Attempt to convert a real value outside the integer range
+inte an integer,
+
+The resulting string at a concat function call is longer
+that 255 characters, or the positicn at a mid function call
+is less than or equal to zero,
+
+An array index is outside range.
+
+Workspace overflow. All available RAM has been used.
+
+===== PDF page 34 =====
+Software Reglstration Zorm
+
+The Blue Labsl Soltware Pascal Language System, version y
+serial number » 18 copyrigzhted and all rights are
+
+reserved by Poly-Data microcenter ApS.
+
+Name and address:
+
+nereby agrees 123 to sell, rent, or otherwise distribute the
+above mentioned program, or any part hereof, in any for
+
+prior written consent of Poly-Data microcenter ApS,
+
+SIGHED AND AJRELD:
+2 - . ™y L
+Zizhatures; L oel
+
+ﬂ*
+
+M, SURREY TW20 OHB
+s 23603 Telex: 26447
+
+Reg'd in Ergland No. 1047769
+VAT Registration Mo. 211 8797 71
+
+i! FLECTROVALLUE LFD
+
+28 <t Judoz Road, Englefield Green
+EHAM
+
+
+===== PDF page 35 =====
+Qs€CO
+
+Software
+
+NASCOM PASCAL
+
+NASCOM PASCAL is a complete 12K Pascal
+language system, designed specially for the
+NASCOM 1 or 2 with NAS-S5YS 1 or NAS-SYS 3
+monitor. NASCOM PASCAL is based on the
+high-level programming language Pascal, widely
+recognized as the programming language of the
+future.
+
+NASCOM PASCAL basically consists of a runtime
+package (4.5K), a control program {(0.5K), an
+on-screen editor (1.5K) and a compiler (5.5K).
+
+The compiler is a one pass compiler which
+
+directly produces Z-80 machine code. This
+architecture not only provide very fast compilation
+
+Briefly, the NASCOM PASCAL subset includes:
+
+Language System
+
+(2000 lines pr. minute), but also results in program
+execution speeds 3 to 20 times faster than
+equivalent BASIC programs.
+
+in B.6K only it is, of course, not possible to
+implement standard Pascal. The. NASCOM
+PASCAL subset does not support user defineable
+types, sets, and file types. However, all basic
+statement constructions are retained, and
+procedures/functions are fully recursive and
+support both variable and value parameters. The
+fundamental data types INTEGER, REAL and
+BOOLEAN are likewise supported, while the type
+CHAR has been replaced by the type STRING,
+which offers a more flexible character handling.
+
+Statements: BEGIN .. END IF..THEN .. ELSE WHILE . . DO
+FOR .. TO/DOWNTO .. DO REPEAT . . UNTIL GOTO
+CASE .. OF .. OTHERS INIT.. TO Assignment (:=)
+Procedure statements
+
+Data types: REAL INTEGER STRING BOOLEAN ARRAY
+
+Constants: MAXINT PI TRUE FALSE EMPTY
+
+Operators: + — * / DIV MOD SHIFT AND OR
+EXOR = <= > < > = <=
+
+Procedureas: - WRITE WRITELN READ READLN LOAD SAVE
+CALL SCREEN PLOT ouT '
+
+Functions: ABS SQR SQRT SIN CcOos ARCTAN LN
+EXP INT FRAC SuUcCcC FRED ODD TRUNC
+ROUND ORD CHR LENGTH MID LEFT RIGHT
+CONCAT RANDOM ADDR POINT INP KEYBOARD
+
+Declarations: LABEL CONST VAR PROCEDURE FUNCTION
+
+Reals provide 11.5 significant digits. Integers are
+within the range —32768 to 32767 (16 bits).
+
+Strings can be upto-265 characterstong. Arrays-——a -machine--eode subprogram is treated by the I
+
+may have any number of dimensions, and can be
+of any of the types INTEGER, REAL, BOOLEAN,
+ot STRING. Constants may be presented in either
+decimal or hex notation. User written machine
+
+code subroutines are supported using procedures/
+functions declared as EXTERNAL or CODE. Thus,
+
+compiler as a normal procedure or function. The
+procedure WRITELN allows for numbers or
+strings to be output using a specific format.
+
+
+===== PDF page 36 =====
+Puklication No. 4117
+
+NASCOM PASCAL Language System
+
+The compiler can be invoked in several different
+modes. The COMPILE and the RUN commands
+will load the object code directly into memory
+after the source text, allowing you 1o execute your
+programs almost immediately. The TAPEcommand
+will output the object code to the tape recorder,
+using NAS-SYS block format. When the com-
+piler is invoked from a FIND command it will
+
+-- locate-the statement- that -caused-the most-recent— -
+
+runtime error. The object code produced by
+NASCOM PASCAL requires only the runtime
+package to be present in memory during execution.
+Once a program is tested it can be merged to the
+runtime package to form a directly executeable
+machine code program.
+
+The NASCOM PASCAL editor is a very powerful
+on-screen editor. Apart from being able to scroll
+up and down over the text, the display can scroll
+to the left and to the right, allowing lines to be up
+to 80 characters in length. Blocks can be marked
+and deleted or copied to any other location in the
+source text. A build-in tabulator eases source
+text entry, and the GRAPH key can be selected to
+operate as a CAPS-LOCK key, which, when
+depressed, reverts the SHIFT key function. The
+find command will locate any target string in the
+source text. Optionally, the continue command
+can be used to find further occurrances. The
+editor reacts to 27 different commands, all of
+
+which _are_ control-characters, ie. characters __ .
+
+“produced by depressing CTRL and another key,
+or by depressing ENTER, BS, ESC, etc. This
+greatly simplifies command entry.
+
+Program texts can be saved using file names of up
+to 60 characters. When a program is loaded it is
+merged to the end of the current program, thus
+allowing you to maintain a library of separate
+subroutines.
+
+NASCOM PASCAL is meant to offer an alterna-
+tive to BASIC. Programs written in NASCOM
+
+PASCAL  will- execute much- faster-than -their -
+
+BASIC counterparts, and better programming
+techniques can be practised, as Pascal is far
+more versatile than BASIC, Compared to other
+Pascals the NASCOM PASCAL offers a lot more
+features in the same amount of memory, and
+shows Benchmark timings comparable to those
+obtained on 16-bit mini computers.
+
+NASCOM PASCAL is available in two versions:
+A tape version, which resides in memory from
+1000H to 3FFFH, and an EPROM version, which
+is situated between DOOOH and FFFFH. The
+EPROM version is supplied in 6 2716 EPROMSs,
+together with instructions to fit the EPROMSs on
+the NASCOM 2 main PCB by paging the top 12K
+of memory into two banks {NASCOM PASCAL
+in one bank and NASCOM BASIC plus an
+assembler in another bank). The documentation
+consists of two printed manuals: An Operating
+Manual (17 pages), which describes how to
+operate the system, and a Programming Manual
+(40" pages), which ™ describes the NASCOM
+PASCAL subset.
+
+Lucas Logic
+
+l’
+
+Lucas Logic Limited
+Welton Road Wedgnock Industrial Estate
+Warwick CV34 5PZ
+
+Tel: Warwick {0926) 497733
+
+Telex: 312333
+
+Due to a policy of continued improvement, Lucas
+Logic Limited reserve the right to amend the
+specifications of all products without notice.
+
+© Lucas Logic Limitsd 1932
+
+Printed in England
+
+10M/482/DL

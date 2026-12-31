@@ -134,9 +134,11 @@ Analyzer") is `analysis/ghidra-fidb-guide.md`.
   else `PATH`, else Docker `sjasmplus:latest`
   (`tools/sjasmplus.Dockerfile`).
 - Hard gate = `./tools/verify_ppas.sh` (`0 errors, 0 warnings`,
-  `IDENTICAL (28416 bytes)` against `org/PPAS.COM`).
+  `IDENTICAL (28416 bytes)` against both `org/PPAS.COM` and
+  `PPAS_30003066_e72cf7502.COM` via `IFDEF FIX_SCROLL_STATUS`).
 - Deep-dive architecture notes: `analysis/random-generator.md`,
-  `analysis/editor-architecture.md`, `analysis/compiler-codegen.md`.
+  `analysis/editor-architecture.md`, `analysis/compiler-codegen.md`,
+  `analysis/compas-polypascal-family.md`.
 
 ## Next task
 

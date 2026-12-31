@@ -77,6 +77,11 @@ Listen nedenfor indeholder **kun** COMPAS-, PolyPascal- og BLS-indgange fra `Bit
 
 - `Bits:30002787` (SW1602 COMPAS Pascal V3.07 Rel 1.1), `Bits:30009529` (PolyPascal 3.10 DANSK, CP/M-86, `PPAS.CMD` cached), `Bits:30004539` / `30003934` (SW1402 PolyPascal 3.10/3.11 Piccoline), `Bits:30002683` (PolyPascal-86 v3.11 Piccoline), `Bits:30003938` (SW1502 PolyPascal 3.10 RC Partner), `Bits:30003927` (PolyPascal 3.10 Business Edition MS-DOS), `Bits:30005447` (PolyPascal-86 v3.11 MS-DOS), `Bits:30008413` (PolyPascal til Turbo Pascal konverter MS-DOS).
 
+### 2.4 Ekstern netsøgning & erhvervede BLS Pascal-binærer (2026-12-31)
+
+- **Netsøgning (Google / Internet Archive / GitHub):** Ingen CP/M-80 / Z80-udgave af COMPAS 3.07 (eller 3.04–3.06 / PolyPascal-80 3.11) fundet uden for Datamuseum.dk; `Bits:30002787` COMPAS 3.07 er udelukkende CP/M-86 (RC759 Piccoline).
+- **BLS Pascal 1981 (erhvervet til `archive_cache/bls_pascal/`):** `BLSPAS.COM` (v1.0, 48.270 B, fra `davidly/cpm_compilers`), `Blspas.nas` (v1.2, 12.288 B dekodet ved `0x1000..0x3FFF`, fra `nascomhomepage.com`), og `blspascal13.nas` (v1.3, 12.288 B dekodet ved `0x1000..0x3FFF`, fra `nascomhomepage.com`).
+
 ---
 
 ## 3. Binær sammenligning af Z80-compilere (`VERIFIED-BINARY`)
@@ -114,12 +119,12 @@ Kørt med `.venv/bin/python tools/analyze_family.py`:
    - Tidligere var det en hypotese om `org/INSTALL.COM` stammede fra COMPAS-80 eller en ældre PolyPascal-80.
    - Sammenligning med 2-byte forskydning (`shift -2`) viser **5.759 / 7.168 bytes (80,3%) eksakt match** mod `org/PPAS.COM` i `0x0200..0x1E00`, mens den kun matcher ~6,8% mod COMPAS 3.02/3.03. `org/INSTALL.COM` blev altså kompileret med en lidt tidligere PolyPascal-80-build (hvor runtime var 2 bytes kortere).
 
-4. **PolyPascal 3.10 `body_id`-splittet (`f95b292b7` vs `ba33aae40`) er opklaret:**
+4. **PolyPascal 3.10 `body_id`-splittet (`f95b292b7` vs `ba33aae40`) er opklaret (`SOLVED`):**
    - Tidligere dokumenteret som "13,9 KB forskel koncentreret omkring `0x3400+`".
-   - Med `disasm/` som kort ses årsagen ved filoffset **`0x363F`** (`373FH` i `04_EDITOR.ASM`):
-     - `org/PPAS.COM` + RC700 (`7d4890f57`): `16 00` (`LD D, 0`)
-     - Piccolo + Butler + JET80: `AF 32 0F 72 57` (`XOR A; LD (720FH),A; LD D,A`) — **+3 bytes længere**.
-   - Denne +3-byte forskydning forplanter sig gennem resten af editoren og hele compileren (`SHIFT +3: 9.303 / 10.496 bytes` matcher direkte i `0x3700..0x6000`), hvilket flytter alle efterfølgende `CALL`/`JP`-adresser med +3 og derfor gav ~13,8 KB rå byte-forskelle i `body_id`. De to `body_id`-familier er altså **samme kodebase med én lille 3-bytes editor-rettelse**, ikke to forskellige compilere.
+   - Hele forskellen i hele den 28.416 B store fil er **én enkelt 3-byte fejlrettelse** i [`SCROLL_DEL_LINE`](../disasm/04_EDITOR.ASM#L1905) (`373FH` i `04_EDITOR.ASM`), når en terminal mangler `DELLIN` og scroller med `CRLF`:
+     - `org/PPAS.COM` + RC700 (`7d4890f57`): `16 00` (`LD D, 00H`) — `STATUS_MODE` (`720FH`) nulstilles ikke, selvom statuslinjen på linje 0 scroller ud af toppen.
+     - Piccolo + Butler + JET80: `AF 32 0F 72 57` (`XOR A; LD (STATUS_MODE),A; LD D,A`, **+3 bytes**) — tvinger gentegning af statuslinjen.
+   - Med `shift +3` fra `0x3644..0x6E44` er **0 bytes** uforklarede (`1.441` rå forskelle skyldes udelukkende +3-byte adresserelokering). [`disasm/`](../disasm/) bygger nu **begge** binærer byte-identisk via `IFDEF FIX_SCROLL_STATUS` (verificeret i `./tools/verify_ppas.sh`).
 
 ### Adresse-maskeret Z80 instruktionssammenligning per modul (`VERIFIED-BINARY`)
 
@@ -141,6 +146,13 @@ Ved at bruge `z80_insn_token` fra [`tools/match_tp_rtl.py`](../tools/match_tp_rt
 - **Selve compileren (`05`–`08`)** er næsten uændret fra COMPAS 3.02/3.03 (**75–89%** ens instruktionssekvenser) og stadig **70–80%** ens i Turbo Pascal 3.00/3.01.
 - **Runtime (`01_RUNTIME`)** i PolyPascal 3.10 ligner **Turbo Pascal 3.00/3.01 (`88,6%`)** markant mere end COMPAS 3.03 (`77,6%`) og TP 1.00/2.00 (`68%`) — det nye 1984/85-runtime med samlet enheds-/filhåndtering deles mellem TP 3.0 og PPAS 3.10.
 - **Monitor (`03_MONITOR`)** og **Editor (`04_EDITOR`)** adskiller grenene: TP erstattede PolyDatas `>>`-monitor (`14,6%`) og byggede en helt ny editor (`1,7%` overlap), mens PolyPascal 3.10 beholdt sin egen gap-buffer/shadow-editor (delvist omskrevet siden COMPAS 3.03, `32,0%`) med WordStar-tastetabeller ovenpå.
+
+### Kan `disasm/` generere både COMPAS 3.02 og PolyPascal 3.10? (`VERIFIED-BINARY`)
+
+En adresse-maskeret `SequenceMatcher`-sammenligning mellem `org/PPAS.COM` (`V3.10`) og `COMPAS_302_30005254_ba4326ffa.COM` (`V3.02`) viser, at fælles kildekode med få `IFDEF`s **ikke** er praktisk:
+- `01_RUNTIME` (`4.403` vs `4.610` instr.): `ratio = 0,830`, **171 separate hunks** (`edofs` skrumpede fra `0x202A` til `0x1F01`).
+- `03_MONITOR` + `04_EDITOR` + `05..08_COMPILER` (`9.850` vs `9.576` instr.): `ratio = 0,768`, **452 separate hunks** — i alt **~623 hunks**, især drevet af den kraftigt omskrevne editor (`32,0%`), monitor (`52,1%`, `.OBJ` -> `.CHN`) og nyt config-head-layout (ingen `$9090` `pstwd`-magi i 3.02).
+- Alle 5 V3.10-varianter kan derimod dele `disasm/` direkte (`FIX_SCROLL_STATUS`), og COMPAS 3.02 <-> 3.03 er indbyrdes 99,9% ens i runtime (`27.904 B`, `edofs = 0x202A`).
 
 ---
 

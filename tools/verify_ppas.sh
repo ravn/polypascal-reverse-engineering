@@ -47,5 +47,19 @@ if [ -f "$PICCOLO" ]; then
     check_identical "$PICCOLO"
 fi
 
+if [ -f org/INSTALL.COM ]; then
+    run_asm -DNO_MODINT_FIX
+    python3 -c '
+import sys
+actual = open("work/ppas_rebuilt.com", "rb").read()
+expected = open("org/INSTALL.COM", "rb").read()
+lo, hi = 0x0240 - 0x0100, 0x1EFF - 0x0100
+if actual[lo:hi] != expected[lo:hi]:
+    print("MISMATCH vs org/INSTALL.COM RTL (0240..1EFF)", file=sys.stderr)
+    sys.exit(1)
+print(f"IDENTICAL RTL ({hi - lo} bytes, 0240..1EFF) -> org/INSTALL.COM (ppas310-fix1)")
+'
+fi
+
 run_asm
 check_identical org/PPAS.COM

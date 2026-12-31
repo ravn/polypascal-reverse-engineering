@@ -1236,10 +1236,14 @@ RANDOM_INT:
 
 ; Signed 16-bit modulo | Pascal: HL := HL MOD DE (sign matches dividend DE)
 INT_MOD:
+	IFDEF	MODINT_FIX
 	PUSH DE
+	ENDIF
 	CALL INT_DIV
 	EX DE,HL
+	IFDEF	MODINT_FIX
 	POP DE
+	ENDIF
 	BIT 7,D
 	RET Z
 	JR NEGATE_HL
@@ -1960,8 +1964,7 @@ FPSUB:
 	EXX
 	BIT 7,B
 	EXX
-	db	0C2H, 50H		; skip-trick prefix (JP NZ,0A50H; swallows next instruction)
-	LD A,(BC)
+	JP NZ,ADD1
 SUB1:
 	CALL FPNEG
 	CALL ADD1
@@ -3494,6 +3497,7 @@ GET_SET_PTR:
 ; Set membership | Pascal: elem IN set -> HL (1/0; pops 34 bytes)
 SET_TEST_RESULT:
 	POP IX
+	IFDEF	INSET_FIX
 	LD HL,0021H
 	ADD HL,SP
 	LD A,(HL)
@@ -3504,6 +3508,10 @@ SET_TEST_RESULT:
 
 .test_bit:
 	DEC HL
+	ELSE
+	LD HL,0020H
+	ADD HL,SP
+	ENDIF
 	LD B,(HL)
 	CALL SET_BYTE_ADDR
 	AND (HL)

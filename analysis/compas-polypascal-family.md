@@ -125,18 +125,19 @@ Kørt med `.venv/bin/python tools/analyze_family.py`:
 
 Ved at bruge `z80_insn_token` fra [`tools/match_tp_rtl.py`](../tools/match_tp_rtl.py) (maskerer 16-bit adresser/konstanter som `nn` og relative hop som `r8`) på hvert kodemodul i [`disasm/`](../disasm/) elimineres adresseforskydninger fuldstændigt (`PPAS Piccolo`-kontrollen rammer **97,7–100,0%**). Tabellen viser hvor stor en andel af unikke 6-instruktionssekvenser i `org/PPAS.COM` der genfindes i hver søsterbinær:
 
-| `disasm/`-modul | Sekv. | COMPAS 3.02 | COMPAS 3.03 | PPAS Piccolo | TP 1.00 | TP 2.00 | TP 3.00 | TP 3.01 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `01_RUNTIME` | 4.302 | 77,6% | 77,6% | 100,0% | 68,9% | 68,2% | **88,6%** | **88,6%** |
-| `03_MONITOR` | 1.676 | **52,1%** | **52,1%** | 100,0% | 15,0% | 14,7% | 14,6% | 14,6% |
-| `04_EDITOR` | 2.199 | **32,0%** | **32,0%** | 99,7% | 1,7% | 1,7% | 1,7% | 1,7% |
-| `05_COMP_DECL` | 1.786 | 86,8% | **88,6%** | 92,9% | 66,6% | 75,1% | 80,3% | 80,3% |
-| `06_COMP_STMT` | 1.235 | 74,3% | **75,0%** | 90,7% | 61,7% | 62,2% | 69,5% | 69,5% |
-| `07_COMP_EXPR` | 1.596 | 86,8% | **87,2%** | 97,0% | 74,4% | 73,5% | 73,7% | 73,7% |
-| `08_COMP_GEN` | 1.048 | **86,1%** | **86,1%** | 97,7% | 75,8% | 74,3% | 77,2% | 77,2% |
-| **ALL MODULES** | — | **69,7%** | **70,1%** | **97,7%** | **51,8%** | **52,4%** | **60,4%** | **60,4%** |
+| `disasm/`-modul | Sekv. | BLS 1.0 (1981) | BLS 1.2 (1981) | BLS 1.3 (1981) | COMPAS 3.02 | COMPAS 3.03 | PPAS Piccolo | TP 1.00 | TP 2.00 | TP 3.00 | TP 3.01 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `01_RUNTIME` | 4.302 | **21,5%** | **21,2%** | **21,9%** | 77,6% | 77,6% | 100,0% | 68,9% | 68,2% | **88,6%** | **88,6%** |
+| `03_MONITOR` | 1.676 | 2,7% | 2,1% | 2,0% | **52,1%** | **52,1%** | 100,0% | 15,0% | 14,7% | 14,6% | 14,6% |
+| `04_EDITOR` | 2.199 | 0,9% | 0,3% | 0,3% | **32,0%** | **32,0%** | 99,7% | 1,7% | 1,7% | 1,7% | 1,7% |
+| `05_COMP_DECL` | 1.786 | 0,7% | 0,7% | 0,7% | 86,8% | **88,6%** | 92,9% | 66,6% | 75,1% | 80,3% | 80,3% |
+| `06_COMP_STMT` | 1.235 | 1,9% | 1,8% | 1,8% | 74,3% | **75,0%** | 90,7% | 61,7% | 62,2% | 69,5% | 69,5% |
+| `07_COMP_EXPR` | 1.596 | 1,8% | 1,6% | 1,5% | 86,8% | **87,2%** | 97,0% | 74,4% | 73,5% | 73,7% | 73,7% |
+| `08_COMP_GEN` | 1.048 | 1,4% | 2,6% | 2,6% | **86,1%** | **86,1%** | 97,7% | 75,8% | 74,3% | 77,2% | 77,2% |
+| **ALL MODULES** | — | **7,7%** | **7,5%** | **7,7%** | **69,7%** | **70,1%** | **97,7%** | **51,8%** | **52,4%** | **60,4%** | **60,4%** |
 
 **Hvad det afslører:**
+- **Arven fra BLS Pascal (1981, `Blspas.nas` / `blspascal13.nas` / `BLSPAS.COM`):** Hele **21,2–21,9%** af `01_RUNTIME` i PolyPascal 3.10 kan spores direkte som uændrede 6-instruktionssekvenser fra 1981-udgaverne (`BLS 1.2 -> BLS 1.3` deler indbyrdes **76,3%** adresse-maskeret, trods kun `2,8%` rå byte-match pga. forskudte adresser). I compileren (`05`–`08`, kun ~5,5 KB i BLS) overlevede næsten ingen uændrede 6-instruktionssekvenser (`0,7–2,6%`), men grundidiomer som bit-7-terminerede keyword-tabeller og `IY`-baseret kodegenerering går igen fra 1981.
 - **Selve compileren (`05`–`08`)** er næsten uændret fra COMPAS 3.02/3.03 (**75–89%** ens instruktionssekvenser) og stadig **70–80%** ens i Turbo Pascal 3.00/3.01.
 - **Runtime (`01_RUNTIME`)** i PolyPascal 3.10 ligner **Turbo Pascal 3.00/3.01 (`88,6%`)** markant mere end COMPAS 3.03 (`77,6%`) og TP 1.00/2.00 (`68%`) — det nye 1984/85-runtime med samlet enheds-/filhåndtering deles mellem TP 3.0 og PPAS 3.10.
 - **Monitor (`03_MONITOR`)** og **Editor (`04_EDITOR`)** adskiller grenene: TP erstattede PolyDatas `>>`-monitor (`14,6%`) og byggede en helt ny editor (`1,7%` overlap), mens PolyPascal 3.10 beholdt sin egen gap-buffer/shadow-editor (delvist omskrevet siden COMPAS 3.03, `32,0%`) med WordStar-tastetabeller ovenpå.

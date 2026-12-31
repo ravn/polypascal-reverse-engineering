@@ -57,6 +57,25 @@ BANNER_RE = re.compile(
 )
 
 
+BLS_NAS = ROOT / "archive_cache/bls_pascal/Blspas.nas"
+BLS13_NAS = ROOT / "archive_cache/bls_pascal/blspascal13.nas"
+BLS_COM = ROOT / "archive_cache/bls_pascal/BLSPAS.COM"
+NAS_LINE_RE = re.compile(r"^\s*([0-9A-Fa-f]{4})\s+((?:[0-9A-Fa-f]{2}(?:\s+|$)){8})")
+
+
+def decode_nas(path: Path) -> bytes:
+    """Decode Nascom .nas / T-dump hex lines into raw bytes."""
+    mem: dict[int, int] = {}
+    for line in path.read_text(encoding="ascii", errors="ignore").splitlines():
+        m = NAS_LINE_RE.match(line)
+        if m:
+            addr = int(m.group(1), 16)
+            for k, tok in enumerate(m.group(2).split()):
+                mem[addr + k] = int(tok, 16)
+    lo, hi = min(mem), max(mem)
+    return bytes(mem.get(a, 0) for a in range(lo, hi + 1))
+
+
 def mask_runtime(data: bytes, prefix_len: int) -> bytearray:
     """Return runtime prefix [0..prefix_len) with pstwd and config head zeroed."""
     buf = bytearray(data[:prefix_len])
@@ -233,6 +252,17 @@ def analyze_masked_modules(by_label: dict[str, dict], k: int = 6) -> dict:
         for short, full in compare_cols
         if full in by_label
     }
+    extra_cols: list[str] = []
+    if BLS_COM.exists():
+        target_sets["BLS 1.0"] = all_kgram_tokens(BLS_COM.read_bytes(), 0x0, k)
+        extra_cols.append("BLS 1.0")
+    if BLS_NAS.exists():
+        target_sets["BLS 1.2"] = all_kgram_tokens(decode_nas(BLS_NAS), 0x0, k)
+        extra_cols.append("BLS 1.2")
+    if BLS13_NAS.exists():
+        target_sets["BLS 1.3"] = all_kgram_tokens(decode_nas(BLS13_NAS), 0x0, k)
+        extra_cols.append("BLS 1.3")
+    all_cols = extra_cols + [s for s, _ in compare_cols]
     rows: list[dict] = []
     all_mod_grams: set[tuple[str, ...]] = set()
     for mod_name, lo, hi in PPAS_MODULES:
@@ -247,7 +277,7 @@ def analyze_masked_modules(by_label: dict[str, dict], k: int = 6) -> dict:
         short: round(100.0 * len(all_mod_grams & tset) / len(all_mod_grams), 1)
         for short, tset in target_sets.items()
     }
-    return {"k": k, "cols": [s for s, _ in compare_cols], "rows": rows, "total": total_scores}
+    return {"k": k, "cols": all_cols, "rows": rows, "total": total_scores}
 
 
 def main() -> None:

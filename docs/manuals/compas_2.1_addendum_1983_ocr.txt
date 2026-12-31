@@ -1,0 +1,405 @@
+
+===== PDF page 1 =====
+Addendum til COMPAS V2.1 manualer (1/7) CMPAS/R0125/ADD/1004
+
+F
+
+Dette addendum beskriver de ændringer og udvidelser der er fore-
+taget i COMPAS V2.2 i forhold til COMPAS V2.1. I teksten anvendes
+forkortelsen BM for Brugermanualen og PM for Programmeringsmanu-
+alen. ]
+
+Tilfæg til Brugermanualen
+
+Det Tillæg til Brugermanualen, der refereres til i Brugermanual-
+ens kapitel 3 (beskrivelsen af editoren), findes ikke i 'COMPAS
+V2.2. I stedet anvendes den nye HELP kommando eller den nye
+<HELP> editorfunktion til at vise en tabel, der oversætter fra
+symbolske editorfunktioner til nøgler på tastaturet. Se mere
+herom nedenfor.
+
+On-line hjælp (BM)
+
+For at gøre betjeningen af COMPAS endnu nemmere, er der i COMPAS
+V2.2 tilføjet en HELP (hjælp) kommando og en <HELP> editorfunk-
+tion. Begge funktioner viser hjælpetekster, der læses fra filen
+COMPAS.HLP.
+
+Mulige HELP kommandolinier er:
+
+HELP
+HELP <kommando>
+HELP %+
+
+hvor <kommando> er en af de kommandoer, der findes i kommandoni-
+veauet. Bemærk, at HELP kommandoordet kan forkortes til blot H.
+Ligeledes kan <kommmando> forkortes: til det første bogstav i det
+relevante kommandoord, Når <kommando> angives, udskriver COMPAS'
+en detaljeret beskrivelse af denne kommando. Hvis HELP anvendes
+uden parameter, udskrives en oversigt over de tilgængelige kom-.
+mandoer, og hvis stjerne efterfølger HELP kommandoen, udskrives
+en oversigt over editorens kommandoer. '
+
+I editoren kan man på ethvert tidspunkt anvende <HELP> funktionen
+til at få udskrivet en kommandooversigt (svarende til den der
+vises af 'HELP *' kommandoen). Brug HELP kommandoen uden argument
+til at finde ud af, hvilken nøgle. der aktiverer <HELP> funktion=-
+en.
+
+Hjælpekommandoerne virker kun, hvis COMPAS.HLP. filen ligger på
+den diskette, der var auto-disketten, da COMPAS blev startet…
+Hvis COMPAS.HLP ikke findes, udskriver hjælpekommandoerne:
+
+No COMPAS.HLP file on disk
+
+Hvis man angiver en ukendt kommando ved HELP, udskrives:
+
+No such help screen
+
+Udvidelser af konfigurationstabellen (BM, Appendix A)
+
+Med den nye <HELP> kommando er der nu 24 indgange i keyboard
+konfigurationstabellen. Strengen, der gælder for <HELP>, er pla-
+ceret mellem strengene for <AUTO> og <LEFT>.
+
+===== PDF page 2 =====
+(I
+
+Addendum til COMPAS V2.1 manualer (2/7)
+
+Efter de 24 funktionsstregne kommer der nu-yderligere 24 strenge
+(i nøjagtig det samme format), der angiver de tekster, der står
+skrevet på tasterne, for eksempel RETURN, BACKSP, ESC, Fl, eller
+nogle andre forklarende tekster, for eksempel CTRL/A for CONTROL
+og "A" på en gang. Når man bruger HELP kommandoen eller <HELP>
+funktionen, anvendes disse .strenge i stedet for symbolske funk-
+tioner til at beskrive editorens funktioner.
+
+Bemærk, at ingen af strengene i keyboard konfigurationstabellen
+må være længere end 8 tegn.
+
+For at skabe plads til den ovenfor beskrevne udvidelse, er der nu
+afsat 256 bytes til keyboard konfigurationstabellen (offset S$09
+til $108). Insert line, delete line, reverse on, og reverse off
+sekvenserne er flyttet tilsvarende (læg $80 til det oprindelige
+offset).
+
+Overlay procedurer og funktioner (PM, Kapitel 15)
+
+I COMPAS V2.2 er der mulighed for at adskille grupper af procedu-
+rer og funktioner fra hovedprogrammet. Når man udvikler store
+programmer er dette en stor fordel, idet et sådant program fylder
+mindre i lageret når det udføres, men dog stadig er et enkelt
+program, og ikke flere kædede (chainede) programmer.
+
+Alle procedurer og funktioner, der erklæres med det reserverede
+ord OVERLAY, bliver under oversættelsen adskilt fra hovedprogram-
+met og placeret i en eller flere separate overlay-filer. Under
+kørsel af programmet bliver overlay-underprogrammerne kun indlæst
+fra disketten, når de kaldes. Da flere overlay-underprogrammer
+kan dele det samme lagerområde i hovedprogrammet, dvs.. indlæses
+og udføres på samme adresse i lageret, kan man nu have adskillige
+procedurer og/eller funktioner i et program, der kun optager
+plads for en (nemlig den største).
+
+Det er her vigtigt at lægge mærke til forskellen mellem overlay-
+underprogrammer og kædede (chainede) programmer: Overlay-under-
+programmer oversættes sammen med hovedprogrammet, og udgør såle-
+des et hele, mens kædede programmer oversættes separat.
+
+I lighed med chaining kan overlay-underprogrammer ikke anvendes i
+programmer, der startes med RUN kommandoen. Overlay-underprog-
+rammer fungerer kun i programfiler, altså programmer, der er
+oversat med PROGRAM eller OBJECT kommandoerne, og startes fra
+CP/M.
+
+Erklæring af overlay-underprogrammer foregår på samme måde som
+erklæring af almindelige underprogrammer, bortset fra, at erklæ-
+ringen startes med det reserverede ord OVERLAY. Eksempler:
+
+OVERLAY PROCEDURE initialize;
+VAR
+i: integer;
+BEGIN
+FOR i:=1 TO 10 DO data(.i.):=0;
+count:=0;
+END;
+
+===== PDF page 3 =====
+(O
+
+Addendum til COMPAS V2.1 manualer (3/7)
+
+OVERLAY FUNCTION average(d: datalist): real;
+VAR
+i: integer;
+a: real;
+BEGIN
+a:=0;
+FOR i:=1 TO 25 DO a:=a+d{.i.);
+average:=a/25;
+END;
+
+Når et program oversattes, bliver overlay-underprogrammer, der
+står umiddelbart efter hinanden, samlet i en enkelt overlay-fil.
+I hovedprogrammets maskinkode bliver der derefter afsat et over-
+lay-område, der er stort nok til det største af overlay-underpro-
+grammerne. Et eksempel:
+
+PROGRAM overlaydemo 1;
+
+OVERLAY PROCEDURE pl;
+BEGIN writeln('procedure 1'); END;
+
+OVERLAY PROCEDURE p2;
+BEGIN writeln('procedure 2'); END;
+
+OVERLAY PROCEDURE p3;
+BEGIN writeln('procedure 3'); END;
+
+BEGIN pl; p2; p3; END.
+
+Antag, at det ovenfor viste proggam oversættes med PROGRAM kom-
+mandoen og gives navnet OVDEMO. Compileren producerer da to
+filer, nemlig OVDEMO.COM og OVDEMO.000. OVDEMO.COM indeholder
+hovedprogrammet, og dermed også det område hvori overlay-under-
+programmerne indlæses. OVDEMO.000 indeholder maskinkoden for
+procedurerne pl, p2 og p3. Når OVDEMO.COM udføres, bliver pl, p2
+og p3 på skift læst ind i lageret fra OVDEMO.000 og udfert.
+
+Ved et kald af et overlay-underprogram undersøger systemet først,
+om underprogrammet allerede er tilstede i overlay-området. I s&
+fald udføres underprogrammet med det samme, uden.læsning fra
+disketten. Hvis hovedprogrammet i eksemplet ovenfor havde udført
+fem kald til proceduren pl, uden at kalde p2 eller p3 ind i
+mellem, ville pl altså kun blive indlæst ved det første kald.
+
+Bemærk, at overlay-underprogrammer, der ligger i samme overlay-
+£il, ikke må kalde hinanden indbyrdes. For det ovenfor viste
+program gælder der altså, at pl, p2 og p3 ikke må kalde hinanden.
+De kan kun kaldes fra hovedprogrammet eller fra andre underprog-
+rammer.
+
+Et program er ikke begrænset til kun at have en overlay-fil.
+Faktisk kan der være op til 100 overlay-filer (nummereret fra 000
+til 099) knyttet til et enkelt program. Hver overlay-fil har da
+et bestemt overlay-område i hovedprogrammets kode, hvori under-
+programmerne indlases. På denne måde kan flere overlay-underprog-
+rammer være tilstede i lageret på samme tid. Som nævnt ovenfor
+bliver overlay-underprogrammer, der står umiddelbart efter hinan-
+den, samlet i en enkelt overlay-fil. Hvis der derimod foretages
+andre erklæringer mellem overlay-underprogrammerne, produceres
+der flere filer, og dermed flere overlay-områder. Et eksempel:
+
+
+===== PDF page 4 =====
+Addendum til COMPAS V2.1 manualer- (4/7)
+
+gj) PROGRAM overlaydemo 2;
+
+OVERLAY PROCEDURE pl;
+BEGIN END;
+
+OVERLAY PROCEDURE p2;
+BEGIN END;
+
+PROCEDURE p3;
+BEGIN END;
+
+OVERLAY PROCEDURE p4;
+BEGIN END;
+
+OVERLAY PROCEDURE p5;
+BEGIN END;
+
+BEGIN END.
+
+(3 Hvis det ovenfor viste program oversattes med navnet OVDEMO,
+producerer compileren tre filer, nemlig OVDEMO.COM, OVDEMO.000 og
+OVDEMO.00l. OVDEMO.000 indeholder koden for pl og p2, OVDEMO0.00l
+indeholder koden for p4 og p5, og OVDEMO.COM indeholder koden'for
+p3 og hovedprogrammet, samt to overlay-områder. Under kørsel af
+programmet kan pl eller p2 være tilstede i lageret samtidig med””
+p4 eller p5. Bemærk, at den erklæring (eller de erklæringer), der”
+adskiller de to overlay-grupper, ikke nødvendigvis skal være et
+underprogram; det kunne lige så godt være en LABEL, CONST eller
+VAR erklæring, men en kommentar er ikke nok, da denne helt ude-
+lukkes under compileringen. -
+
+Som det er tilfældet med almindeligetunderprogråmmer, kan over-
+
+lay-underprogrammer også nestes (overlays inden i overlays). Et
+
+eksempel :
+
+PROGRAM overlaydemo. 3;
+
+(23 OVERLAY PROCEDURE pl;
+BEGIN END;
+
+OVERLAY PROCEDURE p2;
+
+OVERLAY PROCEDURE p21;
+BEGIN END;
+
+OVERLAY PROCEDURE p22;.
+BEGIN END;
+
+BEGIN p21; p22; END;
+
+OVERLAY PROCEDURE p3; .
+BEGIN END;
+
+BEGIN pl; p2; p3; END.
+
+Compileren vil da producere to overlay-filer. 000-filen indehol—
+der koden for pl, p2 og p3, og 001-filen indeholder koden='for p2l
+og p22. I lighed med hovedprogrammet, er der i proceduren p2
+afsat et overlay-område, hvori p21 og p22 kan indlæses.
+
+(I
+
+
+===== PDF page 5 =====
+Addendum til COMPAS V2.1 manualer (5/7)
+
+Da overlay-underprogrammer i samme overlay-fil ikke kan kalde
+hinanden, vil compileren automatisk lade dem dele det samme
+dataareal. Overlays sparer altså ikke kun plads i programkoden
+men også dataområdet.
+
+Når compileren oversætter et program med overlays, placerer den
+overlay-filerne på samme diskette som hovedprogrammet.
+
+Under korsel af et program med overlays antager systemet, at
+overlay-filerne ligger på auto-disketten (den diskette der væl-
+ges, når intet angives). Dette kan imidlertid ændres ved hjælp af
+Y compilerdirektivet. Syntaksen for dette direktiv er et Y umid-
+delbart efterfulgt af et bogstav mellem A og P, eller et 0 (nul),
+for eksempel (*$YA*), (*SYE*) og (+SYO%+). Et bogstav angiver en
+bestemt diskettestation, og et nul angiver auto-disketten. Direk-
+tivet skal anvendes før det første underprogram i en overlay-
+gruppe, og gælder for alle efterfølgende overlay-grupper, indtil
+et nyt direktiv mødes.
+
+Når et program efter opstart udfører det første kald til et af
+overlay-underprogrammerne i en overlay-fil, bliver filen åbnet af
+systemet, og den forbliver herefter åben sålænge programmet kø-
+rer. I tilfælde af, at en diskette, hvorpå der ligger åbnede
+overlay-filer, skal udskiftes mens programmet kører, er det der-
+for nødvendigt at gennemtvinge en gen-åbning af overlay-filerne.
+Dette gøres ved at udføre de følgende sætninger:
+
+mem(.addr (p)+36.) :=0; mem(.addr(p)+37.):=0;
+
+hvor p er identifieren for en af overlay-underprogrammerne i den
+relevante overlay-fil. I forbindelse med en gen-åbning af en
+overlay-fil er det også muligt at flytte til et andet diskette-
+drev, Dette gøres ved at udføre satningen:
+
+mem(.addr (p)+3.) :=drive;
+
+hvor drive er 0 (nul) for auto-disketten, eller mellem 1 og 16
+for diskettedrev A til P.
+
+Ved anvendelsen af overlay-underprogrammer opnås store besparel-
+ser først, når underprogrammerne er relativt store og kaldes
+relativt sjældent. Desuden gælder der, at så mange underprogram-
+mer som muligt bør samles i hver overlay-fil. .
+
+Programafbrydning under indlæsning (PM)
+
+Under indlæsning fra skærmterminalen (CON: enheden) er det i
+COMPAS V2.2 muligt at afbryde programmet ved at trykke CTRL/C.
+Herved fremkommer meddelelsen:
+
+USER INTERRUPT AT PC=aaaa
+Program terminated
+
+hvorefter der returneres til COMPAS ('>>' klartegnet) eller til
+CP/M. I lighed med kørselsfejl og I/O fejl kan det sted, hvor
+programmet blev afbrudt, findes med FIND kommandoen.
+
+===== PDF page 6 =====
+(D
+
+Addendum til COMPAS V2.l manualer (6/7)
+
+I visse tilfælde er det ikke ønskeligt, at brugeren kan afbryde
+programmet som beskrevet ovenfor. Denne facilitet kan derfor slås
+fra ved hjælp af C compilerflaget. Ved start af compileren vælges
+(*$C+*), og i denne stilling kan programmet afbrydes under ind-
+læsninger. Hvis et (+$C-+) direktiv placeres i begyndelsen af
+programmet (før erklæringsdelen), er det ikke muligt at afbryde
+under indlæsning.
+
+Programafbrydning under kørsel (PM)
+
+Hvis et fejlbehæftet program går i en uendelig løkke, vil den
+eneste måde at afbryde det på normalt være et tryk på systemets
+RESET-knap, hvilket i værste tilfælde kan betyde, at kildeteksten
+går tabt. I COMPAS V2.2 er det imidlertid muligt at instruere
+compileren om, at den programkode der genereres lejlighedsvis
+skal checke tastaturet for at se, om brugeren ønsker at afbryde
+programmet. Dette gøres ved hjælp af U compilerdirektivet. Ved
+start af compileren vælges (*$U-*), og i denne stilling vil det
+færdige program ikke kunne afbrydes. I den modsatte stilling,
+(*$U+*), genererer compileren et kald til et check-rutine før
+hver programsætning. I modsætning til C direktivet kan U direkti-
+vet frit anvendes gennem kildeteksten, og alle sætninger der
+oversattes i (*$U+*) stillingen vil kunne afbrydes under kørslen
+ved at taste CTRL/C.
+
+Bemærk, at sætninger, der er oversat i (+SU+%4+) stillingen, udfø-
+res mærkbart langsommere end sætninger, der ikke kan afbrydes.
+
+Når en sætning afbrydes, udskriver systemet:
+
+USER INTERRUPT AT PC=aaaa
+Program terminated
+
+hvorefter der returneres til kommandoniveauet (eller til CP/M).
+Den sætning, der blev afbrudt, kan derefter findes med FIND'
+kommandoen.
+
+Compilerdirektiver og include-filer (PM, Kapitel 17)
+
+Når compileren møder et include-fil direktiv, gemmer den status
+af alle compilerflag (A, I, R, S, U og V) og registre (W og Y) og
+efter endt læsning af include-filen, tilbagestilles flagene og
+registrene. Det er således muligt for en include-fil at definere
+en lokal stilling af flag og registre, uden at berøre den stil-
+ling, der gælder for "hovedprogrammet".
+
+Ny I/O fejl (PM, Appendix F)
+12 Ulovlig brug af assign. Returneres hvis programmet kalder
+
+assign standardproceduren med en af de prædefinerede filer
+(input, output, con, trm, kbd, 1st, aux eller usr).
+
+===== PDF page 7 =====
+Addendum til COMPAS V2.1 manualer (7/7)
+
+Nye Compilerfejl (PM, Appendix H)
+
+96
+
+97
+
+98
+99
+
+Overlays tillades kun i programfiler. Det er ikke muligt at
+anvende overlays i programmer der oversættes med COMPILE
+eller RUN kommandoerne.
+
+Overlays kan ikke forward-erklæres. Det er ikke muligt at
+anvende FORWARD specifikationen i forbindelse med overlay-
+underprogrammer.
+
+PROCEDURE eller FUNCTION forventet.
+Kan ikke åbne overlay-fil. Compileren kan ikke åbne en ny
+
+overlay-fil, enten fordi diskettens directory er fuldt,
+eller fordi disketten er skrivebeskyttet.
+

@@ -35,5 +35,43 @@
     "note": "Gitignored. PDF has no embedded text layer.",
     "size": 133447,
     "sha256": "fd913d94a4d52f14b1a665064d188d629e8b595b9a959016870aa549ace42009"
+  },
+  "BLS_Pascal_Manual_1981.pdf": {
+    "url": "https://datamuseum.dk/bits/30006299",
+    "downloaded": "2026-12-31",
+    "size": 1926628,
+    "sha256": "506fe3f1968df748b5fade0150da260fc6d80d47caa81e5664069fa85694bc7c",
+    "pages": 36,
+    "pdf_title": "BLS Pascal",
+    "pdf_author": "Constantin Olbrich",
+    "pdf_creator": "ocrmypdf 15.4.3 / Tesseract OCR-PDF 5.3.2",
+    "note": "Blue Label Software Pascal Manual (1981), Nascom 2. Local reference only, gitignored."
+  },
+  "COMPAS_2.1_Addendum_1983.pdf": {
+    "url": "https://datamuseum.dk/bits/30005250",
+    "downloaded": "2026-12-31",
+    "size": 286338,
+    "sha256": "7af2badb40fd05f1fa1f7adb6cd0a7108aaf44f8e71e21c90b0fc47308caca17",
+    "pages": 7,
+    "pdf_creator": "ocrmypdf 14.2.1 / Tesseract OCR-PDF 5.2.0",
+    "note": "Addendum til COMPAS V2.1 manualer (1983). Local reference only, gitignored."
+  },
+  "bls_pascal_1981_ocr.txt": {
+    "source": "docs/manuals/BLS_Pascal_Manual_1981.pdf",
+    "generated": "2026-12-31",
+    "tool": "tools/ocr_manual.py --split-2up (venv PyMuPDF render @300dpi + Docker polypascal-ocr Tesseract 5.3.4 eng --psm 1)",
+    "size": 95512,
+    "sha256": "708681a78dbb5002366ab36cbbc2199887ee8bbcf1f66cc65676e8ada17bbbd8",
+    "pages": 36,
+    "note": "Tracked in git."
+  },
+  "compas_2.1_addendum_1983_ocr.txt": {
+    "source": "docs/manuals/COMPAS_2.1_Addendum_1983.pdf",
+    "generated": "2026-12-31",
+    "tool": "tools/ocr_manual.py (venv PyMuPDF render @300dpi + Docker polypascal-ocr Tesseract 5.3.4 dan+eng --psm 1)",
+    "size": 14447,
+    "sha256": "d75766f1f050c4639954004175b3dbf9c9aa7d0a1d3da4dbbc1ceea039308484",
+    "pages": 7,
+    "note": "Tracked in git."
   }
 }

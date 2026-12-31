@@ -1902,7 +1902,15 @@ SCROLL_DEL_LINE:
 	LD D,A
 	CALL CRT_GOTOXY
 	CALL MONITOR.WRITE_CRLF
+	; Terminals without DELLIN scroll row 0 off-screen on CRLF; Piccolo+ resets
+	; STATUS_MODE so PREP_STATUS_ROW redraws the status line.
+	IFDEF FIX_SCROLL_STATUS
+	XOR A
+	LD (STATUS_MODE),A
+	LD D,A
+	ELSE
 	LD D,00H
+	ENDIF
 	JR .cont
 
 .do_call:

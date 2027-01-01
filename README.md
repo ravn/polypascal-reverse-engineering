@@ -89,6 +89,51 @@ CPM_TPA_TOP
 
 Compileren genererer Z80-maskinkode **direkte i én gennemgang** (ingen AST eller IR). I `.COM`-mode skriver fremadrettede hop-adresser til en fixup-tabel (`PATCH_TBL_BASE`) og retter dem på plads i filen via `APPLY_PATCH_TBL`.
 
+## ABI — kalde-konvention (DOCUMENTED)
+
+Parametre passes på Z80-stakken; **callee popper** egne parametre ved entry (returadresse ligger øverst). Lokale variable er **statisk allokerede** på faste adresser for hele kørslen — ingen stak-frames.
+
+| Type | Parameter (push) | Retur |
+|------|-----------------|-------|
+| Scalar (INTEGER, BYTE, BOOLEAN, CHAR) | 16-bit word (H=0 hvis byte) | `HL` (H=0) |
+| REAL | 3 × 16-bit word (`L`=exp, `H..B`=mantissa) | `BC`, `DE`, `HL` |
+| STRING | length-byte + chars på stakken | øverst på stakken |
+| SET | altid 32 bytes på stakken | — |
+| VAR-parameter | 16-bit adresse | — |
+| Array/Record | 16-bit adresse (intet pushet) | — |
+
+Registerkonvention: skalære operationer bruger `AF BC DE HL`; andre også `IX IY`; REAL-operationer tillige alternativ registerbank (`EXX`). Se [`analysis/abi.md`](analysis/abi.md).
+
+## Overlay-mekanisme
+
+`OVERLAY PROCEDURE` / `OVERLAY FUNCTION` kompileres til separate filer `PROG.000`, `PROG.001`, … (op til 100). Compileren skriver en **16-byte stub** i `.COM`-filen:
+
+```
+stub+00h (3 B)  CALL OVERLAY_LOAD
+stub+03h (2 B)  dw FFFFh          ; cached sektor (FFFFh = ikke indlæst)
+stub+05h (11 B) "PROGNAME000"     ; CP/M 8.3 filnavn uden punktum
+stub+10h (N×128 B) ds …           ; overlay-kodeområde i RAM (00h-fyldt i .COM)
+```
+
+`OVERLAY_LOAD` i runtime sammenligner `cached_rec` mod hvad der aktuelt ligger i RAM og springer diskindlæsning over ved cache-hit. Overlays kan kun bruges i `.COM`-mode (fejl 96 ved RAM-kompilering). Se [`analysis/overlay-mechanism.md`](analysis/overlay-mechanism.md).
+
+## tp3-decompiler
+
+Python-decompiler i `tp3-decompiler/` der rekonstruerer Pascal-kildetekst fra `.COM`-filer og round-tripper dem (dekompilér → rekompilér → sammenlign):
+
+```sh
+# Dekompilér én fil (auto-detekterer TP 1.00–3.01 og ppas310):
+python3 tp3-decompiler/tpdecomp/main.py samples/generated/HEXDEC.COM [OUT.PAS]
+
+# Round-trip (dekompilér → rekompilér → sammenlign):
+python3 tp3-decompiler/tools/rt2.py samples/generated/HEXDEC.COM
+
+# Batch-regressionstest (alle TP-versioner + alle PolyPascal-80-mål):
+python3 tp3-decompiler/tools/test_all.py
+```
+
+Status: 117/117 `.PAS`-filer fra BitArchive-korpus rekompilerer rent; 14/14 rigtige CP/M-80 `.COM`-binærer dekompilerer med 0 `inline()`.
+
 ## Arkitektur-noter
 
 - [`analysis/editor-architecture.md`](analysis/editor-architecture.md) — gap-buffer, shadow-skærm, Z80 `EXX`-optimering

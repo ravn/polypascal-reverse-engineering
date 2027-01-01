@@ -41,6 +41,54 @@ I alt ca. 17.550 linjer Z80-assembly.
 
 Kræver `tools/mac/sjasmplus` (lokal arm64-binær, gitignoreret) eller Docker-fallback — se `PROJECT.md` "Starting on a fresh machine" trin 4.
 
+## Hukommelseslayout — editor
+
+Ved opstart (`STARTUP` i `03_MONITOR.ASM`) inddeles RAM oppefra og ned:
+
+```
+CPM_TPA_TOP      ← SP  (1 KB stak)
+MEM_TOP          = CPM_TPA_TOP − 1024
+SCR_BUF_START    = MEM_TOP − (SCREEN_WIDTH × SCREEN_HEIGHT)   ; shadow-skærmbuffer
+TEXT_MAX         = SCR_BUF_START − SCREEN_WIDTH               ; 1-linjes FLUSH_ROW-arbejdsbuffer
+                   ↑ fri editorbuffer ↑
+TEXT_HIGH_END    ← sentinel (0Dh) øverst i øvre tekstblok
+TEXT_HIGH_START  ← start på tekst *efter* markøren  (øvre gap-kant)
+  [    GAP    ]  ← fri plads (markørens position i bufferen)
+TEXT_LOW_END     ← slut på tekst *før* markøren     (nedre gap-kant)
+TEXT_LOW_START   ← start på kildeteksten
+ERM_BUF          ← danske fejlmeddelelser (PPAS.ERM)
+0100H            ← PPAS.COM kode
+```
+
+Editoren er en **gap-buffer**: tekst før markøren ligger sammenhængende i `[TEXT_LOW_START..TEXT_LOW_END)`, tekst efter i `[TEXT_HIGH_START..TEXT_HIGH_END)`. Indsættelse og sletning ved markøren er O(1); markørflytning er O(n) bytes med `EXX`-registerbankskift.
+
+Skærm­opdatering er inkrementel: `FLUSH_ROW` sammenligner én linje mod `SCR_BUF_START`-shadow­bufferen og sender kun de ændrede bytes til terminalen.
+
+## Hukommelseslayout — compiler
+
+Under oversættelse (`COMPILER.ENTRY` i `05_COMPILER_DECL.ASM`) deler compileren RAM med editoren via et overlay-område (`71F5H..7218H`):
+
+```
+CPM_TPA_TOP
+  ↑ DATA_TOP      ← statisk dataallokeringspeger (vokser nedad)
+  ↑   [brugerdata: globale variabler, strings, …]
+  ↑ SYM_BASE
+  ↑   [symboltabel — vokser nedad fra SYM_BASE]
+  ↑     SYMTAB_BUILTIN_IMG (kopieres ind ved start: 45 indbyggede symboler)
+  ↑ SYM_STOP_PTR  ← bundgrænse for symboltabellen
+  
+  IY              ← aktuel kode-PC (output-markør, vokser opad)
+  [genereret Z80-kode]
+  CODE_START      ← kodestart (TEXT_LOW_END+1 eller 1F01H)
+
+7000H..72C0H    ← WORKRAM (delt monitor/editor/compiler-variable)
+  COMPILE_MODE   (0=RAM, 1=.COM-fil, 2=Find-fejl, FFh=kompileret-i-RAM)
+  PATCH_TBL_BASE ← .COM-mode fixup-tabel: sorterede (target_addr, value)-par
+  DESC1 / DESC2  ← 13-byte type-deskriptorer under udtryksanalyse
+```
+
+Compileren genererer Z80-maskinkode **direkte i én gennemgang** (ingen AST eller IR). I `.COM`-mode skriver fremadrettede hop-adresser til en fixup-tabel (`PATCH_TBL_BASE`) og retter dem på plads i filen via `APPLY_PATCH_TBL`.
+
 ## Arkitektur-noter
 
 - [`analysis/editor-architecture.md`](analysis/editor-architecture.md) — gap-buffer, shadow-skærm, Z80 `EXX`-optimering

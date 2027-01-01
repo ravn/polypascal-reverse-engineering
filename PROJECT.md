@@ -295,12 +295,23 @@ Bootstrap, in order:
    `tools/ghidra_mac_gui.sh`). Native GUI also needs OpenJDK 21+
    on PATH and Terminal Screen Recording + Accessibility grants
    (owner-only; see `analysis/ghidra-notes.md`).
-4. Regenerate oracles in `work/`: `tools/ppas_mem <NAME>` writes
+4. sjasmplus v1.24.1 (`tools/verify_ppas.sh` kræver det): byg fra
+   kilde og placer binæren i `tools/mac/sjasmplus` (gitignoreret):
+   ```
+   git clone https://github.com/z00m128/sjasmplus.git
+   cd sjasmplus && git checkout v1.24.1
+   make USE_LUA=0
+   cp sjasmplus /path/to/polypascal80-ghidra/tools/mac/sjasmplus
+   ```
+   Fallback: `docker build -t sjasmplus:latest -f tools/sjasmplus.Dockerfile tools/`
+   (bruges automatisk af `verify_ppas.sh` hvis `tools/mac/sjasmplus` mangler).
+   Verificer: `./tools/verify_ppas.sh` → `IDENTICAL (28416 bytes)`.
+5. Regenerate oracles in `work/`: `tools/ppas_mem <NAME>` writes
    `work/<name>.memcode.bin` (decompiler input); `tools/ppas
    <NAME>` writes `work/<name>.com`. Smoke test:
    `./tools/verify_primes.sh` (compiles PRIMES, byte-checks its
    output against the independent oracle).
-5. Resume point: `CLAUDE.md` "Next task" + `TODO.md` §H/§J.
+6. Resume point: `CLAUDE.md` "Next task" + `TODO.md` §H/§J.
    All 8 reconstruction targets are pinned in
    `samples/generated/`; decompiler work is frozen (anti-loop
    rule) — see `analysis/decompiler.md`.

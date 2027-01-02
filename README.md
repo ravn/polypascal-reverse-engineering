@@ -4,6 +4,8 @@
 
 ## Tilstand 
 
+Den oprindelige plan var at få Ghidra til at blive rigtigt god til at decompilere programmer oversat med PolyPascal men det viste sig at Ghidra ikke understøtter Pascal.  Planen blev derfor ændret til komplet disassemblering af hele PolyPascal-80 V3.10s binære kode og tilretning af en anden decompiler.
+
 Projektet er 1-1 byte-identisk med distributionen som fundet i Bitarkivet (tak til dem!) og bragt i så god en tilstand med navngivning og kommentarer som jeg har kunnet med AI-hjælp og JetBrains værktøjerne.  Det er et imponerende stykke arbejde der har været lagt i produktet, og det har været en fornøjelse at følge tankegangen hos en dygtig assemblerprogrammør. .
 
 Herefter er min fork af tp3-decompiler projektet blevet beriget med viden om PolyPascal-80 V3.10s kodegenering så det kan decompile byte-identisk alle de binære programmer jeg har kunnet finde.  

@@ -233,6 +233,49 @@ random binary later. Tool `tools/fingerprint.py` + DB
 - Variants cached in `archive_cache/ppas_variants/` with provenance
   JSON (owner archive rule).
 
+## Piccolo IMD-disks og cpmtools-diskdef (VERIFIED-BINARY 2027-01-02)
+
+`archive_cache/Bits30005686_LK-stat_v1.00_Piccolo.imd` (IMD 1.18,
+79 KB, sha256 `f53d5c6c3d90d1b4d84efde8a4dd418028a539b60b3d32b73304f85611882e26`)
+er et Piccolo CP/M-disk med LK-stat v1.00 (Danmarks Lærerhøjskole 1985,
+"Laererkursus-85: Skolen i informationssamfundet"), kompileret med
+PolyPascal-80 V3.10 fix0 (entry JP 0x1EF7).
+
+Korrekt cpmtools-diskdef (VERIFIED — `cpmls -f piccolo270` lister alle filer;
+`cpmcp` ekstrakter `LK-STAT.COM` med korrekt start-bytes `C3 F7 1E`):
+
+```
+diskdef piccolo270
+seclen 512
+tracks 72
+sectrk 9
+blocksize 2048
+maxdir 64
+skew 2
+boottrk 4
+end
+```
+
+Tilføjet til `~/.local/share/diskdefs`. Udtræk:
+`cpmcp -f piccolo270 <imd> 0:<fil> <dst>`
+
+Filer på disken: `LK-STAT.COM` (38656 B), `LK-STAT.000` (18688 B),
+`LK-STAT.001` (17408 B), `LK-STAT.DOC`, `README.DOC`, `FA85.DAT`,
+`FUA79.DAT`, `FUA83.DAT`, `KARAKTER.DAT`.
+
+LK-STAT bruger **to overlay-filer** (`.000` og `.001`) — VERIFIED
+overlay-mekanisme i praksis. Decompileren håndterer dem korrekt:
+
+```python
+overlays = {
+    'LK-STAT.000': open('work/lkstat/LK-STAT.000','rb').read(),
+    'LK-STAT.001': open('work/lkstat/LK-STAT.001','rb').read(),
+}
+src, g = decompile(data, name='LK-STAT', overlays=overlays)
+```
+
+Ekstraherede filer ligger i `work/lkstat/` (gitignoreret).
+
 ## Editor (unexplored region)
 
 CONFIRMED-BY-OWNER 2026-12-24: "hovedparten af driverne bruges af

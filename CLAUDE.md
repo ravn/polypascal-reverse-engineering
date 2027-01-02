@@ -185,3 +185,15 @@ fingerprinting + vendor install doc are DONE (see PROJECT.md,
 analysis/installer-doc.md, analysis/fingerprinting.md).
 Use `tools/fingerprint.py` on any new binary before analysing it
 (known builds in `analysis/fingerprints.json`).
+
+2027-01-02 session (Thorbjørn):
+- README omskrevet til disassemblerings-præsentation med moduloversigt,
+  memory layout (editor + compiler), ABI, overlay-mekanisme, tp3-decompiler.
+- `PROJECT.md` "Starting on a fresh machine" trin 4: sjasmplus byg-fra-kilde.
+- GitHub-repo omdøbt til `polypascal80-reverse-engineered`.
+- `archive_cache/Bits30005686_LK-stat_v1.00_Piccolo.imd` tilføjet og
+  verificeret: piccolo270 diskdef (`skew 2, boottrk 4`) i cpmtools;
+  LK-STAT.COM er PolyPascal-80 V3.10 fix0 med 2 overlay-filer.
+- tp3-decompiler: overlay round-trip virker (`rt2.py` loader .000/.001
+  automatisk); 3 bugs rettet (Error 80/37/43); `test_ppas_charfields.py`
+  tilføjet; `test_all.py` 22/22. Se PROJECT.md gotchas for detaljer.

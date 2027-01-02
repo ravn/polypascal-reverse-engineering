@@ -584,6 +584,27 @@ Bootstrap, in order:
   (INSTLDEC precedent). PPAS editor-dump line numbers are offset
   (~2x in single-file dumps) — locate the error site from the
   editor context text, not the reported line number.
+- **PolyPascal-80 reserverede ord der ligner feltnavne** (VERIFIED
+  2027-01-02, `test_ppas_charfields.py`): `CODE` (inline assembly),
+  `COUNT` (fil-builtin) og `KEY` er reserverede identifiers — brug
+  dem aldrig som record-feltnavne i testkilder eller decompiler-output.
+  `cnt`, `ch`, `idx`, `val` er sikre alternativer.
+- **Piccolo 270K diskdef** (VERIFIED 2027-01-02):
+  `seclen 512  tracks 72  sectrk 9  blocksize 2048  maxdir 64
+  skew 2  boottrk 4` — tilføjet til `~/.local/share/diskdefs` som
+  `piccolo270`. Udtræk: `cpmcp -f piccolo270 <imd> 0:<fil> <dst>`.
+  Skew=2 er nøglen; boottrk=4 springer cyl 0 (system, mixed geometry)
+  og cyl 1 (system) over. IMD-format håndteres direkte af cpmtools.
+- **tp3-decompiler overlay round-trip** (VERIFIED 2027-01-02,
+  LK-STAT.COM Bits:30005686): `rt2.py` loader nu `.000`/`.001`
+  automatisk fra samme mappe. Tre decompiler-bugs rettet:
+  (1) Error 80: `const_lines()` skal kaldes EFTER type-propagation
+  (char-felter i record-konstanter fik heltalssyntax i stedet for @N).
+  (2) Error 37: `pe()` for kald-argumenter skal have `prec=1` så
+  char-felter omsluttes af `ord()` ved integer-parametre.
+  (3) Error 43: `lval()` skal falde tilbage på `mem_expr` ved
+  array-adgang med stride der ikke matcher deklarerede dims
+  (string-array workspace-genbrug). Se `test_ppas_charfields.py`.
 - **Knowledge lives in git, not in chat** (owner rule 2026-12-24):
   every reusable fact, gotcha, and lesson goes into PROJECT.md /
   CLAUDE.md / analysis/ / tools/ and gets committed, so other sessions

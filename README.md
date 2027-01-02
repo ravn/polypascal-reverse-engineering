@@ -1,5 +1,21 @@
 # PolyPascal-80 V3.10 — Komplet disassemblering
 
+---
+
+## Tilstand 
+
+Projektet er 1-1 byte-identisk med distributionen som fundet i Bitarkivet (tak til dem!) og bragt i så god en tilstand med navngivning og kommentarer som jeg har kunnet med AI-hjælp og JetBrains værktøjerne.  Det er et imponerende stykke arbejde der har været lagt i produktet, og det har været en fornøjelse at følge tankegangen hos en dygtig assemblerprogrammør. .
+
+Herefter er min fork af tp3-decompiler projektet blevet beriget med viden om PolyPascal-80 V3.10s kodegenering så det kan decompile byte-identisk alle de binære programmer jeg har kunnet finde.  
+
+Da compileren ikke gemmer debug-information kan man ikke rekonstruere de oprindelige navne på variabler, procedurer og funktioner (her kan AI hjælpe), men alle typer og parametre er korrekt rekonstrueret.  Alle 117 Pascal-kildetekster fra Bitarkivet kan roundtrip-kompileres til byte-identiske binære filer.
+
+Jeg har primært fokuseret på kodegeneringen, og mindre på editoren så der er nok plads til forbedring.
+
+/ravn 2027-01-02
+
+---
+
 Byte-identisk disassemblering af `org/PPAS.COM` — PolyPascal-80 V3.10 (CP/M Standard Version, 1985, PolyData MicroCenter A/S).
 
 **Mål:** Z80 / CP/M-80 udelukkende. PolyPascal-86 / Piccoline (8086) er eksplicit uden for scope.
